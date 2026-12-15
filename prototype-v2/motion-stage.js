@@ -567,12 +567,80 @@
     return { w, h, dpr };
   }
 
-  function drawCycloramaFloor(ctx, w, h, shiftX, shiftY, intensity = 1) {
+  function getCurrentTheme() {
+    return document.documentElement?.dataset?.atTheme === 'dark' ? 'dark' : 'light';
+  }
+
+  function getStagePalette(theme) {
+    const isDark = theme === 'dark';
+    return {
+      isDark,
+      cycTop: isDark ? '#142B21' : '#12211B',
+      cycMid: isDark ? '#0B1712' : '#0D1713',
+      cycEdge: isDark ? '#050A08' : '#09110E',
+      gridRay: isDark ? 'rgba(61, 220, 151, ' : 'rgba(42, 128, 92, ',
+      gridCenter: isDark ? 'rgba(232, 180, 74, ' : 'rgba(184, 242, 85, ',
+      horizonTick: isDark ? 'rgba(61, 220, 151, 0.24)' : 'rgba(184, 242, 85, 0.16)',
+      champagne: '#E8B44A',
+      emerald: '#3DDC97',
+      chartreuse: '#B8F255',
+      rimBoost: isDark ? 1.24 : 1.0
+    };
+  }
+
+  function drawRoundedRect(c, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rad);
+    c.lineTo(x + w, y + h - rad);
+    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    c.lineTo(x + rad, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rad);
+    c.lineTo(x, y + rad);
+    c.quadraticCurveTo(x, y, x + rad, y);
+    c.closePath();
+  }
+
+  function drawCycloramaFloor(ctx, w, h, shiftX, shiftY, intensity = 1, theme = 'light') {
+    const pal = getStagePalette(theme);
     const horizonY = h * 0.48;
     const vanishX = w * 0.5 + shiftX * 0.35;
     const vanishY = h * 0.31 + shiftY * 0.15;
 
-    // Perspective vertical rays
+    // Subtle horizon datum + architectural telemetry ticks
+    ctx.save();
+    const horizonGrad = ctx.createLinearGradient(0, horizonY, w, horizonY);
+    horizonGrad.addColorStop(0, 'rgba(61, 220, 151, 0)');
+    horizonGrad.addColorStop(0.25, pal.isDark ? 'rgba(61, 220, 151, 0.22)' : 'rgba(130, 184, 154, 0.15)');
+    horizonGrad.addColorStop(0.5, pal.isDark ? 'rgba(232, 180, 74, 0.30)' : 'rgba(232, 180, 74, 0.20)');
+    horizonGrad.addColorStop(0.75, pal.isDark ? 'rgba(61, 220, 151, 0.22)' : 'rgba(130, 184, 154, 0.15)');
+    horizonGrad.addColorStop(1, 'rgba(61, 220, 151, 0)');
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    ctx.lineTo(w, horizonY);
+    ctx.strokeStyle = horizonGrad;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Fine telemetry ruler ticks along horizon
+    const tickStep = 22;
+    const startX = (w * 0.5 + shiftX * 0.25) % tickStep;
+    ctx.strokeStyle = pal.horizonTick;
+    ctx.lineWidth = 1;
+    for (let tx = startX, idx = 0; tx < w - 16; tx += tickStep, idx += 1) {
+      if (tx < 16) continue;
+      const major = idx % 4 === 0;
+      const tickH = major ? 5.5 : 2.8;
+      ctx.beginPath();
+      ctx.moveTo(tx, horizonY - tickH * 0.5);
+      ctx.lineTo(tx, horizonY + tickH * 0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Perspective floor rays & depth rungs
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, horizonY, w, h - horizonY);
@@ -586,13 +654,12 @@
       ctx.moveTo(vanishX, vanishY);
       ctx.lineTo(bottomX, h + 10);
       ctx.strokeStyle = i === 0
-        ? `rgba(184, 242, 85, ${(0.11 * intensity).toFixed(3)})`
-        : `rgba(38, 122, 86, ${(0.22 * intensity).toFixed(3)})`;
-      ctx.lineWidth = i === 0 ? 1.2 : 1;
+        ? `${pal.gridCenter}${(0.15 * intensity * pal.rimBoost).toFixed(3)})`
+        : `${pal.gridRay}${(0.20 * intensity).toFixed(3)})`;
+      ctx.lineWidth = i === 0 ? 1.25 : 0.95;
       ctx.stroke();
     }
 
-    // Horizontal depth rungs
     const rows = 9;
     for (let r = 1; r <= rows; r += 1) {
       const t = Math.pow(r / rows, 2.05);
@@ -600,8 +667,31 @@
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
-      ctx.strokeStyle = `rgba(38, 122, 86, ${(0.08 + 0.16 * t * intensity).toFixed(3)})`;
+      ctx.strokeStyle = `${pal.gridRay}${(0.07 + 0.16 * t * intensity).toFixed(3)})`;
       ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawStageCornerReticles(ctx, w, h, theme) {
+    const pal = getStagePalette(theme);
+    const pad = 12;
+    const arm = 10;
+    ctx.save();
+    ctx.strokeStyle = pal.isDark ? 'rgba(61, 220, 151, 0.28)' : 'rgba(232, 180, 74, 0.22)';
+    ctx.lineWidth = 1;
+    const corners = [
+      [pad, pad, 1, 1],
+      [w - pad, pad, -1, 1],
+      [pad, h - pad, 1, -1],
+      [w - pad, h - pad, -1, -1]
+    ];
+    for (const [cx, cy, dx, dy] of corners) {
+      ctx.beginPath();
+      ctx.moveTo(cx + dx * arm, cy);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx, cy + dy * arm);
       ctx.stroke();
     }
     ctx.restore();
@@ -661,10 +751,12 @@
 
     function renderHero(size) {
       const { w, h, dpr } = size;
+      const theme = getCurrentTheme();
+      const pal = getStagePalette(theme);
       const hl = stageObj.engine.highlightsView();
       const keyX = hl[0] || w * 0.5;
       const keyY = hl[1] || h * 0.34;
-      const rimAngle = hl[2] || -0.6;
+      const rimAngle = Number.isFinite(hl[2]) ? hl[2] : -0.6;
       const spec = hl[3] || 0.35;
       const rotX = hl[4] || 0;
       const rotY = hl[5] || 0;
@@ -674,57 +766,190 @@
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Obsidian Cyclorama gradient
-      const bg = ctx.createRadialGradient(w * 0.5, h * 0.28, w * 0.06, w * 0.5, h * 0.52, Math.max(w, h) * 0.85);
-      bg.addColorStop(0, '#123C2D');
-      bg.addColorStop(0.45, '#0D1411');
-      bg.addColorStop(1, '#070B09');
+      // 1. Luxury Studio Cyclorama Backdrop (#09110E -> #12211B, richer emerald/champagne rim in dark mode)
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.30, w * 0.05, w * 0.5, h * 0.52, Math.max(w, h) * 0.86);
+      bg.addColorStop(0, pal.cycTop);
+      bg.addColorStop(0.46, pal.cycMid);
+      bg.addColorStop(1, pal.cycEdge);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // Perspective floor grid
-      drawCycloramaFloor(ctx, w, h, gridShiftX, gridShiftY, isHero3dEnabled() ? 1 : 0.55);
+      // 2. Perspective floor grid + architectural telemetry ticks
+      drawCycloramaFloor(ctx, w, h, gridShiftX, gridShiftY, isHero3dEnabled() ? 1 : 0.6, theme);
+      drawStageCornerReticles(ctx, w, h, theme);
 
-      // Volumetric overhead key light
-      const keyGrad = ctx.createRadialGradient(keyX, keyY, 8, keyX, keyY, Math.max(w, h) * 0.55);
-      keyGrad.addColorStop(0, `rgba(184, 242, 85, ${(0.12 * spec).toFixed(3)})`);
-      keyGrad.addColorStop(0.35, `rgba(28, 102, 72, ${(0.22 * spec).toFixed(3)})`);
-      keyGrad.addColorStop(1, 'rgba(13, 20, 17, 0)');
+      // 3. Warm Key-Light Spotlight + Emerald/Champagne Rim Bloom
+      const keyGrad = ctx.createRadialGradient(keyX, keyY, 6, keyX, keyY, Math.max(w, h) * 0.58);
+      keyGrad.addColorStop(0, `rgba(232, 180, 74, ${(0.14 * spec * pal.rimBoost).toFixed(3)})`);
+      keyGrad.addColorStop(0.28, `rgba(184, 242, 85, ${(0.10 * spec * pal.rimBoost).toFixed(3)})`);
+      keyGrad.addColorStop(0.56, pal.isDark
+        ? `rgba(61, 220, 151, ${(0.16 * spec).toFixed(3)})`
+        : `rgba(28, 102, 72, ${(0.16 * spec).toFixed(3)})`);
+      keyGrad.addColorStop(1, 'rgba(9, 17, 14, 0)');
       ctx.fillStyle = keyGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Grounded studio pedestal shadow ring behind real S0 frame
+      if (pal.isDark) {
+        const rimGlow = ctx.createRadialGradient(w * 0.5, h * 0.78, w * 0.10, w * 0.5, h * 0.78, Math.max(w, h) * 0.55);
+        rimGlow.addColorStop(0, `rgba(61, 220, 151, ${(0.12 * spec + 0.05).toFixed(3)})`);
+        rimGlow.addColorStop(0.5, `rgba(232, 180, 74, ${(0.06 * spec + 0.02).toFixed(3)})`);
+        rimGlow.addColorStop(1, 'rgba(5, 10, 8, 0)');
+        ctx.fillStyle = rimGlow;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 4. Machined Brushed-Metal Anodized Circular Pedestal Ring beneath S0 frame
       const pedX = w * 0.5 + gridShiftX * 0.25;
       const pedY = h * 0.78 + gridShiftY * 0.15;
-      const rx = Math.min(w * 0.34, 210);
-      const ry = rx * 0.26;
+      const rx = Math.min(w * 0.35, 222);
+      const ry = rx * 0.27;
+      const squash = ry / rx;
+      const skirtDepth = 7.5;
 
+      // Soft contact shadow ellipse on studio floor
       ctx.save();
-      ctx.translate(pedX, pedY);
-      ctx.scale(1, ry / rx);
-      const shadow = ctx.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx);
-      shadow.addColorStop(0, 'rgba(0, 0, 0, 0.78)');
-      shadow.addColorStop(0.65, 'rgba(6, 10, 8, 0.45)');
+      ctx.translate(pedX, pedY + skirtDepth + 2);
+      ctx.scale(1, squash);
+      const shadow = ctx.createRadialGradient(0, 0, rx * 0.18, 0, 0, rx * 1.18);
+      shadow.addColorStop(0, 'rgba(0, 0, 0, 0.86)');
+      shadow.addColorStop(0.62, 'rgba(4, 9, 7, 0.56)');
       shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = shadow;
       ctx.beginPath();
-      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.arc(0, 0, rx * 1.18, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      // Crisp emerald + chartreuse optical rim ring
+      // Extruded machined cylinder side wall (anodized bevel thickness)
+      ctx.save();
+      const sideGrad = ctx.createLinearGradient(pedX - rx, pedY, pedX + rx, pedY);
+      sideGrad.addColorStop(0, '#070C0A');
+      sideGrad.addColorStop(0.22, '#1A2D24');
+      sideGrad.addColorStop(0.45, '#2E493D');
+      sideGrad.addColorStop(0.58, '#4E5840');
+      sideGrad.addColorStop(0.78, '#172921');
+      sideGrad.addColorStop(1, '#070C0A');
       ctx.beginPath();
-      ctx.arc(0, 0, rx * 0.82, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(18, 60, 45, 0.9)';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(0, 0, rx * 0.82, rimAngle - 0.85, rimAngle + 0.85);
-      ctx.strokeStyle = `rgba(184, 242, 85, ${(0.45 * spec + 0.15).toFixed(3)})`;
-      ctx.lineWidth = 2.4;
+      ctx.ellipse(pedX, pedY, rx, ry, 0, 0, Math.PI, false);
+      ctx.ellipse(pedX, pedY + skirtDepth, rx, ry, 0, Math.PI, 0, true);
+      ctx.closePath();
+      ctx.fillStyle = sideGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
 
+      // Top machined brushed-metal ring surface & concentric grooves
+      ctx.save();
+      ctx.translate(pedX, pedY);
+      ctx.scale(1, squash);
+
+      // Anodized deck fill (multi-stop metallic sheen)
+      const deckGrad = ctx.createLinearGradient(-rx, -rx * 0.45, rx, rx * 0.45);
+      deckGrad.addColorStop(0, '#0E1915');
+      deckGrad.addColorStop(0.28, '#1E332A');
+      deckGrad.addColorStop(0.48, '#304D40');
+      deckGrad.addColorStop(0.62, '#22352C');
+      deckGrad.addColorStop(0.84, '#15251E');
+      deckGrad.addColorStop(1, '#0B1410');
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fillStyle = deckGrad;
+      ctx.fill();
+
+      // Brushed metal concentric lathe grooves
+      const latheRings = [0.955, 0.91, 0.865, 0.79, 0.735];
+      for (let i = 0; i < latheRings.length; i += 1) {
+        const rr = rx * latheRings[i];
+        ctx.beginPath();
+        ctx.arc(0, 0, rr, 0, Math.PI * 2);
+        ctx.strokeStyle = i % 2 === 0
+          ? 'rgba(255, 255, 255, 0.08)'
+          : 'rgba(0, 0, 0, 0.42)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+
+      // Precision radial telemetry degree ticks on anodized bezel
+      const tickCount = 48;
+      for (let t = 0; t < tickCount; t += 1) {
+        const ang = (t / tickCount) * Math.PI * 2;
+        const delta = Math.abs(Math.atan2(Math.sin(ang - rimAngle), Math.cos(ang - rimAngle)));
+        const nearSpec = Math.max(0, 1 - delta / 1.05);
+        const rIn = rx * (t % 4 === 0 ? 0.885 : 0.905);
+        const rOut = rx * 0.95;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * rIn, Math.sin(ang) * rIn);
+        ctx.lineTo(Math.cos(ang) * rOut, Math.sin(ang) * rOut);
+        ctx.strokeStyle = nearSpec > 0.1
+          ? `rgba(232, 180, 74, ${(0.20 + nearSpec * 0.55 * spec).toFixed(3)})`
+          : 'rgba(130, 184, 154, 0.16)';
+        ctx.lineWidth = t % 4 === 0 ? 1.4 : 0.9;
+        ctx.stroke();
+      }
+
+      // Recessed dark optical velvet inner well
+      const wellR = rx * 0.70;
+      const wellGrad = ctx.createRadialGradient(0, -wellR * 0.12, wellR * 0.1, 0, 0, wellR);
+      wellGrad.addColorStop(0, '#0C1712');
+      wellGrad.addColorStop(0.75, '#070C0A');
+      wellGrad.addColorStop(1, '#040706');
+      ctx.beginPath();
+      ctx.arc(0, 0, wellR, 0, Math.PI * 2);
+      ctx.fillStyle = wellGrad;
+      ctx.fill();
+
+      // Inner chamfer bevel ring
+      ctx.beginPath();
+      ctx.arc(0, 0, wellR, 0, Math.PI * 2);
+      ctx.strokeStyle = pal.isDark ? 'rgba(61, 220, 151, 0.34)' : 'rgba(232, 180, 74, 0.28)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Outer base anodized rim
+      ctx.beginPath();
+      ctx.arc(0, 0, rx * 0.985, 0, Math.PI * 2);
+      ctx.strokeStyle = pal.isDark ? 'rgba(61, 220, 151, 0.28)' : 'rgba(130, 184, 154, 0.26)';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Crisp 45° specular arc reacting to Rust get_stage_highlights_ptr() rimAngle
+      const arcR = rx * 0.835;
+      const arcHalf = Math.PI * 0.25; // 45-degree half-span (90° optical sweep)
+      // Wide champagne/emerald bloom arc
+      ctx.beginPath();
+      ctx.arc(0, 0, arcR, rimAngle - arcHalf * 1.25, rimAngle + arcHalf * 1.25);
+      ctx.strokeStyle = pal.isDark
+        ? `rgba(61, 220, 151, ${(0.22 * spec + 0.10).toFixed(3)})`
+        : `rgba(232, 180, 74, ${(0.20 * spec + 0.08).toFixed(3)})`;
+      ctx.lineWidth = 6.5;
+      ctx.stroke();
+
+      // Primary 45° champagne-chartreuse machined specular arc
+      ctx.beginPath();
+      ctx.arc(0, 0, arcR, rimAngle - arcHalf, rimAngle + arcHalf);
+      ctx.strokeStyle = `rgba(232, 180, 74, ${(0.45 * spec + 0.24).toFixed(3)})`;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Hot specular inner filament (champagne -> chartreuse/ivory peak)
+      ctx.beginPath();
+      ctx.arc(0, 0, arcR, rimAngle - arcHalf * 0.55, rimAngle + arcHalf * 0.55);
+      ctx.strokeStyle = `rgba(184, 242, 85, ${(0.58 * spec + 0.28).toFixed(3)})`;
+      ctx.lineWidth = 1.7;
+      ctx.stroke();
+
+      // Opposite subtle emerald rim bounce
+      ctx.beginPath();
+      ctx.arc(0, 0, rx * 0.98, rimAngle + Math.PI - 0.55, rimAngle + Math.PI + 0.55);
+      ctx.strokeStyle = pal.isDark
+        ? `rgba(61, 220, 151, ${(0.40 * spec + 0.14).toFixed(3)})`
+        : `rgba(61, 220, 151, ${(0.24 * spec + 0.08).toFixed(3)})`;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.restore();
       ctx.restore();
 
       // Apply subtle ±3.5° perspective tilt to preview frame when enabled
@@ -906,6 +1131,7 @@
       const s0Idx = addNode(0, 0, -155, -125, 1, {
         kind: 's0',
         badge: 'S0',
+        layerTag: 'ROOT',
         title: lineageData.projectName || 'Sản phẩm S0',
         status: 'Nguồn thật',
         isChartreuse: false
@@ -918,9 +1144,11 @@
       const motSpacing = rawMots.length > 2 ? 215 : 230;
       const motIndices = rawMots.map((m, i) => {
         const x = (i - (rawMots.length - 1) / 2) * motSpacing;
+        const kTag = `K${i + 1}`;
         const idx = addNode(1, x, -52, -42, 2, {
           kind: 'motivator',
-          badge: m.id || `K${i + 1}`,
+          badge: m.id || kTag,
+          layerTag: kTag,
           title: m.title || m.driver || `Motivator ${i + 1}`,
           status: 'Giả thuyết',
           isChartreuse: false
@@ -943,6 +1171,7 @@
         const idx = addNode(2, x, 54, 42, isSel ? 4 : 3, {
           kind: 'plan',
           badge: row.id || `C0${i + 1}`,
+          layerTag: isSel ? 'ACTIVE' : 'PLAN',
           title: row.title || `Creative ${i + 1}`,
           status: row.ctr && row.ctr !== '—' ? `CTR ${row.ctr}` : (row.status || 'Chưa đo'),
           rowIndex: i,
@@ -977,6 +1206,7 @@
         const idx = addNode(3, x, 162, 125, 5, {
           kind: 'branch',
           badge: br.badge,
+          layerTag: 'REMIX',
           title: br.title,
           status: br.status,
           isChartreuse: false
@@ -1019,6 +1249,7 @@
 
     function trimText(c, text, maxW) {
       const str = String(text || '');
+      if (maxW <= 4) return '…';
       if (c.measureText(str).width <= maxW) return str;
       let out = str;
       while (out.length > 1 && c.measureText(`${out}…`).width > maxW) {
@@ -1027,40 +1258,86 @@
       return `${out}…`;
     }
 
+    function evalCubicPointAndTangent(x0, y0, cx0, cy0, cx1, cy1, x1, y1, tRaw) {
+      const t = clamp(tRaw, 0, 1);
+      const mt = 1 - t;
+      const x = mt * mt * mt * x0 + 3 * mt * mt * t * cx0 + 3 * mt * t * t * cx1 + t * t * t * x1;
+      const y = mt * mt * mt * y0 + 3 * mt * mt * t * cy0 + 3 * mt * t * t * cy1 + t * t * t * y1;
+      const dx = 3 * mt * mt * (cx0 - x0) + 6 * mt * t * (cx1 - cx0) + 3 * t * t * (x1 - cx1);
+      const dy = 3 * mt * mt * (cy0 - y0) + 6 * mt * t * (cy1 - cy0) + 3 * t * t * (y1 - cy1);
+      const angle = Math.hypot(dx, dy) > 1e-4 ? Math.atan2(dy, dx) : Math.PI * 0.5;
+      return { x, y, angle };
+    }
+
     function drawPartialCubic(c, x0, y0, cx0, cy0, cx1, cy1, x1, y1, revealT) {
-      const steps = Math.max(2, Math.round(22 * clamp(revealT, 0, 1)));
+      const steps = Math.max(2, Math.round(24 * clamp(revealT, 0, 1)));
       const maxT = clamp(revealT, 0, 1);
       c.beginPath();
       c.moveTo(x0, y0);
       for (let i = 1; i <= steps; i += 1) {
-        const t = (i / steps) * maxT;
-        const mt = 1 - t;
-        const bx = mt * mt * mt * x0 + 3 * mt * mt * t * cx0 + 3 * mt * t * t * cx1 + t * t * t * x1;
-        const by = mt * mt * mt * y0 + 3 * mt * mt * t * cy0 + 3 * mt * t * t * cy1 + t * t * t * y1;
-        c.lineTo(bx, by);
+        const pt = evalCubicPointAndTangent(x0, y0, cx0, cy0, cx1, cy1, x1, y1, (i / steps) * maxT);
+        c.lineTo(pt.x, pt.y);
       }
+    }
+
+    function drawLayerPill(c, x, y, label, fgColor, bgColor, bdColor, sc) {
+      c.save();
+      c.font = `700 ${Math.max(7.2, 8.2 * sc).toFixed(1)}px "JetBrains Mono", ui-monospace, monospace`;
+      const textW = c.measureText(label).width;
+      const padH = 5 * sc;
+      const pillW = textW + padH * 2;
+      const pillH = 14.5 * sc;
+      drawRoundedRect(c, x, y - pillH * 0.5, pillW, pillH, 3.5 * sc);
+      c.fillStyle = bgColor;
+      c.fill();
+      c.strokeStyle = bdColor;
+      c.lineWidth = Math.max(0.8, 0.95 * sc);
+      c.stroke();
+
+      c.fillStyle = fgColor;
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillText(label, x + padH, y + 0.3 * sc);
+      c.restore();
+      return pillW;
     }
 
     function renderLineage(size) {
       const { w, h, dpr } = size;
+      const theme = getCurrentTheme();
+      const pal = getStagePalette(theme);
       const hl = stageObj.engine.highlightsView();
+      const keyX = hl[0] || w * 0.5;
+      const keyY = hl[1] || h * 0.3;
+      const spec = hl[3] || 0.35;
       const gridShiftX = hl[6] || 0;
       const gridShiftY = hl[7] || 0;
 
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Cyclorama dark stage background
-      const bg = ctx.createRadialGradient(w * 0.5, h * 0.25, 24, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
-      bg.addColorStop(0, '#123C2D');
-      bg.addColorStop(0.5, '#0D1411');
-      bg.addColorStop(1, '#070B09');
+      // Dual-theme Obsidian Cyclorama background
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.25, 24, w * 0.5, h * 0.5, Math.max(w, h) * 0.88);
+      bg.addColorStop(0, pal.cycTop);
+      bg.addColorStop(0.5, pal.cycMid);
+      bg.addColorStop(1, pal.cycEdge);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      drawCycloramaFloor(ctx, w, h, gridShiftX, gridShiftY, 0.72);
+      drawCycloramaFloor(ctx, w, h, gridShiftX, gridShiftY, 0.72, theme);
+      drawStageCornerReticles(ctx, w, h, theme);
 
-      // 1. Cubic Bezier Ribbons
+      // Overhead warm-champagne / emerald ambient spot
+      const spot = ctx.createRadialGradient(keyX, keyY, 10, keyX, keyY, Math.max(w, h) * 0.56);
+      spot.addColorStop(0, `rgba(232, 180, 74, ${(0.08 * spec * pal.rimBoost).toFixed(3)})`);
+      spot.addColorStop(0.38, pal.isDark
+        ? `rgba(61, 220, 151, ${(0.14 * spec).toFixed(3)})`
+        : `rgba(61, 220, 151, ${(0.09 * spec).toFixed(3)})`);
+      spot.addColorStop(1, 'rgba(9, 17, 14, 0)');
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, 0, w, h);
+
+      // 1. Dual-Pass Glow 3D Cubic Bezier Ribbons + Directional Flow Chevron Dot (T15)
       const edges = stageObj.engine.edgesView();
       const edgeCount = stageObj.engine.get_edge_count();
       for (let i = 0; i < edgeCount; i += 1) {
@@ -1077,25 +1354,79 @@
         const emph = edges[b + 9];
         if (rev <= 0.002) continue;
 
+        const isActivePath = emph >= 0.72;
         ctx.save();
-        drawPartialCubic(ctx, x0, y0, cx0, cy0, cx1, cy1, x1, y1, rev);
-        if (emph >= 0.75) {
-          ctx.strokeStyle = 'rgba(184, 242, 85, 0.22)';
-          ctx.lineWidth = 5;
-          ctx.stroke();
+        if (isActivePath) {
+          // Pass 1: Soft outer emerald/lime atmospheric halo
           drawPartialCubic(ctx, x0, y0, cx0, cy0, cx1, cy1, x1, y1, rev);
-          ctx.strokeStyle = `rgba(184, 242, 85, ${(0.55 + emph * 0.4).toFixed(3)})`;
+          ctx.strokeStyle = pal.isDark
+            ? `rgba(61, 220, 151, ${(0.24 * emph + 0.06).toFixed(3)})`
+            : `rgba(184, 242, 85, ${(0.20 * emph + 0.05).toFixed(3)})`;
+          ctx.lineWidth = 6.2;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Pass 1b: Tight chartreuse bloom
+          drawPartialCubic(ctx, x0, y0, cx0, cy0, cx1, cy1, x1, y1, rev);
+          ctx.strokeStyle = `rgba(184, 242, 85, ${(0.28 * emph).toFixed(3)})`;
+          ctx.lineWidth = 3.2;
+          ctx.stroke();
+
+          // Pass 2: Crisp inner specular filament
+          drawPartialCubic(ctx, x0, y0, cx0, cy0, cx1, cy1, x1, y1, rev);
+          const filGrad = ctx.createLinearGradient(x0, y0, x1, y1);
+          filGrad.addColorStop(0, pal.isDark ? '#3DDC97' : '#85E8AC');
+          filGrad.addColorStop(0.55, '#B8F255');
+          filGrad.addColorStop(1, '#E8B44A');
+          ctx.strokeStyle = filGrad;
+          ctx.globalAlpha = clamp(0.68 + emph * 0.3, 0, 1);
           ctx.lineWidth = 1.9;
           ctx.stroke();
+
+          // Directional flow chevron dot at active tip (deterministic from reveal_t, zero idle loops)
+          const tip = evalCubicPointAndTangent(x0, y0, cx0, cy0, cx1, cy1, x1, y1, rev);
+          ctx.globalAlpha = 1;
+          ctx.beginPath();
+          ctx.arc(tip.x, tip.y, 4.6, 0, Math.PI * 2);
+          ctx.fillStyle = pal.isDark ? 'rgba(61, 220, 151, 0.32)' : 'rgba(184, 242, 85, 0.28)';
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(tip.x, tip.y);
+          ctx.rotate(tip.angle);
+          ctx.beginPath();
+          ctx.moveTo(-3.4, -2.8);
+          ctx.lineTo(3.2, 0);
+          ctx.lineTo(-3.4, 2.8);
+          ctx.strokeStyle = '#E8B44A';
+          ctx.lineWidth = 1.5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.0, 0, Math.PI * 2);
+          ctx.fillStyle = '#B8F255';
+          ctx.fill();
+          ctx.restore();
         } else {
-          ctx.strokeStyle = `rgba(128, 184, 154, ${(0.22 + emph * 0.35).toFixed(3)})`;
+          // Subtle secondary connection
+          drawPartialCubic(ctx, x0, y0, cx0, cy0, cx1, cy1, x1, y1, rev);
+          ctx.strokeStyle = pal.isDark
+            ? `rgba(61, 220, 151, ${(0.10 + emph * 0.14).toFixed(3)})`
+            : `rgba(110, 184, 148, ${(0.08 + emph * 0.12).toFixed(3)})`;
+          ctx.lineWidth = 3.4;
+          ctx.stroke();
+
+          drawPartialCubic(ctx, x0, y0, cx0, cy0, cx1, cy1, x1, y1, rev);
+          ctx.strokeStyle = `rgba(128, 184, 154, ${(0.24 + emph * 0.36).toFixed(3)})`;
           ctx.lineWidth = 1.25;
           ctx.stroke();
         }
         ctx.restore();
       }
 
-      // 2. Painter's Sorted Beveled 3D Architectural Cards
+      // 2. Painter's Sorted Tactile Chamfered Industrial Plates
       const nodes = stageObj.engine.nodesView();
       const nodeCount = stageObj.engine.get_node_count();
       for (let i = 0; i < nodeCount; i += 1) {
@@ -1108,77 +1439,163 @@
         const hoverT = nodes[b + 6];
         const selectT = nodes[b + 7];
         const rim = nodes[b + 8];
-        const meta = nodeMeta[id] || { badge: `#${id}`, title: `Node ${id}`, status: '', isChartreuse: false };
+        const meta = nodeMeta[id] || {
+          kind: 'plan',
+          badge: `#${id}`,
+          layerTag: 'NODE',
+          title: `Node ${id}`,
+          status: '',
+          isChartreuse: false
+        };
 
-        const cw = 166 * sc;
-        const ch = 62 * sc;
-        const lift = (hoverT * 3 + selectT * 4) * sc;
+        const cw = 170 * sc;
+        const ch = 66 * sc;
+        const lift = (hoverT * 3.5 + selectT * 5) * sc;
         const x = sx - cw * 0.5;
         const y = sy - ch * 0.5 - lift;
         const chamfer = 6.5 * sc;
-        const isChartreuse = selectT > 0.35 || meta.isChartreuse;
+        const isSelected = selectT > 0.35 || meta.isChartreuse;
+        const isRoot = meta.kind === 's0';
+        const isMotivator = meta.kind === 'motivator';
+        const isBranch = meta.kind === 'branch';
+
+        const accentColor = isSelected
+          ? pal.chartreuse
+          : isRoot
+            ? pal.champagne
+            : isMotivator
+              ? pal.emerald
+              : isBranch
+                ? '#6EE7A8'
+                : '#52D196';
 
         ctx.save();
         ctx.globalAlpha = alpha;
 
-        // Soft drop shadow
-        drawChamferedRect(ctx, x + 2 * sc, y + 6 * sc, cw, ch, chamfer);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+        // Multi-tier contact & ambient drop shadow
+        drawChamferedRect(ctx, x + 2.5 * sc, y + 7 * sc, cw, ch, chamfer);
+        ctx.fillStyle = pal.isDark ? 'rgba(0, 0, 0, 0.62)' : 'rgba(0, 0, 0, 0.46)';
         ctx.fill();
 
-        // Obsidian-emerald card body
+        // Tactile anodized / obsidian-emerald plate body
         drawChamferedRect(ctx, x, y, cw, ch, chamfer);
-        const cardGrad = ctx.createLinearGradient(x, y, x, y + ch);
-        if (isChartreuse) {
-          cardGrad.addColorStop(0, '#1A382A');
-          cardGrad.addColorStop(1, '#0F1B16');
+        const cardGrad = ctx.createLinearGradient(x, y, x + cw * 0.25, y + ch);
+        if (isSelected) {
+          cardGrad.addColorStop(0, pal.isDark ? '#1E4633' : '#1A3A2B');
+          cardGrad.addColorStop(0.55, '#12261D');
+          cardGrad.addColorStop(1, '#0B1611');
+        } else if (isRoot) {
+          cardGrad.addColorStop(0, '#222116');
+          cardGrad.addColorStop(0.5, '#141B17');
+          cardGrad.addColorStop(1, '#0B120F');
         } else {
-          cardGrad.addColorStop(0, '#14231C');
-          cardGrad.addColorStop(1, '#0C1411');
+          cardGrad.addColorStop(0, pal.isDark ? '#152A21' : '#14231C');
+          cardGrad.addColorStop(1, '#0A130F');
         }
         ctx.fillStyle = cardGrad;
         ctx.fill();
 
-        // Card border
-        ctx.strokeStyle = isChartreuse
-          ? '#B8F255'
+        // Outer beveled border
+        ctx.strokeStyle = isSelected
+          ? pal.chartreuse
           : hoverT > 0.2
-            ? '#6EE7A8'
-            : 'rgba(130, 178, 152, 0.34)';
-        ctx.lineWidth = (isChartreuse ? 1.7 : 1.05) * sc;
+            ? pal.emerald
+            : isRoot
+              ? 'rgba(232, 180, 74, 0.56)'
+              : pal.isDark
+                ? 'rgba(61, 220, 151, 0.36)'
+                : 'rgba(130, 178, 152, 0.34)';
+        ctx.lineWidth = (isSelected ? 1.75 : hoverT > 0.2 ? 1.35 : 1.05) * sc;
         ctx.stroke();
 
-        // Optical top rim highlight
+        // Inner recessed chamfer hairline
+        drawChamferedRect(ctx, x + 1.8 * sc, y + 1.8 * sc, cw - 3.6 * sc, ch - 3.6 * sc, Math.max(2, chamfer - 1.5 * sc));
+        ctx.strokeStyle = isSelected ? 'rgba(184, 242, 85, 0.18)' : 'rgba(255, 255, 255, 0.06)';
+        ctx.lineWidth = Math.max(0.7, 0.9 * sc);
+        ctx.stroke();
+
+        // Top-edge specular gradient sweep
+        const specPeak = clamp((keyX - x) / Math.max(1, cw), 0.18, 0.82);
+        const topSpec = ctx.createLinearGradient(x + chamfer, y, x + cw - chamfer, y);
+        topSpec.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        topSpec.addColorStop(Math.max(0.04, specPeak - 0.22), isSelected ? 'rgba(184, 242, 85, 0.25)' : 'rgba(232, 180, 74, 0.14)');
+        topSpec.addColorStop(specPeak, isSelected
+          ? `rgba(229, 250, 185, ${clamp(rim * 0.9, 0.55, 1).toFixed(3)})`
+          : isRoot
+            ? `rgba(232, 180, 74, ${clamp(rim * 0.75, 0.35, 0.95).toFixed(3)})`
+            : `rgba(61, 220, 151, ${(0.42 * rim * pal.rimBoost).toFixed(3)})`);
+        topSpec.addColorStop(Math.min(0.96, specPeak + 0.22), 'rgba(110, 231, 168, 0.12)');
+        topSpec.addColorStop(1, 'rgba(255, 255, 255, 0)');
         ctx.beginPath();
-        ctx.moveTo(x + chamfer, y + 1 * sc);
-        ctx.lineTo(x + cw - chamfer, y + 1 * sc);
-        ctx.strokeStyle = isChartreuse
-          ? `rgba(184, 242, 85, ${clamp(rim, 0.4, 1).toFixed(3)})`
-          : `rgba(110, 231, 168, ${(0.28 * rim).toFixed(3)})`;
-        ctx.lineWidth = 1.4 * sc;
+        ctx.moveTo(x + chamfer, y + 1.1 * sc);
+        ctx.lineTo(x + cw - chamfer, y + 1.1 * sc);
+        ctx.strokeStyle = topSpec;
+        ctx.lineWidth = 1.6 * sc;
         ctx.stroke();
 
-        // Badge pill + Status
-        const padX = 9 * sc;
-        const topY = y + 16 * sc;
-        ctx.font = `700 ${Math.max(8, 9.5 * sc).toFixed(1)}px "JetBrains Mono", ui-monospace, monospace`;
-        ctx.fillStyle = isChartreuse ? '#B8F255' : '#85D4AC';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(trimText(ctx, meta.badge, cw * 0.48), x + padX, topY);
+        // Left status accent bar
+        const barX = x + 6 * sc;
+        const barY = y + 8 * sc;
+        const barW = 3.2 * sc;
+        const barH = ch - 16 * sc;
+        drawRoundedRect(ctx, barX, barY, barW, barH, 1.6 * sc);
+        ctx.fillStyle = accentColor;
+        ctx.fill();
 
-        if (meta.status) {
-          ctx.font = `600 ${Math.max(7.5, 8.5 * sc).toFixed(1)}px "Be Vietnam Pro", system-ui, sans-serif`;
-          ctx.fillStyle = isChartreuse ? 'rgba(229, 250, 185, 0.92)' : 'rgba(195, 214, 203, 0.72)';
-          ctx.textAlign = 'right';
-          ctx.fillText(trimText(ctx, meta.status, cw * 0.48), x + cw - padX, topY);
+        // Layer pill tag + ID badge + Right-aligned Status
+        const contentX = x + 13.5 * sc;
+        const rightEdge = x + cw - 9 * sc;
+        const topY = y + 17.5 * sc;
+
+        const primaryTag = meta.badge || meta.layerTag || `#${id}`;
+        const pillBg = isSelected
+          ? 'rgba(184, 242, 85, 0.18)'
+          : isRoot
+            ? 'rgba(232, 180, 74, 0.16)'
+            : 'rgba(61, 220, 151, 0.12)';
+        const pillBd = isSelected
+          ? 'rgba(184, 242, 85, 0.52)'
+          : isRoot
+            ? 'rgba(232, 180, 74, 0.45)'
+            : 'rgba(61, 220, 151, 0.28)';
+
+        let cursorX = contentX;
+        const firstPillW = drawLayerPill(ctx, cursorX, topY, primaryTag, accentColor, pillBg, pillBd, sc);
+        cursorX += firstPillW + 4 * sc;
+
+        if (meta.layerTag && meta.layerTag !== primaryTag && (rightEdge - cursorX) > 74 * sc) {
+          const secW = drawLayerPill(
+            ctx,
+            cursorX,
+            topY,
+            meta.layerTag,
+            isRoot ? '#F5D58E' : 'rgba(205, 224, 214, 0.88)',
+            'rgba(255, 255, 255, 0.05)',
+            'rgba(255, 255, 255, 0.14)',
+            sc
+          );
+          cursorX += secW + 4 * sc;
         }
 
-        // Title
+        if (meta.status) {
+          const availStatusW = Math.max(24 * sc, rightEdge - cursorX - 4 * sc);
+          ctx.font = `600 ${Math.max(7.5, 8.6 * sc).toFixed(1)}px "Be Vietnam Pro", system-ui, sans-serif`;
+          ctx.fillStyle = isSelected
+            ? 'rgba(229, 250, 185, 0.94)'
+            : isRoot
+              ? 'rgba(244, 215, 148, 0.88)'
+              : 'rgba(195, 214, 203, 0.76)';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(trimText(ctx, meta.status, availStatusW), rightEdge, topY + 0.3 * sc);
+        }
+
+        // Crisp Vietnamese Title with clean truncation
         ctx.font = `700 ${Math.max(9, 11.2 * sc).toFixed(1)}px "Be Vietnam Pro", system-ui, sans-serif`;
         ctx.fillStyle = '#F2F6F3';
         ctx.textAlign = 'left';
-        ctx.fillText(trimText(ctx, meta.title, cw - padX * 2), x + padX, y + 39 * sc);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(trimText(ctx, meta.title, rightEdge - contentX), contentX, y + 43.5 * sc);
 
         ctx.restore();
       }
@@ -1349,8 +1766,18 @@
     if (!ctx) return null;
 
     const layers = kind === 'social'
-      ? ['01 Lịch triển khai', '02 SKU & Định mức', '03 Kênh & Waves', '04 Prompt Assets']
-      : ['S0 Fidelity Lock', 'Visual Board', 'Prompt Studio', 'JSON Runner'];
+      ? [
+          { code: '04', label: '04 Prompt Assets', glyph: 'json' },
+          { code: '03', label: '03 Kênh & Waves', glyph: 'waves' },
+          { code: '02', label: '02 SKU & Định mức', glyph: 'bars' },
+          { code: '01', label: '01 Lịch triển khai', glyph: 'calendar' }
+        ]
+      : [
+          { code: '04', label: 'JSON Runner', glyph: 'json' },
+          { code: '03', label: 'Prompt Studio', glyph: 'sliders' },
+          { code: '02', label: 'Visual Board', glyph: 'board' },
+          { code: '01', label: 'S0 Fidelity Lock', glyph: 'reticle' }
+        ];
 
     const stageObj = {
       engine: createJsFallbackEngine(),
@@ -1385,10 +1812,147 @@
     setupEngine(stageObj.engine);
     engineRegistry.add(stageObj.engine);
 
+    function getIsoChamferPoints(cx, cy, rx, ry, ch = 0.14) {
+      const top = [cx, cy - ry];
+      const right = [cx + rx, cy];
+      const bottom = [cx, cy + ry];
+      const left = [cx - rx, cy];
+      const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      return [
+        lerp(left, top, 1 - ch),
+        lerp(top, right, ch),
+        lerp(top, right, 1 - ch),
+        lerp(right, bottom, ch),
+        lerp(right, bottom, 1 - ch),
+        lerp(bottom, left, ch),
+        lerp(bottom, left, 1 - ch),
+        lerp(left, top, ch)
+      ];
+    }
+
+    function tracePoints(c, pts, dy = 0) {
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1] + dy);
+      for (let i = 1; i < pts.length; i += 1) {
+        c.lineTo(pts[i][0], pts[i][1] + dy);
+      }
+      c.closePath();
+    }
+
+    function drawIsoPlateGlyphs(c, cx, cy, rx, ry, glyph, isTop, pal) {
+      c.save();
+      c.transform(rx * 0.44, ry * 0.44, -rx * 0.44, ry * 0.44, cx, cy);
+      const lineStroke = isTop
+        ? (pal.isDark ? 'rgba(229, 250, 185, 0.72)' : 'rgba(184, 242, 85, 0.75)')
+        : 'rgba(130, 200, 165, 0.48)';
+      const softFill = isTop
+        ? 'rgba(61, 220, 151, 0.22)'
+        : 'rgba(61, 220, 151, 0.14)';
+      const accentFill = isTop ? 'rgba(232, 180, 74, 0.65)' : 'rgba(184, 242, 85, 0.42)';
+
+      if (glyph === 'calendar') {
+        // 4x3 schedule cells
+        for (let r = 0; r < 3; r += 1) {
+          for (let col = 0; col < 4; col += 1) {
+            const x = -0.68 + col * 0.36;
+            const y = -0.52 + r * 0.36;
+            c.fillStyle = (r === 0 && col === 1) || (r === 1 && col === 2) || (r === 2 && col === 0)
+              ? accentFill
+              : softFill;
+            c.fillRect(x, y, 0.28, 0.25);
+            c.strokeStyle = lineStroke;
+            c.lineWidth = 0.03;
+            c.strokeRect(x, y, 0.28, 0.25);
+          }
+        }
+      } else if (glyph === 'bars') {
+        // Metric bar chart + baseline
+        c.strokeStyle = lineStroke;
+        c.lineWidth = 0.035;
+        c.beginPath();
+        c.moveTo(-0.68, 0.52);
+        c.lineTo(0.68, 0.52);
+        c.stroke();
+        const heights = [0.42, 0.86, 0.62, 1.04, 0.55];
+        heights.forEach((bh, idx) => {
+          const x = -0.60 + idx * 0.27;
+          c.fillStyle = idx === 3 ? accentFill : softFill;
+          c.fillRect(x, 0.52 - bh, 0.18, bh);
+          c.strokeRect(x, 0.52 - bh, 0.18, bh);
+        });
+      } else if (glyph === 'waves') {
+        // Multi-channel wave tracks
+        const tracks = [-0.45, -0.08, 0.29];
+        tracks.forEach((ty, idx) => {
+          c.fillStyle = softFill;
+          c.fillRect(-0.68, ty, 1.36, 0.18);
+          c.fillStyle = idx === 1 ? accentFill : lineStroke;
+          c.fillRect(-0.52 + idx * 0.18, ty + 0.03, 0.58 - idx * 0.08, 0.12);
+        });
+      } else if (glyph === 'json') {
+        // Prompt JSON structured lines
+        const widths = [0.78, 1.08, 0.92, 0.64];
+        widths.forEach((lw, idx) => {
+          const ly = -0.48 + idx * 0.28;
+          c.fillStyle = idx === 0 ? accentFill : lineStroke;
+          c.fillRect(-0.64, ly, 0.14, 0.10);
+          c.fillStyle = softFill;
+          c.fillRect(-0.42, ly, lw * 0.72, 0.10);
+        });
+      } else if (glyph === 'sliders') {
+        // Parameter sliders
+        [-0.42, 0, 0.42].forEach((sy, idx) => {
+          c.strokeStyle = lineStroke;
+          c.lineWidth = 0.04;
+          c.beginPath();
+          c.moveTo(-0.64, sy);
+          c.lineTo(0.64, sy);
+          c.stroke();
+          const kx = [-0.18, 0.28, -0.35][idx];
+          c.fillStyle = idx === 1 ? accentFill : lineStroke;
+          c.beginPath();
+          c.arc(kx, sy, 0.11, 0, Math.PI * 2);
+          c.fill();
+        });
+      } else if (glyph === 'board') {
+        // 2x2 storyboard cards
+        for (let r = 0; r < 2; r += 1) {
+          for (let col = 0; col < 2; col += 1) {
+            const bx = -0.62 + col * 0.68;
+            const by = -0.54 + r * 0.60;
+            c.fillStyle = (r === 0 && col === 1) ? accentFill : softFill;
+            c.fillRect(bx, by, 0.56, 0.46);
+            c.strokeStyle = lineStroke;
+            c.lineWidth = 0.03;
+            c.strokeRect(bx, by, 0.56, 0.46);
+          }
+        }
+      } else {
+        // S0 Fidelity Lock reticle + product frame
+        c.strokeStyle = accentFill;
+        c.lineWidth = 0.045;
+        c.strokeRect(-0.56, -0.56, 1.12, 1.12);
+        c.strokeStyle = lineStroke;
+        c.lineWidth = 0.035;
+        c.beginPath();
+        c.arc(0, 0, 0.32, 0, Math.PI * 2);
+        c.stroke();
+        c.beginPath();
+        c.moveTo(-0.44, 0);
+        c.lineTo(0.44, 0);
+        c.moveTo(0, -0.44);
+        c.lineTo(0, 0.44);
+        c.stroke();
+      }
+      c.restore();
+    }
+
     function renderStack(size) {
       const { w, h, dpr } = size;
+      const theme = getCurrentTheme();
+      const pal = getStagePalette(theme);
       const hl = stageObj.engine.highlightsView();
-      const spread = stageObj.engine.spring_get(0);
+      const spread = clamp(stageObj.engine.spring_get(0), 0, 1.4);
       const spec = hl[3] || 0.35;
       const shiftX = hl[6] || 0;
       const shiftY = hl[7] || 0;
@@ -1396,61 +1960,153 @@
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const bg = ctx.createRadialGradient(w * 0.5, h * 0.35, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
-      bg.addColorStop(0, '#123C2D');
-      bg.addColorStop(0.6, '#0D1411');
-      bg.addColorStop(1, '#080C0A');
+      // Dual-theme Obsidian Cyclorama backdrop
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.34, 8, w * 0.5, h * 0.52, Math.max(w, h) * 0.88);
+      bg.addColorStop(0, pal.cycTop);
+      bg.addColorStop(0.55, pal.cycMid);
+      bg.addColorStop(1, pal.cycEdge);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      const cx = w * 0.5 + shiftX * 0.25;
-      const baseCy = h * 0.68 + shiftY * 0.15;
-      const pw = Math.min(w * 0.44, 152);
-      const ph = pw * 0.36;
-      const gap = (12 + spread * 7) * (h / 150);
+      // Subtle floor horizon line
+      const floorY = h * 0.72;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.08, floorY);
+      ctx.lineTo(w * 0.92, floorY);
+      ctx.strokeStyle = pal.isDark ? 'rgba(61, 220, 151, 0.16)' : 'rgba(130, 184, 154, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
 
+      const cx = w * 0.5 + shiftX * 0.22;
+      const baseCy = h * 0.68 + shiftY * 0.12;
+      const pw = Math.min(w * 0.40, h * 0.88, 134);
+      const ph = pw * 0.31;
+      const gap = (10.5 + spread * 7.0) * (h / 150);
+      const plateDepth = 4.5;
+
+      // Studio Floor Layer Depth Shadow Projection
+      const shadowScale = 1 + spread * 0.14;
+      const shadowPts = getIsoChamferPoints(cx, baseCy + 11 + spread * 3.5, pw * shadowScale, ph * shadowScale, 0.14);
+      ctx.save();
+      tracePoints(ctx, shadowPts, 0);
+      const floorShadow = ctx.createRadialGradient(cx, baseCy + 11, pw * 0.1, cx, baseCy + 11, pw * 1.15);
+      floorShadow.addColorStop(0, `rgba(0, 0, 0, ${(0.72 - spread * 0.18).toFixed(3)})`);
+      floorShadow.addColorStop(0.7, 'rgba(3, 8, 6, 0.34)');
+      floorShadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = floorShadow;
+      ctx.fill();
+      ctx.restore();
+
+      // 4 Tactile Chamfered Isometric Translucent Glass / Anodized Plates
       for (let i = 0; i < layers.length; i += 1) {
+        const layer = layers[i];
         const cy = baseCy - i * gap;
         const isTop = i === layers.length - 1;
+        const pts = getIsoChamferPoints(cx, cy, pw, ph, 0.14);
 
         ctx.save();
-        // Isometric diamond plate
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - ph);
-        ctx.lineTo(cx + pw, cy);
-        ctx.lineTo(cx, cy + ph);
-        ctx.lineTo(cx - pw, cy);
-        ctx.closePath();
 
-        ctx.fillStyle = isTop ? 'rgba(20, 48, 36, 0.94)' : 'rgba(13, 24, 19, 0.88)';
+        // Inter-plate soft cast shadow onto plate below
+        if (i > 0) {
+          ctx.save();
+          tracePoints(ctx, pts, gap * 0.45);
+          ctx.fillStyle = `rgba(0, 0, 0, ${(0.24 - spread * 0.08).toFixed(3)})`;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Extruded 3D side bevel faces (left-front & right-front)
+        // Left-front thickness (indices 5..7)
+        ctx.beginPath();
+        ctx.moveTo(pts[5][0], pts[5][1]);
+        ctx.lineTo(pts[6][0], pts[6][1]);
+        ctx.lineTo(pts[7][0], pts[7][1]);
+        ctx.lineTo(pts[7][0], pts[7][1] + plateDepth);
+        ctx.lineTo(pts[6][0], pts[6][1] + plateDepth);
+        ctx.lineTo(pts[5][0], pts[5][1] + plateDepth);
+        ctx.closePath();
+        ctx.fillStyle = isTop ? '#0E241B' : '#091510';
         ctx.fill();
 
+        // Right-front lit chamfer thickness (indices 3..5)
+        ctx.beginPath();
+        ctx.moveTo(pts[3][0], pts[3][1]);
+        ctx.lineTo(pts[4][0], pts[4][1]);
+        ctx.lineTo(pts[5][0], pts[5][1]);
+        ctx.lineTo(pts[5][0], pts[5][1] + plateDepth);
+        ctx.lineTo(pts[4][0], pts[4][1] + plateDepth);
+        ctx.lineTo(pts[3][0], pts[3][1] + plateDepth);
+        ctx.closePath();
+        ctx.fillStyle = isTop
+          ? (pal.isDark ? '#25523E' : '#1E4634')
+          : '#12271E';
+        ctx.fill();
+
+        // Translucent frosted glass / anodized top face
+        tracePoints(ctx, pts, 0);
+        const plateGrad = ctx.createLinearGradient(cx - pw, cy - ph, cx + pw, cy + ph);
+        if (isTop) {
+          plateGrad.addColorStop(0, pal.isDark ? 'rgba(34, 78, 58, 0.86)' : 'rgba(26, 62, 46, 0.88)');
+          plateGrad.addColorStop(0.5, pal.isDark ? 'rgba(20, 48, 36, 0.82)' : 'rgba(18, 42, 32, 0.84)');
+          plateGrad.addColorStop(1, 'rgba(11, 22, 17, 0.88)');
+        } else {
+          plateGrad.addColorStop(0, `rgba(22, 48, 37, ${(0.56 + i * 0.07).toFixed(2)})`);
+          plateGrad.addColorStop(1, `rgba(10, 20, 16, ${(0.66 + i * 0.05).toFixed(2)})`);
+        }
+        ctx.fillStyle = plateGrad;
+        ctx.fill();
+
+        // Etched micro UI wireframe glyphs projected on plate plane
+        drawIsoPlateGlyphs(ctx, cx, cy, pw, ph, layer.glyph, isTop, pal);
+
+        // Crisp rim border + top specular highlight
+        tracePoints(ctx, pts, 0);
         ctx.strokeStyle = isTop
-          ? `rgba(184, 242, 85, ${(0.55 + spec * 0.4).toFixed(3)})`
-          : 'rgba(110, 231, 168, 0.28)';
-        ctx.lineWidth = isTop ? 1.6 : 1;
+          ? (pal.isDark
+            ? `rgba(184, 242, 85, ${(0.65 + spec * 0.35).toFixed(3)})`
+            : `rgba(184, 242, 85, ${(0.52 + spec * 0.38).toFixed(3)})`)
+          : pal.isDark
+            ? `rgba(61, 220, 151, ${(0.34 + i * 0.08).toFixed(3)})`
+            : `rgba(110, 231, 168, ${(0.24 + i * 0.07).toFixed(3)})`;
+        ctx.lineWidth = isTop ? 1.55 : 1.0;
         ctx.stroke();
 
-        // Plate edge thickness
+        // Upper-left chamfered champagne specular edge
         ctx.beginPath();
-        ctx.moveTo(cx - pw, cy);
-        ctx.lineTo(cx, cy + ph);
-        ctx.lineTo(cx + pw, cy);
-        ctx.lineTo(cx + pw, cy + 4);
-        ctx.lineTo(cx, cy + ph + 4);
-        ctx.lineTo(cx - pw, cy + 4);
-        ctx.closePath();
-        ctx.fillStyle = isTop ? 'rgba(18, 60, 45, 0.95)' : 'rgba(10, 20, 16, 0.9)';
-        ctx.fill();
+        ctx.moveTo(pts[7][0], pts[7][1]);
+        ctx.lineTo(pts[0][0], pts[0][1]);
+        ctx.lineTo(pts[1][0], pts[1][1]);
+        ctx.lineTo(pts[2][0], pts[2][1]);
+        ctx.strokeStyle = isTop
+          ? `rgba(232, 180, 74, ${(0.55 + spec * 0.4).toFixed(3)})`
+          : 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = isTop ? 1.5 : 0.9;
+        ctx.stroke();
 
-        // Compact plate label on side
-        ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
-        ctx.fillStyle = isTop ? '#B8F255' : 'rgba(195, 214, 203, 0.72)';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
+        // Compact side index callout when expanded on hover, or crisp top title
         if (isTop) {
-          ctx.fillText(layers[i], cx, cy);
+          ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
+          const tw = ctx.measureText(layer.label).width;
+          drawRoundedRect(ctx, cx - tw * 0.5 - 7, cy - 8.5, tw + 14, 17, 4.5);
+          ctx.fillStyle = 'rgba(7, 13, 10, 0.78)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(232, 180, 74, 0.45)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+
+          ctx.fillStyle = '#EBF8C6';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(layer.label, cx, cy + 0.3);
+        } else if (spread > 0.08) {
+          ctx.globalAlpha = clamp((spread - 0.08) * 1.4, 0, 0.9);
+          ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
+          ctx.fillStyle = pal.isDark ? '#6EE7A8' : '#94DFB8';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(layer.code, cx + pw + 7, cy);
         }
+
         ctx.restore();
       }
 
@@ -1529,14 +2185,27 @@
         indicator.style.opacity = '0';
         return;
       }
-      const activeBtn = $('.wc-studio-nav-list [data-studio-view-btn].is-active') || $('.wc-studio-nav-list [data-studio-view-btn]');
+      const activeBtn = $('.wc-studio-nav-list [data-studio-view-btn].is-active')
+        || $('.wc-studio-nav-list [data-studio-view-btn][aria-current="page"]')
+        || $('.wc-studio-nav-list [data-studio-view-btn]');
       if (!activeBtn) return;
-      const parentRect = (indicator.offsetParent || navList).getBoundingClientRect();
-      const btnRect = activeBtn.getBoundingClientRect();
-      if (!btnRect.height) return;
+
+      // Measure offsetTop directly relative to .wc-studio-nav-list so hiding/showing
+      // .wc-studio-nav-intro or parent transforms never introduce vertical drift.
+      let targetY;
+      let targetH;
+      if (activeBtn.offsetParent === navList) {
+        targetY = activeBtn.offsetTop;
+        targetH = activeBtn.offsetHeight;
+      } else {
+        const listRect = navList.getBoundingClientRect();
+        const btnRect = activeBtn.getBoundingClientRect();
+        targetY = btnRect.top - listRect.top + navList.scrollTop;
+        targetH = btnRect.height;
+      }
+      if (!targetH) return;
+
       indicator.style.transition = 'none';
-      const targetY = btnRect.top - parentRect.top;
-      const targetH = btnRect.height;
       if (snap || !stageObj.initialized || reducedMotion) {
         stageObj.engine.spring_snap(0, targetY);
         stageObj.engine.spring_snap(1, targetH);
@@ -1548,6 +2217,8 @@
       stageObj.dirty = true;
       requestFrame();
     };
+
+    stageObj.onThemeChange = () => measureActive(true);
 
     const setupEngine = (eng) => {
       eng.init_scene(0, 240, 600);
@@ -1564,14 +2235,44 @@
       btn.addEventListener('click', () => queueMicrotask(() => measureActive(false)));
     });
 
+    if (typeof ResizeObserver === 'function') {
+      const navShell = navList.closest('.wc-studio-nav');
+      const ro = new ResizeObserver(() => measureActive(true));
+      ro.observe(navList);
+      if (navShell && navShell !== navList) ro.observe(navShell);
+    }
+    if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+      document.fonts.ready.then(() => measureActive(true)).catch(() => {});
+    }
+
     stageObj.swapWasm = () => swapToWasmIfAvailable(stageObj, setupEngine);
     stageUpdaters.push(stageObj);
     return stageObj;
   }
 
   // =========================================================================
-  // Global Lifecycle: Reduced Motion, Visibility, WASM Hydration
+  // Global Lifecycle: Theme Parity, Reduced Motion, Visibility, WASM Hydration
   // =========================================================================
+  function handleThemeChange() {
+    for (const up of stageUpdaters) {
+      up.onThemeChange?.();
+      up.dirty = true;
+    }
+    requestFrame();
+  }
+
+  window.addEventListener('studio:theme-changed', handleThemeChange);
+  if (typeof MutationObserver === 'function' && document.documentElement) {
+    new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.attributeName === 'data-at-theme') {
+          handleThemeChange();
+          break;
+        }
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-at-theme'] });
+  }
+
   function handleReducedMotionChange(matches) {
     reducedMotion = Boolean(matches);
     for (const eng of engineRegistry) {

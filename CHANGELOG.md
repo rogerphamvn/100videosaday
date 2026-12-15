@@ -15,6 +15,18 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.14.1] — 2026-12-15
+
+- **UI/UX Pro Max Layout Elevation, Dual-Theme Light/Dark Parity & Tactile PBR 3D Canvas Polish**:
+  - **Sidebar Clipping Fix & Architectural Rail (`prototype-v2/studio-atelier.css`)**: Locked horizontal overflow on `.wc-autopilot` / `.wc-studio-shell` (`overflow-x: hidden/clip`), hid the redundant duplicate sidebar brand block (`.wc-studio-nav-intro`), and elevated `.wc-studio-nav` into a crisp `#FFFFFF` (Light) / `#0C1411` (Dark) rail with `WORKFLOW` header, `28×28` icon badges, smooth spring-glided active indicator, and `48px` mobile horizontal pill bar (`<960px`).
+  - **Decluttered `"Thiết lập creative"` Progressive Disclosure (`prototype-v2/studio-atelier.css`)**: Replaced verbose stacked output radio boxes with a sleek `44px` 2-segment pill switch (`1 ảnh | 1 video 15 giây`), de-boxed `.wc-auto-media-selector` into full-width readable rows (eliminating clipped search placeholder text), kept full-width `.wc-auto-field` dropdowns without clipping, and tightened `.wc-studio-steps` for clean containment at `1280×800`.
+  - **Monolith Motion Web Choreography (`T04/T15/T17/T18/T19/T20/T24/T32`)**: Added 4-corner animated HUD frame brackets (`.at-hud-corners`), Vietnamese-safe headline mask-up (`T18`), staggered block settle (`T19/T20`), flowing step connector bar (`T15`), frosted glass topbar (`T32`), and full `@media (prefers-reduced-motion: reduce)` disablement (`T24`).
+  - **1-Click Dual-Theme Parity (`Sáng / Tối`) & Tactile PBR 3D Canvases (`prototype-v2/workflow.html`, `prototype-v2/studio-views.js`, `prototype-v2/studio-views.css`, `prototype-v2/motion-stage.js`)**: Added `[data-at-theme-toggle]` persisted in `localStorage` synchronizing all 5 views and all 3D canvases via `studio:theme-changed`. Upgraded `motion-stage.js` with a machined brushed-metal anodized 3D hero pedestal ring (reacting to Rust `get_stage_highlights_ptr()` rim angle), chamfered industrial lineage node plates with dual-pass glowing Bezier ribbons, and 4-layer etched isometric glass/anodized stacks in View 5.
+- **Verification**:
+  - `python scripts/check-release.py` (`70 HTML references; 4 current concepts`), `node scripts/build-cloudflare.mjs` (`Prepared 29 UI files and 4 design concepts`), `node --check` on `studio-views.js` and `motion-stage.js`, and all 21 Node test suites passed after edits.
+  - Real Chromium QA verified `1280×800` bare `/workflow` (`left = 0`, zero left-edge sidebar clipping, zero horizontal overflow), `1440×900` Light Mode & Dark Mode across Views 1/4/5 (confirming live `Rust/WASM 3D` stages and `Sáng / Tối` theme switching), and Mobile `390×844` with `0` console/CSP/network errors.
+- **Material Limits**: No Cloudflare production deploy (`wrangler deploy`), remote D1 migration, or paid API run was performed.
+
 ## [0.14.0] — 2026-12-15
 
 - **Atelier Kinetic OS Redesign & Rust/WASM 3D Motion Engine (`Neo High` Creative Concept + Multi-Agent Implementation)**:

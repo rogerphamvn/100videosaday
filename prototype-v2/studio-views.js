@@ -570,8 +570,8 @@
           img.style.height = "78px";
           img.style.objectFit = "contain";
           img.style.borderRadius = "8px";
-          img.style.border = "1px solid var(--wc-line)";
-          img.style.background = "#f4f5f1";
+          img.style.border = "1px solid var(--at-hairline, #e3e2da)";
+          img.style.background = "var(--at-bg-well, #F7F6F1)";
           refsRoot.append(img);
         }
       });
@@ -657,7 +657,98 @@
     }
   }
 
+  function syncFirstProjectButton() {
+    const select = $("[data-wc-project]");
+    const btn = $("[data-sv-pick-first-project]");
+    if (!select || !btn) return;
+    const firstReal = [...select.options].find((opt) => clean(opt.value) !== "");
+    if (!clean(select.value) && firstReal) {
+      const label = clean(firstReal.textContent, "dự án có sẵn");
+      btn.textContent = `Mở dự án: ${label}`;
+      btn.hidden = false;
+    } else {
+      btn.hidden = true;
+    }
+  }
+
+  function renderThemeIcon(isDark) {
+    const svg = makeSvgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    if (isDark) {
+      svg.append(
+        makeSvgEl("circle", { cx: "12", cy: "12", r: "4" }),
+        makeSvgEl("path", { d: "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" })
+      );
+    } else {
+      svg.append(
+        makeSvgEl("path", { d: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" })
+      );
+    }
+    return svg;
+  }
+
+  function applyTheme(nextTheme, notify = false) {
+    const theme = nextTheme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.atTheme = theme;
+    document.documentElement.style.colorScheme = theme;
+    const btn = $("[data-at-theme-toggle]");
+    if (btn) {
+      const isDark = theme === "dark";
+      btn.setAttribute("aria-pressed", String(isDark));
+      btn.replaceChildren(renderThemeIcon(isDark), make("span", "", isDark ? "Sáng" : "Tối"));
+    }
+    if (notify) {
+      window.dispatchEvent(new CustomEvent("studio:theme-changed", { detail: { theme } }));
+    }
+  }
+
+  function initTheme() {
+    let saved = "light";
+    try {
+      const stored = localStorage.getItem("chl_theme");
+      if (stored === "dark" || stored === "light") saved = stored;
+    } catch {
+      saved = "light";
+    }
+    applyTheme(saved, false);
+
+    $("[data-at-theme-toggle]")?.addEventListener("click", () => {
+      const current = document.documentElement.dataset.atTheme === "dark" ? "dark" : "light";
+      const next = current === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("chl_theme", next);
+      } catch {
+        // Ignore storage errors in restricted contexts.
+      }
+      applyTheme(next, true);
+    });
+  }
+
+  function initProjectQuickPick() {
+    const select = $("[data-wc-project]");
+    const btn = $("[data-sv-pick-first-project]");
+    if (!select || !btn) return;
+
+    btn.addEventListener("click", () => {
+      const firstReal = [...select.options].find((opt) => clean(opt.value) !== "");
+      if (!firstReal) return;
+      select.value = firstReal.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      syncFirstProjectButton();
+    });
+
+    select.addEventListener("change", syncFirstProjectButton);
+    if (typeof MutationObserver === "function") {
+      new MutationObserver(syncFirstProjectButton).observe(select, {
+        childList: true,
+        subtree: true,
+        attributes: true
+      });
+    }
+    syncFirstProjectButton();
+  }
+
   function renderActiveView() {
+    syncFirstProjectButton();
     const ctx = extractContext();
     const productSource = ctx.sources.find((s) => s.kind === "product") || ctx.sources[0];
     window.dispatchEvent(new CustomEvent("studio:hero-data", {
@@ -765,6 +856,9 @@
     viewState.selectedWinnerIndex = idx;
     if (viewState.view === "remix") renderActiveView();
   });
+
+  initTheme();
+  initProjectQuickPick();
 
   const initialView = new URLSearchParams(location.search).get("view") || "autopilot";
   switchView(initialView);

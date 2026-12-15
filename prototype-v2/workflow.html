@@ -41,6 +41,7 @@
           <button type="button" data-wc-mode-button="autopilot" aria-pressed="true">Tự động</button>
           <button type="button" data-wc-mode-button="canvas" aria-pressed="false">Canvas nâng cao</button>
         </div>
+        <button type="button" class="wc-button at-theme-toggle" data-at-theme-toggle aria-pressed="false" title="Chuyển chế độ Sáng / Tối"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg><span>Tối</span></button>
         <div class="wc-budget-brief" aria-label="Ngân sách pilot"><span data-wc-budget-spent>— đã dùng</span><b>·</b><span data-wc-budget-held>— giữ</span><b>·</b><span data-wc-budget-remaining>— còn</span></div>
         <button type="button" class="wc-button wc-button-setup" data-wc-provider-open-top><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7a4 4 0 1 1-7.5 2H3v4h3v3h3v3h3l3-3"/></svg>Thiết lập chạy</button>
         <button type="button" class="wc-button wc-button-dark" data-wc-preflight>
@@ -197,6 +198,7 @@
             <section class="wc-studio-preview-col" data-studio-panel="preview" aria-label="Xem trước ý tưởng và tiến trình">
               <div class="wc-studio-preview-frame">
                 <canvas class="at-stage-canvas" data-hero-stage aria-hidden="true"></canvas>
+                <span class="at-hud-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                 <div class="wc-studio-preview-head">
                   <strong>Xem trước ý tưởng</strong>
                   <span class="wc-studio-preview-badge" data-studio-preview-badge>Minh họa · Chưa tạo</span>
@@ -205,6 +207,7 @@
                 <div class="wc-studio-preview-stage" data-studio-preview-stage>
                   <div class="wc-studio-preview-empty">
                     <p>Chọn dự án có ảnh thật để xem khung tham chiếu sản phẩm. Output chỉ hiển thị sau khi tạo hoặc import hợp lệ.</p>
+                    <button type="button" class="at-hero-quick-btn" data-sv-pick-first-project hidden>Mở dự án có sẵn</button>
                   </div>
                 </div>
               </div>

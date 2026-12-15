@@ -1,10 +1,10 @@
-/* Creative Hook Lab — Unified 5-View Studio Design System (Atelier Kinetic OS Edition) */
+/* Creative Hook Lab — Unified 5-View Studio Design System (Atelier Kinetic OS Edition · Dual-Theme Parity) */
 :root {
-  --wc-surface-alt: var(--at-bg-well, #F8F9F5);
-  --wc-forest: var(--at-forest, #123C2D);
-  --wc-forest-hover: var(--at-forest-hover, #0C2B20);
-  --wc-sage-soft: var(--at-forest-soft, #E5F1EA);
-  --wc-sage-bd: var(--at-forest-bd, rgba(18, 60, 45, 0.22));
+  --wc-surface-alt: var(--at-bg-well, #F7F6F1);
+  --wc-forest: var(--at-accent, #123C2D);
+  --wc-forest-hover: var(--at-btn-forest-hover, #0C2B20);
+  --wc-sage-soft: var(--at-accent-soft, #E5F1EA);
+  --wc-sage-bd: var(--at-accent-bd, rgba(18, 60, 45, 0.22));
   --wc-amber-bg: var(--at-amber-bg, #FDF4DD);
   --wc-amber-ink: var(--at-amber-ink, #7A4E0B);
   --wc-amber-bd: var(--at-amber-bd, #E8C77B);
@@ -12,6 +12,14 @@
   --wc-info-ink: var(--at-info-ink, #1B487F);
   --wc-info-bd: var(--at-info-bd, #C2D9F4);
   --wc-preview-dark: var(--at-bg-stage, #0D1411);
+}
+
+.wc-autopilot .empty-state {
+  background: var(--at-bg-well, #F7F6F1);
+  color: var(--at-ink-muted, #5E6C64);
+  border: 1px dashed var(--at-hairline-strong, rgba(15, 28, 22, 0.16));
+  border-radius: 12px;
+  padding: 16px;
 }
 
 /* Unified Left Sidebar active state across 5 views */
@@ -112,7 +120,7 @@
   width: 22px;
   height: 1.5px;
   margin: 0 8px;
-  background: rgba(18, 60, 45, 0.14);
+  background: var(--at-hairline-strong, rgba(18, 60, 45, 0.14));
 }
 .sv-stepper li.is-done + li::before,
 .sv-stepper li.is-active::before {
@@ -124,7 +132,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1.5px solid rgba(18, 60, 45, 0.18);
+  border: 1.5px solid var(--at-hairline-strong, rgba(18, 60, 45, 0.18));
   background: var(--wc-surface-alt);
   font-size: 11px;
   font-weight: 750;
@@ -142,8 +150,8 @@
 .sv-stepper li.is-done span,
 .sv-stepper li.is-active span {
   border-color: var(--wc-forest);
-  background: var(--wc-forest);
-  color: #FFFFFF;
+  background: var(--at-btn-forest-bg, #123C2D);
+  color: var(--at-btn-forest-ink, #FFFFFF);
 }
 .sv-stepper li.is-active {
   color: var(--wc-forest);
@@ -154,10 +162,10 @@
 .sv-btn-forest {
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid var(--wc-forest);
+  border: 1px solid var(--at-accent-bd, #123C2D);
   border-radius: 10px;
-  background: var(--wc-forest);
-  color: #FFFFFF;
+  background: var(--at-btn-forest-bg, #123C2D);
+  color: var(--at-btn-forest-ink, #FFFFFF);
   cursor: pointer;
   font-size: 12.5px;
   font-weight: 700;
@@ -278,7 +286,7 @@
   height: 156px;
   display: grid;
   place-items: center;
-  background: #ECEEE7;
+  background: var(--at-bg-well, #ECEEE7);
   overflow: hidden;
 }
 .sv-source-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -323,14 +331,14 @@
 }
 .sv-motivator-card:hover {
   border-color: var(--wc-sage-bd);
-  background: #FAFBF8;
+  background: var(--at-bg-well, #FAFBF8);
   box-shadow: var(--at-shadow-lift, 0 12px 28px -8px rgba(18, 60, 45, 0.12));
   transform: translateY(-1px);
 }
 .sv-motivator-card.is-selected {
   border-color: var(--wc-forest);
-  background: #F4FAF6;
-  box-shadow: 0 0 0 1px rgba(18, 60, 45, 0.18), 0 8px 22px -8px rgba(18, 60, 45, 0.16);
+  background: var(--at-accent-soft, #F4FAF6);
+  box-shadow: 0 0 0 1px var(--at-accent-bd, rgba(18, 60, 45, 0.18)), 0 8px 22px -8px rgba(18, 60, 45, 0.16);
 }
 .sv-mot-head { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .sv-mot-num {
@@ -339,23 +347,23 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #ECEEE7;
+  background: var(--at-bg-well, #ECEEE7);
   color: var(--at-ink-primary, #0E1713);
   font-size: 11.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.sv-motivator-card.is-selected .sv-mot-num { background: var(--wc-forest); color: #FFFFFF; }
+.sv-motivator-card.is-selected .sv-mot-num { background: var(--at-btn-forest-bg, #123C2D); color: var(--at-btn-forest-ink, #FFFFFF); }
 .sv-mot-head strong { display: block; font-size: 14.5px; color: var(--at-ink-primary, #0E1713); }
 .sv-mot-head small { display: block; font-size: 12px; color: var(--at-ink-muted, #627068); margin-top: 2px; line-height: 1.4; }
 .sv-mot-radio {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 1.5px solid rgba(18, 60, 45, 0.24);
+  border: 1.5px solid var(--at-hairline-strong, rgba(18, 60, 45, 0.24));
   display: grid;
   place-items: center;
-  color: #FFFFFF;
+  color: var(--at-btn-forest-ink, #FFFFFF);
 }
 .sv-mot-radio svg {
   width: 12px;
@@ -366,7 +374,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.sv-motivator-card.is-selected .sv-mot-radio { border-color: var(--wc-forest); background: var(--wc-forest); }
+.sv-motivator-card.is-selected .sv-mot-radio { border-color: var(--wc-forest); background: var(--at-btn-forest-bg, #123C2D); }
 .sv-mot-meta {
   display: grid;
   gap: 6px;
@@ -485,8 +493,8 @@
 }
 .sv-hook-card.is-selected {
   border-color: var(--wc-forest);
-  background: #F4FAF6;
-  box-shadow: 0 0 0 1px rgba(18, 60, 45, 0.18), 0 8px 22px -8px rgba(18, 60, 45, 0.16);
+  background: var(--at-accent-soft, #F4FAF6);
+  box-shadow: 0 0 0 1px var(--at-accent-bd, rgba(18, 60, 45, 0.18)), 0 8px 22px -8px rgba(18, 60, 45, 0.16);
 }
 .sv-hook-visual {
   position: relative;
@@ -587,7 +595,7 @@
   display: grid;
   place-items: center;
   border-radius: 8px;
-  background: rgba(122, 78, 11, 0.10);
+  background: rgba(232, 180, 74, 0.16);
   color: var(--wc-amber-ink);
 }
 .sv-warning-icon svg {
@@ -617,6 +625,7 @@
   padding: 11px 10px;
   border-bottom: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.10));
   text-align: left;
+  color: var(--at-ink-primary, #0E1713);
 }
 .sv-table th {
   color: var(--at-ink-muted, #627068);
@@ -630,7 +639,7 @@
   font-weight: 650;
 }
 .sv-table tbody tr { cursor: pointer; transition: background-color 120ms ease; }
-.sv-table tbody tr:hover { background: #F6F9F6; }
+.sv-table tbody tr:hover { background: var(--at-bg-well, #F6F9F6); }
 .sv-table tbody tr.is-selected { background: var(--wc-sage-soft); }
 
 .sv-info-callout {
@@ -763,7 +772,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   padding-top: 12px;
-  border-top: 1.5px dashed rgba(18, 60, 45, 0.22);
+  border-top: 1.5px dashed var(--at-hairline-strong, rgba(18, 60, 45, 0.22));
 }
 .sv-tree-branch {
   padding: 12px;
@@ -805,6 +814,7 @@
   border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.10));
   border-radius: 10px;
   background: var(--wc-surface-alt);
+  color: var(--at-ink-primary, #0E1713);
   font-size: 12px;
 }
 .sv-lock-row small { display: block; color: var(--at-ink-muted, #627068); font-size: 11px; margin-top: 2px; }
@@ -838,6 +848,7 @@
   border: 1px solid var(--at-hairline-strong, rgba(18, 60, 45, 0.16));
   border-radius: 10px;
   background: var(--at-bg-surface, #FFFFFF);
+  color: var(--at-ink-primary, #0E1713);
   cursor: pointer;
   font-size: 11.5px;
   font-weight: 700;
@@ -851,6 +862,7 @@
   border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.10));
   border-radius: 9px;
   background: var(--wc-surface-alt);
+  color: var(--at-ink-primary, #0E1713);
   text-align: center;
   font-size: 11px;
   font-weight: 700;
@@ -933,6 +945,26 @@
 .sv-preview-item strong { display: block; color: var(--at-ink-primary, #0E1713); font-size: 12.5px; }
 .sv-preview-item small { color: var(--at-ink-muted, #627068); font-size: 11px; }
 .sv-export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Dark Obsidian Emerald Parity Overrides for Views 2-5 */
+html[data-at-theme="dark"] .sv-json-pre {
+  background: #060B08;
+  border-color: rgba(61, 220, 151, 0.22);
+  scrollbar-color: rgba(61, 220, 151, 0.28) #060B08;
+}
+html[data-at-theme="dark"] .sv-warning-banner code {
+  background: rgba(0, 0, 0, 0.28);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+html[data-at-theme="dark"] .sv-prompt-inspector strong,
+html[data-at-theme="dark"] .sv-deliverable-card > p {
+  color: var(--at-ink-secondary);
+}
+html[data-at-theme="dark"] .sv-tree-leaf {
+  background: var(--at-bg-surface);
+  border-color: var(--at-hairline);
+}
 
 /* Responsive Overrides for Views 2-5 */
 @media (max-width: 1180px) {
