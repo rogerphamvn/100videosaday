@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="workflow-canvas.css">
   <link rel="stylesheet" href="studio-views.css">
   <link rel="stylesheet" href="studio-atelier.css">
+  <link rel="stylesheet" href="studio-guided.css">
   <script src="auth.js" defer></script>
   <script src="shared-shell.js" defer></script>
   <script src="workflow.js" defer></script>
@@ -19,6 +20,7 @@
   <script src="deliverables-export.js" defer></script>
   <script src="motion-stage.js" defer></script>
   <script src="studio-views.js" defer></script>
+  <script src="studio-guided.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workflow-canvas">Bỏ qua điều hướng</a>
@@ -67,23 +69,23 @@
             <span class="at-nav-indicator" data-nav-indicator aria-hidden="true"></span>
             <button type="button" class="is-active" data-studio-view-btn="autopilot" aria-current="page">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z"/></svg>
-              <span>Tự động</span>
+              <span>1. Sản phẩm thật</span>
             </button>
             <button type="button" data-studio-view-btn="insight">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg>
-              <span>Insight &amp; Motivator</span>
+              <span>2. Chọn góc đánh</span>
             </button>
             <button type="button" data-studio-view-btn="creative">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 15 3.5-3.5L14 15l2.5-2.5L20 16"/><circle cx="8.5" cy="8.5" r="1.5"/></svg>
-              <span>Creative Lab</span>
+              <span>3. Kịch bản Opus 5.5</span>
             </button>
             <button type="button" data-studio-view-btn="remix">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 15V9M12 15V5M17 15v-3"/></svg>
-              <span>Test &amp; Winners</span>
+              <span>4. Test &amp; 3D Lineage</span>
             </button>
             <button type="button" data-studio-view-btn="export">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-              <span>Social Plan &amp; Concept</span>
+              <span>5. Xuất Studio HTML</span>
             </button>
             <span class="wc-studio-nav-divider" aria-hidden="true"></span>
             <button type="button" data-evg-open="import">
@@ -109,13 +111,25 @@
         </aside>
 
         <div class="wc-studio-views-host">
+        <nav class="gd-stepper-rail" data-guided-rail aria-label="Tiến trình 4 bước">
+          <div class="gd-stepper-inner">
+            <div class="gd-stepper-pills" role="list">
+              <button type="button" class="gd-step-pill is-active" data-guided-step="1" data-guided-target="autopilot" aria-current="step"><span class="gd-step-num">1</span><span class="gd-step-label">Sản phẩm thật</span></button>
+              <button type="button" class="gd-step-pill" data-guided-step="2" data-guided-target="insight"><span class="gd-step-num">2</span><span class="gd-step-label">Chọn góc đánh</span></button>
+              <button type="button" class="gd-step-pill" data-guided-step="3" data-guided-target="creative"><span class="gd-step-num">3</span><span class="gd-step-label">Kịch bản Opus 5.5</span></button>
+              <button type="button" class="gd-step-pill" data-guided-step="4" data-guided-target="export"><span class="gd-step-num">4</span><span class="gd-step-label">Dựng &amp; Xuất bản</span></button>
+            </div>
+            <span class="gd-rail-opus-tag" data-gd-opus-badge>Opus 5.5 · Chờ kiểm tra</span>
+          </div>
+          <div class="gd-progress-track" aria-hidden="true"><span class="gd-progress-fill" data-gd-progress-fill></span></div>
+        </nav>
         <div class="wc-studio-workspace" data-view-screen="autopilot">
           <div class="wc-studio-titlebar">
             <div>
-              <span class="eyebrow">Autopilot · một lần thiết lập</span>
-              <h1 id="wc-autopilot-title">Creative mới</h1>
+              <span class="eyebrow">Bước 1 / 4 · Nguồn thật S0</span>
+              <h1 id="wc-autopilot-title">Bắt đầu từ sản phẩm thật của bạn</h1>
             </div>
-            <p class="wc-studio-subtitle">Thiết lập nguồn sản phẩm thật, model và ngân sách ở cột trái; xem trước ở giữa; duyệt EVG và creative bên dưới.</p>
+            <p class="wc-studio-subtitle">Chọn dự án có sẵn hoặc tải ảnh sản phẩm &amp; bao bì gốc. Khi đã kết nối OpenRouter, Claude Opus 5.5 tự chạy ngầm để phân tích và viết kịch bản.</p>
           </div>
 
           <nav class="wc-mobile-tabs" role="tablist" aria-label="Vùng làm việc trên màn nhỏ">
@@ -147,27 +161,12 @@
                   <label><input type="radio" name="mediaType" value="image" checked><span><b>1 ảnh</b><small>Tạo một ảnh từ prompt đã kiểm tra</small></span></label>
                   <label><input type="radio" name="mediaType" value="video"><span><b>1 video 15 giây</b><small>Tạo một đoạn 15 giây; chưa tự ghép clip dài</small></span></label>
                 </fieldset>
-                <label class="wc-auto-field">Mục tiêu
-                  <select name="goal" required>
-                    <option value="test_angles">Tìm nhiều góc quảng cáo để test</option>
-                    <option value="product_demo">Demo sản phẩm rõ công dụng</option>
-                    <option value="ugc_ads">UGC ads tự nhiên</option>
-                    <option value="tvc_ads">TVC ads chỉn chu</option>
-                  </select>
-                </label>
-                <label class="wc-auto-field">Ưu tiên sáng tạo
-                  <select name="creativePriority" required><option value="balanced">Cân bằng · đề xuất</option><option value="quality">Ưu tiên chất lượng</option><option value="speed">Ưu tiên tốc độ</option></select>
-                </label>
-                <section class="wc-auto-media-selector" data-auto-media-selector aria-labelledby="wc-auto-media-title">
-                  <div class="wc-auto-media-head"><div><strong id="wc-auto-media-title">Provider và model tạo creative</strong><p>Chọn trực tiếp cho đầu ra phía trên. Phải lưu trước khi Autopilot có thể chạy.</p></div><span data-auto-media-saved>Chưa có cấu hình đã lưu</span></div>
-                  <div class="wc-auto-media-fields">
-                    <label>Provider<select data-auto-media-provider><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
-                    <label>Tìm model<input type="search" data-auto-media-search maxlength="120" autocomplete="off" placeholder="GPT Image, Nano Banana, Seedance…"></label>
-                    <label class="is-wide">Model<select data-auto-media-model><option value="">Chọn dự án để tải catalog</option></select></label>
-                  </div>
-                  <p class="wc-auto-media-status" data-auto-media-status role="status">Chọn dự án để tải model.</p>
-                  <div class="wc-auto-media-actions"><button type="button" class="wc-button" data-auto-media-key hidden>Nhập key provider</button><button type="button" class="wc-button wc-button-dark" data-auto-media-save disabled>Lưu model cho dự án</button></div>
-                </section>
+                <div class="gd-goal-grid" role="group" aria-label="Chọn nhanh mục tiêu quảng cáo">
+                  <button type="button" class="gd-goal-card is-active" data-gd-goal-pick="test_angles" aria-pressed="true"><strong>Tìm nhiều góc test</strong><small>Đa dạng hook &amp; nỗi đau</small></button>
+                  <button type="button" class="gd-goal-card" data-gd-goal-pick="product_demo" aria-pressed="false"><strong>Demo công dụng rõ</strong><small>Trực quan, dễ tin ngay</small></button>
+                  <button type="button" class="gd-goal-card" data-gd-goal-pick="ugc_ads" aria-pressed="false"><strong>UGC ads tự nhiên</strong><small>Đời thực như người dùng chia sẻ</small></button>
+                  <button type="button" class="gd-goal-card" data-gd-goal-pick="tvc_ads" aria-pressed="false"><strong>TVC ads chỉn chu</strong><small>Góc quay &amp; ánh sáng studio</small></button>
+                </div>
                 <div class="wc-studio-ratio-block">
                   <span>Tỷ lệ khung hình <small>(planning)</small></span>
                   <div class="wc-studio-ratios" role="group" aria-label="Tỷ lệ khung hình planning">
@@ -176,14 +175,40 @@
                     <button type="button" data-studio-ratio="16:9" aria-pressed="false">16:9</button>
                   </div>
                 </div>
-                <div class="wc-auto-budget">
-                  <div><strong>Ngân sách tối đa</strong><p>Tối đa 2 USD chung cho AI pipeline và media.</p></div>
-                  <label>Tổng trần (USD)<input name="budgetUsd" type="number" min="0.01" max="2" step="0.01" value="2.00" required></label>
-                  <label>Tối đa ảnh/video (USD)<input name="maxPerJobUsd" type="number" min="0.01" max="2" step="0.01" value="0.50" required></label>
-                </div>
-                <details class="wc-auto-model-summary" data-auto-model-details>
-                  <summary>Model và provider sẽ dùng <span data-auto-model-summary>đang chờ dự án</span></summary>
-                  <dl data-auto-models><div><dt>AI pipeline</dt><dd>Chưa tải cấu hình</dd></div><div><dt>Creative</dt><dd>Chưa tải cấu hình</dd></div></dl>
+                <details class="gd-advanced-drawer" data-guided-advanced>
+                  <summary><span>Tùy chỉnh model media &amp; ngân sách (Nâng cao)</span><small>Mở khi cần đổi model ảnh/video</small></summary>
+                  <div class="gd-advanced-body">
+                    <label class="wc-auto-field">Mục tiêu
+                      <select name="goal" required>
+                        <option value="test_angles">Tìm nhiều góc quảng cáo để test</option>
+                        <option value="product_demo">Demo sản phẩm rõ công dụng</option>
+                        <option value="ugc_ads">UGC ads tự nhiên</option>
+                        <option value="tvc_ads">TVC ads chỉn chu</option>
+                      </select>
+                    </label>
+                    <label class="wc-auto-field">Ưu tiên sáng tạo
+                      <select name="creativePriority" required><option value="balanced">Cân bằng · đề xuất</option><option value="quality">Ưu tiên chất lượng</option><option value="speed">Ưu tiên tốc độ</option></select>
+                    </label>
+                    <section class="wc-auto-media-selector" data-auto-media-selector aria-labelledby="wc-auto-media-title">
+                      <div class="wc-auto-media-head"><div><strong id="wc-auto-media-title">Provider và model tạo creative</strong><p>Chọn trực tiếp cho đầu ra phía trên. Phải lưu trước khi Autopilot có thể chạy.</p></div><span data-auto-media-saved>Chưa có cấu hình đã lưu</span></div>
+                      <div class="wc-auto-media-fields">
+                        <label>Provider<select data-auto-media-provider><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
+                        <label>Tìm model<input type="search" data-auto-media-search maxlength="120" autocomplete="off" placeholder="GPT Image, Nano Banana, Seedance…"></label>
+                        <label class="is-wide">Model<select data-auto-media-model><option value="">Chọn dự án để tải catalog</option></select></label>
+                      </div>
+                      <p class="wc-auto-media-status" data-auto-media-status role="status">Chọn dự án để tải model.</p>
+                      <div class="wc-auto-media-actions"><button type="button" class="wc-button" data-auto-media-key hidden>Nhập key provider</button><button type="button" class="wc-button wc-button-dark" data-auto-media-save disabled>Lưu model cho dự án</button></div>
+                    </section>
+                    <div class="wc-auto-budget">
+                      <div><strong>Ngân sách tối đa</strong><p>Tối đa 2 USD chung cho AI pipeline và media.</p></div>
+                      <label>Tổng trần (USD)<input name="budgetUsd" type="number" min="0.01" max="2" step="0.01" value="2.00" required></label>
+                      <label>Tối đa ảnh/video (USD)<input name="maxPerJobUsd" type="number" min="0.01" max="2" step="0.01" value="0.50" required></label>
+                    </div>
+                    <details class="wc-auto-model-summary" data-auto-model-details>
+                      <summary>Model và provider sẽ dùng <span data-auto-model-summary>đang chờ dự án</span></summary>
+                      <dl data-auto-models><div><dt>AI pipeline</dt><dd>Chưa tải cấu hình</dd></div><div><dt>Creative</dt><dd>Chưa tải cấu hình</dd></div></dl>
+                    </details>
+                  </div>
                 </details>
                 <div class="wc-auto-blocker" data-auto-blocker hidden>
                   <div><strong data-auto-blocker-title>Chưa sẵn sàng</strong><p data-auto-blocker-copy>Cần hoàn tất kết nối trước khi chạy.</p></div>
@@ -218,6 +243,20 @@
                 <li data-studio-step="hooks"><span>3</span><b>Hooks</b></li>
                 <li data-studio-step="creative"><span>4</span><b>Creative</b></li>
               </ol>
+
+              <section class="gd-opus-mini" data-gd-opus-mini aria-label="Trạng thái chạy ngầm Claude Opus 5.5">
+                <div class="gd-opus-mini-top">
+                  <div class="gd-opus-mini-title">
+                    <span class="gd-opus-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 14.8 9.2 21 12l-6.2 2.8L12 21l-2.8-6.2L3 12l6.2-2.8Z"/></svg></span>
+                    <strong>Chạy ngầm · Claude Opus 5.5</strong>
+                  </div>
+                  <span class="gd-opus-mini-pill" data-gd-opus-mini-state>Đang kiểm tra OpenRouter…</span>
+                </div>
+                <p class="gd-opus-mini-note">Tự động đọc ảnh S0 &amp; dữ liệu phân tích để viết kịch bản, Hook và MEGA JSON.</p>
+                <div class="gd-opus-mini-actions">
+                  <button type="button" class="sv-btn-outline gd-mini-btn" data-gd-open-provider>Kết nối / Đổi key</button>
+                </div>
+              </section>
 
               <section class="wc-evg-summary-bar" data-evg-summary-bar hidden aria-label="Gói dữ liệu EVG Growth OS">
                 <div>
@@ -281,14 +320,19 @@
               <button type="button" class="wc-studio-asset-add" data-evg-open="import">+ Thêm ý tưởng / Import EVG</button>
             </div>
           </section>
+          <footer class="gd-footer-bar" data-guided-footer="1">
+            <button type="button" class="sv-btn-outline" data-evg-open="import">Nạp nhanh từ EVG</button>
+            <button type="button" class="sv-btn-forest gd-footer-next" data-gd-next="insight">Tiếp tục: Chọn góc đánh <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+          </footer>
         </div>
 
         <!-- VIEW 2: INSIGHT & MOTIVATOR -->
         <div class="wc-studio-workspace" data-view-screen="insight">
           <header class="sv-head">
             <div>
-              <h1>Từ sản phẩm đến lý do mua</h1>
-              <p>Phân tích sản phẩm thật, khám phá insight và lựa chọn motivator phù hợp để phát triển ý tưởng sáng tạo.</p>
+              <span class="gd-step-eyebrow">Bước 2 / 4 · Lý do mua thật</span>
+              <h1>Chọn lý do khiến khách dừng lại</h1>
+              <p>Chọn 1 trong 3 động cơ mua bám sát nguồn thật, đối chiếu phản biện trước khi đưa sang Opus 5.5 viết kịch bản.</p>
             </div>
             <ol class="sv-stepper" aria-label="Tiến trình 5 bước">
               <li class="is-done"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7"/></svg></span>Sản phẩm</li>
@@ -315,17 +359,44 @@
               <div data-sv-motivator-inspector></div>
             </aside>
           </div>
+          <footer class="gd-footer-bar" data-guided-footer="2">
+            <button type="button" class="sv-btn-outline gd-footer-prev" data-gd-prev="autopilot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg> Quay lại Sản phẩm</button>
+            <button type="button" class="sv-btn-forest gd-footer-next" data-gd-next="creative">Viết kịch bản với Opus 5.5 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+          </footer>
         </div>
 
         <!-- VIEW 3: CREATIVE LAB (HOOK MATRIX + PROMPT INSPECTOR) -->
         <div class="wc-studio-workspace" data-view-screen="creative">
           <header class="sv-head">
             <div>
-              <h1>Một motivator. Nhiều cách mở đầu.</h1>
-              <p>Từ một động lực người dùng, tổ chức nhiều góc tiếp cận sáng tạo kèm MEGA + Negative JSON kiểm soát.</p>
+              <span class="gd-step-eyebrow">Bước 3 / 4 · Claude Opus 5.5 chạy ngầm</span>
+              <h1>Kịch bản &amp; góc mở đầu từ Opus 5.5</h1>
+              <p>Khi có OpenRouter key, Claude Opus 5.5 tự đọc ảnh S0 &amp; dữ liệu phân tích ở nền để viết Hook, kịch bản 45–60s và Prompt JSON chuẩn.</p>
             </div>
             <span class="sv-status-badge">Hook Matrix · Provenance thật</span>
           </header>
+          <section class="gd-opus-card" data-gd-opus-panel aria-label="Động cơ viết kịch bản ngầm Claude Opus 5.5">
+            <div class="gd-opus-head">
+              <div class="gd-opus-brand">
+                <span class="gd-opus-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3v2m6-2v2M9 19v2m6-2v2M3 9h2m-2 6h2m14-6h2m-2 6h2M7 7h10v10H7z"/><path d="M10 10h4v4h-4z"/></svg></span>
+                <div>
+                  <strong>Động cơ viết kịch bản ngầm · Claude Opus 5.5</strong>
+                  <small>Tự động áp dụng theo policy hệ thống ngay sau khi có provider OpenRouter</small>
+                </div>
+              </div>
+              <div class="gd-opus-actions">
+                <span class="gd-opus-status-pill" data-gd-opus-status>Đang kiểm tra OpenRouter…</span>
+                <button type="button" class="sv-btn-outline gd-sm-btn" data-gd-open-provider>Kết nối OpenRouter</button>
+                <button type="button" class="sv-btn-outline gd-sm-btn" data-gd-jump-advanced>Tùy chỉnh media &amp; ngân sách</button>
+              </div>
+            </div>
+            <div class="gd-opus-pipeline" data-gd-opus-pipeline>
+              <div class="gd-opus-stage" data-gd-stage="analyze"><span class="gd-stage-idx">01</span><strong>Phân tích ảnh S0</strong><em>Claude Opus 5.5</em><small data-gd-stage-state>Chờ chạy</small></div>
+              <div class="gd-opus-stage" data-gd-stage="research"><span class="gd-stage-idx">02</span><strong>Nghiên cứu bằng chứng</strong><em>Gemini 3.8 Flash</em><small data-gd-stage-state>Chờ chạy</small></div>
+              <div class="gd-opus-stage" data-gd-stage="strategy"><span class="gd-stage-idx">03</span><strong>Chiến lược &amp; Hook</strong><em>Claude Opus 5.5</em><small data-gd-stage-state>Chờ chạy</small></div>
+              <div class="gd-opus-stage" data-gd-stage="prompt"><span class="gd-stage-idx">04</span><strong>Kịch bản &amp; MEGA JSON</strong><em>Claude Opus 5.5</em><small data-gd-stage-state>Chờ chạy</small></div>
+            </div>
+          </section>
           <div class="sv-subtabs" role="tablist" aria-label="Góc nhìn Creative Lab">
             <button type="button" role="tab" aria-selected="true" data-sv-creative-subtab="matrix">Hook matrix</button>
             <button type="button" role="tab" aria-selected="false" data-sv-creative-subtab="gallery">Gallery</button>
@@ -352,12 +423,21 @@
               </div>
             </aside>
           </div>
+          <footer class="gd-footer-bar" data-guided-footer="3">
+            <button type="button" class="sv-btn-outline gd-footer-prev" data-gd-prev="insight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg> Chọn lại góc đánh</button>
+            <button type="button" class="sv-btn-forest gd-footer-next" data-gd-next="export">Sang bước Dựng &amp; Xuất bản <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+          </footer>
         </div>
 
         <!-- VIEW 4: TEST & WINNERS -->
         <div class="wc-studio-workspace" data-view-screen="remix">
+          <div class="gd-step4-switch" role="tablist" aria-label="Chế độ Bước 4">
+            <button type="button" role="tab" aria-selected="false" data-gd-step4-tab="export">Xuất bản Studio HTML</button>
+            <button type="button" role="tab" aria-selected="true" class="is-active" data-gd-step4-tab="remix">Test &amp; 3D Lineage</button>
+          </div>
           <header class="sv-head">
             <div>
+              <span class="gd-step-eyebrow">Bước 4 / 4 · Kiểm chứng &amp; Nhân bản</span>
               <h1>Học từ test. Nhân bản có chủ đích.</h1>
               <p>Chọn creative có dữ liệu đo thật, phân tích yếu tố thành công và tạo biến thể giữ nguyên bất biến sản phẩm.</p>
             </div>
@@ -431,13 +511,22 @@
               <button type="button" class="sv-btn-forest" style="width:100%" data-sv-open-batch-canvas>Mở ghi nhận đo lường &amp; Clone</button>
             </aside>
           </div>
+          <footer class="gd-footer-bar" data-guided-footer="4">
+            <button type="button" class="sv-btn-outline gd-footer-prev" data-gd-prev="creative"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg> Quay lại Kịch bản Opus 5.5</button>
+            <button type="button" class="sv-btn-forest gd-footer-next" data-gd-next="export">Sang Xuất bản Studio HTML <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+          </footer>
         </div>
 
         <!-- VIEW 5: FINAL DELIVERABLES (SOCIAL PLAN STUDIO + CONCEPT DETAIL STUDIO) -->
         <div class="wc-studio-workspace" data-view-screen="export">
+          <div class="gd-step4-switch" role="tablist" aria-label="Chế độ Bước 4">
+            <button type="button" role="tab" aria-selected="true" class="is-active" data-gd-step4-tab="export">Xuất bản Studio HTML</button>
+            <button type="button" role="tab" aria-selected="false" data-gd-step4-tab="remix">Test &amp; 3D Lineage</button>
+          </div>
           <header class="sv-head">
             <div>
-              <h1>Xuất bản Social Plan &amp; Concept Detail</h1>
+              <span class="gd-step-eyebrow">Bước 4 / 4 · Thành phẩm hoàn chỉnh</span>
+              <h1>Kiểm chứng &amp; xuất bản thành phẩm</h1>
               <p>Đầu ra cuối cùng sau khi chốt nguồn thật, motivator, hooks và video plan 45–60s: biên dịch trực tiếp thành 2 file HTML Studio chạy offline 100%.</p>
             </div>
             <button type="button" class="sv-btn-outline" data-evg-open="review">Mở duyệt EVG 4 bước</button>
@@ -484,6 +573,10 @@
               </div>
             </article>
           </div>
+          <footer class="gd-footer-bar" data-guided-footer="4">
+            <button type="button" class="sv-btn-outline gd-footer-prev" data-gd-prev="creative"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg> Quay lại Kịch bản Opus 5.5</button>
+            <button type="button" class="sv-btn-outline" data-evg-open="review">Duyệt &amp; Ghi ngược EVG</button>
+          </footer>
         </div>
         </div>
       </div>

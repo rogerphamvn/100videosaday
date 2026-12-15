@@ -39,6 +39,8 @@ const PRIVATE_ASSETS = new Map([
   ['/studio-views.css', '/studio-views.css'],
   ['/studio-views.js', '/studio-views.js'],
   ['/studio-atelier.css', '/studio-atelier.css'],
+  ['/studio-guided.css', '/studio-guided.css'],
+  ['/studio-guided.js', '/studio-guided.js'],
   ['/motion-stage.js', '/motion-stage.js'],
   ['/rust-motion-engine.wasm', '/rust-motion-engine.wasm'],
   ['/deliverables-export.js', '/deliverables-export.js'],

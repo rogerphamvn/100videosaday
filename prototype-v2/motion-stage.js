@@ -2262,6 +2262,15 @@
   }
 
   window.addEventListener('studio:theme-changed', handleThemeChange);
+  let postTransitionSettleTimer = 0;
+  window.addEventListener('studio:view-changed', () => {
+    if (postTransitionSettleTimer) window.clearTimeout(postTransitionSettleTimer);
+    postTransitionSettleTimer = window.setTimeout(() => {
+      postTransitionSettleTimer = 0;
+      for (const up of stageUpdaters) up.dirty = true;
+      requestFrame();
+    }, 360);
+  });
   if (typeof MutationObserver === 'function' && document.documentElement) {
     new MutationObserver((mutations) => {
       for (const m of mutations) {

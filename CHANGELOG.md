@@ -15,6 +15,24 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.15.0] — 2026-12-15
+
+- **Guided Atelier v3.0 — Step-by-Step Editorial Studio & Honest Claude Opus 5.5 Background Engine**:
+  - **Guided 4-Step Flow (`prototype-v2/studio-guided.css`, `prototype-v2/studio-guided.js`, `prototype-v2/workflow.html`)**:
+    - Added sticky Top Guided 4-Step Rail (`1 Sản phẩm thật → 2 Chọn góc đánh → 3 Kịch bản Opus 5.5 → 4 Dựng & Xuất bản`) with continuous GPU-composited progress bar (`scaleX`), live Opus 5.5 readiness badge, direction-aware slide/fade transitions (`data-step-dir="next"|"prev"`, `340ms cubic-bezier(.16,1,.3,1)`), `Alt+ArrowLeft/Right` keyboard navigation, and calm Back/Next footer bars across every step.
+    - Simplified Step 1 (`autopilot`) into a spacious **2-column editorial split** (`minmax(410px, 500px) minmax(0, 1fr)`): Left focal card displays real product photos, segmented output (`1 ảnh | 1 video 15 giây`), 2×2 tactile quick-goal cards synced to `select[name="goal"]`, ratio pills, and a clean collapsible accordion (`Tùy chỉnh model media & ngân sách (Nâng cao)`) kept collapsed on initial load while preserving all legacy `workflow.js` selectors; Right sticky column showcases the 3D PBR Hero Stage and a compact Opus 5.5 background readiness mini-card.
+    - Rewrote headings, subtitles, and empty states across all 4 steps in clear, plain Vietnamese without technical clutter.
+  - **Featured Claude Opus 5.5 Background Script Engine Panel (`prototype-v2/studio-guided.js`, `prototype-v2/workflow.html`, `prototype-v2/studio-views.js`)**:
+    - Added the live Step 3 **Động cơ viết kịch bản ngầm · Claude Opus 5.5** panel reflecting the real backend `STAGE_MODEL_POLICY` (`integrations/workflow-providers.mjs`: `01 Phân tích ảnh S0 · Claude Opus 5.5`, `02 Nghiên cứu bằng chứng · Gemini 3.8 Flash`, `03 Chiến lược & Hook · Claude Opus 5.5`, `04 Kịch bản & MEGA JSON · Claude Opus 5.5`).
+    - Reads real `GET /api/provider-credentials` and `workflow:snapshot` stages to display honest status (`Sẵn sàng chạy ngầm · OpenRouter đã kết nối` / `Đã viết bằng Claude Opus 5.5` / `Chờ kết nối OpenRouter key`) without fabricating script completion.
+  - **3D Motion Sync & Deployment Wiring (`prototype-v2/motion-stage.js`, `cloudflare/worker.mjs`, `scripts/build-cloudflare.mjs`, `.github/workflows/checks.yml`)**:
+    - Added post-transition resize/settle hook in `motion-stage.js` so 3D canvases stay razor-sharp after step slides while preserving zero-idle-CPU RAF parking and strict `prefers-reduced-motion` instant snap.
+    - Registered `studio-guided.css` and `studio-guided.js` in `cloudflare/worker.mjs` (`PRIVATE_ASSETS`), `scripts/build-cloudflare.mjs` (`allowed`), and `.github/workflows/checks.yml`.
+- **Verification**:
+  - `python scripts/check-release.py` (`3 meta-schemas; 7 fixtures; 72 HTML references; 4 current concepts`), `node scripts/build-cloudflare.mjs` (`Prepared 31 UI files and 4 design concepts`), `node --check` on all JS files including `studio-guided.js`, and all 21 Node test suites passed after edits.
+  - Real Chromium QA verified all 4 steps end-to-end on Desktop (`1440×900` Light & Dark Mode) and Mobile (`390×844` Light Mode) with `0` console/CSP/network errors, `0` horizontal overflow, live Opus 5.5 readiness badge & 4-stage pipeline, and live `Rust/WASM 3D` stages.
+- **Material Limits**: No Cloudflare production deploy (`wrangler deploy`), remote D1 migration, or paid API run was performed.
+
 ## [0.14.1] — 2026-12-15
 
 - **UI/UX Pro Max Layout Elevation, Dual-Theme Light/Dark Parity & Tactile PBR 3D Canvas Polish**:

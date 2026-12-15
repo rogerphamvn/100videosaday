@@ -169,6 +169,7 @@
   function switchView(nextView) {
     const valid = ["autopilot", "insight", "creative", "remix", "export"];
     const target = valid.includes(nextView) ? nextView : "autopilot";
+    const prevView = viewState.view;
     viewState.view = target;
     host.dataset.studioView = target;
     $$("[data-studio-view-btn]").forEach((btn) => {
@@ -181,7 +182,7 @@
     else url.searchParams.set("view", target);
     history.replaceState(null, "", url);
     renderActiveView();
-    window.dispatchEvent(new CustomEvent("studio:view-changed", { detail: { view: target } }));
+    window.dispatchEvent(new CustomEvent("studio:view-changed", { detail: { view: target, prevView } }));
   }
 
   function renderInsightView(ctx) {
@@ -301,7 +302,7 @@
     counter.append(make("strong", "", `"${activeMot.counter}"`), make("span", "", "— Phản biện giả định cần kiểm chứng."));
 
     const actions = make("div", "sv-inspector-actions");
-    const chooseBtn = make("button", "sv-btn-forest", "Chọn motivator");
+    const chooseBtn = make("button", "sv-btn-forest", "Viết kịch bản với Opus 5.5 →");
     chooseBtn.type = "button";
     chooseBtn.addEventListener("click", () => switchView("creative"));
     const srcBtn = make("button", "sv-btn-outline", "Xem nguồn");
