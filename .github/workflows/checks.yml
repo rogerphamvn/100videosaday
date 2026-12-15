@@ -40,6 +40,8 @@ jobs:
           node --check prototype-v2/workflow.js
           node --check prototype-v2/workflow-canvas.js
           node --check prototype-v2/evg-handoff-ui.js
+          node --check prototype-v2/studio-views.js
+          node --check prototype-v2/deliverables-export.js
           node --check tools/evg-to-hooklab.mjs
       - name: Build isolated deployment and test access gate
         run: |
@@ -62,3 +64,4 @@ jobs:
           node scripts/test-autopilot-ui.cjs
           node scripts/test-autopilot.mjs
           node scripts/test-evg-handoff.mjs
+          node scripts/test-deliverables-export.cjs

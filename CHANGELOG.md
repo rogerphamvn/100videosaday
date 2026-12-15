@@ -15,6 +15,22 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.13.1] — 2026-12-15
+
+- **5-View Unified Creative Studio (`Abu` + `Kongming` + `Creative Director`)**:
+  - Added additive modules `prototype-v2/studio-views.css`, `prototype-v2/studio-views.js`, and `prototype-v2/deliverables-export.js` (registered in `prototype-v2/workflow.html`, `scripts/build-cloudflare.mjs`, `cloudflare/worker.mjs`, and `.github/workflows/checks.yml`) without disturbing existing regex-tested guards in `workflow.js` or `workflow-canvas.js`.
+  - Expanded the unified left sidebar to switch cleanly across 5 live views backed by real `workflow:snapshot` and `workflow:evg-handoffs` state:
+    1. `Tự động` (Autopilot 3-column studio)
+    2. `Insight & Motivator` (`Từ sản phẩm đến lý do mua` — 5-step stepper, real product/packaging sources, selectable numbered motivator cards with `Giả thuyết cần test`, `Vì sao đáng thử?` inspector with counter-argument callout)
+    3. `Creative Lab` (`Một motivator. Nhiều cách mở đầu.` — `Hook matrix | Gallery | Storyboard 45–60s` sub-tabs, 4-node flow strip, 3-column Hook Matrix using real source images only, `Prompt Inspector` with `Mega JSON | Negative JSON` tabs and 1-click copy)
+    4. `Test & Winners` (`Học từ test. Nhân bản có chủ đích.` — honest measurement banner, `Kết quả thử nghiệm` table showing `—` for unmeasured metrics, `CTR cao chưa đủ kết luận thắng` callout, visual `Dòng kế thừa & nhân bản` tree, and `Remix concept` drawer with locked invariants + toggleable mutations)
+    5. `Social Plan & Concept` — final deliverable studio compiling real project & EVG data in-browser (zero external CDN required inside the Worker CSP) into downloadable offline-ready `Social Plan Studio HTML` (5 views with localStorage status tracking + planar fallback), `Concept Detail Studio HTML` (3 tabs + 5 copyable prompt assets + embedded S0 refs), JSON, and UTF-8 BOM CSV for Excel, with `</script>`-safe JSON escaping.
+  - Updated `.gitignore` to exclude local template/handoff directories (`_mẫu content calendar_*/`, `_Master_framework_validate/`, `HANDOFF-ANTIGRAVITY.md`).
+- **Verification**:
+  - `python scripts/check-release.py` (`3 meta-schemas; 7 fixtures; 68 HTML references; 4 current concepts`), `node scripts/build-cloudflare.mjs` (`Prepared 26 UI files and 4 design concepts`), `node --check` on all JS files, and all 19 Node suites including `scripts/test-deliverables-export.cjs` passed after the final edit.
+  - Real Chromium QA verified all 5 views on desktop (`1440×900`) and mobile (`390×844`) with 0 console errors, 0 failed HTTP requests, and 0 page-level horizontal overflow (fixing mobile stepper wrap on View 2 and `min-width: 0` table containment on View 4).
+- **Material Limits**: No Cloudflare production deploy (`wrangler deploy`), remote D1 migration, or paid API run was performed. Autonomous LLM chat remains unconnected; unmeasured ads metrics remain `—`.
+
 ## [0.13.0] — 2026-12-15
 
 - **Autopilot Studio UI Redesign**: Rebuilt the default `Tự động` workspace (`prototype-v2/workflow.html`, `prototype-v2/workflow-canvas.css`, `prototype-v2/workflow.js`) with a warm ivory/charcoal/lime palette, slim left navigation sidebar (`Dự án`, `Tài khoản`, `Thư viện`, `Cài đặt`, `Đấu nối EVG`), 3-column studio grid (left `Thiết lập creative` with real product/packaging photos, output type, provider/model selectors, planning ratio, budget, and `Chuẩn bị chạy`; center charcoal `Xem trước ý tưởng` stage with honest `"Minh họa · Ảnh nguồn thật (Chưa tạo)"` / `"Minh họa · Chưa tạo"` disclosure and 4-step pipeline rail; right `Creative Agent` panel with explicit `"Chưa kết nối LLM"` disclosure and deterministic goal chips), and bottom `Creative của dự án` asset strip. Added mobile section tabs (`Thiết lập`, `Xem trước`, `Agent`, `Creative`) and fixed single-line `<select>` / header layout across desktop and mobile (`390×844` and `1440×900`).

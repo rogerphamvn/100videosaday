@@ -9,11 +9,14 @@
   <link rel="stylesheet" href="shared-shell.css">
   <link rel="stylesheet" href="workflow.css">
   <link rel="stylesheet" href="workflow-canvas.css">
+  <link rel="stylesheet" href="studio-views.css">
   <script src="auth.js" defer></script>
   <script src="shared-shell.js" defer></script>
   <script src="workflow.js" defer></script>
   <script src="workflow-canvas.js" defer></script>
   <script src="evg-handoff-ui.js" defer></script>
+  <script src="deliverables-export.js" defer></script>
+  <script src="studio-views.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workflow-canvas">Bỏ qua điều hướng</a>
@@ -50,7 +53,7 @@
       <p class="wc-readiness" data-wc-readiness><span aria-hidden="true"></span>Chưa kiểm tra key · Chạy đang khóa</p>
     </header>
 
-    <main class="wc-autopilot" data-wc-autopilot aria-labelledby="wc-autopilot-title" data-studio-tab="setup">
+    <main class="wc-autopilot" data-wc-autopilot aria-labelledby="wc-autopilot-title" data-studio-tab="setup" data-studio-view="autopilot">
       <div class="wc-studio-shell">
         <aside class="wc-studio-nav" aria-label="Điều hướng studio">
           <div class="wc-studio-nav-intro">
@@ -58,25 +61,42 @@
             <p>Vietnamese internal AI creative production studio</p>
           </div>
           <nav class="wc-studio-nav-list">
-            <button type="button" class="is-active" data-studio-nav="projects">
+            <button type="button" class="is-active" data-studio-view-btn="autopilot" aria-current="page">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z"/></svg>
+              <span>Tự động</span>
+            </button>
+            <button type="button" data-studio-view-btn="insight">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg>
+              <span>Insight &amp; Motivator</span>
+            </button>
+            <button type="button" data-studio-view-btn="creative">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 15 3.5-3.5L14 15l2.5-2.5L20 16"/><circle cx="8.5" cy="8.5" r="1.5"/></svg>
+              <span>Creative Lab</span>
+            </button>
+            <button type="button" data-studio-view-btn="remix">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 15V9M12 15V5M17 15v-3"/></svg>
+              <span>Test &amp; Winners</span>
+            </button>
+            <button type="button" data-studio-view-btn="export">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span>Social Plan &amp; Concept</span>
+            </button>
+            <span class="wc-studio-nav-divider" aria-hidden="true"></span>
+            <button type="button" data-evg-open="import">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8M8 12h8M8 17h5"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>
+              <span>Đấu nối EVG</span>
+            </button>
+            <button type="button" data-studio-nav="projects">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
-              <span>Dự án</span>
+              <span>Dự án &amp; Nguồn</span>
             </button>
             <a href="/account">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20a8 8 0 0 1 16 0"/></svg>
               <span>Tài khoản</span>
             </a>
-            <button type="button" data-studio-nav="library">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 15 3.5-3.5L14 15l2.5-2.5L20 16"/><circle cx="8.5" cy="8.5" r="1.5"/></svg>
-              <span>Thư viện</span>
-            </button>
             <button type="button" data-studio-nav="settings">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21h-4v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
               <span>Cài đặt</span>
-            </button>
-            <button type="button" data-evg-open="import">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8M8 12h8M8 17h5"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>
-              <span>Đấu nối EVG</span>
             </button>
           </nav>
           <div class="wc-studio-nav-foot">
@@ -84,7 +104,8 @@
           </div>
         </aside>
 
-        <div class="wc-studio-workspace">
+        <div class="wc-studio-views-host">
+        <div class="wc-studio-workspace" data-view-screen="autopilot">
           <div class="wc-studio-titlebar">
             <div>
               <span class="eyebrow">Autopilot · một lần thiết lập</span>
@@ -252,6 +273,185 @@
               <button type="button" class="wc-studio-asset-add" data-evg-open="import">+ Thêm ý tưởng / Import EVG</button>
             </div>
           </section>
+        </div>
+
+        <!-- VIEW 2: INSIGHT & MOTIVATOR -->
+        <div class="wc-studio-workspace" data-view-screen="insight">
+          <header class="sv-head">
+            <div>
+              <h1>Từ sản phẩm đến lý do mua</h1>
+              <p>Phân tích sản phẩm thật, khám phá insight và lựa chọn motivator phù hợp để phát triển ý tưởng sáng tạo.</p>
+            </div>
+            <ol class="sv-stepper" aria-label="Tiến trình 5 bước">
+              <li class="is-done"><span>✓</span>Sản phẩm</li>
+              <li class="is-active"><span>2</span>Insight</li>
+              <li><span>3</span>Hook</li>
+              <li><span>4</span>Creative</li>
+              <li><span>5</span>Test</li>
+            </ol>
+          </header>
+          <div class="sv-insight-grid">
+            <section class="sv-card" aria-label="Nguồn sản phẩm">
+              <h2 class="sv-card-title">Nguồn sản phẩm</h2>
+              <p class="sv-card-sub">Thông tin đầu vào thật để phân tích insight.</p>
+              <div class="sv-source-stack" data-sv-insight-sources></div>
+            </section>
+            <section class="sv-card" aria-label="Đề xuất motivator từ sản phẩm">
+              <h2 class="sv-card-title">Đề xuất motivator từ sản phẩm</h2>
+              <p class="sv-card-sub">Dựa trên nguồn thật và gói dữ liệu EVG / Strategy của dự án.</p>
+              <div class="sv-motivator-list" data-sv-motivator-cards></div>
+            </section>
+            <aside class="sv-card" aria-label="Vì sao đáng thử?">
+              <h2 class="sv-card-title">Vì sao đáng thử?</h2>
+              <p class="sv-card-sub">Phân tích nhanh và phản biện giả định cho motivator đang chọn.</p>
+              <div data-sv-motivator-inspector></div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- VIEW 3: CREATIVE LAB (HOOK MATRIX + PROMPT INSPECTOR) -->
+        <div class="wc-studio-workspace" data-view-screen="creative">
+          <header class="sv-head">
+            <div>
+              <h1>Một motivator. Nhiều cách mở đầu.</h1>
+              <p>Từ một động lực người dùng, tổ chức nhiều góc tiếp cận sáng tạo kèm MEGA + Negative JSON kiểm soát.</p>
+            </div>
+            <span class="sv-status-badge">Hook Matrix · Provenance thật</span>
+          </header>
+          <div class="sv-subtabs" role="tablist" aria-label="Góc nhìn Creative Lab">
+            <button type="button" role="tab" aria-selected="true" data-sv-creative-subtab="matrix">Hook matrix</button>
+            <button type="button" role="tab" aria-selected="false" data-sv-creative-subtab="gallery">Gallery</button>
+            <button type="button" role="tab" aria-selected="false" data-sv-creative-subtab="storyboard">Storyboard 45–60s</button>
+          </div>
+          <div class="sv-flow-strip" data-sv-creative-flow></div>
+          <div class="sv-creative-layout">
+            <section class="sv-hook-columns" data-sv-hook-matrix aria-label="Ma trận Hook"></section>
+            <aside class="sv-card sv-prompt-inspector" aria-label="Prompt Inspector">
+              <h2 class="sv-card-title">Prompt Inspector</h2>
+              <div class="sv-json-tabs" role="tablist">
+                <button type="button" role="tab" aria-selected="true" data-sv-json-tab="mega">Mega JSON</button>
+                <button type="button" role="tab" aria-selected="false" data-sv-json-tab="negative">Negative JSON</button>
+                <button type="button" class="sv-btn-outline sv-json-copy" data-sv-json-copy>Copy</button>
+              </div>
+              <pre class="sv-json-pre" data-sv-json-pre>{}</pre>
+              <div>
+                <strong style="display:block;font-size:12px;margin-bottom:6px">Model viết prompt</strong>
+                <div class="sv-model-cards" data-sv-prompt-models></div>
+              </div>
+              <div class="sv-inspector-actions">
+                <button type="button" class="sv-btn-forest" data-sv-open-prompt-editor>Mở Prompt Editor</button>
+                <button type="button" class="sv-btn-outline" data-sv-open-batch-canvas>Xem Canvas</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- VIEW 4: TEST & WINNERS -->
+        <div class="wc-studio-workspace" data-view-screen="remix">
+          <header class="sv-head">
+            <div>
+              <h1>Học từ test. Nhân bản có chủ đích.</h1>
+              <p>Chọn creative có dữ liệu đo thật, phân tích yếu tố thành công và tạo biến thể giữ nguyên bất biến sản phẩm.</p>
+            </div>
+            <span class="sv-status-badge">Cần measurement + evidence thật</span>
+          </header>
+          <div class="sv-warning-banner" role="note">
+            <span>⚠</span>
+            <div><strong>Chỉ hiển thị dữ liệu đo lường đã lưu trong dự án.</strong> Các ô <code>—</code> biểu thị chưa có số liệu đo thật; hệ thống không tự bịa CTR, CPA hay Spend.</div>
+          </div>
+          <div class="sv-winners-layout">
+            <div>
+              <section class="sv-card">
+                <h2 class="sv-card-title">Kết quả thử nghiệm</h2>
+                <p class="sv-card-sub">Chọn một dòng để xem cây dòng kế thừa và cấu hình remix bên phải.</p>
+                <div class="sv-table-wrap">
+                  <table class="sv-table">
+                    <thead><tr><th>ID</th><th>Creative</th><th>Trạng thái</th><th>CTR</th><th>CPA</th><th>Spend</th><th>Ghi chú</th></tr></thead>
+                    <tbody data-sv-winners-tbody></tbody>
+                  </table>
+                </div>
+                <div class="sv-info-callout"><strong>CTR cao chưa đủ kết luận thắng.</strong> Cần xem thêm CPA, chất lượng tương tác và mức độ phù hợp với đối tượng mục tiêu kèm bằng chứng đo thật.</div>
+              </section>
+              <section class="sv-lineage-tree" aria-label="Dòng kế thừa và nhân bản">
+                <div><h2 class="sv-card-title">Dòng kế thừa &amp; nhân bản</h2><p class="sv-card-sub" style="margin-bottom:0">Mỗi nhánh nhân bản phải giữ liên kết rõ về creative gốc và winner rationale.</p></div>
+                <div data-sv-lineage-tree></div>
+              </section>
+            </div>
+            <aside class="sv-card" aria-label="Remix concept">
+              <h2 class="sv-card-title" data-sv-remix-title>Remix concept</h2>
+              <p class="sv-card-sub">Giữ các yếu tố cốt lõi, chỉ thay đổi thành phần được phép.</p>
+              <div class="sv-remix-section">
+                <h3>1. Các yếu tố giữ nguyên (không chỉnh sửa)</h3>
+                <div data-sv-remix-locks></div>
+              </div>
+              <div class="sv-remix-section">
+                <h3>2. Được phép đổi (tạo biến thể)</h3>
+                <div class="sv-toggle-row">
+                  <label class="sv-toggle-pill is-on"><span>Hook</span><input type="checkbox" checked data-sv-mutation="hook"></label>
+                  <label class="sv-toggle-pill is-on"><span>Bối cảnh</span><input type="checkbox" checked data-sv-mutation="setting"></label>
+                  <label class="sv-toggle-pill is-on"><span>Format</span><input type="checkbox" checked data-sv-mutation="format"></label>
+                </div>
+              </div>
+              <div class="sv-remix-section">
+                <h3>3. Tham khảo visual nguồn thật</h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" data-sv-remix-refs></div>
+              </div>
+              <div class="sv-remix-section" style="border-bottom:0;margin-bottom:0">
+                <h3>4. Batch dự kiến</h3>
+                <small style="color:var(--wc-muted)" data-sv-batch-count>6 biến thể dự kiến</small>
+                <div class="sv-batch-chips" data-sv-remix-batch></div>
+              </div>
+              <button type="button" class="sv-btn-forest" style="width:100%" data-sv-open-batch-canvas>Mở ghi nhận đo lường &amp; Clone</button>
+            </aside>
+          </div>
+        </div>
+
+        <!-- VIEW 5: FINAL DELIVERABLES (SOCIAL PLAN STUDIO + CONCEPT DETAIL STUDIO) -->
+        <div class="wc-studio-workspace" data-view-screen="export">
+          <header class="sv-head">
+            <div>
+              <h1>Xuất bản Social Plan &amp; Concept Detail</h1>
+              <p>Đầu ra cuối cùng sau khi chốt nguồn thật, motivator, hooks và video plan 45–60s: biên dịch trực tiếp thành 2 file HTML Studio chạy offline 100%.</p>
+            </div>
+            <button type="button" class="sv-btn-outline" data-evg-open="review">Mở duyệt EVG 4 bước</button>
+          </header>
+          <div class="sv-export-grid">
+            <article class="sv-deliverable-card">
+              <div class="sv-deliverable-head">
+                <div>
+                  <span class="eyebrow">Template 01 · social-plan-studio-3d-html</span>
+                  <h2>Social Plan Studio HTML</h2>
+                </div>
+                <span class="sv-pill is-sage">5 Views · Offline</span>
+              </div>
+              <p style="margin:0;color:var(--wc-muted);font-size:12px">Xuất file HTML 5 màn hình (Lịch triển khai lưu trạng thái cục bộ, SKU &amp; Định mức, Kênh &amp; Waves, Shoot List &amp; Hooks, Prompt Assets) kèm planar fallback an toàn.</p>
+              <div class="sv-gate-row" data-sv-sp-gates></div>
+              <div class="sv-preview-list" data-sv-sp-preview></div>
+              <div class="sv-export-actions">
+                <button type="button" class="sv-btn-forest" data-sv-dl-social-html>⬇ Tải Social Plan HTML</button>
+                <button type="button" class="sv-btn-outline" data-sv-dl-social-json>⬇ Tải JSON</button>
+              </div>
+            </article>
+
+            <article class="sv-deliverable-card">
+              <div class="sv-deliverable-head">
+                <div>
+                  <span class="eyebrow">Template 02 · concept-demo-studio-html</span>
+                  <h2>Concept Detail Studio HTML</h2>
+                </div>
+                <span class="sv-pill is-sage">3 Tabs · 1-Click Copy</span>
+              </div>
+              <p style="margin:0;color:var(--wc-muted);font-size:12px">Xuất file HTML 3 tab (Visual Board lọc Awareness Stage, Prompt Studio &amp; JSON Runner copy 5 tài sản AI, Kho Ref Gốc S0 &amp; Product Fidelity Lock) kèm JSON và CSV Excel.</p>
+              <div class="sv-gate-row" data-sv-cd-gates></div>
+              <div class="sv-preview-list" data-sv-cd-preview></div>
+              <div class="sv-export-actions">
+                <button type="button" class="sv-btn-forest" data-sv-dl-concept-html>⬇ Tải Concept Detail HTML</button>
+                <button type="button" class="sv-btn-outline" data-sv-dl-concept-json>⬇ Tải JSON</button>
+                <button type="button" class="sv-btn-outline" data-sv-dl-concept-csv>⬇ Tải CSV Ads</button>
+              </div>
+            </article>
+          </div>
+        </div>
         </div>
       </div>
     </main>

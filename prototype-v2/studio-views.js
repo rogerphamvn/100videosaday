@@ -1,0 +1,679 @@
+(() => {
+  "use strict";
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const asArray = (v) => (Array.isArray(v) ? v : []);
+  const safeObj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+  const clean = (v, fb = "") => (typeof v === "string" && v.trim() ? v.trim() : fb);
+
+  const host = $("[data-wc-autopilot]");
+  if (!host) return;
+
+  const viewState = {
+    view: "autopilot",
+    projectId: "",
+    snapshot: null,
+    evgHandoffs: [],
+    selectedMotivatorIndex: 0,
+    selectedHookIndex: 0,
+    creativeSubtab: "matrix",
+    jsonTab: "mega",
+    selectedWinnerIndex: 0,
+    mutations: { hook: true, setting: true, format: true }
+  };
+
+  function make(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = String(text);
+    return el;
+  }
+
+  function currentEvg() {
+    return viewState.evgHandoffs[0] || null;
+  }
+
+  function extractContext() {
+    const snap = viewState.snapshot || {};
+    const project = safeObj(snap.project);
+    const sources = asArray(snap.sources).filter((s) => ["product", "packaging"].includes(s.kind));
+    const evg = safeObj(currentEvg()?.payload);
+    const s1 = safeObj(evg["01_nguon_that"]);
+    const s2 = safeObj(evg["02_motivator"]);
+    const s3 = safeObj(evg["03_creative_hooks"]);
+    const s4 = safeObj(evg["04_video_plan"]);
+
+    const activeRunId = snap.activeRun?.id;
+    const stages = asArray(snap.stages).filter((st) => !activeRunId || st.runId === activeRunId);
+    const analyze = safeObj(stages.filter((s) => s.stage === "analyze").at(-1)?.output);
+    const strategy = safeObj(stages.filter((s) => s.stage === "strategy").at(-1)?.output);
+    const drafts = asArray(snap.drafts);
+    const promptDraft = drafts.find((d) => ["prompt_pair", "clone"].includes(d.draftType) && d.validationStatus === "valid" && !d.stale && d.payload?.megaPrompt);
+
+    const motivators = asArray(s2.motivators).length
+      ? asArray(s2.motivators).map((m, idx) => ({
+          id: m.id || `K${idx + 1}`,
+          title: clean(m.driver, `Motivator ${idx + 1}`),
+          summary: clean(m.benefit, "Chưa có lợi ích mô tả"),
+          quote: clean(s2.key_message || m.anxiety_go, ""),
+          target: clean(m.awareness, "Chưa phân loại"),
+          useCase: clean(m.mechanism, "Chưa có use case"),
+          alternative: clean(m.barrier, "Chưa có cách làm hiện tại"),
+          evidence: asArray(s2.reason_to_believe).join(", ") || "Imported từ EVG (chưa có dữ liệu khách hàng đo thật)",
+          counter: clean(s2.counter_message, "Cần kiểm chứng liệu người dùng có ưu tiên giải pháp này so với thói quen cũ."),
+          provenance: "EVG Handoff · Giả thuyết cần test"
+        }))
+      : asArray(strategy.motivators).map((m, idx) => ({
+          id: m.id || `M${idx + 1}`,
+          title: clean(m.statement || m.title || m.motivator, `Motivator ${idx + 1}`),
+          summary: clean(m.strengthRationale || m.whyStrong || m.rationale, "Từ stage strategy"),
+          quote: clean(m.statement, ""),
+          target: clean(analyze.targetHypotheses?.[0], "Chưa có target"),
+          useCase: clean(analyze.useCases?.[0], "Chưa có use case"),
+          alternative: clean(m.alternative || m.objection, "Chưa có dữ liệu"),
+          evidence: asArray(m.evidenceRefs).length ? `${m.evidenceRefs.length} nguồn dẫn chứng` : "Chưa có nguồn khách hàng",
+          counter: "Cần test thực tế để xác nhận motivator này đủ mạnh tạo quyết định mua.",
+          provenance: "Strategy · Giả thuyết cần test"
+        }));
+
+    const hooks = asArray(s3.hooks).length
+      ? asArray(s3.hooks).map((h, idx) => ({
+          id: h.id || `H${String(idx + 1).padStart(2, "0")}`,
+          concept: clean(h.concept, "K1"),
+          awareness: clean(h.awareness, "Problem Aware"),
+          angle: clean(h.verbal_style, idx % 3 === 0 ? "Nỗi đau quen thuộc" : idx % 3 === 1 ? "Demo thao tác" : "Góc nhìn bất ngờ"),
+          text: clean(h.text, "Chưa có nội dung hook"),
+          visualStyle: clean(h.visual_style, "Cận cảnh sản phẩm"),
+          scoreAvg: h.score_avg ?? null,
+          source: clean(h.source, "EVG Handoff")
+        }))
+      : asArray(strategy.hooks).map((h, idx) => ({
+          id: h.id || `H${String(idx + 1).padStart(2, "0")}`,
+          concept: clean(h.concept, "K1"),
+          awareness: clean(h.awareness, "Problem Aware"),
+          angle: idx % 3 === 0 ? "Nỗi đau quen thuộc" : idx % 3 === 1 ? "Demo thao tác" : "Góc nhìn bất ngờ",
+          text: clean(h.hook || h.statement || h.title, "Chưa có nội dung hook"),
+          visualStyle: clean(h.mechanism, "Từ stage strategy"),
+          scoreAvg: null,
+          source: "Strategy stage"
+        }));
+
+    return { snap, project, sources, evg, s1, s2, s3, s4, analyze, strategy, drafts, promptDraft, motivators, hooks };
+  }
+
+  function switchView(nextView) {
+    const valid = ["autopilot", "insight", "creative", "remix", "export"];
+    const target = valid.includes(nextView) ? nextView : "autopilot";
+    viewState.view = target;
+    host.dataset.studioView = target;
+    $$("[data-studio-view-btn]").forEach((btn) => {
+      const active = btn.dataset.studioViewBtn === target;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-current", active ? "page" : "false");
+    });
+    const url = new URL(location.href);
+    if (target === "autopilot") url.searchParams.delete("view");
+    else url.searchParams.set("view", target);
+    history.replaceState(null, "", url);
+    renderActiveView();
+  }
+
+  function renderInsightView(ctx) {
+    const srcRoot = $("[data-sv-insight-sources]");
+    const motRoot = $("[data-sv-motivator-cards]");
+    const inspRoot = $("[data-sv-motivator-inspector]");
+    if (!srcRoot || !motRoot || !inspRoot) return;
+
+    // 1. Real sources
+    srcRoot.replaceChildren();
+    const productImg = ctx.sources.find((s) => s.kind === "product");
+    const packImg = ctx.sources.find((s) => s.kind === "packaging");
+    [
+      { label: "Ảnh sản phẩm", item: productImg, count: ctx.sources.filter((s) => s.kind === "product").length },
+      { label: "Bao bì", item: packImg, count: ctx.sources.filter((s) => s.kind === "packaging").length }
+    ].forEach(({ label, item, count }) => {
+      const tile = make("article", "sv-source-tile");
+      const thumb = make("div", "sv-source-thumb");
+      const src = item?.url || item?.previewUrl || item?.dataUrl;
+      if (src && src.startsWith("data:image/")) {
+        const img = new Image();
+        img.src = src;
+        img.alt = label;
+        thumb.append(img);
+      } else {
+        thumb.append(make("span", "sv-pill", "Chưa tải ảnh thật"));
+      }
+      const cap = make("div", "sv-source-caption");
+      const left = document.createElement("div");
+      left.append(make("strong", "", label), make("small", "", `${count} ảnh đã lưu`));
+      cap.append(left, make("span", "", "›"));
+      tile.append(thumb, cap);
+      srcRoot.append(tile);
+    });
+    const note = make("div", "sv-product-note");
+    note.append(
+      make("strong", "", ctx.s1.name || ctx.project.name || "Chưa chọn dự án"),
+      make("span", "", ctx.s1.packaging ? `Bao bì: ${ctx.s1.packaging} · Giá: ${ctx.s1.price_text || "—"}` : (ctx.project.product || "Thêm nguồn thật hoặc import EVG để xem chi tiết sản phẩm."))
+    );
+    srcRoot.append(note);
+
+    // 2. Motivators
+    motRoot.replaceChildren();
+    if (!ctx.motivators.length) {
+      motRoot.append(make("p", "empty-state", "Chưa có motivator từ API hoặc EVG Handoff. Chạy pipeline hoặc mở Đấu nối EVG để nhập 3 motivator thật."));
+      inspRoot.replaceChildren(make("p", "empty-state", "Chọn dự án có dữ liệu motivator để xem phân tích 'Vì sao đáng thử?'."));
+      return;
+    }
+
+    if (viewState.selectedMotivatorIndex >= ctx.motivators.length) viewState.selectedMotivatorIndex = 0;
+    ctx.motivators.forEach((mot, idx) => {
+      const selected = idx === viewState.selectedMotivatorIndex;
+      const card = make("button", `sv-motivator-card${selected ? " is-selected" : ""}`);
+      card.type = "button";
+      card.setAttribute("aria-pressed", String(selected));
+      const head = make("div", "sv-mot-head");
+      head.append(make("span", "sv-mot-num", String(idx + 1)));
+      const titles = document.createElement("div");
+      titles.append(make("strong", "", mot.title), make("small", "", mot.summary));
+      head.append(titles);
+      const right = document.createElement("div");
+      right.style.display = "flex";
+      right.style.alignItems = "center";
+      right.style.gap = "8px";
+      right.append(make("span", "sv-pill is-amber", "Giả thuyết cần test"), make("span", "sv-mot-radio", selected ? "✓" : ""));
+      head.append(right);
+
+      const meta = make("dl", "sv-mot-meta");
+      [
+        ["Tầng / Target", mot.target],
+        ["Use-case", mot.useCase],
+        ["Alternative", mot.alternative],
+        ["Bằng chứng", mot.evidence]
+      ].forEach(([dt, dd]) => {
+        const row = document.createElement("div");
+        row.append(make("dt", "", dt), make("dd", "", dd));
+        meta.append(row);
+      });
+
+      card.append(head, meta);
+      card.addEventListener("click", () => {
+        viewState.selectedMotivatorIndex = idx;
+        renderInsightView(ctx);
+      });
+      motRoot.append(card);
+    });
+
+    // 3. Inspector "Vì sao đáng thử?"
+    const activeMot = ctx.motivators[viewState.selectedMotivatorIndex];
+    inspRoot.replaceChildren();
+    const rows = make("div", "sv-inspector-rows");
+    [
+      ["Tình huống & Motivator", activeMot.title],
+      ["Cách đang làm / Rào cản", activeMot.alternative],
+      ["Vai trò sản phẩm", activeMot.useCase],
+      ["Nguồn dữ liệu", activeMot.evidence]
+    ].forEach(([title, text]) => {
+      const r = make("div", "sv-inspector-row");
+      r.append(make("strong", "", title), make("p", "", text));
+      rows.append(r);
+    });
+
+    const verifyRow = make("div", "sv-inspector-row");
+    verifyRow.append(make("strong", "", "Cần kiểm chứng"));
+    const ul = document.createElement("ul");
+    [
+      "Người dùng có thực sự gặp rào cản này trong bối cảnh sử dụng?",
+      "Bằng chứng hiện có đủ thuyết phục so với giải pháp thay thế?",
+      "Motivator này có tạo chuyển đổi thật khi test ads không?"
+    ].forEach((q) => ul.append(make("li", "", q)));
+    verifyRow.append(ul);
+    rows.append(verifyRow);
+
+    const counter = make("div", "sv-counter-box");
+    counter.append(make("strong", "", `"${activeMot.counter}"`), make("span", "", "— Phản biện giả định cần kiểm chứng."));
+
+    const actions = make("div", "sv-inspector-actions");
+    const chooseBtn = make("button", "sv-btn-forest", "Chọn motivator");
+    chooseBtn.type = "button";
+    chooseBtn.addEventListener("click", () => switchView("creative"));
+    const srcBtn = make("button", "sv-btn-outline", "Xem nguồn");
+    srcBtn.type = "button";
+    srcBtn.addEventListener("click", () => window.dispatchEvent(new CustomEvent("workflow:open-source-manager", { detail: { projectId: viewState.projectId } })));
+    actions.append(chooseBtn, srcBtn);
+
+    inspRoot.append(rows, counter, actions);
+  }
+
+  function renderCreativeView(ctx) {
+    const flowRoot = $("[data-sv-creative-flow]");
+    const matrixRoot = $("[data-sv-hook-matrix]");
+    const jsonPre = $("[data-sv-json-pre]");
+    const modelsRoot = $("[data-sv-prompt-models]");
+    if (!flowRoot || !matrixRoot || !jsonPre) return;
+
+    const activeMot = ctx.motivators[viewState.selectedMotivatorIndex] || { id: "K1", title: "Chưa chọn motivator" };
+    flowRoot.replaceChildren();
+    [
+      ["Motivator", activeMot.title],
+      ["Concept", `${activeMot.id} · ${ctx.s1.sku || ctx.project.name || "Dự án"}`],
+      ["Hooks hiện có", `${ctx.hooks.length} hooks (nguồn thật / imported)`],
+      ["Video plans", `${asArray(ctx.s4.plans).length} kế hoạch 45–60s`]
+    ].forEach(([k, v]) => {
+      const node = make("div", "sv-flow-node");
+      node.append(make("strong", "", k), make("small", "", v));
+      flowRoot.append(node);
+    });
+
+    matrixRoot.replaceChildren();
+    const productImg = ctx.sources.find((s) => s.kind === "product")?.dataUrl || ctx.sources[0]?.dataUrl || "";
+
+    if (!ctx.hooks.length) {
+      matrixRoot.append(make("p", "empty-state", "Chưa có hooks từ pipeline hoặc EVG Handoff. Hãy chạy pilot hoặc nhập EVG JSON."));
+    } else if (viewState.creativeSubtab === "storyboard") {
+      const plans = asArray(ctx.s4.plans);
+      if (!plans.length) {
+        matrixRoot.append(make("p", "empty-state", "Chưa có video plan 45–60s. Nhập EVG Handoff để xem timeline storyboard theo giây."));
+      } else {
+        plans.slice(0, 3).forEach((plan) => {
+          const col = make("div", "sv-hook-col");
+          const head = make("div", "sv-hook-col-head");
+          head.append(make("strong", "", `${plan.asset_id} · ${plan.variant_id}`), make("small", "", `${plan.ratio || "9:16"} · ${plan.duration_s}s · chưa render`));
+          col.append(head);
+          asArray(plan.scenes).forEach((sc) => {
+            const card = make("article", "sv-hook-card");
+            card.append(
+              make("div", "sv-hook-chips", ""),
+              make("div", "sv-hook-text", `${sc.t_start}–${sc.t_end}s [${sc.role}]: ${sc.spoken || sc.on_screen || "—"}`)
+            );
+            card.firstChild.append(make("span", "sv-pill is-sage", `${sc.duration_s}s`), make("span", "sv-pill", sc.shot || "Shot"));
+            col.append(card);
+          });
+          matrixRoot.append(col);
+        });
+      }
+    } else {
+      const groups = [
+        { title: "Nỗi đau quen thuộc", sub: "Tình huống thực tế tạo điểm dừng 3s đầu", items: [] },
+        { title: "Demo thao tác", sub: "Chứng minh trực quan theo nguồn thật", items: [] },
+        { title: "Góc nhìn bất ngờ", sub: "Phản biện / tạo tò mò theo tầng awareness", items: [] }
+      ];
+      ctx.hooks.slice(0, 9).forEach((hk, idx) => groups[idx % 3].items.push({ hk, idx }));
+
+      groups.forEach((grp) => {
+        const col = make("div", "sv-hook-col");
+        const head = make("div", "sv-hook-col-head");
+        head.append(make("strong", "", grp.title), make("small", "", grp.sub));
+        col.append(head);
+        grp.items.forEach(({ hk, idx }) => {
+          const selected = idx === viewState.selectedHookIndex;
+          const card = make("button", `sv-hook-card${selected ? " is-selected" : ""}`);
+          card.type = "button";
+          const visual = make("div", "sv-hook-visual");
+          if (productImg) {
+            const img = new Image();
+            img.src = productImg;
+            img.alt = "Ảnh nguồn sản phẩm thật";
+            visual.append(img);
+          } else {
+            visual.append(make("span", "", "Chưa có ảnh S0"));
+          }
+          visual.append(make("span", "sv-hook-visual-tag", productImg ? "Ảnh nguồn thật" : "Chưa tạo"));
+          const chips = make("div", "sv-hook-chips");
+          chips.append(
+            make("span", "sv-pill", hk.id),
+            make("span", "sv-pill is-sage", hk.awareness),
+            make("span", "sv-pill is-amber", "Giả thuyết")
+          );
+          if (hk.scoreAvg != null) chips.append(make("span", "sv-pill", `SCORE ${hk.scoreAvg}`));
+          card.append(visual, make("div", "sv-hook-text", hk.text), chips);
+          card.addEventListener("click", () => {
+            viewState.selectedHookIndex = idx;
+            renderCreativeView(ctx);
+          });
+          col.append(card);
+        });
+        matrixRoot.append(col);
+      });
+    }
+
+    // Prompt Inspector (Mega JSON | Negative JSON)
+    const activeHook = ctx.hooks[viewState.selectedHookIndex] || null;
+    const matchedPlan = asArray(ctx.s4.plans).find((p) => p.hook_id === activeHook?.id) || asArray(ctx.s4.plans)[0] || null;
+    let payloadToShow;
+    if (viewState.jsonTab === "negative") {
+      payloadToShow = ctx.promptDraft?.payload?.negativePrompt || matchedPlan?.negative || {
+        status: "chua_co_negative_json_validate",
+        note: "Mở Canvas nâng cao hoặc nhập EVG Handoff có negative JSON để hiển thị."
+      };
+    } else {
+      payloadToShow = ctx.promptDraft?.payload?.megaPrompt || (matchedPlan ? {
+        provenance: "evg_handoff_v1 · unverified_external",
+        asset_id: matchedPlan.asset_id,
+        variant_id: matchedPlan.variant_id,
+        hook: activeHook,
+        ratio: matchedPlan.ratio,
+        duration_s: matchedPlan.duration_s,
+        product_truth: matchedPlan.product_truth,
+        scenes: matchedPlan.scenes
+      } : {
+        status: "chua_co_mega_json_validate",
+        selectedHook: activeHook || null,
+        note: "Chưa có cặp MEGA + Negative JSON đã qua backend validator."
+      });
+    }
+    jsonPre.textContent = JSON.stringify(payloadToShow, null, 2);
+
+    if (modelsRoot) {
+      const orModels = safeObj(ctx.snap.providerReadiness?.openrouter?.models);
+      modelsRoot.replaceChildren();
+      [
+        ["Strategy / Prompt", orModels.prompt || "anthropic/claude-opus-5.5", ctx.snap.providerReadiness?.openrouter?.configured ? "Key đã cấu hình" : "Chưa kết nối"],
+        ["Research", orModels.research || "google/gemini-3.8-flash", ctx.snap.providerReadiness?.openrouter?.configured ? "Key đã cấu hình" : "Chưa kết nối"]
+      ].forEach(([name, id, st]) => {
+        const card = make("div", "sv-model-card");
+        card.append(make("strong", "", name), make("small", "", `${id} · ${st}`));
+        modelsRoot.append(card);
+      });
+    }
+  }
+
+  function renderRemixView(ctx) {
+    const tbody = $("[data-sv-winners-tbody]");
+    const treeRoot = $("[data-sv-lineage-tree]");
+    const drawerTitle = $("[data-sv-remix-title]");
+    const locksRoot = $("[data-sv-remix-locks]");
+    const refsRoot = $("[data-sv-remix-refs]");
+    const batchRoot = $("[data-sv-remix-batch]");
+    if (!tbody || !treeRoot || !locksRoot) return;
+
+    const measurements = asArray(ctx.snap.measurements);
+    const winners = asArray(ctx.snap.winners);
+    const clones = asArray(ctx.snap.clones);
+    const creatives = ctx.drafts.filter((d) => d.draftType === "creative");
+    const plans = asArray(ctx.s4.plans);
+
+    const rows = creatives.length
+      ? creatives.map((d, i) => {
+          const m = measurements.filter((x) => x.draftId === d.id);
+          const ctr = m.find((x) => /ctr/i.test(x.metric));
+          const cpa = m.find((x) => /cpa/i.test(x.metric));
+          const spend = m.find((x) => /spend|chi/i.test(x.metric));
+          const isWinner = winners.some((w) => w.draftId === d.id);
+          return {
+            id: `C${String(i + 1).padStart(2, "0")}`,
+            title: d.title || d.id,
+            status: isWinner ? "Ứng viên winner (có đo lường)" : m.length ? "Đang đo lường" : "Chưa đủ dữ liệu",
+            statusKind: isWinner ? "is-sage" : m.length ? "is-amber" : "",
+            ctr: ctr ? `${ctr.value}${ctr.unit}` : "—",
+            cpa: cpa ? `${cpa.value} ${cpa.unit}` : "—",
+            spend: spend ? `${spend.value} ${spend.unit}` : "—",
+            note: m.length ? `${m.length} measurement đã ghi nhận` : "Chưa nhập số liệu đo thật"
+          };
+        })
+      : plans.slice(0, 5).map((p, i) => ({
+          id: p.asset_id || `P${String(i + 1).padStart(2, "0")}`,
+          title: p.variant_id,
+          status: "Kế hoạch EVG · chưa chạy ads",
+          statusKind: "is-amber",
+          ctr: "—",
+          cpa: "—",
+          spend: "—",
+          note: `${p.ratio || "9:16"} · ${p.duration_s}s · chờ sản xuất & đo thật`
+        }));
+
+    tbody.replaceChildren();
+    if (!rows.length) {
+      const tr = document.createElement("tr");
+      const td = make("td", "", "Chưa có creative hoặc video plan để theo dõi kết quả thử nghiệm.");
+      td.colSpan = 7;
+      tr.append(td);
+      tbody.append(tr);
+    } else {
+      if (viewState.selectedWinnerIndex >= rows.length) viewState.selectedWinnerIndex = 0;
+      rows.forEach((row, idx) => {
+        const tr = document.createElement("tr");
+        if (idx === viewState.selectedWinnerIndex) tr.className = "is-selected";
+        tr.append(
+          make("td", "", row.id),
+          make("td", "", row.title),
+          (() => { const td = document.createElement("td"); td.append(make("span", `sv-pill ${row.statusKind}`, row.status)); return td; })(),
+          make("td", "", row.ctr),
+          make("td", "", row.cpa),
+          make("td", "", row.spend),
+          make("td", "", row.note)
+        );
+        tr.addEventListener("click", () => {
+          viewState.selectedWinnerIndex = idx;
+          renderRemixView(ctx);
+        });
+        tbody.append(tr);
+      });
+    }
+
+    const selectedRow = rows[viewState.selectedWinnerIndex] || { id: "—", title: "Chưa có creative gốc" };
+    if (drawerTitle) drawerTitle.textContent = `Remix concept từ ${selectedRow.id}`;
+
+    // Visual Lineage Tree
+    treeRoot.replaceChildren();
+    const rootNode = make("div", "sv-tree-root");
+    rootNode.append(
+      make("strong", "", `Gốc: ${selectedRow.id} · ${selectedRow.title}`),
+      make("div", "", ""),
+      make("small", "", clones.length ? `${clones.length} clone có lineage đã lưu` : "Sơ đồ dự kiến — chỉ thành clone thật sau khi lưu")
+    );
+    const branches = make("div", "sv-tree-branches");
+    const sampleHooks = ctx.hooks.slice(0, 3);
+    ["Hook A", "Hook B", "Hook C"].forEach((label, idx) => {
+      const b = make("div", "sv-tree-branch");
+      b.append(
+        make("strong", "", sampleHooks[idx]?.id || label),
+        make("small", "", sampleHooks[idx]?.text ? sampleHooks[idx].text.slice(0, 44) : "Nhánh thử nghiệm dự kiến")
+      );
+      const leaves = make("div", "sv-tree-leaves");
+      leaves.append(make("div", "sv-tree-leaf", `${label.slice(-1)}1 · 9:16`), make("div", "sv-tree-leaf", `${label.slice(-1)}2 · 1:1`));
+      b.append(leaves);
+      branches.append(b);
+    });
+    treeRoot.append(rootNode, branches);
+
+    // Locks
+    locksRoot.replaceChildren();
+    [
+      ["Sản phẩm", ctx.s1.name || ctx.project.product || "Chưa gắn sản phẩm"],
+      ["Motivator", ctx.motivators[viewState.selectedMotivatorIndex]?.title || "Chưa chọn motivator"],
+      ["Claim (nguồn thật)", ctx.s1.claims?.[0] ? `${ctx.s1.claims[0].claim} [${ctx.s1.claims[0].source || "thiếu source"}]` : "Chưa duyệt claim — cần kiểm chứng"]
+    ].forEach(([label, val]) => {
+      const r = make("div", "sv-lock-row");
+      const left = document.createElement("div");
+      left.append(make("strong", "", label), make("small", "", val));
+      r.append(left, make("span", "", "🔒"));
+      locksRoot.append(r);
+    });
+
+    // Visual refs (real product photos only)
+    if (refsRoot) {
+      refsRoot.replaceChildren();
+      ctx.sources.slice(0, 2).forEach((s) => {
+        if (s.dataUrl) {
+          const img = new Image();
+          img.src = s.dataUrl;
+          img.alt = s.kind;
+          img.style.width = "100%";
+          img.style.height = "78px";
+          img.style.objectFit = "contain";
+          img.style.borderRadius = "8px";
+          img.style.border = "1px solid var(--wc-line)";
+          img.style.background = "#f4f5f1";
+          refsRoot.append(img);
+        }
+      });
+      if (!refsRoot.children.length) refsRoot.append(make("p", "empty-state", "Chưa có ảnh nguồn S0."));
+    }
+
+    // Batch preview chips
+    if (batchRoot) {
+      const enabledCount = Object.values(viewState.mutations).filter(Boolean).length;
+      const hookMult = viewState.mutations.hook ? 3 : 1;
+      const formatMult = viewState.mutations.format ? 2 : 1;
+      const totalPlanned = enabledCount ? hookMult * formatMult : 0;
+      batchRoot.replaceChildren();
+      for (let i = 0; i < Math.min(6, totalPlanned); i += 1) {
+        const letter = ["A", "B", "C"][Math.floor(i / 2)] || "A";
+        const ratio = i % 2 === 0 ? "9:16" : "1:1";
+        batchRoot.append(make("div", "sv-batch-chip", `${letter}${(i % 2) + 1} · ${ratio}`));
+      }
+      const label = $("[data-sv-batch-count]");
+      if (label) label.textContent = `${totalPlanned} biến thể dự kiến (chưa chạy generation)`;
+    }
+  }
+
+  function renderExportView(ctx) {
+    const spGates = $("[data-sv-sp-gates]");
+    const spList = $("[data-sv-sp-preview]");
+    const cdGates = $("[data-sv-cd-gates]");
+    const cdList = $("[data-sv-cd-preview]");
+    if (!spGates || !cdGates || !globalThis.CreativeDeliverables) return;
+
+    const spData = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg());
+    const cdData = globalThis.CreativeDeliverables.buildConceptDetailData(ctx.snap, currentEvg());
+
+    spGates.replaceChildren(
+      make("span", `sv-pill ${spData.skuAllocation.length ? "is-sage" : "is-amber"}`, `SKU: ${spData.brandMeta.sku}`),
+      make("span", `sv-pill ${spData.channels.length ? "is-sage" : "is-amber"}`, `${spData.channels.length} kênh`),
+      make("span", `sv-pill ${spData.calendar.length ? "is-sage" : "is-amber"}`, `${spData.calendar.length} lịch bài / plans`),
+      make("span", "sv-pill is-info", "Offline HTML · Planar fallback")
+    );
+    spList.replaceChildren();
+    if (!spData.calendar.length) {
+      spList.append(make("p", "empty-state", "Chưa có lịch bài. Hãy chạy pipeline hoặc nạp EVG Handoff trước khi xuất Social Plan Studio."));
+    } else {
+      spData.calendar.slice(0, 5).forEach((item) => {
+        const el = make("div", "sv-preview-item");
+        el.append(
+          make("strong", "", `Ngày ${item.dayNum} · ${item.wave} · ${item.channel} (${item.assetId})`),
+          make("small", "", `${item.format} · ${item.hookText}`)
+        );
+        spList.append(el);
+      });
+    }
+
+    cdGates.replaceChildren(
+      make("span", `sv-pill ${cdData.s0Refs.length ? "is-sage" : "is-amber"}`, `Ảnh S0: ${cdData.s0Refs.length}`),
+      make("span", `sv-pill ${cdData.concepts.length ? "is-sage" : "is-amber"}`, `${cdData.concepts.length} concepts`),
+      make("span", `sv-pill ${ctx.promptDraft ? "is-sage" : "is-amber"}`, ctx.promptDraft ? "Prompt JSON đã validate" : "Dùng EVG / Planning JSON"),
+      make("span", "sv-pill is-info", "Offline 1-File HTML + CSV")
+    );
+    cdList.replaceChildren();
+    if (!cdData.concepts.length) {
+      cdList.append(make("p", "empty-state", "Chưa có concept nào. Nạp EVG Handoff hoặc chạy stage Strategy để tạo Concept Detail Studio."));
+    } else {
+      cdData.concepts.slice(0, 5).forEach((c) => {
+        const el = make("div", "sv-preview-item");
+        el.append(
+          make("strong", "", `${c.id} (${c.hookId}) · ${c.awarenessStage}${c.selectedTaste ? " · Taste ★" : ""}`),
+          make("small", "", `Hook: ${c.hook3s} · Motivator: ${c.motivator}`)
+        );
+        cdList.append(el);
+      });
+    }
+  }
+
+  function renderActiveView() {
+    const ctx = extractContext();
+    if (viewState.view === "insight") renderInsightView(ctx);
+    else if (viewState.view === "creative") renderCreativeView(ctx);
+    else if (viewState.view === "remix") renderRemixView(ctx);
+    else if (viewState.view === "export") renderExportView(ctx);
+  }
+
+  // Event bindings
+  $$("[data-studio-view-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => switchView(btn.dataset.studioViewBtn));
+  });
+
+  $$("[data-sv-creative-subtab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      viewState.creativeSubtab = btn.dataset.svCreativeSubtab;
+      $$("[data-sv-creative-subtab]").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+      renderActiveView();
+    });
+  });
+
+  $$("[data-sv-json-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      viewState.jsonTab = btn.dataset.svJsonTab;
+      $$("[data-sv-json-tab]").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+      renderActiveView();
+    });
+  });
+
+  $("[data-sv-json-copy]")?.addEventListener("click", (event) => {
+    const text = $("[data-sv-json-pre]")?.textContent || "";
+    const btn = event.currentTarget;
+    navigator.clipboard?.writeText(text).then(() => {
+      const old = btn.textContent;
+      btn.textContent = "Đã copy";
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    }).catch(() => {});
+  });
+
+  $$("[data-sv-mutation]").forEach((input) => {
+    input.addEventListener("change", () => {
+      viewState.mutations[input.dataset.svMutation] = input.checked;
+      input.closest(".sv-toggle-pill")?.classList.toggle("is-on", input.checked);
+      renderActiveView();
+    });
+  });
+
+  $("[data-sv-open-prompt-editor]")?.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("workflow:open-source-manager", { detail: { projectId: viewState.projectId } }));
+  });
+  $("[data-sv-open-batch-canvas]")?.addEventListener("click", () => {
+    $('[data-wc-mode-button="canvas"]')?.click();
+  });
+
+  // Deliverable export buttons (1-click offline HTML + JSON + CSV)
+  $("[data-sv-dl-social-html]")?.addEventListener("click", () => {
+    const ctx = extractContext();
+    const data = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg());
+    const html = globalThis.CreativeDeliverables.compileSocialPlanHtml(data);
+    globalThis.CreativeDeliverables.downloadFile(`${data.brandMeta.sku}-Social-Plan-Studio.html`, html, "text/html;charset=utf-8");
+  });
+  $("[data-sv-dl-social-json]")?.addEventListener("click", () => {
+    const ctx = extractContext();
+    const data = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg());
+    globalThis.CreativeDeliverables.downloadFile(`${data.brandMeta.sku}-social-plan-data.json`, JSON.stringify(data, null, 2), "application/json;charset=utf-8");
+  });
+  $("[data-sv-dl-concept-html]")?.addEventListener("click", () => {
+    const ctx = extractContext();
+    const data = globalThis.CreativeDeliverables.buildConceptDetailData(ctx.snap, currentEvg());
+    const html = globalThis.CreativeDeliverables.compileConceptDetailHtml(data);
+    globalThis.CreativeDeliverables.downloadFile(`${data.meta.sku}-Concept-Detail-Studio.html`, html, "text/html;charset=utf-8");
+  });
+  $("[data-sv-dl-concept-json]")?.addEventListener("click", () => {
+    const ctx = extractContext();
+    const data = globalThis.CreativeDeliverables.buildConceptDetailData(ctx.snap, currentEvg());
+    globalThis.CreativeDeliverables.downloadFile(`${data.meta.sku}-concepts-data.json`, JSON.stringify(data, null, 2), "application/json;charset=utf-8");
+  });
+  $("[data-sv-dl-concept-csv]")?.addEventListener("click", () => {
+    const ctx = extractContext();
+    const data = globalThis.CreativeDeliverables.buildConceptDetailData(ctx.snap, currentEvg());
+    const csv = globalThis.CreativeDeliverables.buildConceptsCsv(data);
+    globalThis.CreativeDeliverables.downloadFile(`${data.meta.sku}-concepts-ads.csv`, csv, "text/csv;charset=utf-8");
+  });
+
+  window.addEventListener("workflow:snapshot", (event) => {
+    viewState.projectId = event.detail?.projectId || "";
+    viewState.snapshot = event.detail?.snapshot || null;
+    renderActiveView();
+  });
+  window.addEventListener("workflow:evg-handoffs", (event) => {
+    if (event.detail?.projectId !== viewState.projectId) return;
+    viewState.evgHandoffs = asArray(event.detail?.handoffs);
+    renderActiveView();
+  });
+
+  const initialView = new URLSearchParams(location.search).get("view") || "autopilot";
+  switchView(initialView);
+})();
