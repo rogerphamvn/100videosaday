@@ -15,6 +15,24 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.16.0] — 2026-12-15
+
+- **Creative Hook Lab v4 — Gallery Studio OS (From-Scratch UI Rebuild Grounded in CD Gate Audit & 4 Google Nano Banana Concepts)**:
+  - **Full-Height Iconic Sidebar & Single `64px` Header (`prototype-v2/studio-v4.css`, `prototype-v2/workflow.html`, `prototype-v2/studio-guided.js`)**:
+    - Replaced triple-stacked headers (~215px vertical waste) with a **full-height `top: 0` `236px` sidebar** (top emerald prism logo + 4 primary steps `01 Sản phẩm thật` → `04 Dựng & Xuất bản` + `CÔNG CỤ` section + single bottom-left `Ngân sách Pilot` & `Claude Opus 5.5` dock) paired with **ONE single `64px` integrated header row** (`margin-left: 236px`) housing the live view `H1`, project switcher, sync state, theme toggle, and actions.
+    - Eliminated triple-duplicated `Claude Opus 5.5` status widgets and legacy v3 stepper chrome on desktop and mobile (`<960px` auto-height topbar with zero overlap).
+  - **Step 1 Gallery Showcase + Right Contextual Inspector (`prototype-v2/studio-v4.css`, `prototype-v2/studio-views.js`, `prototype-v2/motion-stage.js`)**:
+    - Flipped Step 1 to a commanding **Hero Product Showcase (`1fr`)** framing S0 product photography on a **Botanical warm morning travertine stage** in Light Mode and **AI Studio obsidian basalt cyclorama** in Dark Mode, paired with a 3-tile horizontal S0 filmstrip underneath (`Ảnh chính S0`, `Bao bì gốc`, `+ Thêm ảnh S0`) and a sleek **`340px` `Thiết lập nhanh` right inspector** (`1 ảnh | 1 video 15 giây`, 2×2 intent chips, ratio pills, borderless `Chi tiết nguồn S0` key-value table, `Phân tích với Opus 5.5 →` CTA, and collapsed advanced drawer).
+  - **Step 3 Above-the-Fold Hook Gallery + Slim `46px` Opus 5.5 Ribbon (`prototype-v2/studio-v4.css`, `prototype-v2/studio-views.js`)**:
+    - Replaced the tall 220px pipeline box with a slim single-line **Opus 5.5 pipeline ribbon** (`38px`) with inline `Hook Matrix | Gallery | Storyboard` tabs, bringing the entire search/filterable 3-column Hook Gallery and Right Prompt Inspector (`Mega JSON | Negative JSON`) completely above the fold.
+  - **Step 4 Left-to-Right 3D Spatial Lineage Stage (`prototype-v2/motion-stage.js`, `prototype-v2/studio-v4.css`)**:
+    - Rebuilt `motion-stage.js` Step 4 3D layout to flow **Left → Right** (`S0 · Sản phẩm thật` → `K1/K2/K3` → `Hook A · Đang chọn` / `Remix B` / `Remix C`) with dual-color glowing emerald-chartreuse and warm champagne-gold cubic Bezier streams powered by `rust-motion-engine.wasm`, framed cleanly above the honest Provenance Table (`—` for unmeasured metrics) and Right `Chi tiết nhánh & Remix` inspector.
+  - **Worker & Build Allowlist**: Registered `studio-v4.css` in `cloudflare/worker.mjs` (`PRIVATE_ASSETS`) and `scripts/build-cloudflare.mjs` (`allowed`).
+- **Verification**:
+  - `python scripts/check-release.py` (`3 meta-schemas; 7 fixtures; 74 HTML references; 4 current concepts`), `node scripts/build-cloudflare.mjs` (`Prepared 32 UI files and 4 design concepts`), `node --check` on all JS files, and all 21 Node test suites passed after final edits.
+  - Real Chromium QA verified Desktop `1440×900` (Botanical Light & AI Studio Dark across Steps 1, 3, 4 — sidebar `x=0, y=0, 236×900`, single `64px` header, `37.6px` Opus 5.5 ribbon, full above-the-fold Gallery + JSON, Left→Right `Rust/WASM 3D` Lineage) and Mobile `390×844` (verified clean auto-height topbar with zero overlap and `0` horizontal overflow), with `0` console/CSP/network errors.
+- **Material Limits**: No Cloudflare production deploy (`wrangler deploy`), remote D1 migration, or paid API run was performed. Local preview uses transparent studio vector specimens for demo; uploaded real product photos always take precedence.
+
 ## [0.15.1] — 2026-12-15
 
 - **Reference-Grounded Dual-Theme Elevation ("Botanical Atelier Light" & "AI Studio Obsidian Dark")**:

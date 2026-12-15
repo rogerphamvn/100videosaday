@@ -36,6 +36,14 @@
     export: "creative"
   });
 
+  const VIEW_TITLES = Object.freeze({
+    autopilot: "Sản phẩm thật",
+    insight: "Động cơ mua",
+    creative: "Kịch bản Opus 5.5",
+    remix: "Dựng 3D & Xuất bản",
+    export: "Social Plan Studio HTML"
+  });
+
   const VALID_VIEWS = Object.keys(STEP_MAP);
 
   const host = $("[data-wc-autopilot]");
@@ -109,12 +117,20 @@
     });
   }
 
+  function updatePageTitle(activeView) {
+    const titleText = VIEW_TITLES[activeView] || "Sản phẩm thật";
+    $$("[data-v4-page-title]").forEach((el) => {
+      el.textContent = titleText;
+    });
+  }
+
   function handleViewChanged(view, prevView) {
     const safeView = VALID_VIEWS.includes(view) ? view : "autopilot";
     const nextStep = stepForView(safeView);
     const prevStep = prevView ? stepForView(prevView) : lastStep;
 
     host.dataset.stepDir = nextStep < prevStep ? "prev" : "next";
+    updatePageTitle(safeView);
 
     const activeScreen = $(`[data-view-screen="${safeView}"]`, host);
     if (activeScreen) {
@@ -163,10 +179,15 @@
       el.style.width = `${pct}%`;
     });
 
+    $$("[data-gd-side-opus]").forEach((el) => {
+      el.classList.toggle("is-ready", Boolean(openrouterConfigured));
+      el.classList.toggle("is-warn", !openrouterConfigured);
+    });
+
     $$("[data-gd-side-opus-copy]").forEach((el) => {
       el.textContent = openrouterConfigured
-        ? "OpenRouter đã kết nối · sẵn sàng viết kịch bản ngầm."
-        : "Chưa kết nối OpenRouter key · bấm để thiết lập.";
+        ? "Sẵn sàng · OpenRouter"
+        : "Chờ kết nối OpenRouter key";
     });
   }
 
@@ -425,6 +446,7 @@
   // Initial sync
   const initialView = currentView();
   host.dataset.stepDir = "next";
+  updatePageTitle(initialView);
   updateGuidedRail(stepForView(initialView));
   updateStep4Tabs(initialView);
   syncGoalPickCards();

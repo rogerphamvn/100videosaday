@@ -17,11 +17,18 @@
     evgHandoffs: [],
     selectedMotivatorIndex: 0,
     selectedHookIndex: 0,
+    selectedS0Index: 0,
     creativeSubtab: "matrix",
+    hookFilter: "all",
+    hookSearch: "",
     jsonTab: "mega",
     selectedWinnerIndex: 0,
     mutations: { hook: true, setting: true, format: true }
   };
+
+  function isSafeImageSrc(src) {
+    return typeof src === "string" && (src.startsWith("data:image/") || src.startsWith("https://") || src.startsWith("/"));
+  }
 
   const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -313,11 +320,91 @@
     inspRoot.append(rows, counter, actions);
   }
 
+  function renderAutopilotV4Meta(ctx) {
+    const skuEl = $("[data-v4-s0-sku]");
+    const countEl = $("[data-v4-s0-count]");
+    const evgEl = $("[data-v4-s0-evg]");
+    const hasEvg = Boolean(currentEvg());
+    if (skuEl) skuEl.textContent = clean(ctx.s1.sku || ctx.project.product, "—");
+    if (countEl) countEl.textContent = `${ctx.sources.length} tệp`;
+    if (evgEl) evgEl.textContent = hasEvg ? "Đã nạp" : "Chưa nạp";
+
+    const strip = $("[data-v4-s0-strip]");
+    if (!strip) return;
+    strip.replaceChildren();
+
+    const prodSrc = ctx.sources.find((s) => s.kind === "product") || ctx.sources[0] || null;
+    const packSrc = ctx.sources.find((s) => s.kind === "packaging") || (ctx.sources.length > 1 ? ctx.sources[1] : null);
+    const slots = [
+      { label: "Ảnh chính S0", item: prodSrc, idx: 0 },
+      { label: "Bao bì gốc", item: packSrc, idx: 1 }
+    ];
+    if (viewState.selectedS0Index > 1) viewState.selectedS0Index = 0;
+
+    slots.forEach(({ label, item, idx }) => {
+      const btn = make("button", `v4-s0-tile${viewState.selectedS0Index === idx ? " is-active" : ""}`);
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(viewState.selectedS0Index === idx));
+      const thumb = make("div", "v4-s0-thumb");
+      const src = item?.url || item?.previewUrl || item?.dataUrl || "";
+      if (isSafeImageSrc(src)) {
+        const img = new Image();
+        img.src = src;
+        img.alt = label;
+        thumb.append(img);
+      } else {
+        const svg = makeSvgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+        svg.append(
+          makeSvgEl("rect", { x: "3", y: "5", width: "18", height: "14", rx: "2" }),
+          makeSvgEl("path", { d: "m7 15 3.5-3.5L14 15l2.5-2.5L20 16" })
+        );
+        thumb.append(svg);
+      }
+      btn.append(thumb, make("span", "v4-s0-label", label));
+      btn.addEventListener("click", () => {
+        viewState.selectedS0Index = idx;
+        renderAutopilotV4Meta(ctx);
+        const stage = $("[data-studio-preview-stage]");
+        const stageSrc = item?.url || item?.previewUrl || item?.dataUrl || "";
+        if (stage && isSafeImageSrc(stageSrc)) {
+          stage.replaceChildren();
+          const heroImg = new Image();
+          heroImg.src = stageSrc;
+          heroImg.alt = item?.filename || label;
+          stage.append(heroImg);
+        }
+      });
+      strip.append(btn);
+    });
+
+    const addTile = make("button", "v4-s0-tile is-add");
+    addTile.type = "button";
+    const addBox = make("div", "v4-s0-thumb");
+    const plusSvg = makeSvgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    plusSvg.append(makeSvgEl("path", { d: "M12 5v14M5 12h14" }));
+    addBox.append(plusSvg);
+    addTile.append(addBox, make("span", "v4-s0-label", "+ Thêm ảnh S0"));
+    addTile.addEventListener("click", () => {
+      $("[data-auto-source-action]")?.click();
+    });
+    strip.append(addTile);
+  }
+
+  function classifyHookBucket(hk, idx) {
+    const raw = `${hk.angle || ""} ${hk.type || ""}`.toLowerCase();
+    if (/đau|pain|nỗi|fear|lỗi|ố/.test(raw)) return "pain";
+    if (/demo|thao tác|công dụng|bằng chứng|proof/.test(raw)) return "demo";
+    if (/bất ngờ|tò mò|phản biện|surprise|curio|góc/.test(raw)) return "surprise";
+    return ["pain", "demo", "surprise"][idx % 3];
+  }
+
   function renderCreativeView(ctx) {
     const flowRoot = $("[data-sv-creative-flow]");
     const matrixRoot = $("[data-sv-hook-matrix]");
     const jsonPre = $("[data-sv-json-pre]");
     const modelsRoot = $("[data-sv-prompt-models]");
+    const countEl = $("[data-v4-hook-count]");
+    const inspHookEl = $("[data-v4-inspector-hook]");
     if (!flowRoot || !matrixRoot || !jsonPre) return;
 
     const activeMot = ctx.motivators[viewState.selectedMotivatorIndex] || { id: "K1", title: "Chưa chọn motivator" };
@@ -333,12 +420,73 @@
       flowRoot.append(node);
     });
 
+    const query = viewState.hookSearch.trim().toLowerCase();
+    const bucketFilter = viewState.hookFilter || "all";
+    const indexedHooks = ctx.hooks.map((hk, idx) => ({
+      hk,
+      idx,
+      bucket: classifyHookBucket(hk, idx)
+    }));
+    const filteredHooks = indexedHooks.filter(({ hk, bucket }) => {
+      if (bucketFilter !== "all" && bucket !== bucketFilter) return false;
+      if (!query) return true;
+      const hay = `${hk.id} ${hk.text} ${hk.angle} ${hk.awareness} ${hk.visualStyle}`.toLowerCase();
+      return hay.includes(query);
+    });
+
+    if (countEl) {
+      countEl.textContent = ctx.hooks.length
+        ? `${filteredHooks.length}/${ctx.hooks.length} kịch bản`
+        : "0 kịch bản";
+    }
+
     matrixRoot.replaceChildren();
-    const productImg = ctx.sources.find((s) => s.kind === "product")?.dataUrl || ctx.sources[0]?.dataUrl || "";
+    matrixRoot.classList.remove("is-gallery", "is-storyboard");
+    const productImg = ctx.sources.find((s) => s.kind === "product")?.dataUrl
+      || ctx.sources.find((s) => s.kind === "product")?.url
+      || ctx.sources[0]?.dataUrl
+      || ctx.sources[0]?.url
+      || "";
+
+    const makeHookCard = ({ hk, idx, bucket }) => {
+      const selected = idx === viewState.selectedHookIndex;
+      const card = make("button", `sv-hook-card${selected ? " is-selected" : ""}`);
+      card.type = "button";
+      const visual = make("div", "sv-hook-visual");
+      if (isSafeImageSrc(productImg)) {
+        const img = new Image();
+        img.src = productImg;
+        img.alt = "Ảnh nguồn sản phẩm thật";
+        visual.append(img);
+      } else {
+        visual.append(make("span", "v4-hook-placeholder", "Ảnh nguồn S0"));
+      }
+      if (selected) {
+        visual.append(make("span", "sv-hook-visual-tag is-selected", "SELECTED"));
+      } else {
+        visual.append(make("span", "sv-hook-visual-tag", productImg ? "S0" : "Chưa có S0"));
+      }
+      const bucketLabel = bucket === "pain" ? "Đau điểm" : bucket === "demo" ? "Demo thật" : "Bất ngờ";
+      const chips = make("div", "sv-hook-chips");
+      chips.append(
+        make("span", "sv-pill", bucketLabel),
+        make("span", "sv-pill is-sage", hk.awareness)
+      );
+      if (hk.scoreAvg != null) chips.append(make("span", "sv-pill", `${hk.scoreAvg}đ`));
+      const foot = make("div", "v4-hook-foot");
+      foot.append(make("i", "v4-status-dot"), make("span", "", `${hk.id} · ${hk.source}`));
+      card.append(visual, make("div", "sv-hook-text", hk.text), chips, foot);
+      card.addEventListener("click", () => {
+        viewState.selectedHookIndex = idx;
+        renderCreativeView(ctx);
+      });
+      return card;
+    };
 
     if (!ctx.hooks.length) {
       matrixRoot.append(make("p", "empty-state", "Chưa có hooks từ pipeline hoặc EVG Handoff. Hãy chạy pilot hoặc nhập EVG JSON."));
     } else if (viewState.creativeSubtab === "storyboard") {
+      matrixRoot.classList.add("is-storyboard");
       const plans = asArray(ctx.s4.plans);
       if (!plans.length) {
         matrixRoot.append(make("p", "empty-state", "Chưa có video plan 45–60s. Nhập EVG Handoff để xem timeline storyboard theo giây."));
@@ -350,63 +498,70 @@
           col.append(head);
           asArray(plan.scenes).forEach((sc) => {
             const card = make("article", "sv-hook-card");
+            const chips = make("div", "sv-hook-chips");
+            chips.append(make("span", "sv-pill is-sage", `${sc.duration_s}s`), make("span", "sv-pill", sc.shot || "Shot"));
             card.append(
-              make("div", "sv-hook-chips", ""),
+              chips,
               make("div", "sv-hook-text", `${sc.t_start}–${sc.t_end}s [${sc.role}]: ${sc.spoken || sc.on_screen || "—"}`)
             );
-            card.firstChild.append(make("span", "sv-pill is-sage", `${sc.duration_s}s`), make("span", "sv-pill", sc.shot || "Shot"));
             col.append(card);
           });
           matrixRoot.append(col);
         });
       }
+    } else if (!filteredHooks.length) {
+      matrixRoot.append(make("p", "empty-state", "Không có kịch bản hook khớp bộ lọc hiện tại."));
+    } else if (viewState.creativeSubtab === "gallery" || bucketFilter !== "all" || query) {
+      matrixRoot.classList.add("is-gallery");
+      filteredHooks.slice(0, 8).forEach((item) => matrixRoot.append(makeHookCard(item)));
+      const addCard = make("button", "v4-hook-add-card");
+      addCard.type = "button";
+      addCard.dataset.evgOpen = "import";
+      const plus = make("span", "v4-hook-add-icon");
+      const svg = makeSvgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+      svg.append(makeSvgEl("path", { d: "M12 5v14M5 12h14" }));
+      plus.append(svg);
+      addCard.append(plus, make("strong", "", "+ Thêm ý tưởng"), make("small", "", "Nạp thêm Hook từ EVG"));
+      matrixRoot.append(addCard);
     } else {
       const groups = [
-        { title: "Nỗi đau quen thuộc", sub: "Tình huống thực tế tạo điểm dừng 3s đầu", items: [] },
-        { title: "Demo thao tác", sub: "Chứng minh trực quan theo nguồn thật", items: [] },
-        { title: "Góc nhìn bất ngờ", sub: "Phản biện / tạo tò mò theo tầng awareness", items: [] }
+        { bucket: "pain", title: "Nỗi đau quen thuộc", sub: "Tạo điểm dừng 3s đầu", items: [] },
+        { bucket: "demo", title: "Demo thao tác", sub: "Chứng minh theo nguồn thật", items: [] },
+        { bucket: "surprise", title: "Góc nhìn bất ngờ", sub: "Phản biện / tò mò", items: [] }
       ];
-      ctx.hooks.slice(0, 9).forEach((hk, idx) => groups[idx % 3].items.push({ hk, idx }));
+      filteredHooks.slice(0, 9).forEach((item) => {
+        const grp = groups.find((g) => g.bucket === item.bucket) || groups[0];
+        grp.items.push(item);
+      });
 
       groups.forEach((grp) => {
         const col = make("div", "sv-hook-col");
         const head = make("div", "sv-hook-col-head");
         head.append(make("strong", "", grp.title), make("small", "", grp.sub));
         col.append(head);
-        grp.items.forEach(({ hk, idx }) => {
-          const selected = idx === viewState.selectedHookIndex;
-          const card = make("button", `sv-hook-card${selected ? " is-selected" : ""}`);
-          card.type = "button";
-          const visual = make("div", "sv-hook-visual");
-          if (productImg) {
-            const img = new Image();
-            img.src = productImg;
-            img.alt = "Ảnh nguồn sản phẩm thật";
-            visual.append(img);
-          } else {
-            visual.append(make("span", "", "Chưa có ảnh S0"));
-          }
-          visual.append(make("span", "sv-hook-visual-tag", productImg ? "Ảnh nguồn thật" : "Chưa tạo"));
-          const chips = make("div", "sv-hook-chips");
-          chips.append(
-            make("span", "sv-pill", hk.id),
-            make("span", "sv-pill is-sage", hk.awareness),
-            make("span", "sv-pill is-amber", "Giả thuyết")
-          );
-          if (hk.scoreAvg != null) chips.append(make("span", "sv-pill", `SCORE ${hk.scoreAvg}`));
-          card.append(visual, make("div", "sv-hook-text", hk.text), chips);
-          card.addEventListener("click", () => {
-            viewState.selectedHookIndex = idx;
-            renderCreativeView(ctx);
-          });
-          col.append(card);
-        });
+        grp.items.forEach((item) => col.append(makeHookCard(item)));
         matrixRoot.append(col);
       });
     }
 
-    // Prompt Inspector (Mega JSON | Negative JSON)
+    // Prompt Inspector Header + (Mega JSON | Negative JSON)
+    if (viewState.selectedHookIndex >= ctx.hooks.length) viewState.selectedHookIndex = 0;
     const activeHook = ctx.hooks[viewState.selectedHookIndex] || null;
+    if (inspHookEl) {
+      inspHookEl.replaceChildren();
+      const topRow = make("div", "v4-inspector-hook-top");
+      topRow.append(make("strong", "", activeHook ? activeHook.text : "Chưa có kịch bản Hook"));
+      const badges = make("div", "v4-inspector-badges");
+      badges.append(
+        make("span", "sv-pill", activeHook ? `Hook ${activeHook.id}` : "Trống"),
+        make("span", "sv-pill is-sage", activeHook?.source || "Opus 5.5")
+      );
+      topRow.append(badges);
+      inspHookEl.append(
+        topRow,
+        make("p", "", activeHook ? `${activeHook.awareness} · ${activeHook.visualStyle}` : "Chọn một Hook bên trái hoặc nhập EVG Handoff để xem Mega JSON & Negative JSON.")
+      );
+    }
     const matchedPlan = asArray(ctx.s4.plans).find((p) => p.hook_id === activeHook?.id) || asArray(ctx.s4.plans)[0] || null;
     let payloadToShow;
     if (viewState.jsonTab === "negative") {
@@ -520,7 +675,15 @@
     }
 
     const selectedRow = rows[viewState.selectedWinnerIndex] || { id: "—", title: "Chưa có creative gốc" };
-    if (drawerTitle) drawerTitle.textContent = `Remix concept từ ${selectedRow.id}`;
+    if (drawerTitle) drawerTitle.textContent = selectedRow.id !== "—" ? `Chi tiết nhánh · ${selectedRow.id}` : "Chi tiết nhánh & Remix";
+
+    const remixPlan = plans[viewState.selectedWinnerIndex] || plans[0] || null;
+    const fmtEl = $("[data-v4-remix-format]");
+    const ratioEl = $("[data-v4-remix-ratio]");
+    const durEl = $("[data-v4-remix-duration]");
+    if (fmtEl) fmtEl.textContent = "Social Plan HTML";
+    if (ratioEl) ratioEl.textContent = clean(remixPlan?.ratio, "9:16");
+    if (durEl) durEl.textContent = remixPlan?.duration_s ? `${remixPlan.duration_s} giây` : "45–60 giây";
 
     // Visual Lineage Tree
     treeRoot.replaceChildren();
@@ -751,6 +914,7 @@
   function renderActiveView() {
     syncFirstProjectButton();
     const ctx = extractContext();
+    renderAutopilotV4Meta(ctx);
     const productSource = ctx.sources.find((s) => s.kind === "product") || ctx.sources[0];
     window.dispatchEvent(new CustomEvent("studio:hero-data", {
       detail: {
@@ -775,6 +939,23 @@
       viewState.creativeSubtab = btn.dataset.svCreativeSubtab;
       $$("[data-sv-creative-subtab]").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
       renderActiveView();
+    });
+  });
+
+  $("[data-v4-hook-search]")?.addEventListener("input", (event) => {
+    viewState.hookSearch = event.currentTarget.value || "";
+    if (viewState.view === "creative") renderActiveView();
+  });
+
+  $$("[data-v4-hook-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      viewState.hookFilter = btn.dataset.v4HookFilter || "all";
+      $$("[data-v4-hook-filter]").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      if (viewState.view === "creative") renderActiveView();
     });
   });
 
