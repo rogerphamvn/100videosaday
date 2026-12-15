@@ -23,11 +23,75 @@
     mutations: { hook: true, setting: true, format: true }
   };
 
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
   function make(tag, cls, text) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
     if (text !== undefined) el.textContent = String(text);
     return el;
+  }
+
+  function makeSvgEl(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    return el;
+  }
+
+  function makeSvgLock() {
+    const wrap = make("span", "sv-lock-icon");
+    wrap.setAttribute("aria-hidden", "true");
+    const svg = makeSvgEl("svg", { viewBox: "0 0 24 24" });
+    svg.append(
+      makeSvgEl("rect", { x: "5", y: "11", width: "14", height: "10", rx: "2" }),
+      makeSvgEl("path", { d: "M8 11V7a4 4 0 0 1 8 0v4" })
+    );
+    wrap.append(svg);
+    return wrap;
+  }
+
+  function makeSvgCheck() {
+    const svg = makeSvgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    svg.append(makeSvgEl("path", { d: "M5 12.5 9.5 17 19 7" }));
+    return svg;
+  }
+
+  function renderHighlightedJson(preEl, value) {
+    if (!preEl) return;
+    const raw = JSON.stringify(value === undefined ? {} : value, null, 2) || "{}";
+    const frag = document.createDocumentFragment();
+    const tokenRe = /(\s+)|("(?:\\.|[^"\\])*")|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b|([{}\[\]:,])|([^\s"{}\[\]:,]+)/g;
+    let match;
+    while ((match = tokenRe.exec(raw)) !== null) {
+      const [full, ws, str, num, boolNull, punct] = match;
+      if (ws) {
+        frag.append(document.createTextNode(ws));
+      } else if (str) {
+        const isKey = /^\s*:/.test(raw.slice(tokenRe.lastIndex));
+        const span = document.createElement("span");
+        span.className = isKey ? "at-tok-key" : "at-tok-str";
+        span.textContent = str;
+        frag.append(span);
+      } else if (num) {
+        const span = document.createElement("span");
+        span.className = "at-tok-num";
+        span.textContent = num;
+        frag.append(span);
+      } else if (boolNull) {
+        const span = document.createElement("span");
+        span.className = "at-tok-bool";
+        span.textContent = boolNull;
+        frag.append(span);
+      } else if (punct) {
+        const span = document.createElement("span");
+        span.className = "at-tok-punct";
+        span.textContent = punct;
+        frag.append(span);
+      } else {
+        frag.append(document.createTextNode(full));
+      }
+    }
+    preEl.replaceChildren(frag);
   }
 
   function currentEvg() {
@@ -117,6 +181,7 @@
     else url.searchParams.set("view", target);
     history.replaceState(null, "", url);
     renderActiveView();
+    window.dispatchEvent(new CustomEvent("studio:view-changed", { detail: { view: target } }));
   }
 
   function renderInsightView(ctx) {
@@ -181,7 +246,9 @@
       right.style.display = "flex";
       right.style.alignItems = "center";
       right.style.gap = "8px";
-      right.append(make("span", "sv-pill is-amber", "Giả thuyết cần test"), make("span", "sv-mot-radio", selected ? "✓" : ""));
+      const radio = make("span", "sv-mot-radio");
+      if (selected) radio.append(makeSvgCheck());
+      right.append(make("span", "sv-pill is-amber", "Giả thuyết cần test"), radio);
       head.append(right);
 
       const meta = make("dl", "sv-mot-meta");
@@ -362,7 +429,7 @@
         note: "Chưa có cặp MEGA + Negative JSON đã qua backend validator."
       });
     }
-    jsonPre.textContent = JSON.stringify(payloadToShow, null, 2);
+    renderHighlightedJson(jsonPre, payloadToShow);
 
     if (modelsRoot) {
       const orModels = safeObj(ctx.snap.providerReadiness?.openrouter?.models);
@@ -487,7 +554,7 @@
       const r = make("div", "sv-lock-row");
       const left = document.createElement("div");
       left.append(make("strong", "", label), make("small", "", val));
-      r.append(left, make("span", "", "🔒"));
+      r.append(left, makeSvgLock());
       locksRoot.append(r);
     });
 
@@ -526,6 +593,17 @@
       const label = $("[data-sv-batch-count]");
       if (label) label.textContent = `${totalPlanned} biến thể dự kiến (chưa chạy generation)`;
     }
+
+    window.dispatchEvent(new CustomEvent("studio:lineage-data", {
+      detail: {
+        projectName: ctx.s1.name || ctx.project.name || "Dự án",
+        selectedIndex: viewState.selectedWinnerIndex,
+        rows,
+        motivators: ctx.motivators.slice(0, 3),
+        hooks: ctx.hooks.slice(0, 3),
+        mutations: { ...viewState.mutations }
+      }
+    }));
   }
 
   function renderExportView(ctx) {
@@ -581,6 +659,14 @@
 
   function renderActiveView() {
     const ctx = extractContext();
+    const productSource = ctx.sources.find((s) => s.kind === "product") || ctx.sources[0];
+    window.dispatchEvent(new CustomEvent("studio:hero-data", {
+      detail: {
+        projectName: ctx.s1.name || ctx.project.name || "",
+        productImg: productSource?.dataUrl || productSource?.previewUrl || productSource?.url || "",
+        hasEvg: Boolean(currentEvg())
+      }
+    }));
     if (viewState.view === "insight") renderInsightView(ctx);
     else if (viewState.view === "creative") renderCreativeView(ctx);
     else if (viewState.view === "remix") renderRemixView(ctx);
@@ -672,6 +758,12 @@
     if (event.detail?.projectId !== viewState.projectId) return;
     viewState.evgHandoffs = asArray(event.detail?.handoffs);
     renderActiveView();
+  });
+  window.addEventListener("studio:lineage-select", (e) => {
+    const idx = Number(e.detail?.index);
+    if (!Number.isInteger(idx) || idx < 0 || idx === viewState.selectedWinnerIndex) return;
+    viewState.selectedWinnerIndex = idx;
+    if (viewState.view === "remix") renderActiveView();
   });
 
   const initialView = new URLSearchParams(location.search).get("view") || "autopilot";

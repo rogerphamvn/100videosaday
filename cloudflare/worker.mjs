@@ -38,6 +38,9 @@ const PRIVATE_ASSETS = new Map([
   ['/evg-handoff-ui.js', '/evg-handoff-ui.js'],
   ['/studio-views.css', '/studio-views.css'],
   ['/studio-views.js', '/studio-views.js'],
+  ['/studio-atelier.css', '/studio-atelier.css'],
+  ['/motion-stage.js', '/motion-stage.js'],
+  ['/rust-motion-engine.wasm', '/rust-motion-engine.wasm'],
   ['/deliverables-export.js', '/deliverables-export.js'],
   ['/', '/index.html'],
   ['/index.html', '/index.html'],
@@ -62,7 +65,7 @@ const PRIVATE_ASSETS = new Map([
 
 const BASE_HEADERS = {
   'Cache-Control': 'private, no-store, max-age=0',
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
