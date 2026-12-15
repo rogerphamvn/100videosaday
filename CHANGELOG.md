@@ -15,6 +15,20 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.19.0] — 2026-12-16
+
+- **Multi-Image & Video Reference Source Upload (12 Slots) + Interactive Step-by-Step Onboarding Coach (`cloudflare/migrations/0012_expand_source_slots.sql`, `cloudflare/workflow.mjs`, `prototype-v2/workflow.{html,js}`, `prototype-v2/onboarding-guide.js`, `prototype-v2/studio-views.js`, `prototype-v2/studio-v4.css`, `cloudflare/worker.mjs`, `scripts/build-cloudflare.mjs`)**:
+  - **Multi-Image & Video Keyframe Upload (up to 12 Sources)**:
+    - Added non-destructive D1 migration `0012_expand_source_slots.sql` expanding `workflow_sources.source_slot` from `4 → 12` slots while preserving all existing rows and indexes.
+    - Enabled `multiple` file selection on **Ảnh sản phẩm** and **Packaging**, plus a dedicated **Video tham chiếu sản phẩm (`MP4 / WebM / MOV`)** upload well that extracts up to 4 sharp keyframes directly in the browser (`extractVideoKeyframes()` via `<video>` + `<canvas>`, compressed ≤ 256 KiB JPEG) and uploads them as verified `product` sources so Opus 5.5, APIMart, and KIE.ai see multiple product angles from reference videos without R2/heavy video uploads.
+  - **State-Aware Step-by-Step Onboarding Coach Popup (`prototype-v2/onboarding-guide.js`)**:
+    - Floating bottom-right coach card (Light & Dark parity, responsive mobile bottom sheet) that auto-tracks progress across 5 steps (`01 Nạp dự án/R&D` → `02 Tải ảnh & video S0` → `03 Duyệt Motivator & 50 Hooks` → `04 Kết nối APIMart/KIE & Model` → `05 Xuất Studio HTML / Chạy tạo ảnh-video`), highlights the exact next button with a pulsing spotlight ring (`Chỉ chỗ bấm`), navigates directly (`Đi tới bước này`), and collapses into a `? Hướng dẫn từng bước` pill.
+  - **UX Polish from Live Production Review**: Made both `Ảnh sản phẩm` and `Bao bì` tiles in Step 2 (`02 Động cơ mua`) clickable buttons that open the source uploader immediately, and forced crisp dark contrast on the EVG dialog close button (`×`).
+- **Verification**:
+  - `python scripts/check-release.py` (`76 HTML references`), `node scripts/build-cloudflare.mjs` (`34 UI files`), `node --check` on all 16 JS/MJS files, and all **23/23** Node test suites (including `scripts/test-workflow.mjs` updated to verify all 12 source slots + 13th slot `source_limit_reached`) passed.
+  - Real Chromium QA verified Desktop `1440×900` & Mobile `390×844` Onboarding Coach, clickable Step 2 source tiles, and 3-column multi-image/video modal (`0` console/page/network errors, `0` horizontal overflow), catching and fixing `[hidden]` override on `.og-launcher`.
+- **Material Limits**: Video reference keyframe extraction relies on browser-decodable formats (`MP4 H.264 / WebM / MOV`); non-browser codecs should be converted to standard MP4 first.
+
 ## [0.18.0] — 2026-12-16
 
 - **Antigravity MCP Server Bridge, R&D HTML Report Importer (CINAI Envelope) & Dr.PONG Claim GAP UI (`mcp/creative-hook-lab-mcp.mjs`, `mcp/README.md`, `prototype-v2/rd-report-parser.js`, `integrations/rd-report-parser.mjs`, `prototype-v2/evg-handoff-ui.js`, `prototype-v2/studio-views.js`, `prototype-v2/studio-v4.css`, `prototype-v2/workflow.html`, `cloudflare/worker.mjs`, `scripts/build-cloudflare.mjs`)**:

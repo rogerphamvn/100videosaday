@@ -370,8 +370,8 @@ async function putSource(input, env) {
   await ensureWorkflowProject(env, projectId);
   if (!['product', 'packaging'].includes(input.kind)) throw new WorkflowError('validation_failed', 'kind must be product or packaging.', 400, { field: 'kind' });
   const usedSlots = new Set((await rows(env.AUTH_DB.prepare('SELECT source_slot FROM workflow_sources WHERE project_id = ?').bind(projectId))).map((row) => Number(row.source_slot)));
-  const sourceSlot = [1, 2, 3, 4].find((slot) => !usedSlots.has(slot));
-  if (!sourceSlot) throw new WorkflowError('source_limit_reached', 'A project can contain at most four source images.', 409);
+  const sourceSlot = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].find((slot) => !usedSlots.has(slot));
+  if (!sourceSlot) throw new WorkflowError('source_limit_reached', 'A project can contain at most twelve source images.', 409);
   const parsed = await parseSource(input);
   const source = { id: id('src'), projectId, kind: input.kind, filename: input.filename ? requiredText(input.filename, 'filename', 120) : null, ...parsed, dataUrl: input.dataUrl, createdAt: now() };
   try {

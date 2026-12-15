@@ -23,6 +23,7 @@
   <script src="motion-stage.js" defer></script>
   <script src="studio-views.js" defer></script>
   <script src="studio-guided.js" defer></script>
+  <script src="onboarding-guide.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workflow-canvas">Bỏ qua điều hướng</a>
@@ -973,12 +974,13 @@
       </section>
 
       <section class="workflow-panel" aria-labelledby="source-title" data-requires-project>
-        <div class="panel-head"><div><span class="step-number">02</span><h2 id="source-title">Ảnh sản phẩm và packaging</h2></div><span class="state-pill" data-source-count>0 / 4 source</span></div>
-        <p class="panel-copy">Mỗi ảnh được nén trong trình duyệt về tối đa 256 KiB, sau đó server kiểm tra lại. Chọn rõ vai trò; upload không tự chạy phân tích.</p>
+        <div class="panel-head"><div><span class="step-number">02</span><h2 id="source-title">Ảnh &amp; video tham chiếu sản phẩm</h2></div><span class="state-pill" data-source-count>0 / 12 source</span></div>
+        <p class="panel-copy">Chọn được <strong>nhiều ảnh cùng lúc</strong> và <strong>video tham chiếu (MP4/WebM/MOV)</strong> — trình duyệt tự trích 3–4 khung hình sắc nét từ video (≤ 256 KiB/khung) để AI hiểu rõ hình dáng, chất liệu và cách dùng thật. Tối đa 12 source/dự án.</p>
         <form class="source-form" data-source-form>
-          <label class="upload-well"><strong>Ảnh sản phẩm</strong><span>Product front / detail</span><input type="file" accept="image/jpeg,image/png,image/webp" data-source-input="product"></label>
-          <label class="upload-well"><strong>Packaging</strong><span>Hộp / nhãn / hướng dẫn</span><input type="file" accept="image/jpeg,image/png,image/webp" data-source-input="packaging"></label>
-          <label class="rights-check"><input type="checkbox" required data-source-rights> Tôi xác nhận có quyền sử dụng các ảnh này.</label>
+          <label class="upload-well"><strong>Ảnh sản phẩm (chọn nhiều ảnh)</strong><span>Mặt trước · chi tiết · góc cầm tay</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple data-source-input="product"><small class="upload-well-hint" data-source-hint="product">Có thể chọn nhiều ảnh một lần</small></label>
+          <label class="upload-well"><strong>Packaging / Bao bì (chọn nhiều ảnh)</strong><span>Hộp · nhãn · mặt sau · HDSD</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple data-source-input="packaging"><small class="upload-well-hint" data-source-hint="packaging">Có thể chọn nhiều ảnh một lần</small></label>
+          <label class="upload-well upload-well-video"><strong>Video tham chiếu sản phẩm</strong><span>MP4 / WebM / MOV · tự trích khung hình cho AI</span><input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" multiple data-source-input="video"><small class="upload-well-hint" data-source-hint="video">Tự trích tối đa 4 góc ảnh/video · không tốn dung lượng nặng</small></label>
+          <label class="rights-check"><input type="checkbox" required data-source-rights> Tôi xác nhận có quyền sử dụng các ảnh/video này.</label>
           <button class="primary-button" type="submit">Nén và tải source</button>
           <span class="form-status" data-source-status role="status"></span>
         </form>

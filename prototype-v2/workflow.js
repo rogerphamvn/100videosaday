@@ -567,7 +567,7 @@
   }
 
   function renderSources(sources) {
-    $("[data-source-count]").textContent = `${sources.length} / 4 source`;
+    $("[data-source-count]").textContent = `${sources.length} / 12 source`;
     const hasProduct = sources.some((item) => item.kind === "product");
     state.hasProduct = hasProduct;
     updateRunButton();
@@ -1002,6 +1002,56 @@
     return { filename: file.name.replace(/\.[^.]+$/, "") + ".jpg", dataUrl: await fileToDataUrl(blob), bytes: blob.size };
   }
 
+  async function extractVideoKeyframes(file, maxFrames = 4) {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.src = url;
+    try {
+      await new Promise((resolve, reject) => {
+        const timer = window.setTimeout(() => reject(new Error(`Không đọc được metadata video ${file.name}.`)), 15000);
+        video.onloadedmetadata = () => { window.clearTimeout(timer); resolve(); };
+        video.onerror = () => { window.clearTimeout(timer); reject(new Error(`Trình duyệt không giải mã được video ${file.name}. Hãy thử MP4 (H.264) hoặc WebM.`)); };
+      });
+      const duration = Number(video.duration);
+      const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 1;
+      const ratios = safeDuration < 2 ? [0.2, 0.7] : maxFrames <= 3 ? [0.15, 0.5, 0.85] : [0.12, 0.38, 0.65, 0.88];
+      const baseName = file.name.replace(/\.[^.]+$/, "").slice(0, 72) || "video-ref";
+      const out = [];
+      const canvas = document.createElement("canvas"), context = canvas.getContext("2d", { alpha: false });
+      for (let i = 0; i < ratios.length; i += 1) {
+        const seekTime = Math.min(Math.max(0.05, safeDuration * ratios[i]), Math.max(0.05, safeDuration - 0.05));
+        await new Promise((resolve) => {
+          const timer = window.setTimeout(resolve, 4000);
+          video.onseeked = () => { window.clearTimeout(timer); resolve(); };
+          try { video.currentTime = seekTime; } catch { window.clearTimeout(timer); resolve(); }
+        });
+        const srcW = video.videoWidth || 720, srcH = video.videoHeight || 1280;
+        let width = Math.min(srcW, 1280), height = Math.max(1, Math.round(srcH * (width / srcW)));
+        if (height > 1280) { const s = 1280 / height; height = 1280; width = Math.max(1, Math.round(width * s)); }
+        let blob = null;
+        for (let pass = 0; pass < 7; pass += 1) {
+          canvas.width = width; canvas.height = height; context.fillStyle = "#ffffff"; context.fillRect(0, 0, width, height); context.drawImage(video, 0, 0, width, height);
+          blob = await canvasBlob(canvas, Math.max(.44, .84 - pass * .07));
+          if (blob && blob.size <= SOURCE_LIMIT) break;
+          width = Math.max(320, Math.round(width * .82)); height = Math.max(320, Math.round(height * .82));
+        }
+        if (blob && blob.size <= SOURCE_LIMIT) {
+          out.push({ filename: `${baseName}_frame-${String(i + 1).padStart(2, "0")}.jpg`, dataUrl: await fileToDataUrl(blob), bytes: blob.size });
+        }
+      }
+      if (!out.length) throw new Error(`Không trích được khung hình hợp lệ từ video ${file.name}.`);
+      return out;
+    } finally {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(url);
+    }
+  }
+
   function parseJson(text, label) { try { const value = JSON.parse(text); if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(); return value; } catch { throw new Error(`${label} không phải JSON object hợp lệ.`); } }
   function downloadJson(value, name) { const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" })); const link = document.createElement("a"); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 
@@ -1034,13 +1084,60 @@
     catch (error) { setStatus(status, error.message, "error"); } finally { setBusy(form, false); }
   });
 
+  $$("[data-source-input]").forEach((input) => {
+    input.addEventListener("change", () => {
+      const hint = $(`[data-source-hint="${input.dataset.sourceInput}"]`);
+      if (!hint) return;
+      const list = [...(input.files || [])];
+      if (!list.length) { hint.textContent = input.dataset.sourceInput === "video" ? "Tự trích tối đa 4 góc ảnh/video · không tốn dung lượng nặng" : "Có thể chọn nhiều ảnh một lần"; return; }
+      hint.textContent = list.length === 1 ? `Đã chọn 1 file: ${list[0].name}` : `Đã chọn ${list.length} file: ${list.slice(0, 2).map((f) => f.name).join(", ")}${list.length > 2 ? ` +${list.length - 2}` : ""}`;
+    });
+  });
+
   $("[data-source-form]").addEventListener("submit", async (event) => {
     event.preventDefault(); const form = event.currentTarget, status = $("[data-source-status]"); if (!state.projectId) return setStatus(status, "Hãy chọn dự án.", "error"); if (!form.reportValidity()) return;
-    const files = [["product", $("[data-source-input='product']").files[0]], ["packaging", $("[data-source-input='packaging']").files[0]]].filter(([, file]) => file);
-    if (!files.length) return setStatus(status, "Hãy chọn ít nhất một ảnh.", "error");
-    invalidatePilotPreflight("source_upload"); updateRunButton(); setBusy(form, true, "Đang nén…");
-    try { for (const [kind, file] of files) { const compressed = await compressImage(file); setStatus(status, `Đang tải ${kind} (${Math.ceil(compressed.bytes / 1024)} KiB)…`); await workflowAction("source.put", { projectId: state.projectId, kind, filename: compressed.filename, dataUrl: compressed.dataUrl }); } clearRunRequestId(state.projectId); clearPromptEditor(); form.reset(); setStatus(status, "Source đã lưu; phân tích chưa tự chạy.", "success"); await refreshSnapshot(); }
-    catch (error) { setStatus(status, error.message, "error"); } finally { setBusy(form, false); }
+    const productFiles = [...($("[data-source-input='product']")?.files || [])];
+    const packagingFiles = [...($("[data-source-input='packaging']")?.files || [])];
+    const videoFiles = [...($("[data-source-input='video']")?.files || [])];
+    const imageJobs = [...productFiles.map((file) => ["product", file]), ...packagingFiles.map((file) => ["packaging", file])];
+    if (!imageJobs.length && !videoFiles.length) return setStatus(status, "Hãy chọn ít nhất một ảnh hoặc video tham chiếu.", "error");
+    const existingCount = asArray(state.snapshot?.sources).length;
+    const remainingSlots = Math.max(0, 12 - existingCount);
+    if (remainingSlots <= 0) return setStatus(status, "Dự án đã đạt tối đa 12 source. Hãy xóa bớt ảnh cũ nếu muốn thêm mới.", "error");
+    invalidatePilotPreflight("source_upload"); updateRunButton(); setBusy(form, true, "Đang xử lý…");
+    let uploaded = 0;
+    try {
+      const prepared = [];
+      for (const [kind, file] of imageJobs) {
+        if (prepared.length >= remainingSlots) break;
+        setStatus(status, `Đang nén ảnh ${file.name}…`);
+        const compressed = await compressImage(file);
+        prepared.push({ kind, ...compressed });
+      }
+      for (const vFile of videoFiles) {
+        const left = remainingSlots - prepared.length;
+        if (left <= 0) break;
+        setStatus(status, `Đang trích khung hình từ video ${vFile.name}…`);
+        const frames = await extractVideoKeyframes(vFile, Math.min(4, left));
+        frames.forEach((frame) => prepared.push({ kind: "product", ...frame }));
+      }
+      for (let i = 0; i < prepared.length; i += 1) {
+        const item = prepared[i];
+        setStatus(status, `Đang tải ${i + 1}/${prepared.length} · ${item.filename} (${Math.ceil(item.bytes / 1024)} KiB)…`);
+        try {
+          await workflowAction("source.put", { projectId: state.projectId, kind: item.kind, filename: item.filename, dataUrl: item.dataUrl });
+          uploaded += 1;
+        } catch (uploadError) {
+          if (uploadError?.code === "duplicate_source") continue;
+          throw uploadError;
+        }
+      }
+      clearRunRequestId(state.projectId); clearPromptEditor(); form.reset();
+      $$("[data-source-hint]").forEach((h) => { h.textContent = h.dataset.sourceHint === "video" ? "Tự trích tối đa 4 góc ảnh/video · không tốn dung lượng nặng" : "Có thể chọn nhiều ảnh một lần"; });
+      setStatus(status, uploaded > 0 ? `Đã lưu ${uploaded} source tham chiếu mới${videoFiles.length ? " (đã trích khung hình từ video)" : ""}; phân tích chưa tự chạy.` : "Các file này đã tồn tại trong dự án.", "success");
+      await refreshSnapshot();
+    }
+    catch (error) { setStatus(status, error.message, "error"); if (uploaded > 0) await refreshSnapshot(); } finally { setBusy(form, false); }
   });
   $("[data-source-grid]").addEventListener("click", async (event) => {
     const button = event.target.closest("[data-source-delete]"); if (!button || !state.projectId) return; button.disabled = true;

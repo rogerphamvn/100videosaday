@@ -206,7 +206,12 @@
       { label: "Ảnh sản phẩm", item: productImg, count: ctx.sources.filter((s) => s.kind === "product").length },
       { label: "Bao bì", item: packImg, count: ctx.sources.filter((s) => s.kind === "packaging").length }
     ].forEach(({ label, item, count }) => {
-      const tile = make("article", "sv-source-tile");
+      const tile = make("button", "sv-source-tile sv-source-tile-btn");
+      tile.type = "button";
+      tile.title = `Bấm để tải hoặc xem ${label}`;
+      tile.addEventListener("click", () => {
+        window.dispatchEvent(new CustomEvent("workflow:open-source-manager", { detail: { projectId: viewState.projectId } }));
+      });
       const thumb = make("div", "sv-source-thumb");
       const src = item?.url || item?.previewUrl || item?.dataUrl;
       if (src && src.startsWith("data:image/")) {
