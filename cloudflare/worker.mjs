@@ -1,6 +1,7 @@
 import { handleProduction } from './production.mjs';
 import { handleWorkflow } from './workflow.mjs';
 import { handleMedia } from './media-runtime.mjs';
+import { handleEvgHandoff } from './evg-handoff.mjs';
 import { advanceAutopilot, handleAutopilot } from './autopilot.mjs';
 import { preflightWorkflowProviders } from '../integrations/provider-preflight.mjs';
 import { ensureAiCachePolicy } from '../integrations/workflow-cache.mjs';
@@ -34,6 +35,7 @@ const PRIVATE_ASSETS = new Map([
   ['/workflow.js', '/workflow.js'],
   ['/workflow-canvas.js', '/workflow-canvas.js'],
   ['/workflow-canvas.css', '/workflow-canvas.css'],
+  ['/evg-handoff-ui.js', '/evg-handoff-ui.js'],
   ['/', '/index.html'],
   ['/index.html', '/index.html'],
   ['/styles.css', '/styles.css'],
@@ -372,6 +374,30 @@ async function logout(request, env, session) {
 }
 
 async function handleApi(request, env, pathname) {
+  if (pathname === '/api/integrations/evg/handoff' || pathname.startsWith('/api/integrations/evg/handoff/')) {
+    const authHeader = request.headers.get('Authorization') || '';
+    let authMode = '';
+    if (authHeader.startsWith('Bearer ')) {
+      if (!env.EVG_TOKEN) return json({ error: 'evg_integration_not_configured' }, 503);
+      const providedToken = authHeader.slice(7).trim();
+      if (!providedToken || !await constantTimeEqual(providedToken, env.EVG_TOKEN)) {
+        return json({ error: 'unauthorized' }, 401);
+      }
+      authMode = 'api_token';
+    } else {
+      if (request.method === 'POST' && !assertSameOrigin(request)) {
+        return json({ error: 'origin_forbidden' }, 403);
+      }
+      const evgSession = await authenticate(request, env);
+      if (!evgSession) return json({ error: 'authentication_required' }, 401);
+      authMode = 'session_ui';
+    }
+    const response = await handleEvgHandoff(request, env, authMode);
+    const secured = new Response(response.body, response);
+    for (const [key, value] of Object.entries(BASE_HEADERS)) secured.headers.set(key, value);
+    return secured;
+  }
+
   if (request.method === 'POST' && !assertSameOrigin(request)) {
     return json({ error: 'origin_forbidden' }, 403);
   }

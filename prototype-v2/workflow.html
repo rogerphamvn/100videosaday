@@ -13,6 +13,7 @@
   <script src="shared-shell.js" defer></script>
   <script src="workflow.js" defer></script>
   <script src="workflow-canvas.js" defer></script>
+  <script src="evg-handoff-ui.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workflow-canvas">Bỏ qua điều hướng</a>
@@ -49,79 +50,209 @@
       <p class="wc-readiness" data-wc-readiness><span aria-hidden="true"></span>Chưa kiểm tra key · Chạy đang khóa</p>
     </header>
 
-    <main class="wc-autopilot" data-wc-autopilot aria-labelledby="wc-autopilot-title">
-      <div class="wc-autopilot-shell">
-        <header class="wc-autopilot-hero">
-          <span class="eyebrow">Autopilot · một lần thiết lập</span>
-          <h1 id="wc-autopilot-title">Chọn đầu ra. Hệ thống làm phần còn lại.</h1>
-          <p>Agent tự kiểm tra ảnh sản phẩm, kết nối và model; sau đó nghiên cứu → tìm góc quảng cáo → viết prompt → tạo tối đa một creative theo ngân sách anh duyệt.</p>
-          <ol aria-label="Các bước autopilot"><li><span>1</span>Đọc sản phẩm</li><li><span>2</span>Research + hooks</li><li><span>3</span>Viết prompt</li><li><span>4</span>Tạo creative</li></ol>
-        </header>
-
-        <div class="wc-autopilot-grid">
-          <section class="wc-auto-card wc-auto-sources" aria-labelledby="wc-auto-source-title">
-            <div class="wc-auto-card-head"><div><small>Bước 1</small><h2 id="wc-auto-source-title">Sản phẩm đang dùng</h2></div><span data-auto-source-state>Chưa chọn dự án</span></div>
-            <div class="wc-auto-source-grid" data-auto-source-grid><p>Chọn dự án ở thanh trên cùng để xem ảnh thật.</p></div>
-            <button type="button" class="wc-button wc-auto-source-action" data-auto-source-action>Tạo dự án</button>
-            <details class="wc-auto-source-snapshot"><summary>Chi tiết bộ ảnh</summary><p data-auto-source-snapshot>Autopilot chỉ chạy trên bộ ảnh được khóa trong bước xác nhận.</p></details>
-          </section>
-
-          <form class="wc-auto-card wc-auto-form" data-autopilot-form aria-labelledby="wc-auto-form-title">
-            <div class="wc-auto-card-head"><div><small>Bước 2</small><h2 id="wc-auto-form-title">Anh muốn tạo gì?</h2></div><span>Tối đa 2 USD</span></div>
-            <label class="wc-auto-field">Mục tiêu
-              <select name="goal" required>
-                <option value="test_angles">Tìm nhiều góc quảng cáo để test</option>
-                <option value="product_demo">Demo sản phẩm rõ công dụng</option>
-                <option value="ugc_ads">UGC ads tự nhiên</option>
-                <option value="tvc_ads">TVC ads chỉn chu</option>
-              </select>
-            </label>
-            <fieldset class="wc-auto-output">
-              <legend>Đầu ra của lần chạy</legend>
-              <label><input type="radio" name="mediaType" value="image" checked><span><b>1 ảnh</b><small>Tạo một ảnh từ prompt đã kiểm tra</small></span></label>
-              <label><input type="radio" name="mediaType" value="video"><span><b>1 video 15 giây</b><small>Tạo một đoạn 15 giây; chưa tự ghép clip dài</small></span></label>
-            </fieldset>
-            <section class="wc-auto-media-selector" data-auto-media-selector aria-labelledby="wc-auto-media-title">
-              <div class="wc-auto-media-head"><div><strong id="wc-auto-media-title">Provider và model tạo creative</strong><p>Chọn trực tiếp cho đầu ra phía trên. Phải lưu trước khi Autopilot có thể chạy.</p></div><span data-auto-media-saved>Chưa có cấu hình đã lưu</span></div>
-              <div class="wc-auto-media-fields">
-                <label>Provider<select data-auto-media-provider><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
-                <label>Tìm model<input type="search" data-auto-media-search maxlength="120" autocomplete="off" placeholder="GPT Image, Nano Banana, Seedance…"></label>
-                <label class="is-wide">Model<select data-auto-media-model><option value="">Chọn dự án để tải catalog</option></select></label>
-              </div>
-              <p class="wc-auto-media-status" data-auto-media-status role="status">Chọn dự án để tải model.</p>
-              <div class="wc-auto-media-actions"><button type="button" class="wc-button" data-auto-media-key hidden>Nhập key provider</button><button type="button" class="wc-button wc-button-dark" data-auto-media-save disabled>Lưu model cho dự án</button></div>
-            </section>
-            <label class="wc-auto-field">Ưu tiên sáng tạo
-              <select name="creativePriority" required><option value="balanced">Cân bằng · đề xuất</option><option value="quality">Ưu tiên chất lượng</option><option value="speed">Ưu tiên tốc độ</option></select>
-            </label>
-            <details class="wc-auto-model-summary" data-auto-model-details>
-              <summary>Model và provider sẽ dùng <span data-auto-model-summary>đang chờ dự án</span></summary>
-              <dl data-auto-models><div><dt>AI pipeline</dt><dd>Chưa tải cấu hình</dd></div><div><dt>Creative</dt><dd>Chưa tải cấu hình</dd></div></dl>
-            </details>
-            <div class="wc-auto-budget">
-              <div><strong>Ngân sách tối đa</strong><p>Dùng chung cho AI pipeline và media. Mặc định không tự chạy lại request có phí.</p></div>
-              <label>Tổng trần (USD)<input name="budgetUsd" type="number" min="0.01" max="2" step="0.01" value="2.00" required></label>
-              <label>Dành tối đa cho ảnh/video (USD)<input name="maxPerJobUsd" type="number" min="0.01" max="2" step="0.01" value="0.50" required></label>
-            </div>
-            <div class="wc-auto-blocker" data-auto-blocker hidden>
-              <div><strong data-auto-blocker-title>Chưa sẵn sàng</strong><p data-auto-blocker-copy>Cần hoàn tất kết nối trước khi chạy.</p></div>
-              <button type="button" class="wc-button" data-auto-open-setup>Nhập key / chọn model</button>
-            </div>
-            <button class="wc-auto-start" type="submit" data-auto-start disabled>Bắt đầu tự động</button>
-            <p class="wc-auto-consent">Nút này chỉ chuẩn bị kế hoạch. Anh vẫn xem bộ ảnh, model, đầu ra và trần chi phí rồi xác nhận lần cuối trước khi hệ thống dùng API trả phí.</p>
-            <p class="wc-auto-status" data-auto-status role="status">Chọn dự án để bắt đầu.</p>
-          </form>
-        </div>
-
-        <section class="wc-auto-run" data-auto-run hidden aria-labelledby="wc-auto-run-title">
-          <div class="wc-auto-card-head"><div><small>Tiến trình được lưu tự động</small><h2 id="wc-auto-run-title">Autopilot đang xử lý</h2></div><span data-auto-run-state>Đang chờ</span></div>
-          <div class="wc-auto-run-grid">
-            <ol data-auto-run-steps><li>Chờ trạng thái từ server.</li></ol>
-            <dl class="wc-auto-run-budget"><div><dt>Được phép</dt><dd data-auto-run-authorized>—</dd></div><div><dt>Đã dành trước</dt><dd data-auto-run-reserved>—</dd></div><div><dt>Đang tạm giữ</dt><dd data-auto-run-held>—</dd></div><div><dt>Đã chi</dt><dd data-auto-run-spent>—</dd></div><div><dt>Còn lại</dt><dd data-auto-run-remaining>—</dd></div></dl>
+    <main class="wc-autopilot" data-wc-autopilot aria-labelledby="wc-autopilot-title" data-studio-tab="setup">
+      <div class="wc-studio-shell">
+        <aside class="wc-studio-nav" aria-label="Điều hướng studio">
+          <div class="wc-studio-nav-intro">
+            <strong>Creative Hook Lab</strong>
+            <p>Vietnamese internal AI creative production studio</p>
           </div>
-          <p data-auto-run-message>Tiến độ lấy trực tiếp từ backend; đóng trình duyệt không làm mất run.</p>
-          <div class="wc-auto-run-actions"><button type="button" class="wc-button" data-auto-refresh>Đồng bộ trạng thái</button><button type="button" class="wc-button" data-auto-cancel>Hủy các bước chưa gửi</button></div>
-        </section>
+          <nav class="wc-studio-nav-list">
+            <button type="button" class="is-active" data-studio-nav="projects">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+              <span>Dự án</span>
+            </button>
+            <a href="/account">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20a8 8 0 0 1 16 0"/></svg>
+              <span>Tài khoản</span>
+            </a>
+            <button type="button" data-studio-nav="library">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 15 3.5-3.5L14 15l2.5-2.5L20 16"/><circle cx="8.5" cy="8.5" r="1.5"/></svg>
+              <span>Thư viện</span>
+            </button>
+            <button type="button" data-studio-nav="settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21h-4v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+              <span>Cài đặt</span>
+            </button>
+            <button type="button" data-evg-open="import">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8M8 12h8M8 17h5"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>
+              <span>Đấu nối EVG</span>
+            </button>
+          </nav>
+          <div class="wc-studio-nav-foot">
+            <span class="wc-studio-env-pill" data-studio-env-pill>Bản thiết kế · Chưa chạy AI</span>
+          </div>
+        </aside>
+
+        <div class="wc-studio-workspace">
+          <div class="wc-studio-titlebar">
+            <div>
+              <span class="eyebrow">Autopilot · một lần thiết lập</span>
+              <h1 id="wc-autopilot-title">Creative mới</h1>
+            </div>
+            <p class="wc-studio-subtitle">Thiết lập nguồn sản phẩm thật, model và ngân sách ở cột trái; xem trước ở giữa; duyệt EVG và creative bên dưới.</p>
+          </div>
+
+          <nav class="wc-mobile-tabs" role="tablist" aria-label="Vùng làm việc trên màn nhỏ">
+            <button type="button" role="tab" aria-selected="true" data-studio-tab-btn="setup">Thiết lập</button>
+            <button type="button" role="tab" aria-selected="false" data-studio-tab-btn="preview">Xem trước</button>
+            <button type="button" role="tab" aria-selected="false" data-studio-tab-btn="agent">Agent</button>
+            <button type="button" role="tab" aria-selected="false" data-studio-tab-btn="assets">Creative</button>
+          </nav>
+
+          <div class="wc-studio-grid">
+            <section class="wc-auto-card wc-studio-setup" data-studio-panel="setup" aria-labelledby="wc-auto-form-title">
+              <div class="wc-auto-card-head">
+                <div><small>Thiết lập</small><h2 id="wc-auto-form-title">Thiết lập creative</h2></div>
+                <span data-auto-source-state>Chưa chọn dự án</span>
+              </div>
+
+              <div class="wc-studio-source-block">
+                <div class="wc-studio-subhead">
+                  <strong>Sản phẩm</strong>
+                  <button type="button" class="wc-link-btn" data-auto-source-action>Tạo dự án</button>
+                </div>
+                <div class="wc-auto-source-grid" data-auto-source-grid><p>Chọn dự án ở thanh trên cùng để xem ảnh thật.</p></div>
+                <details class="wc-auto-source-snapshot"><summary>Chi tiết bộ ảnh</summary><p data-auto-source-snapshot>Autopilot chỉ chạy trên bộ ảnh được khóa trong bước xác nhận.</p></details>
+              </div>
+
+              <form class="wc-auto-form" data-autopilot-form>
+                <fieldset class="wc-auto-output">
+                  <legend>Đầu ra</legend>
+                  <label><input type="radio" name="mediaType" value="image" checked><span><b>1 ảnh</b><small>Tạo một ảnh từ prompt đã kiểm tra</small></span></label>
+                  <label><input type="radio" name="mediaType" value="video"><span><b>1 video 15 giây</b><small>Tạo một đoạn 15 giây; chưa tự ghép clip dài</small></span></label>
+                </fieldset>
+                <label class="wc-auto-field">Mục tiêu
+                  <select name="goal" required>
+                    <option value="test_angles">Tìm nhiều góc quảng cáo để test</option>
+                    <option value="product_demo">Demo sản phẩm rõ công dụng</option>
+                    <option value="ugc_ads">UGC ads tự nhiên</option>
+                    <option value="tvc_ads">TVC ads chỉn chu</option>
+                  </select>
+                </label>
+                <label class="wc-auto-field">Ưu tiên sáng tạo
+                  <select name="creativePriority" required><option value="balanced">Cân bằng · đề xuất</option><option value="quality">Ưu tiên chất lượng</option><option value="speed">Ưu tiên tốc độ</option></select>
+                </label>
+                <section class="wc-auto-media-selector" data-auto-media-selector aria-labelledby="wc-auto-media-title">
+                  <div class="wc-auto-media-head"><div><strong id="wc-auto-media-title">Provider và model tạo creative</strong><p>Chọn trực tiếp cho đầu ra phía trên. Phải lưu trước khi Autopilot có thể chạy.</p></div><span data-auto-media-saved>Chưa có cấu hình đã lưu</span></div>
+                  <div class="wc-auto-media-fields">
+                    <label>Provider<select data-auto-media-provider><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
+                    <label>Tìm model<input type="search" data-auto-media-search maxlength="120" autocomplete="off" placeholder="GPT Image, Nano Banana, Seedance…"></label>
+                    <label class="is-wide">Model<select data-auto-media-model><option value="">Chọn dự án để tải catalog</option></select></label>
+                  </div>
+                  <p class="wc-auto-media-status" data-auto-media-status role="status">Chọn dự án để tải model.</p>
+                  <div class="wc-auto-media-actions"><button type="button" class="wc-button" data-auto-media-key hidden>Nhập key provider</button><button type="button" class="wc-button wc-button-dark" data-auto-media-save disabled>Lưu model cho dự án</button></div>
+                </section>
+                <div class="wc-studio-ratio-block">
+                  <span>Tỷ lệ khung hình <small>(planning)</small></span>
+                  <div class="wc-studio-ratios" role="group" aria-label="Tỷ lệ khung hình planning">
+                    <button type="button" data-studio-ratio="9:16" aria-pressed="true">9:16</button>
+                    <button type="button" data-studio-ratio="1:1" aria-pressed="false">1:1</button>
+                    <button type="button" data-studio-ratio="16:9" aria-pressed="false">16:9</button>
+                  </div>
+                </div>
+                <div class="wc-auto-budget">
+                  <div><strong>Ngân sách tối đa</strong><p>Tối đa 2 USD chung cho AI pipeline và media.</p></div>
+                  <label>Tổng trần (USD)<input name="budgetUsd" type="number" min="0.01" max="2" step="0.01" value="2.00" required></label>
+                  <label>Tối đa ảnh/video (USD)<input name="maxPerJobUsd" type="number" min="0.01" max="2" step="0.01" value="0.50" required></label>
+                </div>
+                <details class="wc-auto-model-summary" data-auto-model-details>
+                  <summary>Model và provider sẽ dùng <span data-auto-model-summary>đang chờ dự án</span></summary>
+                  <dl data-auto-models><div><dt>AI pipeline</dt><dd>Chưa tải cấu hình</dd></div><div><dt>Creative</dt><dd>Chưa tải cấu hình</dd></div></dl>
+                </details>
+                <div class="wc-auto-blocker" data-auto-blocker hidden>
+                  <div><strong data-auto-blocker-title>Chưa sẵn sàng</strong><p data-auto-blocker-copy>Cần hoàn tất kết nối trước khi chạy.</p></div>
+                  <button type="button" class="wc-button" data-auto-open-setup>Nhập key / chọn model</button>
+                </div>
+                <button class="wc-auto-start" type="submit" data-auto-start disabled>Chuẩn bị chạy</button>
+                <p class="wc-auto-consent">Nút này chỉ chuẩn bị kế hoạch. Anh vẫn xem bộ ảnh, model, đầu ra và trần chi phí rồi xác nhận lần cuối trước khi hệ thống dùng API trả phí.</p>
+                <p class="wc-auto-status" data-auto-status role="status">Chọn dự án để bắt đầu.</p>
+              </form>
+            </section>
+
+            <section class="wc-studio-preview-col" data-studio-panel="preview" aria-label="Xem trước ý tưởng và tiến trình">
+              <div class="wc-studio-preview-frame">
+                <div class="wc-studio-preview-head">
+                  <strong>Xem trước ý tưởng</strong>
+                  <span class="wc-studio-preview-badge" data-studio-preview-badge>Minh họa · Chưa tạo</span>
+                </div>
+                <div class="wc-studio-preview-stage" data-studio-preview-stage>
+                  <div class="wc-studio-preview-empty">
+                    <p>Chọn dự án có ảnh thật để xem khung tham chiếu sản phẩm. Output chỉ hiển thị sau khi tạo hoặc import hợp lệ.</p>
+                  </div>
+                </div>
+              </div>
+
+              <ol class="wc-studio-steps" aria-label="Tiến trình 4 bước">
+                <li data-studio-step="source"><span>1</span><b>Sản phẩm</b></li>
+                <li data-studio-step="research"><span>2</span><b>Research</b></li>
+                <li data-studio-step="hooks"><span>3</span><b>Hooks</b></li>
+                <li data-studio-step="creative"><span>4</span><b>Creative</b></li>
+              </ol>
+
+              <section class="wc-evg-summary-bar" data-evg-summary-bar hidden aria-label="Gói dữ liệu EVG Growth OS">
+                <div>
+                  <span class="eyebrow">EVG Handoff v1</span>
+                  <strong data-evg-summary-title>Chưa có dữ liệu EVG</strong>
+                  <p data-evg-summary-meta>—</p>
+                </div>
+                <button type="button" class="wc-button" data-evg-open="review">Mở 4 bước EVG</button>
+              </section>
+
+              <section class="wc-auto-run" data-auto-run hidden aria-labelledby="wc-auto-run-title">
+                <div class="wc-auto-card-head"><div><small>Tiến trình được lưu tự động</small><h2 id="wc-auto-run-title">Autopilot đang xử lý</h2></div><span data-auto-run-state>Đang chờ</span></div>
+                <div class="wc-auto-run-grid">
+                  <ol data-auto-run-steps><li>Chờ trạng thái từ server.</li></ol>
+                  <dl class="wc-auto-run-budget"><div><dt>Được phép</dt><dd data-auto-run-authorized>—</dd></div><div><dt>Đã dành trước</dt><dd data-auto-run-reserved>—</dd></div><div><dt>Đang tạm giữ</dt><dd data-auto-run-held>—</dd></div><div><dt>Đã chi</dt><dd data-auto-run-spent>—</dd></div><div><dt>Còn lại</dt><dd data-auto-run-remaining>—</dd></div></dl>
+                </div>
+                <p data-auto-run-message>Tiến độ lấy trực tiếp từ backend; đóng trình duyệt không làm mất run.</p>
+                <div class="wc-auto-run-actions"><button type="button" class="wc-button" data-auto-refresh>Đồng bộ trạng thái</button><button type="button" class="wc-button" data-auto-cancel>Hủy các bước chưa gửi</button></div>
+              </section>
+            </section>
+
+            <aside class="wc-auto-card wc-studio-agent" data-studio-panel="agent" aria-labelledby="wc-studio-agent-title">
+              <div class="wc-studio-agent-head">
+                <div>
+                  <span class="wc-studio-agent-dot" aria-hidden="true">◇</span>
+                  <h2 id="wc-studio-agent-title">Creative Agent</h2>
+                </div>
+                <span class="wc-studio-unconnected-pill">Chưa kết nối LLM</span>
+              </div>
+              <div class="wc-studio-agent-card">
+                <strong>Bạn muốn thử góc quảng cáo nào?</strong>
+                <p>Chat agent LLM tự trị chưa được nối ở màn Tự động. Anh có thể chọn nhanh mục tiêu dưới đây để điền thẳng vào thiết lập, hoặc chuyển sang Canvas nâng cao để dùng lệnh cục bộ.</p>
+              </div>
+              <div class="wc-studio-agent-chips" aria-label="Gợi ý mục tiêu nhanh">
+                <button type="button" data-studio-goal-chip="product_demo">Demo công dụng</button>
+                <button type="button" data-studio-goal-chip="test_angles">Nỗi đau khách hàng</button>
+                <button type="button" data-studio-goal-chip="ugc_ads">UGC ads tự nhiên</button>
+                <button type="button" data-studio-goal-chip="tvc_ads">TVC ads chỉn chu</button>
+              </div>
+              <div class="wc-studio-agent-composer">
+                <input type="text" readonly value="" placeholder="Chưa kết nối chat LLM — chọn mục tiêu ở trên" aria-label="Ô chat agent chưa kết nối">
+                <button type="button" disabled aria-label="Chat LLM chưa khả dụng">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 14-7-4 14-3-6Z"/></svg>
+                </button>
+              </div>
+            </aside>
+          </div>
+
+          <section class="wc-auto-card wc-studio-assets" data-studio-panel="assets" aria-labelledby="wc-studio-assets-title">
+            <div class="wc-studio-assets-head">
+              <div>
+                <h2 id="wc-studio-assets-title">Creative của dự án</h2>
+                <span data-studio-asset-count>0 creative</span>
+              </div>
+              <div class="wc-studio-assets-actions">
+                <button type="button" class="wc-button" data-evg-open="import">Import / Duyệt EVG</button>
+              </div>
+            </div>
+            <div class="wc-studio-asset-grid" data-studio-asset-grid>
+              <article class="wc-studio-asset-empty"><span>Chưa có creative</span></article>
+              <button type="button" class="wc-studio-asset-add" data-evg-open="import">+ Thêm ý tưởng / Import EVG</button>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
 
@@ -285,6 +416,57 @@
         <button type="button" class="wc-button wc-button-run" data-wc-provider-run-action disabled>Chạy pilot</button>
       </div>
     </footer>
+  </section>
+
+  <div class="wc-evg-backdrop" data-evg-close hidden></div>
+  <section class="wc-evg-dialog" data-evg-dialog role="dialog" aria-modal="true" aria-labelledby="evg-dialog-title" hidden inert>
+    <header>
+      <div>
+        <span class="eyebrow">EVG Growth OS ↔ Creative Hook Lab</span>
+        <h2 id="evg-dialog-title">Đấu nối Creative Handoff v1</h2>
+        <p>Nhập gói JSON từ EVG Growth OS, kiểm tra cổng G-H1 → G-H6, duyệt 4 bước và xuất kết quả ghi ngược EVG.</p>
+      </div>
+      <button type="button" data-evg-close aria-label="Đóng bảng đấu nối EVG">×</button>
+    </header>
+    <div class="wc-evg-tabs" role="tablist" aria-label="Chế độ EVG Handoff">
+      <button type="button" role="tab" aria-selected="true" data-evg-tab="import">Import JSON / Bundle</button>
+      <button type="button" role="tab" aria-selected="false" data-evg-tab="review">Duyệt 4 bước &amp; Ghi ngược</button>
+    </div>
+    <div class="wc-evg-body">
+      <section data-evg-panel="import">
+        <div class="wc-evg-toolbar">
+          <label class="wc-button wc-evg-file-btn">Chọn file .json<input type="file" accept="application/json,.json" data-evg-file></label>
+          <button type="button" class="wc-button" data-evg-load-sample>Tải cấu trúc mẫu</button>
+          <label class="wc-evg-target-project"><span>Gắn vào</span>
+            <select data-evg-target-mode>
+              <option value="new">Tạo dự án mới theo SKU</option>
+              <option value="current">Dự án đang chọn</option>
+            </select>
+          </label>
+        </div>
+        <label class="wc-evg-textarea-label">Dán Creative Handoff v1 JSON hoặc EVG Bundle ({ project, artifacts })
+          <textarea rows="10" spellcheck="false" data-evg-json placeholder='{"handoff_version":"evg-creative-hooklab/1.0", ...}'></textarea>
+        </label>
+        <div class="wc-evg-gates" data-evg-import-gates></div>
+        <div class="wc-evg-actions">
+          <p class="wc-evg-status" data-evg-import-status role="status">Dán JSON để kiểm tra cổng G-H1 → G-H6 trước khi lưu.</p>
+          <button type="button" class="wc-button" data-evg-preview-gates>Kiểm tra cổng</button>
+          <button type="button" class="wc-button wc-button-run" data-evg-submit disabled>Nhập vào Hook Lab</button>
+        </div>
+      </section>
+      <section data-evg-panel="review" hidden>
+        <div class="wc-evg-review-head">
+          <div data-evg-review-meta>Chưa có handoff EVG cho dự án này.</div>
+          <div class="wc-evg-gates" data-evg-review-gates></div>
+        </div>
+        <div class="wc-evg-steps-grid" data-evg-steps-grid></div>
+        <div class="wc-evg-actions">
+          <p class="wc-evg-status" data-evg-review-status role="status">Chọn hook taste và ghi nhận review để đồng bộ ngược EVG.</p>
+          <button type="button" class="wc-button" data-evg-export-reverse disabled>Xuất JSON ghi ngược EVG</button>
+          <button type="button" class="wc-button wc-button-run" data-evg-save-review disabled>Lưu đánh giá Taste</button>
+        </div>
+      </section>
+    </div>
   </section>
 
   <div class="wc-legacy-backdrop" data-wc-close-details hidden></div>

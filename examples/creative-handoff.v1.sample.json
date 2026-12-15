@@ -1,0 +1,202 @@
+{
+  "handoff_version": "evg-creative-hooklab/1.0",
+  "generated_at": "2026-12-15T06:22:30.000Z",
+  "source": {
+    "app": "EVG Growth OS v1.1",
+    "project_name": "Xịt khử mùi T3/2026",
+    "sku": "T3-SPRAY",
+    "category": "Chăm sóc cá nhân",
+    "price": "99.000đ",
+    "brief": "flash sale 99k",
+    "app_url": "https://evg-mkt-os-7q4x.web.zaka.live"
+  },
+  "01_nguon_that": {
+    "name": "Xịt khử mùi T3",
+    "sku": "T3-SPRAY",
+    "category": "xịt khử mùi",
+    "price_vnd": 99000,
+    "price_text": "99.000 đ",
+    "packaging": "chai 50ml",
+    "claims": [
+      { "claim": "Khử mùi 24h", "source": "phiếu công bố" }
+    ],
+    "selling_points": [
+      { "point": "Không cồn", "source": "bao bì" }
+    ],
+    "usps": ["Không vết ố"],
+    "rtbs": [
+      { "rtb": "ZnPCA 2%", "benefit": "giảm mùi", "source": "phiếu công bố" }
+    ],
+    "proof": ["Kết quả test 24h"],
+    "legal": "TCVN",
+    "channels": ["TikTok", "Shopee"],
+    "flash_sale": true,
+    "images": ["https://example.com/assets/t3-spray-bottle.jpg"],
+    "unit_economics": {
+      "cost": 42000,
+      "marketplace_fee": 0.1,
+      "ads_koc": 0.25,
+      "stock": 5000
+    },
+    "brief": "flash sale 99k"
+  },
+  "02_motivator": {
+    "key_message": "Khử mùi thật 24h không cồn",
+    "counter_message": "Đừng để cồn làm khô da",
+    "reason_to_believe": ["phiếu công bố"],
+    "gaps": [
+      {
+        "gap": "xịt cồn gây ố áo",
+        "reality": "nhiều dòng phổ thông chứa cồn cao",
+        "we_can_serve": true,
+        "our_evidence": "công thức không cồn ghi trên bao bì"
+      }
+    ],
+    "consumer_benefits": [
+      {
+        "benefit": "tự tin cả ngày",
+        "how_it_works": "ZnPCA 2% giảm vi khuẩn gây mùi",
+        "proof": "phiếu công bố",
+        "source": "phiếu công bố"
+      }
+    ],
+    "motivators": [
+      {
+        "id": "K1",
+        "driver": "sợ mùi cơ thể khi vận động",
+        "barrier": "cồn gây khô rát và ố áo",
+        "benefit": "tự tin cả ngày",
+        "mechanism": "kháng khuẩn dịu nhẹ",
+        "anxiety_go": "sợ người đối diện để ý",
+        "awareness": "Problem Aware",
+        "pain_ids": ["P1"]
+      },
+      {
+        "id": "K2",
+        "driver": "muốn áo trắng luôn sạch",
+        "barrier": "vết ố vàng dưới cánh tay",
+        "benefit": "không vết ố",
+        "mechanism": "không chứa cồn",
+        "anxiety_go": "ngại hỏng áo sáng màu",
+        "awareness": "Solution Aware",
+        "pain_ids": ["P2"]
+      },
+      {
+        "id": "K3",
+        "driver": "cần chai nhỏ gọn mang theo",
+        "barrier": "chai lớn bất tiện khi đi làm",
+        "benefit": "tiện mang túi",
+        "mechanism": "chai 50ml xịt sương mịn",
+        "anxiety_go": "ngại mùi bất chợt giữa ngày",
+        "awareness": "Product Aware",
+        "pain_ids": ["P3"]
+      }
+    ]
+  },
+  "03_creative_hooks": {
+    "total": 3,
+    "selected_top": ["H01", "H02", "H03"],
+    "hooks": [
+      {
+        "id": "H01",
+        "concept": "K1",
+        "type": "verbal",
+        "text": "Áo trắng hay bị ố vàng phần nách?",
+        "verbal_style": "Question",
+        "visual_style": "pattern-interrupt",
+        "awareness": "Problem Aware",
+        "psychology": ["so_hai"],
+        "pain_ids": ["P1"],
+        "score": { "S": 8, "C": 8, "O": 8, "R": 8, "E": 8 },
+        "score_avg": 8,
+        "source": "bao bì"
+      },
+      {
+        "id": "H02",
+        "concept": "K2",
+        "type": "verbal",
+        "text": "Thử xịt trực tiếp lên vải tối màu xem có vệt trắng không",
+        "verbal_style": "Demo",
+        "visual_style": "split-test",
+        "awareness": "Solution Aware",
+        "psychology": ["to_mo"],
+        "pain_ids": ["P2"],
+        "score": { "S": 8, "C": 7, "O": 8, "R": 8, "E": 8 },
+        "score_avg": 7.8,
+        "source": "bao bì"
+      },
+      {
+        "id": "H03",
+        "concept": "K3",
+        "type": "verbal",
+        "text": "Chai 50ml bỏ túi đi làm cả ngày vẫn khô thoáng",
+        "verbal_style": "Benefit",
+        "visual_style": "lifestyle",
+        "awareness": "Product Aware",
+        "psychology": ["tien_loi"],
+        "pain_ids": ["P3"],
+        "score": { "S": 7, "C": 8, "O": 7, "R": 8, "E": 8 },
+        "score_avg": 7.6,
+        "source": "phiếu công bố"
+      }
+    ]
+  },
+  "04_video_plan": {
+    "standard": "45-60s · 9:16 · hook 3s → context → meat/proof → CTA",
+    "plans": [
+      {
+        "asset_id": "A01",
+        "variant_id": "GD_K1_H01_M1_C1",
+        "concept_id": "K1",
+        "hook_id": "H01",
+        "meat_id": "M1",
+        "cta_id": "C1",
+        "ratio": "9:16",
+        "duration_s": 52,
+        "scene": {
+          "setting": "phòng tắm sáng tự nhiên",
+          "subject_action": "xịt thử lên miếng vải sạch và so sánh",
+          "props": ["chai 50ml", "áo sơ mi trắng"],
+          "wardrobe": "áo sơ mi trắng"
+        },
+        "visual": {
+          "shot": ["cận chai 50ml", "vùng áo dễ ố vàng", "xịt sương mịn", "kiểm tra bề mặt vải"],
+          "camera": "handheld",
+          "lighting": "soft",
+          "palette": ["trắng", "xanh nhạt"],
+          "motion": "nhanh 3s đầu, ổn định ở đoạn demo",
+          "text_overlay": [
+            { "t": 0, "s": 3, "text": "Áo trắng hay ố vàng vì cồn?", "pos": "top", "style": "bold" }
+          ]
+        },
+        "audio": {
+          "voice": "nữ trẻ",
+          "music": "upbeat nhẹ",
+          "sfx": ["psss"]
+        },
+        "product_truth": {
+          "ref_images": ["https://example.com/assets/t3-spray-bottle.jpg"],
+          "must_keep": ["tỷ lệ chai 50ml", "nhãn T3-SPRAY"],
+          "forbidden_changes": ["đổi chữ trên nhãn", "đổi màu nắp"]
+        },
+        "negative": {
+          "global": ["blurry", "distorted label"],
+          "by_subject": { "product": ["extra cap"], "hands": ["extra fingers"], "text": ["gibberish"] },
+          "forbidden_elements": ["medical cure claim"]
+        },
+        "scenes": [
+          { "role": "hook", "t_start": 0, "t_end": 3, "duration_s": 3, "shot": "cận chai 50ml", "spoken": "Áo trắng hay bị ố vàng phần nách?", "on_screen": "Áo trắng hay ố vàng?" },
+          { "role": "context", "t_start": 3, "t_end": 9, "duration_s": 6, "shot": "cầm áo sơ mi kiểm tra", "spoken": "Nhiều loại xịt có cồn dễ làm khô da và để lại vết trên áo.", "on_screen": "Vấn đề từ công thức có cồn" },
+          { "role": "meat", "t_start": 9, "t_end": 24, "duration_s": 15, "shot": "xịt lên vải thử nghiệm", "spoken": "Xịt 2 lần T3-SPRAY không cồn với ZnPCA 2%, khô ráo nhanh.", "on_screen": "Không cồn · ZnPCA 2%" },
+          { "role": "meat", "t_start": 24, "t_end": 39, "duration_s": 15, "shot": "so sánh sau khi khô", "spoken": "Bề mặt vải sạch, không vệt ố khi mặc áo sáng màu.", "on_screen": "Không vết ố áo" },
+          { "role": "proof", "t_start": 39, "t_end": 45, "duration_s": 6, "shot": "cận thông tin bao bì và phiếu công bố", "spoken": "Có phiếu công bố và thông số 24 giờ rõ ràng trên bao bì.", "on_screen": "Theo phiếu công bố · 24h" },
+          { "role": "cta", "t_start": 45, "t_end": 52, "duration_s": 7, "shot": "cận chai 50ml cùng giá 99k", "spoken": "Xem chi tiết và ưu đãi 99.000đ trong giỏ hàng hôm nay.", "on_screen": "Giá 99.000đ · Xem ngay" }
+        ]
+      }
+    ]
+  },
+  "provenance": {
+    "artifacts_used": ["intake", "claim_gap", "concepts", "analysis", "hooks", "meats", "ctas", "variants", "prompts", "qa"],
+    "note": "Mọi trường truy vết được về artifact EVG gốc. Không bịa thêm số."
+  }
+}

@@ -39,6 +39,8 @@ jobs:
           node --check prototype-v2/canvas-agent.js
           node --check prototype-v2/workflow.js
           node --check prototype-v2/workflow-canvas.js
+          node --check prototype-v2/evg-handoff-ui.js
+          node --check tools/evg-to-hooklab.mjs
       - name: Build isolated deployment and test access gate
         run: |
           node scripts/build-cloudflare.mjs
@@ -59,3 +61,4 @@ jobs:
           node scripts/test-node-unification.cjs
           node scripts/test-autopilot-ui.cjs
           node scripts/test-autopilot.mjs
+          node scripts/test-evg-handoff.mjs

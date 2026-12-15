@@ -2,7 +2,7 @@
   "use strict";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const state = { projects: [], projectId: "", projectSelectionEpoch: 0, snapshot: null, validatedPrompt: null, busy: false, runStarting: false, hasProduct: false, pipelineReady: false, pilotKeyReady: false, pilotKeyScope: "", pilotKeyExpiresAt: 0, pilotKeyTimer: 0, mediaExecutionEnabled: false, mediaModelChoices: [], mediaSettings: [], mediaBudget: null, mediaRuntimeJobs: [], mediaQuote: null, mediaCatalogRequest: 0, runtimePromptReady: false, autopilotReadiness: null, autopilotPlan: null, autopilotRun: null, autopilotRunConfirmationId: "", autopilotRefreshTimer: 0, autopilotMedia: { projectId: "", drafts: { image: { provider: "fal", modelId: "" }, video: { provider: "fal", modelId: "" } }, saved: { image: null, video: null }, models: [], source: "", fallbackUsed: false, warning: "", settingsRequest: 0, catalogRequest: 0, saveRequest: 0, draftRevision: 0, loading: false, saving: false, error: "" } };
+  const state = { projects: [], projectId: "", projectSelectionEpoch: 0, snapshot: null, evgHandoffs: [], validatedPrompt: null, busy: false, runStarting: false, hasProduct: false, pipelineReady: false, pilotKeyReady: false, pilotKeyScope: "", pilotKeyExpiresAt: 0, pilotKeyTimer: 0, mediaExecutionEnabled: false, mediaModelChoices: [], mediaSettings: [], mediaBudget: null, mediaRuntimeJobs: [], mediaQuote: null, mediaCatalogRequest: 0, runtimePromptReady: false, autopilotReadiness: null, autopilotPlan: null, autopilotRun: null, autopilotRunConfirmationId: "", autopilotRefreshTimer: 0, autopilotMedia: { projectId: "", drafts: { image: { provider: "fal", modelId: "" }, video: { provider: "fal", modelId: "" } }, saved: { image: null, video: null }, models: [], source: "", fallbackUsed: false, warning: "", settingsRequest: 0, catalogRequest: 0, saveRequest: 0, draftRevision: 0, loading: false, saving: false, error: "" } };
   const live = $("[data-live-region]");
   const SOURCE_LIMIT = 256 * 1024;
   const PILOT_CAP_USD = 2;
@@ -163,8 +163,9 @@
     $$('[data-requires-project]').forEach((panel) => panel.setAttribute("aria-disabled", "true"));
     renderSources([]); renderProviders({}, false); renderBudget(null, null); renderStages([], null); renderResearch([]); renderDrafts([]); renderJobs([]); renderResults([], [], [], [], []);
     clearRunError();
-    state.autopilotReadiness = null; state.autopilotPlan = null; state.autopilotRun = null; resetAutopilotMediaState(); renderAutopilotReadiness(null); renderAutopilotSources([]); renderAutopilotRun(null); closeAutopilotConfirm();
+    state.autopilotReadiness = null; state.autopilotPlan = null; state.autopilotRun = null; state.evgHandoffs = []; resetAutopilotMediaState(); renderAutopilotReadiness(null); renderAutopilotSources([]); renderAutopilotRun(null); closeAutopilotConfirm();
     updateProgress();
+    renderStudioWorkspace();
     window.dispatchEvent(new CustomEvent("workflow:snapshot", { detail: { projectId: "", snapshot: null } }));
   }
 
@@ -200,6 +201,7 @@
     updateProgress();
     window.dispatchEvent(new CustomEvent("workflow:snapshot", { detail: { projectId: state.projectId, snapshot } }));
     renderAutopilotSources(asArray(snapshot.sources));
+    renderStudioWorkspace();
     loadAutopilotMediaSettings();
     loadAutopilotReadiness();
   }
@@ -332,6 +334,162 @@
     stateNode.textContent = `${visible.length} ảnh`;
     action.textContent = visible.length ? "Thêm / quản lý ảnh" : "Thêm ảnh sản phẩm";
     snapshotNode.textContent = state.autopilotReadiness?.sourceSnapshotId ? `Mã bộ ảnh ${state.autopilotReadiness.sourceSnapshotId} · phiên bản ${state.autopilotReadiness.sourceRevision ?? "—"}` : "Đang kiểm tra bộ ảnh với hệ thống.";
+    renderStudioWorkspace();
+  }
+
+  function renderStudioWorkspace() {
+    const titleNode = $("#wc-autopilot-title");
+    const project = state.snapshot?.project || state.projects.find((item) => item.id === state.projectId);
+    if (titleNode) titleNode.textContent = project ? project.name : "Creative mới";
+
+    const snapshot = state.snapshot || {};
+    const sources = asArray(snapshot.sources);
+    const stages = snapshot.activeRun?.id ? asArray(snapshot.stages).filter((item) => item.runId === snapshot.activeRun.id) : asArray(snapshot.stages);
+    const completeStages = new Set(stages.filter((item) => ["complete", "imported"].includes(item.status)).map((item) => item.stage));
+    const drafts = asArray(snapshot.drafts);
+    const jobs = asArray(snapshot.mediaJobs);
+    const eligibleCreatives = getEligibleCreativeDrafts(drafts, jobs);
+
+    // 4-step studio rail
+    const stepDone = {
+      source: sources.some((s) => s.kind === "product"),
+      research: completeStages.has("analyze") || completeStages.has("research"),
+      hooks: completeStages.has("strategy") || state.evgHandoffs.length > 0,
+      creative: eligibleCreatives.length > 0
+    };
+    $$("[data-studio-step]").forEach((el) => el.classList.toggle("is-complete", Boolean(stepDone[el.dataset.studioStep])));
+
+    // Environment pill in sidebar
+    const envPill = $("[data-studio-env-pill]");
+    if (envPill) {
+      envPill.textContent = state.autopilotRun?.id
+        ? `Run: ${state.autopilotRun.status || "đang xử lý"}`
+        : state.autopilotReadiness?.ready
+          ? "Sẵn sàng chuẩn bị run"
+          : "Bản thiết kế · Chưa chạy AI";
+    }
+
+    // Center preview stage (strictly real sources or verified creatives — never fake generated art)
+    const previewStage = $("[data-studio-preview-stage]");
+    const previewBadge = $("[data-studio-preview-badge]");
+    if (previewStage && previewBadge) {
+      previewStage.replaceChildren();
+      const firstCreative = eligibleCreatives[0];
+      const realProduct = sources.find((s) => s.kind === "product") || sources[0];
+      const creativeUrl = firstCreative?.payload?.artifact?.locator;
+      if (creativeUrl && isHttpsUrl(creativeUrl)) {
+        const originLabel = firstCreative.payload.artifact.origin === "provider_output" ? "Output thật" : "Import đã gắn nguồn";
+        previewBadge.textContent = originLabel;
+        previewBadge.dataset.kind = "ready";
+        if (firstCreative.payload.artifact.mediaType === "video") {
+          const video = document.createElement("video");
+          video.src = creativeUrl;
+          video.controls = true;
+          video.preload = "metadata";
+          previewStage.append(video);
+        } else {
+          const img = new Image();
+          img.src = creativeUrl;
+          img.alt = firstCreative.title || "Creative của dự án";
+          previewStage.append(img);
+        }
+      } else if (realProduct) {
+        const src = realProduct.url || realProduct.previewUrl || realProduct.dataUrl;
+        previewBadge.textContent = "Minh họa · Ảnh nguồn thật (Chưa tạo)";
+        previewBadge.dataset.kind = "";
+        if (src && (src.startsWith("data:image/") || isSafeUrl(src))) {
+          const img = new Image();
+          img.src = src;
+          img.alt = realProduct.filename || "Ảnh sản phẩm thật";
+          previewStage.append(img);
+        } else {
+          const empty = make("div", "wc-studio-preview-empty");
+          empty.append(make("p", "", "Ảnh nguồn đã lưu nhưng API không trả dữ liệu xem trước."));
+          previewStage.append(empty);
+        }
+      } else {
+        previewBadge.textContent = "Minh họa · Chưa tạo";
+        previewBadge.dataset.kind = "";
+        const empty = make("div", "wc-studio-preview-empty");
+        empty.append(make("p", "", state.projectId ? "Dự án chưa có ảnh sản phẩm thật. Tải ảnh ở cột Thiết lập để làm nguồn tham chiếu." : "Chọn dự án có ảnh thật để xem khung tham chiếu sản phẩm. Output chỉ hiển thị sau khi tạo hoặc import hợp lệ."));
+        previewStage.append(empty);
+      }
+    }
+
+    // EVG summary bar
+    const evgBar = $("[data-evg-summary-bar]");
+    if (evgBar) {
+      const latestEvg = state.evgHandoffs[0];
+      if (!latestEvg) {
+        evgBar.hidden = true;
+      } else {
+        evgBar.hidden = false;
+        const payload = safeObject(latestEvg.payload);
+        const gates = safeObject(latestEvg.gates?.gates);
+        const passedCount = Object.values(gates).filter(Boolean).length;
+        const hookCount = asArray(payload["03_creative_hooks"]?.hooks).length;
+        const planCount = asArray(payload["04_video_plan"]?.plans).length;
+        $("[data-evg-summary-title]").textContent = `${latestEvg.sku} · ${payload["01_nguon_that"]?.name || "EVG Handoff"}`;
+        $("[data-evg-summary-meta]").textContent = `${hookCount} hooks · ${planCount} video plans 45–60s · Gates ${passedCount}/6 PASS`;
+      }
+    }
+
+    // Bottom asset strip
+    const assetGrid = $("[data-studio-asset-grid]");
+    const assetCount = $("[data-studio-asset-count]");
+    if (assetGrid && assetCount) {
+      assetGrid.replaceChildren();
+      const evgPlans = asArray(state.evgHandoffs[0]?.payload?.["04_video_plan"]?.plans);
+      const totalItems = eligibleCreatives.length + evgPlans.length;
+      assetCount.textContent = `${eligibleCreatives.length} creative${evgPlans.length ? ` · ${evgPlans.length} EVG plan` : ""}`;
+
+      eligibleCreatives.slice(0, 6).forEach((draft) => {
+        const artifact = safeObject(draft.payload?.artifact);
+        const card = make("article", "wc-studio-asset-card");
+        if (artifact.mediaType === "image" && isHttpsUrl(artifact.locator)) {
+          const img = new Image();
+          img.src = artifact.locator;
+          img.alt = draft.title || "Creative asset";
+          card.append(img);
+        }
+        const meta = make("div", "wc-studio-asset-meta");
+        meta.append(
+          make("strong", "", draft.title || draft.id),
+          make("small", "", `${artifact.mediaType || "asset"} · ${artifact.origin || "unverified"}`)
+        );
+        card.append(meta);
+        assetGrid.append(card);
+      });
+
+      evgPlans.slice(0, 3).forEach((plan) => {
+        const card = make("article", "wc-studio-asset-card is-evg-plan");
+        const meta = make("div", "wc-studio-asset-meta");
+        meta.append(
+          make("strong", "", `${plan.asset_id} · ${plan.variant_id}`),
+          make("small", "", `EVG plan · ${plan.ratio || "9:16"} · ${plan.duration_s}s · chưa render`)
+        );
+        card.append(meta);
+        assetGrid.append(card);
+      });
+
+      if (totalItems === 0) {
+        for (let i = 0; i < 3; i += 1) {
+          const slot = make("article", "wc-studio-asset-empty");
+          slot.append(make("span", "", "Chưa có creative"));
+          assetGrid.append(slot);
+        }
+      }
+      const addBtn = make("button", "wc-studio-asset-add", "+ Thêm ý tưởng / Import EVG");
+      addBtn.type = "button";
+      addBtn.dataset.evgOpen = "import";
+      assetGrid.append(addBtn);
+    }
+
+    // Sync goal chips
+    const currentGoal = $("[data-autopilot-form] select[name='goal']")?.value;
+    $$("[data-studio-goal-chip]").forEach((chip) => {
+      chip.setAttribute("aria-pressed", String(chip.dataset.studioGoalChip === currentGoal));
+    });
   }
   function renderAutopilotModels(readiness = state.autopilotReadiness) {
     const root = $("[data-auto-models]"), summary = $("[data-auto-model-summary]"); if (!root) return;
@@ -1045,6 +1203,42 @@
     event.preventDefault(); const form = event.currentTarget, status = $("[data-clone-status]"); if (!state.projectId || !form.reportValidity()) return; setBusy(form, true, "Đang clone…");
     try { const data = Object.fromEntries(new FormData(form)); await workflowAction("winner.clone", { projectId: state.projectId, winnerId: data.winnerId, title: data.title || undefined }); setStatus(status, "Clone draft đã tạo với lineage; chưa là winner.", "success"); form.reset(); await refreshSnapshot(); }
     catch (error) { setStatus(status, error.message, "error"); } finally { setBusy(form, false); }
+  });
+
+  $$("[data-studio-goal-chip]").forEach((chip) => chip.addEventListener("click", () => {
+    const select = $("[data-autopilot-form] select[name='goal']");
+    if (!select) return;
+    select.value = chip.dataset.studioGoalChip;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    renderStudioWorkspace();
+  }));
+  $$("[data-studio-ratio]").forEach((btn) => btn.addEventListener("click", () => {
+    $$("[data-studio-ratio]").forEach((item) => item.setAttribute("aria-pressed", String(item === btn)));
+  }));
+  $$("[data-studio-tab-btn]").forEach((btn) => btn.addEventListener("click", () => {
+    const tab = btn.dataset.studioTabBtn;
+    const host = $("[data-wc-autopilot]");
+    if (host) host.dataset.studioTab = tab;
+    $$("[data-studio-tab-btn]").forEach((item) => item.setAttribute("aria-selected", String(item === btn)));
+  }));
+  $$("[data-studio-nav]").forEach((btn) => btn.addEventListener("click", () => {
+    const target = btn.dataset.studioNav;
+    if (target === "projects") {
+      window.dispatchEvent(new CustomEvent("workflow:open-source-manager", { detail: { projectId: state.projectId } }));
+    } else if (target === "library") {
+      $(".wc-studio-assets")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (target === "settings") {
+      $("[data-wc-provider-open-top]")?.click();
+    }
+  }));
+  window.addEventListener("workflow:evg-handoffs", (event) => {
+    if (event.detail?.projectId !== state.projectId) return;
+    state.evgHandoffs = asArray(event.detail?.handoffs);
+    renderStudioWorkspace();
+  });
+  window.addEventListener("workflow:evg-imported", (event) => {
+    const projectId = event.detail?.projectId;
+    if (projectId) loadProjects(projectId);
   });
 
   const initialProjectId = new URLSearchParams(location.search).get("projectId") || "";

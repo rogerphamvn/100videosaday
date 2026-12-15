@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://100videosaday.happy-candlevn.workers.dev/contracts/creative-handoff-v1.schema.json",
+  "title": "EVG Growth OS to Creative Hook Lab Handoff v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "handoff_version",
+    "generated_at",
+    "source",
+    "01_nguon_that",
+    "02_motivator",
+    "03_creative_hooks",
+    "04_video_plan",
+    "provenance"
+  ],
+  "properties": {
+    "handoff_version": {
+      "type": "string",
+      "pattern": "^evg-creative-hooklab/1\\.0$"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["sku"],
+      "properties": {
+        "app": { "type": "string" },
+        "project_name": { "type": ["string", "null"] },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": ["string", "null"] },
+        "price": { "type": ["string", "null"] },
+        "brief": { "type": ["string", "null"] },
+        "app_url": { "type": ["string", "null"] }
+      }
+    },
+    "01_nguon_that": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["sku", "claims", "selling_points", "rtbs", "images"],
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "sku": { "type": "string", "minLength": 1 },
+        "category": { "type": ["string", "null"] },
+        "price_vnd": { "type": ["number", "null"], "minimum": 0 },
+        "price_text": { "type": ["string", "null"] },
+        "packaging": { "type": ["string", "null"] },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["claim", "source"],
+            "properties": {
+              "claim": { "type": "string" },
+              "source": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "selling_points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["point", "source"],
+            "properties": {
+              "point": { "type": "string" },
+              "source": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "usps": { "type": "array", "items": { "type": "string" } },
+        "rtbs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rtb", "source"],
+            "properties": {
+              "rtb": { "type": "string" },
+              "benefit": { "type": ["string", "null"] },
+              "source": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "proof": { "type": "array", "items": { "type": "string" } },
+        "legal": { "type": ["string", "null"] },
+        "channels": { "type": "array", "items": { "type": "string" } },
+        "flash_sale": { "type": ["boolean", "null"] },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "unit_economics": { "type": ["object", "null"] },
+        "brief": { "type": ["string", "null"] }
+      }
+    },
+    "02_motivator": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["motivators"],
+      "properties": {
+        "key_message": { "type": ["string", "null"] },
+        "counter_message": { "type": ["string", "null"] },
+        "reason_to_believe": { "type": "array", "items": { "type": "string" } },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "gap": { "type": ["string", "null"] },
+              "reality": { "type": ["string", "null"] },
+              "we_can_serve": { "type": "boolean" },
+              "our_evidence": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "consumer_benefits": { "type": "array" },
+        "motivators": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "driver": { "type": ["string", "null"] },
+              "barrier": { "type": ["string", "null"] },
+              "benefit": { "type": ["string", "null"] },
+              "mechanism": { "type": ["string", "null"] },
+              "anxiety_go": { "type": ["string", "null"] },
+              "awareness": { "type": ["string", "null"] },
+              "pain_ids": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "03_creative_hooks": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["total", "selected_top", "hooks"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "selected_top": { "type": "array", "items": { "type": "string" } },
+        "hooks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "concept", "awareness"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "concept": { "type": "string" },
+              "type": { "type": ["string", "null"] },
+              "text": { "type": ["string", "null"] },
+              "verbal_style": { "type": ["string", "null"] },
+              "visual_style": { "type": ["string", "null"] },
+              "awareness": { "type": ["string", "null"] },
+              "psychology": { "type": "array", "items": { "type": "string" } },
+              "pain_ids": { "type": "array", "items": { "type": "string" } },
+              "score": { "type": ["object", "null"] },
+              "score_avg": { "type": ["number", "null"] },
+              "source": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "04_video_plan": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["standard", "plans"],
+      "properties": {
+        "standard": { "type": "string" },
+        "plans": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["asset_id", "variant_id", "duration_s", "product_truth", "scenes"],
+            "properties": {
+              "asset_id": { "type": "string" },
+              "variant_id": { "type": "string" },
+              "concept_id": { "type": ["string", "null"] },
+              "hook_id": { "type": ["string", "null"] },
+              "meat_id": { "type": ["string", "null"] },
+              "cta_id": { "type": ["string", "null"] },
+              "ratio": { "type": "string" },
+              "duration_s": { "type": "number", "minimum": 45, "maximum": 60 },
+              "product_truth": {
+                "type": "object",
+                "required": ["ref_images", "must_keep", "forbidden_changes"],
+                "properties": {
+                  "ref_images": { "type": "array", "items": { "type": "string" } },
+                  "must_keep": { "type": "array", "items": { "type": "string" } },
+                  "forbidden_changes": { "type": "array", "items": { "type": "string" } }
+                }
+              },
+              "scenes": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["role", "t_start", "t_end", "duration_s"],
+                  "properties": {
+                    "role": { "type": "string" },
+                    "t_start": { "type": "number", "minimum": 0 },
+                    "t_end": { "type": "number", "minimum": 0 },
+                    "duration_s": { "type": "number", "exclusiveMinimum": 0 },
+                    "shot": { "type": ["string", "null"] },
+                    "spoken": { "type": ["string", "null"] },
+                    "on_screen": { "type": ["string", "null"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["artifacts_used", "note"],
+      "properties": {
+        "artifacts_used": { "type": "array", "items": { "type": "string" } },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}
