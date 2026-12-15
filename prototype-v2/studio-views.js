@@ -306,7 +306,24 @@
     rows.append(verifyRow);
 
     const counter = make("div", "sv-counter-box");
-    counter.append(make("strong", "", `"${activeMot.counter}"`), make("span", "", "— Phản biện giả định cần kiểm chứng."));
+    counter.append(make("strong", "", `"${activeMot.counter}"`), make("span", "", "— Counter Message / Phản biện cần kiểm chứng."));
+
+    const gapList = asArray(ctx.s2.gaps).filter((g) => g && (g.gap || g.our_evidence));
+    let gapWrap = null;
+    if (gapList.length) {
+      gapWrap = make("div", "sv-gap-list");
+      gapWrap.append(make("strong", "sv-gap-heading", `Dr.PONG Claim GAP & Counter Message (${gapList.length})`));
+      gapList.slice(0, 4).forEach((item) => {
+        const card = make("div", "sv-gap-item");
+        const head = make("div", "sv-gap-item-head");
+        head.append(make("b", "", clean(item.gap, "Claim đối thủ")));
+        head.append(make("span", `sv-pill ${item.we_can_serve !== false ? "is-sage" : "is-amber"}`, item.we_can_serve !== false ? "Serve được" : "Phụ"));
+        card.append(head);
+        if (item.reality) card.append(make("p", "sv-gap-reality", `Thực tế 1★–3★: ${item.reality}`));
+        if (item.our_evidence) card.append(make("p", "sv-gap-counter", `Counter: ${item.our_evidence}`));
+        gapWrap.append(card);
+      });
+    }
 
     const actions = make("div", "sv-inspector-actions");
     const chooseBtn = make("button", "sv-btn-forest", "Viết kịch bản với Opus 5.5 →");
@@ -317,7 +334,8 @@
     srcBtn.addEventListener("click", () => window.dispatchEvent(new CustomEvent("workflow:open-source-manager", { detail: { projectId: viewState.projectId } })));
     actions.append(chooseBtn, srcBtn);
 
-    inspRoot.append(rows, counter, actions);
+    if (gapWrap) inspRoot.append(rows, counter, gapWrap, actions);
+    else inspRoot.append(rows, counter, actions);
   }
 
   function renderAutopilotV4Meta(ctx) {

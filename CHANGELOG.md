@@ -15,6 +15,17 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.18.0] — 2026-12-16
+
+- **Antigravity MCP Server Bridge, R&D HTML Report Importer (CINAI Envelope) & Dr.PONG Claim GAP UI (`mcp/creative-hook-lab-mcp.mjs`, `mcp/README.md`, `prototype-v2/rd-report-parser.js`, `integrations/rd-report-parser.mjs`, `prototype-v2/evg-handoff-ui.js`, `prototype-v2/studio-views.js`, `prototype-v2/studio-v4.css`, `prototype-v2/workflow.html`, `cloudflare/worker.mjs`, `scripts/build-cloudflare.mjs`)**:
+  - **Zero-Dependency Antigravity MCP Server (`mcp/creative-hook-lab-mcp.mjs`)**: Added JSON-RPC 2.0 stdio MCP server exposing 5 tools (`chl_parse_rd_report`, `chl_validate_handoff`, `chl_push_handoff`, `chl_get_project_handoff`, `chl_export_studios`) so Antigravity agents (Neo High / Opus 5.5) can run Dr.PONG 6-step Claim GAP + `ad-hook-meat-cta-engine` analysis at 0 API token cost and push validated `Creative Handoff v1` payloads straight to `/api/integrations/evg/handoff` via Bearer `EVG_TOKEN`.
+  - **Universal R&D HTML Parser & CINAI Fact Sheet Compression (`prototype-v2/rd-report-parser.js`)**: Compresses heavy Hero-Finder / R&D `.html` reports (measured `100,758 → 3,500 chars`, `96.5%` reduction on V8.8 report) into a bounded Fact Sheet + Dr.PONG sections + 1-click **"Copy Prompt cho Agent Antigravity (MCP)"** right inside the Import dialog.
+  - **Step 2 Dr.PONG Claim GAP & Counter Message Panel (`prototype-v2/studio-views.js`, `prototype-v2/studio-v4.css`)**: Automatically renders competitor Claim GAP cards (`Serve được` badge, `Thực tế 1★–3★`, `Counter Message`) inside Step 2 (`Insight & Motivator`) for both Light & Dark themes.
+- **Verification**:
+  - `python scripts/check-release.py` (`75 HTML references`), `node scripts/build-cloudflare.mjs` (`33 UI files`), `node --check` on all 15 JS/MJS files, and all **23/23** Node test suites (including new `scripts/test-rd-mcp-bridge.mjs` added to `.github/workflows/checks.yml`) passed.
+  - End-to-end real SKU test on Hero-Finder V8.8 report (`Sương Mềm Pro`, local output outside Git): passed `ahmc_gate.py` `S0→S6` (`exit 0`, `50 hooks`, `5/5 tiers`, `600 max variants`, `24 priority variants`) and all `G-H1→G-H6` Creative Handoff gates (`0 warnings, 0 errors`), compiling offline `Social Plan Studio HTML` + `Concept Detail Studio HTML`.
+- **Material Limits**: MCP server push to Cloudflare requires owner to set `EVG_TOKEN` via `npx wrangler secret put EVG_TOKEN` and register `mcp/creative-hook-lab-mcp.mjs` in Antigravity `mcp_config.json`; without `EVG_TOKEN`, handoff JSON can still be imported directly via the `Đấu nối EVG` browser dialog. Full CINAI P1–P4 prompt-cache / run-preview upgrades remain queued for the next pass.
+
 ## [0.17.0] — 2026-12-16
 
 - **APIMart + KIE.ai Media Providers & 8-Model Catalog Setup (`integrations/media-providers.mjs`, `cloudflare/provider-credentials.mjs`, `cloudflare/media-runtime.mjs`, `cloudflare/migrations/0011_apimart_kie_providers.sql`, `cloudflare/autopilot.mjs`, `cloudflare/worker.mjs`, `integrations/provider-preflight.mjs`, `prototype-v2/workflow.{html,js,css}`, `prototype-v2/workflow-canvas.{js,css}`, `tools/test-media-api.mjs`)**:

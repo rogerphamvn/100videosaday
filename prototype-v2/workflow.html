@@ -17,6 +17,7 @@
   <script src="shared-shell.js" defer></script>
   <script src="workflow.js" defer></script>
   <script src="workflow-canvas.js" defer></script>
+  <script src="rd-report-parser.js" defer></script>
   <script src="evg-handoff-ui.js" defer></script>
   <script src="deliverables-export.js" defer></script>
   <script src="motion-stage.js" defer></script>
@@ -856,6 +857,7 @@
       <section data-evg-panel="import">
         <div class="wc-evg-toolbar">
           <label class="wc-button wc-evg-file-btn">Chọn file .json<input type="file" accept="application/json,.json" data-evg-file></label>
+          <label class="wc-button wc-evg-file-btn">Import R&amp;D HTML<input type="file" accept=".html,.htm,.md,.txt,text/html,text/markdown" data-rd-html-file></label>
           <button type="button" class="wc-button" data-evg-load-sample>Tải cấu trúc mẫu</button>
           <label class="wc-evg-target-project"><span>Gắn vào</span>
             <select data-evg-target-mode>
@@ -863,6 +865,14 @@
               <option value="current">Dự án đang chọn</option>
             </select>
           </label>
+        </div>
+        <div class="rd-import-box" data-rd-import-box hidden>
+          <div class="rd-import-head">
+            <div><strong data-rd-title>Fact Sheet R&amp;D đã nén</strong><small data-rd-stats>Nén tự động theo CINAI Context Envelope</small></div>
+            <button type="button" class="wc-button wc-button-dark" data-rd-copy-mcp>Copy Prompt cho Agent Antigravity (MCP)</button>
+          </div>
+          <pre class="rd-import-preview" data-rd-preview></pre>
+          <p class="wc-evg-status" data-rd-status role="status"></p>
         </div>
         <label class="wc-evg-textarea-label">Dán Creative Handoff v1 JSON hoặc EVG Bundle ({ project, artifacts })
           <textarea rows="10" spellcheck="false" data-evg-json placeholder='{"handoff_version":"evg-creative-hooklab/1.0", ...}'></textarea>

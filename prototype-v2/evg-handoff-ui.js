@@ -552,6 +552,37 @@
     previewImportJson();
   });
 
+  let lastParsedRd = null;
+  $("[data-rd-html-file]", dialog)?.addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file || !globalThis.RdReportParser) return;
+    const raw = await file.text();
+    const parsed = globalThis.RdReportParser.parseRdReport(raw, file.name);
+    lastParsedRd = parsed;
+    const box = $("[data-rd-import-box]", dialog);
+    if (box) box.hidden = false;
+    const titleEl = $("[data-rd-title]", dialog);
+    const statsEl = $("[data-rd-stats]", dialog);
+    const previewEl = $("[data-rd-preview]", dialog);
+    const statusEl = $("[data-rd-status]", dialog);
+    if (titleEl) titleEl.textContent = `${parsed.productName} (${parsed.sku})`;
+    if (statsEl) statsEl.textContent = `Đã nén ${parsed.stats.rawChars.toLocaleString("vi-VN")} → ${parsed.stats.factSheetChars.toLocaleString("vi-VN")} ký tự (tiết kiệm ${parsed.stats.compressionSavedPct}% token · CINAI Envelope)`;
+    if (previewEl) previewEl.textContent = parsed.factSheet;
+    setStatus(statusEl, "Bấm Copy Prompt để giao cho Agent Antigravity (Neo/Opus via MCP) chạy Dr.PONG 6 bước + 50 Hook-Meat-CTA rồi đẩy gói JSON về lại đây.", "success");
+  });
+
+  $("[data-rd-copy-mcp]", dialog)?.addEventListener("click", async () => {
+    if (!lastParsedRd || !globalThis.RdReportParser) return;
+    const promptText = globalThis.RdReportParser.buildAntigravityMcpPrompt(lastParsedRd, location.origin);
+    const statusEl = $("[data-rd-status]", dialog);
+    try {
+      await navigator.clipboard.writeText(promptText);
+      setStatus(statusEl, "Đã copy Prompt MCP Antigravity (kèm Fact Sheet nén)! Dán vào Antigravity để agent Neo/Opus phân tích 0 đồng API.", "success");
+    } catch {
+      setStatus(statusEl, "Không truy cập được clipboard trình duyệt — hãy copy trực tiếp khối Fact Sheet ở trên.", "warning");
+    }
+  });
+
   $("[data-evg-load-sample]", dialog)?.addEventListener("click", () => {
     const sample = {
       handoff_version: "evg-creative-hooklab/1.0",

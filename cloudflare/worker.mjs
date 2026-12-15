@@ -35,6 +35,7 @@ const PRIVATE_ASSETS = new Map([
   ['/workflow.js', '/workflow.js'],
   ['/workflow-canvas.js', '/workflow-canvas.js'],
   ['/workflow-canvas.css', '/workflow-canvas.css'],
+  ['/rd-report-parser.js', '/rd-report-parser.js'],
   ['/evg-handoff-ui.js', '/evg-handoff-ui.js'],
   ['/studio-views.css', '/studio-views.css'],
   ['/studio-views.js', '/studio-views.js'],

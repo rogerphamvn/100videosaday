@@ -39,7 +39,9 @@ jobs:
           node --check prototype-v2/canvas-agent.js
           node --check prototype-v2/workflow.js
           node --check prototype-v2/workflow-canvas.js
+          node --check prototype-v2/rd-report-parser.js
           node --check prototype-v2/evg-handoff-ui.js
+          node --check mcp/creative-hook-lab-mcp.mjs
           node --check prototype-v2/studio-views.js
           node --check prototype-v2/studio-guided.js
           node --check prototype-v2/motion-stage.js
@@ -68,5 +70,6 @@ jobs:
           node scripts/test-autopilot-ui.cjs
           node scripts/test-autopilot.mjs
           node scripts/test-evg-handoff.mjs
+          node scripts/test-rd-mcp-bridge.mjs
           node scripts/test-deliverables-export.cjs
           node scripts/test-rust-motion-engine.mjs
