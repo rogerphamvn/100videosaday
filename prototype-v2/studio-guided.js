@@ -143,6 +143,33 @@
     credFetchSeq: 0
   };
 
+  function renderSidebarTelemetry(openrouterConfigured) {
+    const pb = telemetry.snapshot?.pilotBudget;
+    const spent = pb ? Number(pb.spentUsd || 0) : 0;
+    const cap = pb ? Number(pb.capUsd || 2) : 2;
+    const safeSpent = Number.isFinite(spent) ? spent : 0;
+    const safeCap = Number.isFinite(cap) && cap > 0 ? cap : 2;
+    const pct = pb && safeCap > 0
+      ? Math.min(100, Math.max(0, Math.round((safeSpent / safeCap) * 100)))
+      : 0;
+
+    $$("[data-gd-side-budget-text]").forEach((el) => {
+      el.textContent = pb
+        ? `$${safeSpent.toFixed(2)} / $${safeCap.toFixed(2)}`
+        : "$0.00 / $2.00";
+    });
+
+    $$("[data-gd-side-budget-bar]").forEach((el) => {
+      el.style.width = `${pct}%`;
+    });
+
+    $$("[data-gd-side-opus-copy]").forEach((el) => {
+      el.textContent = openrouterConfigured
+        ? "OpenRouter đã kết nối · sẵn sàng viết kịch bản ngầm."
+        : "Chưa kết nối OpenRouter key · bấm để thiết lập.";
+    });
+  }
+
   function renderOpusTelemetry() {
     const snap = telemetry.snapshot || {};
     const snapConfigured = snap.providerReadiness?.openrouter?.configured;
@@ -150,6 +177,8 @@
       telemetry.credOpenrouterConfigured !== null
         ? telemetry.credOpenrouterConfigured
         : Boolean(snapConfigured);
+
+    renderSidebarTelemetry(openrouterConfigured);
 
     const activeRunId = snap.activeRun?.id;
     const stages = asArray(snap.stages).filter(
