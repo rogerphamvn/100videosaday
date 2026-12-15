@@ -1,7 +1,10 @@
 const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
+const APIMART_BASE = 'https://api.apimart.ai/v1';
+const KIE_BASE = 'https://api.kie.ai/api/v1';
 const FAL_API_BASE = 'https://api.fal.ai/v1';
 const FAL_QUEUE_BASE = 'https://queue.fal.run';
 const REPLICATE_BASE = 'https://api.replicate.com/v1';
+const MEDIA_PROVIDERS = Object.freeze(['openrouter', 'apimart', 'kie', 'fal', 'replicate']);
 const MAX_JSON_BYTES = 2_097_152;
 const MAX_INLINE_RESULT_BYTES = 11_000_000;
 
@@ -16,6 +19,21 @@ const CURATED = Object.freeze([
   { provider:'openrouter', mediaType:'image', modelId:'openai/gpt-image-2.5-sunburst', name:'GPT Image 2.5 Sunburst', source:'verified_curated', endpoint:'images', adapterImplemented:true, referenceMode:'input_references' },
   { provider:'openrouter', mediaType:'image', modelId:'google/gemini-nano-banana-2.1', name:'Nano Banana 2.1', source:'verified_curated', endpoint:'images', adapterImplemented:true, referenceMode:'input_references' },
   { provider:'openrouter', mediaType:'video', modelId:'bytedance/seedance-2.5', name:'Seedance 2.5', source:'verified_curated', endpoint:'videos', adapterImplemented:true, referenceMode:'first_frame', durations:{min:4,max:30}, aspectRatios:['16:9','4:3','1:1','3:4','9:16','21:9'] },
+  { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.5-flare', name:'GPT Image 2.5 (APIMart)', description:'Ảnh có chữ tiếng Việt rõ · ~$0.0085/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0085,currency:'USD',referenceOnly:true} },
+  { provider:'apimart', mediaType:'image', modelId:'gemini-nano-banana-3', name:'Nano Banana 3 (APIMart)', description:'Ảnh sản phẩm thật, ánh sáng tự nhiên · ~$0.012/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.012,currency:'USD',referenceOnly:true} },
+  { provider:'apimart', mediaType:'image', modelId:'qwen-image-3.0', name:'Qwen Image 3.0 (APIMart)', description:'Tạo ảnh nhanh · ~$0.0206/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0206,currency:'USD',referenceOnly:true} },
+  { provider:'apimart', mediaType:'video', modelId:'seedance-2.5', name:'Seedance 2.5 (APIMart)', description:'Video quảng cáo chất lượng cao · ~$0.0576/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:30}, aspectRatios:['9:16','16:9','1:1','3:4','4:3','21:9'], pricing:{perSecondUsd:0.0576,currency:'USD',referenceOnly:true} },
+  { provider:'apimart', mediaType:'video', modelId:'seedance-2-5-flash', name:'Seedance 2.5 Flash (APIMart)', description:'Video chạy thử nhanh, tiết kiệm · ~$0.0384/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:30}, aspectRatios:['9:16','16:9','1:1','3:4','4:3','21:9'], pricing:{perSecondUsd:0.0384,currency:'USD',referenceOnly:true} },
+  { provider:'apimart', mediaType:'video', modelId:'kling-v4', name:'Kling 4.0 (APIMart)', description:'Chuyển động tự nhiên, ổn định · ~$0.084/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:3,max:15}, aspectRatios:['9:16','16:9','1:1'], pricing:{perSecondUsd:0.084,currency:'USD',referenceOnly:true} },
+  { provider:'apimart', mediaType:'video', modelId:'gemini-omni-1.2-flash', name:'Omni Flash 1.2 (APIMart)', description:'Siêu rẻ, test 10–20 góc hook · ~$0.02/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:3,max:15}, aspectRatios:['9:16','16:9'], pricing:{perSecondUsd:0.02,currency:'USD',referenceOnly:true} },
+  { provider:'apimart', mediaType:'video', modelId:'happywan', name:'HappyWan (APIMart)', description:'Phong cách sáng tạo đa dạng · ~$0.0429/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:15}, aspectRatios:['9:16','16:9','1:1'], pricing:{perSecondUsd:0.0429,currency:'USD',referenceOnly:true} },
+  { provider:'kie', mediaType:'image', modelId:'nano-banana-3', name:'Nano Banana 3 (KIE)', description:'Ảnh sản phẩm thật · ~$0.02/ảnh (80 credit miễn phí)', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'image_input', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.02,currency:'USD',referenceOnly:true} },
+  { provider:'kie', mediaType:'image', modelId:'qwen3/text-to-image', name:'Qwen Image 3.0 (KIE)', description:'Rẻ nhất cho ảnh số lượng lớn · ~$0.0025/ảnh', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'image_input', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0025,currency:'USD',referenceOnly:true} },
+  { provider:'kie', mediaType:'image', modelId:'gpt-image-2-5-flare-text-to-image', name:'GPT Image 2.5 (KIE)', description:'Dự phòng GPT Image có chữ Việt · ~$0.03/ảnh', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'image_input', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.03,currency:'USD',referenceOnly:true} },
+  { provider:'kie', mediaType:'video', modelId:'kling-4.0/reference-to-video', name:'Kling 4.0 Reference (KIE)', description:'Rẻ nhất cho Kling 4.0 · ~$0.0425/s', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'reference_image_urls', durationType:'number', durations:{min:3,max:15}, aspectRatios:['9:16','16:9','1:1'], pricing:{perSecondUsd:0.0425,currency:'USD',referenceOnly:true} },
+  { provider:'kie', mediaType:'video', modelId:'google/gemini-omni-flash-1-2', name:'Omni Flash 1.2 (KIE)', description:'Siêu rẻ, test góc hook · ~$0.02/s', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'reference_image_urls', durationType:'number', durations:{min:3,max:15}, aspectRatios:['9:16','16:9'], pricing:{perSecondUsd:0.02,currency:'USD',referenceOnly:true} },
+  { provider:'kie', mediaType:'video', modelId:'bytedance/seedance-2-5-flash', name:'Seedance 2.5 Flash (KIE)', description:'Dự phòng Seedance Flash · ~$0.0575/s', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'reference_image_urls', durationType:'number', durations:{min:4,max:30}, aspectRatios:['9:16','16:9','1:1','3:4','4:3','21:9'], pricing:{perSecondUsd:0.0575,currency:'USD',referenceOnly:true} },
+  { provider:'kie', mediaType:'video', modelId:'bytedance/seedance-2-5', name:'Seedance 2.5 (KIE)', description:'Dự phòng Seedance chất lượng cao · ~$0.085/s', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'reference_image_urls', durationType:'number', durations:{min:4,max:30}, aspectRatios:['9:16','16:9','1:1','3:4','4:3','21:9'], pricing:{perSecondUsd:0.085,currency:'USD',referenceOnly:true} },
   { provider:'fal', mediaType:'image', modelId:'openai/gpt-image-2.5/flare/edit', name:'GPT Image 2.5 Flare Edit', source:'verified_curated', adapterImplemented:true, referenceMode:'image_urls' },
   { provider:'fal', mediaType:'image', modelId:'openai/gpt-image-2.5/sunburst/edit', name:'GPT Image 2.5 Sunburst Edit', source:'verified_curated', adapterImplemented:true, referenceMode:'image_urls' },
   { provider:'fal', mediaType:'image', modelId:'google/nano-banana-2.1/edit', name:'Nano Banana 2.1 Edit', source:'verified_curated', adapterImplemented:true, referenceMode:'image_urls' },
@@ -31,7 +49,7 @@ const CURATED = Object.freeze([
 ]);
 
 function requiredKey(env, provider) {
-  const binding = {openrouter:'OPENROUTER_API_KEY',fal:'FAL_KEY',replicate:'REPLICATE_API_TOKEN'}[provider];
+  const binding = {openrouter:'OPENROUTER_API_KEY',apimart:'APIMART_API_KEY',kie:'KIE_API_KEY',fal:'FAL_KEY',replicate:'REPLICATE_API_TOKEN'}[provider];
   const value = typeof env?.[binding] === 'string' ? env[binding].trim() : '';
   if (value.length < 16) throw new MediaProviderError('media_provider_not_configured', `${provider} credential is not configured.`, 503, {provider});
   return value;
@@ -75,7 +93,52 @@ async function openRouterCatalog(mediaType,env,options){
 }
 async function falCatalog(mediaType,env,options){const categories=mediaType==='image'?['image-to-image','text-to-image']:['image-to-video','text-to-video'];const out=[];for(const category of categories){const url=new URL(`${FAL_API_BASE}/models`);url.searchParams.set('category',category);url.searchParams.set('status','active');url.searchParams.set('limit','50');const response=await providerFetch(url.toString(),{headers:{...authHeaders('fal',env),Accept:'application/json'}},options);if(!response.ok)throw new MediaProviderError('media_catalog_unavailable',`fal catalog returned HTTP ${response.status}.`,response.status===401?401:502);const payload=await readJson(response);for(const item of Array.isArray(payload?.models)?payload.models:[])out.push(cleanModel({provider:'fal',mediaType,modelId:item.endpoint_id,name:item.metadata?.display_name,description:item.metadata?.description,source:'live_provider_catalog',status:item.metadata?.status||'active'}));}return uniqueModels(out);}
 async function replicateCatalog(mediaType,env,options){const url=new URL(`${REPLICATE_BASE}/search`);url.searchParams.set('query',mediaType==='image'?'image generation edit reference':'video generation image reference');const response=await providerFetch(url.toString(),{headers:{...authHeaders('replicate',env),Accept:'application/json'}},options);if(!response.ok)throw new MediaProviderError('media_catalog_unavailable',`Replicate catalog returned HTTP ${response.status}.`,response.status===401?401:502);const payload=await readJson(response);const list=Array.isArray(payload?.models)?payload.models:Array.isArray(payload?.results)?payload.results.filter(x=>x.type==='model'||x.owner):[];return uniqueModels(list.map(item=>cleanModel({provider:'replicate',mediaType,modelId:item.owner&&item.name?`${item.owner}/${item.name}`:item.slug,name:item.name,description:item.description||item.metadata?.generated_description,source:'live_provider_catalog'})));}
-export async function discoverMediaModels(provider,mediaType,env,options={}){if(!['openrouter','fal','replicate'].includes(provider)||!['image','video'].includes(mediaType))throw new MediaProviderError('media_catalog_query_invalid','Provider and mediaType are required.',400);try{const models=provider==='openrouter'?await openRouterCatalog(mediaType,env,options):provider==='fal'?await falCatalog(mediaType,env,options):await replicateCatalog(mediaType,env,options);return {provider,mediaType,source:'live_provider_catalog',fallbackUsed:false,models:uniqueModels([...models,...curated(provider,mediaType).filter(x=>!models.some(y=>y.modelId===x.modelId))])};}catch(error){const fallback=curated(provider,mediaType);if(!fallback.length||options.allowFallback===false)throw error;return {provider,mediaType,source:'curated_fallback',fallbackUsed:true,warning:error.code||'media_catalog_unavailable',models:fallback};}}
+async function apimartCatalog(mediaType,env,options){
+  const response=await providerFetch(`${APIMART_BASE}/models`,{headers:{...authHeaders('apimart',env),Accept:'application/json'}},options);
+  if(!response.ok)throw new MediaProviderError('media_catalog_unavailable',`APIMart catalog returned HTTP ${response.status}.`,response.status===401||response.status===403?401:502);
+  const payload=await readJson(response);
+  const rawList=Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.models)?payload.models:[];
+  const liveIds=new Set(rawList.map(item=>String(item?.id||item?.model||item?.slug||'').trim()).filter(Boolean));
+  const verified=curated('apimart',mediaType).map(item=>liveIds.has(item.modelId)?{...item,source:'live_provider_catalog'}:item);
+  const extras=rawList.map(item=>{
+    const id=String(item?.id||item?.model||item?.slug||'').trim();
+    if(!id||verified.some(x=>x.modelId===id))return null;
+    const typeHint=String(item?.type||item?.modality||item?.category||'').toLowerCase();
+    const isVideo=typeHint.includes('video')||/(seedance|kling|omni|wan|sora|veo|runway|luma)/i.test(id);
+    const isImage=typeHint.includes('image')||/(image|banana|flux|midjourney|imagen|qwen)/i.test(id);
+    if(mediaType==='video'&&!isVideo)return null;
+    if(mediaType==='image'&&(!isImage||isVideo))return null;
+    return cleanModel({provider:'apimart',mediaType,modelId:id,name:item?.name||id,description:item?.description||null,source:'live_provider_catalog'});
+  }).filter(Boolean);
+  return uniqueModels([...verified,...extras]);
+}
+async function kieCatalog(mediaType,env,options){
+  const response=await providerFetch(`${KIE_BASE}/chat/credit`,{headers:{...authHeaders('kie',env),Accept:'application/json'}},options);
+  if(!response.ok)throw new MediaProviderError('media_catalog_unavailable',`KIE credit check returned HTTP ${response.status}.`,response.status===401||response.status===403?401:502);
+  const payload=await readJson(response);
+  if(payload?.code!=null&&Number(payload.code)!==200)throw new MediaProviderError('media_catalog_unavailable',`KIE rejected key check (code ${payload.code}).`,Number(payload.code)===401||Number(payload.code)===403?401:502);
+  const credits=typeof payload?.data==='number'?payload.data:typeof payload?.credits==='number'?payload.credits:null;
+  return curated('kie',mediaType).map(item=>({...item,source:'live_provider_catalog',...(credits!=null?{providerCredits:credits}:{})}));
+}
+export async function checkMediaProviderKey(provider,env,options={}){
+  if(provider==='apimart'){
+    const response=await providerFetch(`${APIMART_BASE}/models`,{headers:{...authHeaders('apimart',env),Accept:'application/json'}},options);
+    if(!response.ok)return {ok:false,provider,status:[401,403].includes(response.status)?'key_rejected':'provider_unavailable',httpStatus:response.status};
+    const payload=await readJson(response);
+    const count=Array.isArray(payload?.data)?payload.data.length:Array.isArray(payload?.models)?payload.models.length:0;
+    return {ok:true,provider,status:'verified',modelsCount:count};
+  }
+  if(provider==='kie'){
+    const response=await providerFetch(`${KIE_BASE}/chat/credit`,{headers:{...authHeaders('kie',env),Accept:'application/json'}},options);
+    if(!response.ok)return {ok:false,provider,status:[401,403].includes(response.status)?'key_rejected':'provider_unavailable',httpStatus:response.status};
+    const payload=await readJson(response);
+    if(payload?.code!=null&&Number(payload.code)!==200)return {ok:false,provider,status:[401,403].includes(Number(payload.code))?'key_rejected':'provider_unavailable',providerCode:Number(payload.code)};
+    const credits=typeof payload?.data==='number'?payload.data:typeof payload?.credits==='number'?payload.credits:null;
+    return {ok:true,provider,status:'verified',credits};
+  }
+  throw new MediaProviderError('media_provider_invalid','Unsupported key check provider.',400);
+}
+export async function discoverMediaModels(provider,mediaType,env,options={}){if(!MEDIA_PROVIDERS.includes(provider)||!['image','video'].includes(mediaType))throw new MediaProviderError('media_catalog_query_invalid','Provider and mediaType are required.',400);try{const models=provider==='openrouter'?await openRouterCatalog(mediaType,env,options):provider==='apimart'?await apimartCatalog(mediaType,env,options):provider==='kie'?await kieCatalog(mediaType,env,options):provider==='fal'?await falCatalog(mediaType,env,options):await replicateCatalog(mediaType,env,options);return {provider,mediaType,source:'live_provider_catalog',fallbackUsed:false,models:uniqueModels([...models,...curated(provider,mediaType).filter(x=>!models.some(y=>y.modelId===x.modelId))])};}catch(error){const fallback=curated(provider,mediaType);if(!fallback.length||options.allowFallback===false)throw error;return {provider,mediaType,source:'curated_fallback',fallbackUsed:true,warning:error.code||'media_catalog_unavailable',models:fallback};}}
 export async function estimateFalCost(modelId,env,options={}){const response=await providerFetch(`${FAL_API_BASE}/models/pricing/estimate`,{method:'POST',headers:{...authHeaders('fal',env),'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({estimate_type:'historical_api_price',endpoints:{[modelId]:{call_quantity:1}}})},options);if(!response.ok)throw new MediaProviderError('media_quote_unavailable',`fal estimate returned HTTP ${response.status}.`,502);const payload=await readJson(response);const raw=payload?.total_cost;if(typeof raw!=='number'||!Number.isFinite(raw)||raw<0||payload.currency!=='USD')throw new MediaProviderError('media_quote_invalid','fal estimate response is invalid.',502);return {estimatedUsd:raw,source:'provider_historical_estimate',hardProviderCap:false};}
 
 const lines=(label,value)=>{if(value==null||(Array.isArray(value)&&!value.length))return [];return [`${label}: ${Array.isArray(value)?value.join('; '):value}`];};
@@ -100,6 +163,15 @@ export function compileMediaInput(promptPair,selection,sources){
     if(selection.provider==='openrouter'){
       input.input_references=sourceUrls.map(url=>({type:'image_url',image_url:{url}}));
       input.aspect_ratio=ratio;input.n=1;input.quality=params.quality||'high';
+    }else if(selection.provider==='apimart'){
+      input.size=ratio;
+      input.resolution=String(params.resolution||'1k').toLowerCase();
+      input.n=1;
+      input.image_urls=sourceUrls;
+    }else if(selection.provider==='kie'){
+      input.aspect_ratio=ratio;
+      input.resolution=String(params.resolution||'1K').toUpperCase();
+      input.image_input=sourceUrls;
     }else{
       input.image_urls=sourceUrls;input.num_images=1;input.output_format=params.outputFormat||'png';
       if(selection.modelId.startsWith('openai/gpt-image-2.5/')){input.image_size=falImageSize(ratio);input.quality=params.quality||'high';input.enable_safety_checker=true;}
@@ -113,6 +185,15 @@ export function compileMediaInput(promptPair,selection,sources){
     input.aspect_ratio=ratio;input.generate_audio=params.generateAudio===true;
     input.frame_images=[{type:'image_url',image_url:{url:sourceUrls[0]},frame_type:'first_frame'}];
     input.input_references=sourceUrls.map(url=>({type:'image_url',image_url:{url}}));
+  }else if(selection.provider==='apimart'){
+    input.size=ratio;
+    input.resolution=String(params.resolution||'720p').toLowerCase();
+    input.image_urls=sourceUrls;
+  }else if(selection.provider==='kie'){
+    input.aspect_ratio=ratio;
+    input.resolution=String(params.resolution||'720p').toLowerCase();
+    input.first_frame_url=sourceUrls[0];
+    input.reference_image_urls=sourceUrls;
   }else if(selection.modelId.includes('seedance-2.5/image-to-video')){
     input.image_url=sourceUrls[0];input.aspect_ratio='auto';input.generate_audio=params.generateAudio===true;
   }else if(selection.modelId.includes('seedance-2.5/reference-to-video')){
@@ -124,8 +205,66 @@ export function compileMediaInput(promptPair,selection,sources){
 }
 
 function falResultBase(modelId){if(typeof modelId!=='string'||modelId.length>200||!/^[a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9._-]+)+$/u.test(modelId))throw new MediaProviderError('media_model_id_invalid','fal model ID is invalid.',400);return `${FAL_QUEUE_BASE}/${modelId}`;}
-export async function submitMedia(provider,mediaType,modelId,input,env,options={}){const headers={'Content-Type':'application/json',Accept:'application/json'};let url,body;if(provider==='openrouter'){url=`${OPENROUTER_BASE}/${mediaType==='image'?'images':'videos'}`;Object.assign(headers,authHeaders(provider,env));body={model:modelId,...input};}else if(provider==='fal'){if(!/^[a-zA-Z0-9._/-]+$/u.test(modelId))throw new MediaProviderError('media_model_id_invalid','fal model ID is invalid.',400);url=`${FAL_QUEUE_BASE}/${modelId}`;Object.assign(headers,authHeaders(provider,env),{'X-Fal-No-Retry':'1'});body=input;}else if(provider==='replicate'){const parts=modelId.split('/');if(parts.length!==2||parts.some(x=>!/^[a-zA-Z0-9._-]+$/u.test(x)))throw new MediaProviderError('media_model_id_invalid','Replicate model ID is invalid.',400);url=`${REPLICATE_BASE}/models/${parts[0]}/${parts[1]}/predictions`;Object.assign(headers,authHeaders(provider,env),{Prefer:'respond-async'});body={input};}else throw new MediaProviderError('media_provider_invalid','Media provider is invalid.',400);const response=await providerFetch(url,{method:'POST',headers,body:JSON.stringify(body)},{...options,timeoutMs:mediaType==='image'&&provider==='openrouter'?120_000:30_000});if(!response.ok)throw new MediaProviderError('media_submit_rejected',`${provider} rejected media submit with HTTP ${response.status}.`,response.status===401?401:response.status===429?429:502,{providerStatus:response.status});const payload=await readJson(response,mediaType==='image'&&provider==='openrouter'?16_777_216:MAX_JSON_BYTES);if(provider==='openrouter'&&mediaType==='image')return {synchronous:true,providerJobId:payload.id||`or-image-${crypto.randomUUID()}`,status:'complete',payload};const providerJobId=provider==='fal'?payload.request_id:payload.id;if(typeof providerJobId!=='string'||!providerJobId)throw new MediaProviderError('media_submit_invalid','Provider omitted the job ID.',502);return {synchronous:false,providerJobId,status:'submitted',payload};}
-export async function pollMedia(provider,mediaType,modelId,providerJobId,env,options={}){if(!/^[a-zA-Z0-9._:-]{1,200}$/u.test(providerJobId))throw new MediaProviderError('media_provider_job_id_invalid','Provider job ID is invalid.',400);let url,headers;if(provider==='openrouter'){url=`${OPENROUTER_BASE}/videos/${encodeURIComponent(providerJobId)}`;headers=authHeaders(provider,env);}else if(provider==='fal'){url=`${falResultBase(modelId)}/requests/${encodeURIComponent(providerJobId)}/status`;headers=authHeaders(provider,env);}else{url=`${REPLICATE_BASE}/predictions/${encodeURIComponent(providerJobId)}`;headers=authHeaders(provider,env);}const response=await providerFetch(url,{headers:{...headers,Accept:'application/json'}},options);if(!response.ok)throw new MediaProviderError('media_poll_failed',`${provider} poll returned HTTP ${response.status}.`,response.status===401?401:502);let payload=await readJson(response);if(provider==='fal'&&payload.status==='COMPLETED'&&!payload.error){const rr=await providerFetch(`${falResultBase(modelId)}/requests/${encodeURIComponent(providerJobId)}`,{headers:{...headers,Accept:'application/json'}},options);if(!rr.ok)throw new MediaProviderError('media_result_failed',`fal result returned HTTP ${rr.status}.`,502);payload=await readJson(rr);return {status:'complete',payload};}if(provider==='fal')return {status:payload.error?'failed':payload.status==='IN_PROGRESS'?'processing':'submitted',payload};if(provider==='openrouter')return {status:payload.status==='completed'?'complete':['failed','cancelled','expired'].includes(payload.status)?'failed':'processing',payload};return {status:payload.status==='succeeded'?'complete':['failed','canceled'].includes(payload.status)?'failed':'processing',payload};}
-export function extractMediaResult(provider,mediaType,payload){const raw=payload?.usage?.cost??payload?.metrics?.cost;const actualUsd=typeof raw==='number'&&Number.isFinite(raw)&&raw>=0?raw:null;if(provider==='openrouter'&&mediaType==='image'){const inline=(Array.isArray(payload?.data)?payload.data:[]).map(x=>({mediaType:x.media_type||'image/png',base64:x.b64_json})).filter(x=>typeof x.base64==='string');for(const item of inline){if(!['image/png','image/jpeg','image/webp'].includes(item.mediaType))throw new MediaProviderError('media_inline_type_unsupported','Generated image format is not safe to serve through this runtime.',409,{mediaType:item.mediaType});if(!/^[A-Za-z0-9+/]*={0,2}$/u.test(item.base64)||item.base64.length%4!==0)throw new MediaProviderError('media_inline_result_invalid','Generated image bytes are invalid.',502);const approx=Math.floor(item.base64.length*3/4)-(item.base64.endsWith('==')?2:item.base64.endsWith('=')?1:0);if(approx>MAX_INLINE_RESULT_BYTES)throw new MediaProviderError('media_inline_result_too_large','Generated image exceeds the current 11 MB decoded-result safety limit.',409,{maximumBytes:MAX_INLINE_RESULT_BYTES});}if(!inline.length)throw new MediaProviderError('media_inline_result_missing','OpenRouter completed without returning an image.',502);return {actualUsd,inline,urls:[]};}let urls=[];if(provider==='fal')urls=[payload?.video?.url,payload?.image?.url,...(Array.isArray(payload?.images)?payload.images.map(x=>x?.url):[])].filter(Boolean);if(provider==='replicate')urls=Array.isArray(payload?.output)?payload.output:typeof payload?.output==='string'?[payload.output]:[payload?.output?.url].filter(Boolean);return {actualUsd,inline:[],urls:urls.filter(x=>typeof x==='string').slice(0,10)};}
-export function validateProviderAssetUrl(provider,candidate){let url;try{url=new URL(candidate);}catch{throw new MediaProviderError('media_asset_url_invalid','Provider asset URL is invalid.',502);}if(url.protocol!=='https:'||url.username||url.password||url.port)throw new MediaProviderError('media_asset_url_invalid','Provider asset URL is not allowed.',502);const host=url.hostname.toLowerCase();const allowed=provider==='fal'?(host==='storage.googleapis.com'||host==='fal.media'||host.endsWith('.fal.media')):provider==='replicate'?(host==='replicate.delivery'||host.endsWith('.replicate.delivery')):false;if(!allowed)throw new MediaProviderError('media_asset_url_invalid','Provider asset host is not allowed.',502,{provider});return url;}
-export const mediaProviderInternals={CURATED,adapterFor,cleanModel,falResultBase,readJson,MAX_INLINE_RESULT_BYTES};
+function collectUrlStrings(value){if(typeof value==='string')return [value];if(Array.isArray(value))return value.flatMap(collectUrlStrings);if(value&&typeof value==='object')return [...collectUrlStrings(value.url),...collectUrlStrings(value.urls),...collectUrlStrings(value.resultUrls)];return [];}
+export async function submitMedia(provider,mediaType,modelId,input,env,options={}){
+  const headers={'Content-Type':'application/json',Accept:'application/json'};
+  let url,body;
+  if(provider==='openrouter'){url=`${OPENROUTER_BASE}/${mediaType==='image'?'images':'videos'}`;Object.assign(headers,authHeaders(provider,env));body={model:modelId,...input};}
+  else if(provider==='apimart'){if(!/^[a-zA-Z0-9._/-]{2,200}$/u.test(modelId))throw new MediaProviderError('media_model_id_invalid','APIMart model ID is invalid.',400);url=`${APIMART_BASE}/${mediaType==='image'?'images':'videos'}/generations`;Object.assign(headers,authHeaders(provider,env));body={model:modelId,...input};}
+  else if(provider==='kie'){if(!/^[a-zA-Z0-9._/-]{2,200}$/u.test(modelId))throw new MediaProviderError('media_model_id_invalid','KIE model ID is invalid.',400);url=`${KIE_BASE}/jobs/createTask`;Object.assign(headers,authHeaders(provider,env));body={model:modelId,input};}
+  else if(provider==='fal'){if(!/^[a-zA-Z0-9._/-]+$/u.test(modelId))throw new MediaProviderError('media_model_id_invalid','fal model ID is invalid.',400);url=`${FAL_QUEUE_BASE}/${modelId}`;Object.assign(headers,authHeaders(provider,env),{'X-Fal-No-Retry':'1'});body=input;}
+  else if(provider==='replicate'){const parts=modelId.split('/');if(parts.length!==2||parts.some(x=>!/^[a-zA-Z0-9._-]+$/u.test(x)))throw new MediaProviderError('media_model_id_invalid','Replicate model ID is invalid.',400);url=`${REPLICATE_BASE}/models/${parts[0]}/${parts[1]}/predictions`;Object.assign(headers,authHeaders(provider,env),{Prefer:'respond-async'});body={input};}
+  else throw new MediaProviderError('media_provider_invalid','Media provider is invalid.',400);
+  const response=await providerFetch(url,{method:'POST',headers,body:JSON.stringify(body)},{...options,timeoutMs:mediaType==='image'&&provider==='openrouter'?120_000:30_000});
+  if(!response.ok)throw new MediaProviderError('media_submit_rejected',`${provider} rejected media submit with HTTP ${response.status}.`,response.status===401?401:response.status===429?429:502,{providerStatus:response.status});
+  const payload=await readJson(response,mediaType==='image'&&provider==='openrouter'?16_777_216:MAX_JSON_BYTES);
+  if(provider==='kie'&&payload?.code!=null&&Number(payload.code)!==200){const c=Number(payload.code);throw new MediaProviderError('media_submit_rejected',`kie rejected media submit with code ${c}.`,c===401||c===403?401:c===429?429:502,{providerStatus:c>=400&&c<600?c:400});}
+  if(provider==='openrouter'&&mediaType==='image')return {synchronous:true,providerJobId:payload.id||`or-image-${crypto.randomUUID()}`,status:'complete',payload};
+  const providerJobId=provider==='fal'?payload.request_id:provider==='apimart'?(Array.isArray(payload?.data)?payload.data[0]?.task_id:(payload?.data?.task_id??payload?.task_id)):provider==='kie'?(payload?.data?.taskId??payload?.taskId):payload.id;
+  if(typeof providerJobId!=='string'||!providerJobId)throw new MediaProviderError('media_submit_invalid','Provider omitted the job ID.',502);
+  return {synchronous:false,providerJobId,status:'submitted',payload};
+}
+export async function pollMedia(provider,mediaType,modelId,providerJobId,env,options={}){
+  if(!/^[a-zA-Z0-9._:-]{1,200}$/u.test(providerJobId))throw new MediaProviderError('media_provider_job_id_invalid','Provider job ID is invalid.',400);
+  let url,headers;
+  if(provider==='openrouter'){url=`${OPENROUTER_BASE}/videos/${encodeURIComponent(providerJobId)}`;headers=authHeaders(provider,env);}
+  else if(provider==='apimart'){url=`${APIMART_BASE}/tasks/${encodeURIComponent(providerJobId)}`;headers=authHeaders(provider,env);}
+  else if(provider==='kie'){url=`${KIE_BASE}/jobs/recordInfo?taskId=${encodeURIComponent(providerJobId)}`;headers=authHeaders(provider,env);}
+  else if(provider==='fal'){url=`${falResultBase(modelId)}/requests/${encodeURIComponent(providerJobId)}/status`;headers=authHeaders(provider,env);}
+  else{url=`${REPLICATE_BASE}/predictions/${encodeURIComponent(providerJobId)}`;headers=authHeaders(provider,env);}
+  const response=await providerFetch(url,{headers:{...headers,Accept:'application/json'}},options);
+  if(!response.ok)throw new MediaProviderError('media_poll_failed',`${provider} poll returned HTTP ${response.status}.`,response.status===401?401:502);
+  let payload=await readJson(response);
+  if(provider==='fal'&&payload.status==='COMPLETED'&&!payload.error){const rr=await providerFetch(`${falResultBase(modelId)}/requests/${encodeURIComponent(providerJobId)}`,{headers:{...headers,Accept:'application/json'}},options);if(!rr.ok)throw new MediaProviderError('media_result_failed',`fal result returned HTTP ${rr.status}.`,502);payload=await readJson(rr);return {status:'complete',payload};}
+  if(provider==='fal')return {status:payload.error?'failed':payload.status==='IN_PROGRESS'?'processing':'submitted',payload};
+  if(provider==='openrouter')return {status:payload.status==='completed'?'complete':['failed','cancelled','expired'].includes(payload.status)?'failed':'processing',payload};
+  if(provider==='apimart'){const st=String(payload?.data?.status??payload?.status??'').toLowerCase();return {status:['completed','succeeded'].includes(st)?'complete':['failed','error','cancelled','canceled'].includes(st)?'failed':'processing',payload};}
+  if(provider==='kie'){const st=String(payload?.data?.state??payload?.state??'').toLowerCase();return {status:['success','succeeded','completed'].includes(st)?'complete':['fail','failed','error'].includes(st)?'failed':'processing',payload};}
+  return {status:payload.status==='succeeded'?'complete':['failed','canceled'].includes(payload.status)?'failed':'processing',payload};
+}
+export function extractMediaResult(provider,mediaType,payload){
+  const raw=payload?.usage?.cost??payload?.metrics?.cost??payload?.data?.usage?.cost??payload?.data?.cost;
+  const actualUsd=typeof raw==='number'&&Number.isFinite(raw)&&raw>=0?raw:null;
+  if(provider==='openrouter'&&mediaType==='image'){const inline=(Array.isArray(payload?.data)?payload.data:[]).map(x=>({mediaType:x.media_type||'image/png',base64:x.b64_json})).filter(x=>typeof x.base64==='string');for(const item of inline){if(!['image/png','image/jpeg','image/webp'].includes(item.mediaType))throw new MediaProviderError('media_inline_type_unsupported','Generated image format is not safe to serve through this runtime.',409,{mediaType:item.mediaType});if(!/^[A-Za-z0-9+/]*={0,2}$/u.test(item.base64)||item.base64.length%4!==0)throw new MediaProviderError('media_inline_result_invalid','Generated image bytes are invalid.',502);const approx=Math.floor(item.base64.length*3/4)-(item.base64.endsWith('==')?2:item.base64.endsWith('=')?1:0);if(approx>MAX_INLINE_RESULT_BYTES)throw new MediaProviderError('media_inline_result_too_large','Generated image exceeds the current 11 MB decoded-result safety limit.',409,{maximumBytes:MAX_INLINE_RESULT_BYTES});}if(!inline.length)throw new MediaProviderError('media_inline_result_missing','OpenRouter completed without returning an image.',502);return {actualUsd,inline,urls:[]};}
+  let urls=[];
+  if(provider==='fal')urls=[payload?.video?.url,payload?.image?.url,...(Array.isArray(payload?.images)?payload.images.map(x=>x?.url):[])].filter(Boolean);
+  if(provider==='replicate')urls=Array.isArray(payload?.output)?payload.output:typeof payload?.output==='string'?[payload.output]:[payload?.output?.url].filter(Boolean);
+  if(provider==='apimart'){const res=payload?.data?.result??payload?.result??payload?.data??{};urls=[...collectUrlStrings(res.images),...collectUrlStrings(res.videos),...collectUrlStrings(res.url)];}
+  if(provider==='kie'){const data=payload?.data??payload??{};let parsed={};if(typeof data.resultJson==='string'&&data.resultJson.trim()){try{parsed=JSON.parse(data.resultJson);}catch{throw new MediaProviderError('media_provider_invalid_response','KIE returned invalid resultJson.',502);}}else if(data.resultJson&&typeof data.resultJson==='object'){parsed=data.resultJson;}urls=[...collectUrlStrings(parsed.resultUrls),...collectUrlStrings(parsed.urls),...collectUrlStrings(parsed.url),...collectUrlStrings(data.resultUrls)];}
+  return {actualUsd,inline:[],urls:[...new Set(urls.filter(x=>typeof x==='string'&&x.trim()))].slice(0,10)};
+}
+function hostMatchesSuffix(host,suffixes){return suffixes.some(s=>host===s||host.endsWith(`.${s}`));}
+export function validateProviderAssetUrl(provider,candidate){
+  let url;try{url=new URL(candidate);}catch{throw new MediaProviderError('media_asset_url_invalid','Provider asset URL is invalid.',502);}
+  if(url.protocol!=='https:'||url.username||url.password||url.port)throw new MediaProviderError('media_asset_url_invalid','Provider asset URL is not allowed.',502);
+  const host=url.hostname.toLowerCase();
+  if(/^\d{1,3}(?:\.\d{1,3}){3}$/u.test(host)||host.includes(':')||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal'))throw new MediaProviderError('media_asset_url_invalid','Provider asset host is not allowed.',502,{provider});
+  const allowed=provider==='fal'?hostMatchesSuffix(host,['storage.googleapis.com','fal.media'])
+    :provider==='replicate'?hostMatchesSuffix(host,['replicate.delivery'])
+    :provider==='apimart'?hostMatchesSuffix(host,['apimart.ai','storage.googleapis.com','aliyuncs.com','volces.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com'])
+    :provider==='kie'?hostMatchesSuffix(host,['kie.ai','aiquickdraw.com','storage.googleapis.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com'])
+    :false;
+  if(!allowed)throw new MediaProviderError('media_asset_url_invalid','Provider asset host is not allowed.',502,{provider});
+  return url;
+}
+export const mediaProviderInternals={CURATED,MEDIA_PROVIDERS,APIMART_BASE,KIE_BASE,adapterFor,cleanModel,falResultBase,readJson,MAX_INLINE_RESULT_BYTES};

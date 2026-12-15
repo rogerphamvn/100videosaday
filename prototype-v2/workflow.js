@@ -93,14 +93,14 @@
     if (!projectId) return null;
     try {
       const value = JSON.parse(localStorage.getItem(mediaPrefsKey(projectId)) || "null");
-      if (!["fal", "openrouter", "replicate"].includes(value?.provider) || !["image", "video"].includes(value?.mediaType)) return null;
+      if (!["apimart", "kie", "fal", "openrouter", "replicate"].includes(value?.provider) || !["image", "video"].includes(value?.mediaType)) return null;
       return { provider: value.provider, mediaType: value.mediaType, modelId: typeof value.modelId === "string" ? value.modelId : "" };
     } catch { return null; }
   }
   function saveMediaPreferences() {
     if (!state.projectId) return;
     const provider = $("[data-media-provider]")?.value, mediaType = $("[data-media-type]")?.value, modelId = $("[data-media-model]")?.value || "";
-    if (!["fal", "openrouter", "replicate"].includes(provider) || !["image", "video"].includes(mediaType)) return;
+    if (!["apimart", "kie", "fal", "openrouter", "replicate"].includes(provider) || !["image", "video"].includes(mediaType)) return;
     try { localStorage.setItem(mediaPrefsKey(state.projectId), JSON.stringify({ provider, mediaType, modelId })); } catch { /* preferences stay in the current tab */ }
   }
   function getRunRequestId(projectId) {
@@ -216,6 +216,8 @@
       media_node_type_mismatch: "Model đã lưu không đúng loại đầu ra",
       workflow_provider_not_configured: "OpenRouter chưa có key",
       openrouter_key_missing: "OpenRouter chưa có key",
+      apimart_key_missing: "APIMart chưa có key",
+      kie_key_missing: "KIE.ai chưa có key",
       fal_key_missing: "fal.ai chưa có key",
       replicate_key_missing: "Replicate chưa có key",
       autopilot_disabled: "Chế độ tự động chưa được bật trên máy chủ",
@@ -229,7 +231,10 @@
     }; return item.message || item.label || labels[code] || code || "Cấu hình chưa sẵn sàng";
   }
   function providerKeyLabel(code) {
-    return ({ openrouter_key_missing: "OpenRouter", fal_key_missing: "fal.ai", replicate_key_missing: "Replicate" })[String(code)] || String(code);
+    return ({ openrouter_key_missing: "OpenRouter", apimart_key_missing: "APIMart", kie_key_missing: "KIE.ai", fal_key_missing: "fal.ai", replicate_key_missing: "Replicate" })[String(code)] || String(code);
+  }
+  function providerDisplayName(id) {
+    return ({ apimart: "APIMart", kie: "KIE.ai", fal: "fal.ai", openrouter: "OpenRouter", replicate: "Replicate" })[String(id)] || String(id || "");
   }
   function selectedAutopilotOutput() {
     const form = $("[data-autopilot-form]"), mediaType = form ? new FormData(form).get("mediaType") : "image";
@@ -278,7 +283,7 @@
     else if (media.loading) setStatus(status, "Đang tải catalog model…");
     else if (media.saving) setStatus(status, "Đang lưu model cho dự án…");
     else if (media.error) setStatus(status, media.error, "error");
-    else if (media.warning === "media_provider_not_configured") setStatus(status, `Chưa có key ${draft.provider === "fal" ? "fal.ai" : draft.provider === "openrouter" ? "OpenRouter" : "Replicate"}. Đây là catalog dự phòng; không thể lưu trước khi nhập key.`, "warning");
+    else if (media.warning === "media_provider_not_configured") setStatus(status, `Chưa có key ${providerDisplayName(draft.provider)}. Đây là catalog dự phòng; không thể lưu trước khi nhập key.`, "warning");
     else if (media.fallbackUsed) setStatus(status, `Catalog dự phòng${media.warning ? ` · ${media.warning}` : ""}. Backend sẽ xác minh lại model khi lưu.`, "warning");
     else if (draft.modelId && !choice) setStatus(status, "Model đã lưu không còn trong catalog hiện tại. Hãy chọn model khả dụng khác.", "error");
     else if (choice && !runnable) setStatus(status, `Model này chưa thể chạy${choice.blockedReason ? `: ${choice.blockedReason}` : "."}`, "error");
@@ -753,9 +758,9 @@
     return ({ missing: "missing", configured_unverified: "configured_unverified", key_verified: "key_verified", key_rejected: "key_rejected", invalid_response: "invalid_response", network_error: "network_error", provider_unavailable: "provider_unavailable", timeout: "timeout", response_too_large: "response_too_large", redirect_blocked: "redirect_blocked", model_unavailable: "model_unavailable" })[value] || "configured_unverified";
   }
   function providerDetail(name, uiState, provider = {}) {
-    if (uiState === "missing") return name === "openrouter" ? "Thiếu OPENROUTER_API_KEY ở Worker Secrets." : name === "fal" ? "Thiếu FAL_KEY ở Worker Secrets." : "Connector chưa được cấu hình trên server.";
+    if (uiState === "missing") return name === "openrouter" ? "Thiếu OPENROUTER_API_KEY ở Worker Secrets." : name === "apimart" ? "Thiếu APIMART_API_KEY ở Vault hoặc Worker Secrets." : name === "kie" ? "Thiếu KIE_API_KEY ở Vault hoặc Worker Secrets." : name === "fal" ? "Thiếu FAL_KEY ở Worker Secrets." : "Connector chưa được cấu hình trên server.";
     if (uiState === "model_unavailable") return "Key đã được đọc nhưng model gán cho vai trò chưa có trong catalog hoặc sai policy.";
-    if (uiState === "key_verified") return name === "fal" || name === "replicate" ? "Trạng thái key do server trả về; preflight không thử tạo media." : name === "openrouter" ? "Key và catalog đã xác minh; cap pilot được kiểm tra riêng bên dưới. Chưa chạy inference." : "Kết nối đã được backend xác minh.";
+    if (uiState === "key_verified") return ["apimart", "kie", "fal", "replicate"].includes(name) ? "Trạng thái key do server trả về; preflight không thử tạo media." : name === "openrouter" ? "Key và catalog đã xác minh; cap pilot được kiểm tra riêng bên dưới. Chưa chạy inference." : "Kết nối đã được backend xác minh.";
     if (name === "openrouter" && uiState === "key_rejected") return provider.phase === "catalog" ? "Key đã qua bước xác minh nhưng bị từ chối khi đọc catalog." : "OpenRouter từ chối key ở bước xác minh.";
     if (name === "openrouter" && uiState === "invalid_response") return provider.phase === "catalog" ? "Key đã xác minh; catalog trả dữ liệu không đúng cấu trúc." : "Endpoint xác minh key trả dữ liệu không đúng cấu trúc.";
     if (name === "openrouter" && uiState === "response_too_large") return provider.phase === "catalog" ? "Key đã xác minh; catalog vượt giới hạn đọc an toàn 2 MiB." : "Phản hồi xác minh key vượt giới hạn đọc an toàn.";
@@ -763,10 +768,10 @@
     if (name === "openrouter" && uiState === "provider_unavailable") return provider.phase === "catalog" ? "Key đã xác minh; OpenRouter catalog đang không khả dụng." : "Endpoint xác minh key của OpenRouter đang không khả dụng.";
     if (name === "openrouter" && uiState === "network_error") return provider.phase === "catalog" ? "Key đã xác minh; Worker không kết nối được catalog OpenRouter." : "Worker không kết nối được endpoint xác minh key.";
     if (name === "openrouter" && uiState === "redirect_blocked") return provider.phase === "catalog" ? "Key đã xác minh; catalog chuyển hướng ngoài endpoint cố định nên đã bị chặn." : "Endpoint xác minh key chuyển hướng nên đã bị chặn.";
-    return name === "fal" || name === "replicate" ? "Secret hiện diện; chưa gọi generation để xác minh." : "Cấu hình hiện diện nhưng chưa được xác minh thành công.";
+    return ["apimart", "kie", "fal", "replicate"].includes(name) ? "Secret hiện diện; chưa gọi generation để xác minh." : "Cấu hình hiện diện nhưng chưa được xác minh thành công.";
   }
   function renderProviderPreflight(payload) {
-    const data = safeObject(payload), names = ["openrouter", "jev", "fal", "replicate"];
+    const data = safeObject(payload), names = ["openrouter", "apimart", "kie", "jev", "fal", "replicate"];
     const renderedStates = {};
     names.forEach((name) => {
       const provider = safeObject(data[name]), roles = name === "openrouter" ? safeObject(provider.roles) : null;

@@ -98,6 +98,8 @@ export async function preflightWorkflowProviders(env = {}, options = {}) {
       }
     },
     jev: { status: configured(env.JEV_RESEARCH_BRIDGE_URL) && configured(env.JEV_RESEARCH_BRIDGE_TOKEN) ? 'configured_unverified' : 'not_configured' },
+    apimart: providerPresence(env.APIMART_API_KEY),
+    kie: providerPresence(env.KIE_API_KEY),
     fal: providerPresence(env.FAL_KEY),
     replicate: providerPresence(env.REPLICATE_API_TOKEN)
   };

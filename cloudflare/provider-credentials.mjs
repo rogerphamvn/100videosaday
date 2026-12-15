@@ -1,5 +1,5 @@
 // Shared-team credential vault. Only ciphertext is persisted; no read-secret API.
-const PROVIDERS = Object.freeze({openrouter:'OPENROUTER_API_KEY',fal:'FAL_KEY',replicate:'REPLICATE_API_TOKEN'});
+const PROVIDERS = Object.freeze({openrouter:'OPENROUTER_API_KEY',apimart:'APIMART_API_KEY',kie:'KIE_API_KEY',fal:'FAL_KEY',replicate:'REPLICATE_API_TOKEN'});
 const encoder = new TextEncoder();
 export class CredentialError extends Error {
   constructor(code, status = 503) { super(code); this.code = code; this.status = status; }

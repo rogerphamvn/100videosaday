@@ -5,7 +5,7 @@
   const STORE_PREFIX = "creative-hook-lab:workflow-node-canvas:";
   const MAX_HISTORY = 30;
   const WORLD = { width: 1960, height: 1320 };
-  const PROVIDERS = new Set(["fal", "openrouter", "replicate"]);
+  const PROVIDERS = new Set(["apimart", "kie", "fal", "openrouter", "replicate"]);
   const RATIOS = new Set(["9:16", "1:1", "16:9"]);
   const DURATIONS = new Set([15, 30, 45, 60]);
   const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value)));
@@ -38,7 +38,7 @@
     if (/^(mo flow video|mo tao video|video flow)$/.test(text)) return { ok: true, action: { type: "OPEN_VIDEO" }, message: "Đã mở flow video theo đoạn 15 giây." };
     if (/^(kiem tra ket noi|kiem tra key|preflight)$/.test(text)) return { ok: true, action: { type: "PREFLIGHT" }, message: "Đang mở preflight an toàn; thao tác này không chạy inference." };
     if (/^(chay pilot|bat dau pilot)$/.test(text)) return { ok: true, action: { type: "RUN" }, message: "Đã chuyển lệnh sang budget guard hiện có." };
-    if ((match = text.match(/^(?:provider|chon provider|doi provider sang)\s+(fal(?:\.ai)?|openrouter|replicate)$/))) return { ok: true, action: { type: "SET_PROVIDER", value: match[1].startsWith("fal") ? "fal" : match[1] }, message: "Đã đổi provider planning." };
+    if ((match = text.match(/^(?:provider|chon provider|doi provider sang)\s+(apimart|kie(?:\.ai)?|fal(?:\.ai)?|openrouter|replicate)$/))) return { ok: true, action: { type: "SET_PROVIDER", value: match[1].startsWith("fal") ? "fal" : match[1].startsWith("kie") ? "kie" : match[1] }, message: "Đã đổi provider planning." };
     if ((match = input.match(/^(?:model|chọn model|chon model)\s+(.+)$/iu))) return { ok: true, action: { type: "SET_MODEL", value: clean(match[1], 160) }, message: "Đã chọn model nếu model nằm trong catalog server." };
     if ((match = text.match(/^(?:thoi luong|duration)\s+(15|30|45|60)\s*(?:s|giay)?$/))) return { ok: true, action: { type: "SET_DURATION", value: Number(match[1]) }, message: `Đã đặt thời lượng ${match[1]} giây.` };
     if ((match = text.match(/^video\s*(15|30|45|60)\s*(?:s|giay)?$/))) return { ok: true, action: { type: "OPEN_VIDEO_DURATION", value: Number(match[1]) }, message: `Đã mở flow video ${match[1]} giây.` };
@@ -58,7 +58,7 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const app = $("[data-wc-app]");
   if (!app) return;
-  const CREDENTIAL_PROVIDERS = ["openrouter", "fal", "replicate"];
+  const CREDENTIAL_PROVIDERS = ["openrouter", "apimart", "kie", "fal", "replicate"];
   const credentialState = { metadata: null, loading: false, models: null, modelsLoading: false, returnFocus: null };
   const FOCUS_MAP = { projects: "project", project: "project", insight: "analyze", analyze: "analyze", creative: "hooks", hooks: "hooks", research: "research", prompt: "prompt", image: "image", video: "video", remix: "test", test: "test", production: "production", voice: "voice", quality: "quality" };
   const requestedFocus = clean(new URLSearchParams(location.search).get("focus"), 40);

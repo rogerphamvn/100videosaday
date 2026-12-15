@@ -226,7 +226,7 @@
                     <section class="wc-auto-media-selector" data-auto-media-selector aria-labelledby="wc-auto-media-title">
                       <div class="wc-auto-media-head"><div><strong id="wc-auto-media-title">Provider và model tạo creative</strong><p>Chọn trực tiếp cho đầu ra phía trên. Phải lưu trước khi Autopilot có thể chạy.</p></div><span data-auto-media-saved>Chưa có cấu hình đã lưu</span></div>
                       <div class="wc-auto-media-fields">
-                        <label>Provider<select data-auto-media-provider><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
+                        <label>Provider<select data-auto-media-provider><option value="apimart">APIMart (chính)</option><option value="kie">KIE.ai (dự phòng)</option><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
                         <label>Tìm model<input type="search" data-auto-media-search maxlength="120" autocomplete="off" placeholder="GPT Image, Nano Banana, Seedance…"></label>
                         <label class="is-wide">Model<select data-auto-media-model><option value="">Chọn dự án để tải catalog</option></select></label>
                       </div>
@@ -712,8 +712,8 @@
         <div class="wc-selection-summary" data-wc-selection-summary><p>Chọn một node để chỉnh thông số.</p></div>
         <div class="wc-param-group" data-wc-media-params>
           <span class="wc-param-label">Provider</span>
-          <div class="wc-segmented" data-wc-provider-options>
-            <button type="button" data-value="fal">fal.ai</button><button type="button" data-value="openrouter">OpenRouter</button><button type="button" data-value="replicate">Replicate</button>
+          <div class="wc-segmented wc-segmented-five" data-wc-provider-options>
+            <button type="button" data-value="apimart">APIMart</button><button type="button" data-value="kie">KIE.ai</button><button type="button" data-value="fal">fal.ai</button><button type="button" data-value="openrouter">OpenRouter</button><button type="button" data-value="replicate">Replicate</button>
           </div>
           <label>Tìm model<input type="search" data-wc-model-search maxlength="120" autocomplete="off" placeholder="GPT Image, Nano Banana, Seedance…"></label>
           <label>Model<select data-wc-model><option value="">Chọn model từ server</option></select></label>
@@ -795,6 +795,16 @@
       <form data-wc-provider-form="openrouter" autocomplete="off">
         <div class="wc-provider-form-head"><div><strong>OpenRouter</strong><small>Analyze · Research · Strategy · Prompt</small></div><span data-wc-provider-state>Chưa tải</span></div>
         <label>API key<input type="password" name="apiKey" required maxlength="4096" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dán key mới để lưu hoặc thay thế"></label>
+        <button type="submit" class="wc-button">Lưu &amp; kiểm tra</button><p data-wc-provider-status role="status">Key đang dùng không bao giờ được hiển thị lại.</p>
+      </form>
+      <form data-wc-provider-form="apimart" autocomplete="off">
+        <div class="wc-provider-form-head"><div><strong>APIMart</strong><small>Chính · 8 model ảnh &amp; video giá rẻ</small></div><span data-wc-provider-state>Chưa tải</span></div>
+        <label>API key<input type="password" name="apiKey" required maxlength="4096" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dán sk-... của APIMart để lưu vào vault"></label>
+        <button type="submit" class="wc-button">Lưu &amp; kiểm tra</button><p data-wc-provider-status role="status">Key đang dùng không bao giờ được hiển thị lại.</p>
+      </form>
+      <form data-wc-provider-form="kie" autocomplete="off">
+        <div class="wc-provider-form-head"><div><strong>KIE.ai</strong><small>Dự phòng · 7 model (Kling / Qwen rẻ nhất)</small></div><span data-wc-provider-state>Chưa tải</span></div>
+        <label>API key<input type="password" name="apiKey" required maxlength="4096" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dán API key KIE.ai để lưu vào vault"></label>
         <button type="submit" class="wc-button">Lưu &amp; kiểm tra</button><p data-wc-provider-status role="status">Key đang dùng không bao giờ được hiển thị lại.</p>
       </form>
       <form data-wc-provider-form="fal" autocomplete="off">
@@ -912,7 +922,9 @@
               <button type="button" class="secondary-button" data-wc-provider-open>Mở Kết nối Provider</button>
             </div>
             <div class="secret-list" aria-label="Tên Secret cần cấu hình">
-              <div><code>OPENROUTER_API_KEY</code><span>Model phân tích và viết prompt</span></div>
+              <div><code>OPENROUTER_API_KEY</code><span>Model phân tích và viết prompt (Claude Opus 5.5)</span></div>
+              <div><code>APIMART_API_KEY</code><span>Provider media chính (Seedance 2.5, Nano Banana 3, GPT Image 2.5, HappyWan)</span></div>
+              <div><code>KIE_API_KEY</code><span>Provider media dự phòng (Kling 4.0, Qwen Image 3.0, Omni Flash 1.2)</span></div>
               <div><code>FAL_KEY</code><span>Provider media; preflight không tạo ảnh/video</span></div>
               <div><code>REPLICATE_API_TOKEN</code><span>Provider media dự phòng</span></div>
             </div>
@@ -923,6 +935,8 @@
           </div>
           <div class="provider-preflight-grid" data-provider-preflight-grid aria-live="polite">
             <article class="provider-check" data-provider-check="openrouter"><div><strong>OpenRouter</strong><span class="provider-state" data-provider-state>Chưa kiểm tra</span></div><p data-provider-detail>Key và model sẽ được kiểm tra qua backend.</p><ul class="provider-role-list" data-provider-role-list></ul></article>
+            <article class="provider-check" data-provider-check="apimart"><div><strong>APIMart</strong><span class="provider-state" data-provider-state>Chưa kiểm tra</span></div><p data-provider-detail>Provider media chính; preflight không tạo ảnh/video.</p></article>
+            <article class="provider-check" data-provider-check="kie"><div><strong>KIE.ai</strong><span class="provider-state" data-provider-state>Chưa kiểm tra</span></div><p data-provider-detail>Provider media dự phòng; preflight không tạo ảnh/video.</p></article>
             <article class="provider-check" data-provider-check="jev"><div><strong>Jev (ngoài pilot)</strong><span class="provider-state" data-provider-state>Chưa kiểm tra</span></div><p data-provider-detail>Pilot này research bằng OpenRouter Web Search.</p></article>
             <article class="provider-check" data-provider-check="fal"><div><strong>fal</strong><span class="provider-state" data-provider-state>Chưa kiểm tra</span></div><p data-provider-detail>Không thử generation trong preflight.</p></article>
             <article class="provider-check" data-provider-check="replicate"><div><strong>Replicate</strong><span class="provider-state" data-provider-state>Chưa kiểm tra</span></div><p data-provider-detail>Provider dự phòng; không thử generation.</p></article>
@@ -1013,7 +1027,7 @@
         </form>
         <form class="inline-fields" data-media-form>
           <label class="field">Prompt draft<select name="draftId" required data-media-draft><option value="">Chọn prompt đã validate</option></select></label>
-          <label class="field">Provider<select name="provider" data-media-provider><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
+          <label class="field">Provider<select name="provider" data-media-provider><option value="apimart">APIMart (chính)</option><option value="kie">KIE.ai (dự phòng)</option><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
           <label class="field">Media<select name="mediaType" data-media-type><option value="image">Ảnh</option><option value="video">Video</option></select></label>
           <label class="field">Model<select name="modelId" required data-media-model><option value="">Chọn provider và media</option></select></label>
           <button class="primary-button" type="submit" disabled>Lấy báo giá</button>

@@ -517,7 +517,7 @@ async function handleApi(request, env, pathname) {
       if(parsed.value.projectId) env=await withProjectModels(env,parsed.value.projectId);
       const result = await preflightWorkflowProviders(env, { maxGetAttempts });
       const metadata = await credentialMetadata(env);
-      for (const provider of ['fal','replicate']) {
+      for (const provider of ['apimart','kie','fal','replicate']) {
         if (metadata.providers.find(item=>item.provider===provider)?.configured) result[provider] = {status:'configured_unverified'};
       }
       return json(result);
@@ -534,7 +534,7 @@ async function handleApi(request, env, pathname) {
       const parsed = await readJson(request, 1_572_864);
       if (parsed.error) return parsed.error;
       modelProjectId=parsed.value?.projectId;
-      if(parsed.value?.action==='media.queue' && ['fal','replicate'].includes(parsed.value.provider)) credentialProviders.push(parsed.value.provider);
+      if(parsed.value?.action==='media.queue' && ['apimart','kie','fal','replicate'].includes(parsed.value.provider)) credentialProviders.push(parsed.value.provider);
       const headers = new Headers(request.headers); headers.delete('Content-Length');
       forwarded = new Request(request.url, {method:'POST',headers,body:JSON.stringify(parsed.value)});
     }
