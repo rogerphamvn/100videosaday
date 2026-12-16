@@ -79,7 +79,7 @@ async function handleDeadline(e,r){if(now()<Number(r.deadline_at))return false;a
 function classify(x){const c=x?.code||'autopilot_step_failed';if(['budget_reconciling','paid_stage_locked','autopilot_budget_held','autopilot_budget_actual_overrun','autopilot_budget_reservation_exists','pilot_budget_reservation_exists','media_submit_outcome_unknown'].includes(c))return'held';if(['research_pending','credential_store_unavailable','provider_not_configured','autopilot_not_ready'].includes(c))return'waiting';if(['autopilot_budget_exceeded','pilot_budget_exceeded','media_submit_rejected'].includes(c))return'failed';return'paused';}
 
 async function advanceClaimed(base,row){
-  row=await fresh(base,row.id);const p=await base.AUTH_DB.prepare('SELECT * FROM autopilot_plans WHERE id=?').bind(row.plan_id).first(),o=parse(p.output_json),f=parse(p.frozen_json),providers=[...new Set(['openrouter',f.provider])];if(await handleCancellation(base,row)||await handleDeadline(base,row))return;
+  row=await fresh(base,row.id);const p=await base.AUTH_DB.prepare('SELECT * FROM autopilot_plans WHERE id=?').bind(row.plan_id).first(),o=parse(p.output_json),f=parse(p.frozen_json),providers=[...new Set(['openrouter','kie',f.provider])];if(await handleCancellation(base,row)||await handleDeadline(base,row))return;
   let e;try{e=await withProviderCredentials(base,providers);if(row.phase!=='media_poll')e=await withProjectModels(e,row.project_id);}catch(x){await pause(base,row,x,'waiting');return;}
   if(row.phase!=='media_poll'){try{await revalidate(e,p,row.id,false);}catch(x){await releaseUnsentMedia(e,row);await pause(e,row,x,classify(x));return;}}
   row=await fresh(e,row.id);if(await handleCancellation(e,row))return;

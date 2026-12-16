@@ -866,6 +866,64 @@ code, pre, kbd, .sv-json-pre, .ar-bar-code, .sv-table td:first-child {
   color: var(--c-on-lime) !important;
 }
 
+/* Autopilot Live Run Panel (clean 1-col stack + crisp NightLab budget tiles) */
+.wc-auto-run {
+  background: var(--c-panel) !important;
+  border: 1px solid var(--c-line) !important;
+  border-radius: 1.15rem !important;
+  color: var(--c-txt) !important;
+}
+
+.wc-auto-run-grid {
+  grid-template-columns: 1fr !important;
+  align-items: start !important;
+  gap: 14px !important;
+}
+
+.wc-auto-run ol li {
+  background: var(--c-panel-2) !important;
+  border: 1px solid var(--c-line) !important;
+  color: var(--c-txt-2) !important;
+  border-radius: 0.75rem !important;
+}
+
+.wc-auto-run ol li.is-active {
+  border-color: var(--c-line-strong) !important;
+  background: color-mix(in srgb, var(--c-lime) 10%, var(--c-panel-2)) !important;
+  color: var(--c-txt) !important;
+}
+
+.wc-auto-run-budget {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important;
+  align-items: start !important;
+  gap: 8px !important;
+}
+
+.wc-auto-run-budget div {
+  background: var(--c-panel-2) !important;
+  border: 1px solid var(--c-line) !important;
+  border-radius: 0.75rem !important;
+  padding: 10px 12px !important;
+  height: auto !important;
+  align-content: start !important;
+}
+
+.wc-auto-run-budget dt {
+  color: var(--c-txt-3) !important;
+  font-family: var(--at-font-mono);
+  font-size: 9.5px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.wc-auto-run-budget dd {
+  color: var(--c-txt) !important;
+  font-family: var(--at-font-display);
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Modals, Confirm Dialog, Provider Vault, EVG & Coach ---------- */
 .wc-provider-dialog,
 .wc-evg-dialog,
@@ -1109,13 +1167,13 @@ code, pre, kbd, .sv-json-pre, .ar-bar-code, .sv-table td:first-child {
   gap: 10px;
 }
 
-/* ---------- Mobile Bottom Navigation + "Thêm" Sheet (< 1024px) ---------- */
+/* ---------- Mobile Bottom Navigation + "Thêm" Sheet (< 768px) ---------- */
 .nl-mobile-nav,
 .nl-mobile-sheet {
   display: none;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .nl-cmd-pill span,
   .nl-crumb,
   .nl-side-collapse {
