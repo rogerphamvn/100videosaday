@@ -455,7 +455,7 @@ async function callKieAnthropicJson({ modelId, stage, system, content, authoring
       const errBody = JSON.parse(new TextDecoder('utf-8', { fatal: false }).decode(bytes));
       providerMsg = String(errBody?.error?.message || errBody?.message || errBody?.msg || '').replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]').slice(0, 200);
     } catch { /* ignore non-JSON error body */ }
-    const definiteClientReject = [400, 401, 403, 404, 422, 429].includes(response.status);
+    const definiteClientReject = [400, 401, 402, 403, 404, 422, 429].includes(response.status);
     if (reservation) {
       if (definiteClientReject) {
         try { await releasePilotBudget(reservation.id, `kie_http_${response.status}`, env); } catch {}
