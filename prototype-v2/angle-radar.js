@@ -90,7 +90,8 @@
 
   function extractProjectHooks() {
     const hooks = [];
-    const latestEvg = asArray(state.evgHandoffs)[0]?.handoff || asArray(state.evgHandoffs)[0] || null;
+    const firstEvg = asArray(state.evgHandoffs)[0] || null;
+    const latestEvg = firstEvg?.payload || firstEvg?.handoff || firstEvg || null;
     if (latestEvg?.["03_creative_hooks"]?.hooks) {
       asArray(latestEvg["03_creative_hooks"].hooks).forEach((h) => {
         hooks.push({
