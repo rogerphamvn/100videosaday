@@ -122,11 +122,12 @@
 
   function buildConceptDetailData(snapshot, evgHandoff) {
     const ctx = collectDataSources(snapshot, evgHandoff);
-    const firstS0 = ctx.realSources.find((s) => s.kind === "product") || ctx.realSources[0];
-    const primaryThumb = clean(firstS0?.dataUrl || firstS0?.previewUrl || firstS0?.url);
+    const s0Urls = ctx.realSources.map((s) => clean(s?.dataUrl || s?.previewUrl || s?.url)).filter(Boolean);
+    const primaryThumb = s0Urls[0] || "";
     const motById = new Map(ctx.motivators.map((m) => [m.id, m]));
     const planByHook = new Map(ctx.plans.map((p) => [p.hook_id, p]));
     const completedImageAssets = ctx.generatedAssets.filter((a) => a.mediaType === "image");
+    const completedVideoAssets = ctx.generatedAssets.filter((a) => a.mediaType === "video");
 
     const orderedHooks = [...ctx.rawHooks].sort((a, b) => {
       const aTop = ctx.selectedTop.includes(a.id) ? 1 : 0;
@@ -145,9 +146,14 @@
       const scenes = asArray(plan?.scenes);
       const meatScenes = scenes.filter((sc) => ["context", "meat", "proof"].includes(sc.role));
       const ctaScene = scenes.find((sc) => sc.role === "cta");
-      const matchedAiAsset = completedImageAssets[idx] || (idx === 0 ? completedImageAssets[0] : null) || null;
-      const displayImg = matchedAiAsset?.url || primaryThumb;
-      const isAiGenerated = Boolean(matchedAiAsset?.url);
+      const matchedAiVideo = completedVideoAssets[idx] || null;
+      const matchedAiImage = completedImageAssets[idx] || null;
+      const s0SlotIdx = s0Urls.length ? (idx % s0Urls.length) : 0;
+      const s0Thumb = s0Urls[s0SlotIdx] || primaryThumb;
+      const displayImg = matchedAiImage?.url || s0Thumb;
+      const displayVideo = matchedAiVideo?.url || "";
+      const isAiGenerated = Boolean(displayVideo || matchedAiImage?.url);
+      const aiMediaType = displayVideo ? "video" : (matchedAiImage?.url ? "image" : "");
 
       const megaJson = ctx.promptPair?.megaPrompt || (plan ? {
         schema: "evg-creative-hooklab/1.0",
@@ -209,11 +215,16 @@
         selectedTaste: ctx.selectedTop.includes(hook.id),
         sourceProvenance: clean(hook.source, "Dự án / EVG Handoff"),
         imageUrl: displayImg,
-        s0ImageUrl: primaryThumb,
+        videoUrl: displayVideo,
+        s0ImageUrl: s0Thumb,
+        s0Index: s0Urls.length ? (s0SlotIdx + 1) : 0,
         isAiGenerated,
-        imageNote: isAiGenerated
-          ? matchedAiAsset.provenance
-          : (primaryThumb ? "Ảnh nguồn sản phẩm thật S0 (chưa render AI)" : "Chưa có ảnh nguồn S0"),
+        aiMediaType,
+        imageNote: displayVideo
+          ? matchedAiVideo.provenance
+          : (matchedAiImage
+            ? matchedAiImage.provenance
+            : (s0Thumb ? `Ảnh nguồn S0 #${s0SlotIdx + 1} (chưa render AI)` : "Chưa có ảnh nguồn S0")),
         voiceover15s: voiceover,
         imagePrompt: `Product truth locked to ${ctx.productName} (${ctx.sku}). Visual hook: ${hook.visual_style || "clean tactile close-up"}. Preserve real packaging and exact label proportions. Natural daylight editorial frame, no hex codes or font names in prompt.`,
         videoPrompt,
@@ -297,9 +308,10 @@
 
   function buildSocialPlanData(snapshot, evgHandoff) {
     const ctx = collectDataSources(snapshot, evgHandoff);
-    const firstS0 = ctx.realSources.find((s) => s.kind === "product") || ctx.realSources[0];
-    const primaryThumb = clean(firstS0?.dataUrl || firstS0?.previewUrl || firstS0?.url);
+    const s0Urls = ctx.realSources.map((s) => clean(s?.dataUrl || s?.previewUrl || s?.url)).filter(Boolean);
+    const primaryThumb = s0Urls[0] || "";
     const completedImageAssets = ctx.generatedAssets.filter((a) => a.mediaType === "image");
+    const completedVideoAssets = ctx.generatedAssets.filter((a) => a.mediaType === "video");
 
     const channelsList = asArray(ctx.s1.channels).length ? asArray(ctx.s1.channels) : ["TikTok", "Facebook", "Shopee"];
     const channels = channelsList.map((name, idx) => ({
@@ -343,7 +355,13 @@
     usablePlans.forEach((plan, idx) => {
       const ch = channels[idx % channels.length];
       const hook = ctx.rawHooks.find((h) => h.id === plan.hook_id) || ctx.rawHooks[idx] || {};
-      const matchedImg = completedImageAssets[idx]?.url || primaryThumb;
+      const matchedAiVideo = completedVideoAssets[idx] || null;
+      const matchedAiImage = completedImageAssets[idx] || null;
+      const s0SlotIdx = s0Urls.length ? (idx % s0Urls.length) : 0;
+      const s0Thumb = s0Urls[s0SlotIdx] || primaryThumb;
+      const matchedImg = matchedAiImage?.url || s0Thumb;
+      const matchedVideo = matchedAiVideo?.url || "";
+      const hasAiOutput = Boolean(matchedVideo || matchedAiImage?.url);
       calendarDays.push({
         dayNum: idx * 2 + 1,
         wave: idx < 5 ? "W1" : "W2",
@@ -357,7 +375,12 @@
         hookText: clean(hook.text || plan.scenes?.[0]?.spoken, "Chưa có hook"),
         awareness: clean(hook.awareness, "Problem Aware"),
         thumbUrl: matchedImg,
-        status: "planned"
+        videoUrl: matchedVideo,
+        s0Index: s0Urls.length ? (s0SlotIdx + 1) : 0,
+        isAiGenerated: hasAiOutput,
+        aiMediaType: matchedVideo ? "video" : (matchedAiImage?.url ? "image" : ""),
+        aiProvenance: matchedAiVideo?.provenance || matchedAiImage?.provenance || (s0Thumb ? `Ảnh nguồn S0 #${s0SlotIdx + 1} (chưa render AI)` : "Chưa có ảnh nguồn S0"),
+        status: hasAiOutput ? "approved" : "planned"
       });
     });
 
@@ -625,11 +648,13 @@
       overflow: hidden; display: flex; flex-direction: column; min-height: 320px;
       align-items: center; justify-content: center;
     }
-    .chl-cd-studio .cd-card-media img {
+    .chl-cd-studio .cd-card-media img,
+    .chl-cd-studio .cd-card-media video {
       width: 100%; height: 100%; min-height: 320px; object-fit: cover;
-      display: block; transition: transform 0.35s ease;
+      display: block; transition: transform 0.35s ease; background: #1A1412;
     }
     .chl-cd-studio .cd-card-media:hover img { transform: scale(1.03); }
+    .chl-cd-studio .cd-card-media.has-video { cursor: default; }
     .chl-cd-studio .cd-media-empty {
       padding: 20px; text-align: center; font-size: 12px; color: var(--ink-muted);
     }
@@ -843,9 +868,10 @@
       max-width: 960px; width: 100%; display: flex; flex-direction: column;
       align-items: center; gap: 12px;
     }
-    .chl-cd-studio .cd-lightbox img {
+    .chl-cd-studio .cd-lightbox img,
+    .chl-cd-studio .cd-lightbox video {
       max-height: 80vh; max-width: 100%; border-radius: 16px;
-      box-shadow: var(--shadow-lg); background: #FAF6F1;
+      box-shadow: var(--shadow-lg); background: #1A1412;
     }
     .chl-cd-studio .cd-lightbox-bar {
       display: flex; align-items: center; justify-content: space-between;
@@ -1134,9 +1160,35 @@
     }
     .chl-sp-studio .sp-ig-tile {
       position: relative; aspect-ratio: 4/5; overflow: hidden; background: #F3EAE0;
-      display: flex; align-items: center; justify-content: center;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
-    .chl-sp-studio .sp-ig-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .chl-sp-studio .sp-ig-tile img,
+    .chl-sp-studio .sp-ig-tile video { width: 100%; height: 100%; object-fit: cover; display: block; background: #1A1412; }
+    .chl-sp-studio .sp-ig-tile-badge {
+      position: absolute; right: 4px; top: 4px; background: #1F7A5A;
+      color: #FFF; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px;
+    }
+    .chl-sp-studio .sp-ig-tile-badge.is-s0 { background: rgba(45, 28, 36, 0.72); }
+    .chl-sp-studio .sp-asset-badge {
+      display: inline-flex; align-items: center; gap: 5px; margin-top: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      background: #E6F4EE; color: #1F7A5A; border: 1px solid #BFE3D3; text-decoration: none;
+    }
+    .chl-sp-studio .sp-asset-badge:hover { background: #D2ECDF; }
+    .chl-sp-studio .sp-preview-modal {
+      position: fixed; inset: 0; z-index: 210;
+      background: rgba(24, 17, 13, 0.86); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .chl-sp-studio .sp-preview-modal.open { display: flex; }
+    .chl-sp-studio .sp-preview-box {
+      max-width: 560px; width: 100%; background: #FFFDFB; border-radius: 18px;
+      padding: 16px; display: grid; gap: 10px; box-shadow: var(--shadow-md);
+    }
+    .chl-sp-studio .sp-preview-box img,
+    .chl-sp-studio .sp-preview-box video {
+      width: 100%; max-height: 62vh; object-fit: contain; border-radius: 12px; background: #1A1412;
+    }
     .chl-sp-studio .sp-ig-tile-date {
       position: absolute; left: 4px; bottom: 4px; background: rgba(63, 29, 56, 0.9);
       color: #FFF; font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
@@ -1541,7 +1593,12 @@
     lbBar.append(lbCaption, lbBtns);
     const lbImg = document.createElement("img");
     lbImg.alt = "Zoom preview";
-    lbInner.append(lbBar, lbImg);
+    const lbVideo = document.createElement("video");
+    lbVideo.controls = true;
+    lbVideo.playsInline = true;
+    lbVideo.preload = "metadata";
+    lbVideo.style.display = "none";
+    lbInner.append(lbBar, lbImg, lbVideo);
     lightbox.appendChild(lbInner);
 
     const toastEl = makeEl("div", "cd-toast");
@@ -1573,22 +1630,46 @@
       }
     }
 
+    function showLightboxMedia(c) {
+      if (c.videoUrl && isSafeImg(c.videoUrl)) {
+        lbImg.style.display = "none";
+        lbVideo.style.display = "block";
+        lbVideo.src = c.videoUrl;
+        if (isSafeImg(c.imageUrl)) lbVideo.poster = c.imageUrl;
+      } else {
+        lbVideo.pause();
+        lbVideo.removeAttribute("src");
+        lbVideo.style.display = "none";
+        lbImg.style.display = "block";
+        lbImg.src = c.imageUrl;
+      }
+      lbCaption.textContent = `${c.id} · ${c.name} (${c.awarenessStage} · ${c.imageNote})`;
+    }
+
     function openLightboxConcept(cid) {
       const idx = CONCEPTS.findIndex((c) => c.id === cid);
-      if (idx < 0 || !isSafeImg(CONCEPTS[idx].imageUrl)) return;
+      if (idx < 0 || (!isSafeImg(CONCEPTS[idx].imageUrl) && !isSafeImg(CONCEPTS[idx].videoUrl))) return;
       state.lightboxIndex = idx;
-      const c = CONCEPTS[idx];
-      lbImg.src = c.imageUrl;
-      lbCaption.textContent = `${c.id} · ${c.name} (${c.awarenessStage} · ${c.imageNote})`;
+      showLightboxMedia(CONCEPTS[idx]);
       lbPrev.style.display = "inline-flex";
       lbNext.style.display = "inline-flex";
       lightbox.classList.add("open");
     }
 
-    function openCustomLightbox(src, caption) {
+    function openCustomLightbox(src, caption, isVideo = false) {
       if (!isSafeImg(src)) return;
       state.lightboxIndex = -1;
-      lbImg.src = src;
+      if (isVideo) {
+        lbImg.style.display = "none";
+        lbVideo.style.display = "block";
+        lbVideo.src = src;
+      } else {
+        lbVideo.pause();
+        lbVideo.removeAttribute("src");
+        lbVideo.style.display = "none";
+        lbImg.style.display = "block";
+        lbImg.src = src;
+      }
       lbCaption.textContent = caption;
       lbPrev.style.display = "none";
       lbNext.style.display = "none";
@@ -1596,6 +1677,7 @@
     }
 
     function closeLightbox() {
+      lbVideo.pause();
       lightbox.classList.remove("open");
     }
 
@@ -1605,19 +1687,13 @@
       if (state.lightboxIndex < 0 || !CONCEPTS.length) return;
       state.lightboxIndex = (state.lightboxIndex - 1 + CONCEPTS.length) % CONCEPTS.length;
       const c = CONCEPTS[state.lightboxIndex];
-      if (isSafeImg(c.imageUrl)) {
-        lbImg.src = c.imageUrl;
-        lbCaption.textContent = `${c.id} · ${c.name} (${c.awarenessStage})`;
-      }
+      if (isSafeImg(c.imageUrl) || isSafeImg(c.videoUrl)) showLightboxMedia(c);
     });
     lbNext.addEventListener("click", () => {
       if (state.lightboxIndex < 0 || !CONCEPTS.length) return;
       state.lightboxIndex = (state.lightboxIndex + 1) % CONCEPTS.length;
       const c = CONCEPTS[state.lightboxIndex];
-      if (isSafeImg(c.imageUrl)) {
-        lbImg.src = c.imageUrl;
-        lbCaption.textContent = `${c.id} · ${c.name} (${c.awarenessStage})`;
-      }
+      if (isSafeImg(c.imageUrl) || isSafeImg(c.videoUrl)) showLightboxMedia(c);
     });
 
     if (root._cdKeyHandler) document.removeEventListener("keydown", root._cdKeyHandler);
@@ -1669,8 +1745,19 @@
         const card = makeEl("article", "cd-concept-card");
         card.dataset.cid = c.id;
 
-        const media = makeEl("div", "cd-card-media");
-        media.appendChild(buildImgNode(c.imageUrl, `${c.id} - ${c.name}`, "", c.imageNote));
+        const media = makeEl("div", `cd-card-media${c.videoUrl && isSafeImg(c.videoUrl) ? " has-video" : ""}`);
+        if (c.videoUrl && isSafeImg(c.videoUrl)) {
+          const vid = document.createElement("video");
+          vid.src = c.videoUrl;
+          vid.controls = true;
+          vid.muted = true;
+          vid.playsInline = true;
+          vid.preload = "metadata";
+          if (isSafeImg(c.imageUrl)) vid.poster = c.imageUrl;
+          media.appendChild(vid);
+        } else {
+          media.appendChild(buildImgNode(c.imageUrl, `${c.id} - ${c.name}`, "", c.imageNote));
+        }
         const badges = makeEl("div", "cd-media-badges");
         badges.appendChild(makeEl("span", "cd-id-badge", c.id));
         const rightBadges = document.createElement("div");
@@ -1679,9 +1766,18 @@
         if (c.selectedTaste) rightBadges.appendChild(makeEl("span", "cd-taste-badge", "Taste ★"));
         badges.appendChild(rightBadges);
 
-        const provPill = makeEl("span", `cd-media-prov${c.isAiGenerated ? " is-ai" : ""}`, c.isAiGenerated ? "✨ Creative AI" : (c.s0ImageUrl ? "📷 Ảnh nguồn S0" : "Chưa có ảnh"));
+        const provLabel = c.videoUrl && isSafeImg(c.videoUrl)
+          ? "🎬 Video AI thật"
+          : (c.isAiGenerated ? "✨ Creative AI" : (c.s0ImageUrl ? `📷 Ảnh S0 #${c.s0Index || 1}` : "Chưa có ảnh"));
+        const provPill = makeEl("span", `cd-media-prov${c.isAiGenerated ? " is-ai" : ""}`, provLabel);
         media.append(badges, provPill);
-        if (isSafeImg(c.imageUrl)) {
+        if (c.videoUrl && isSafeImg(c.videoUrl)) {
+          const zoomBtn = makeEl("button", "cd-zoom-hint", "⛶ Toàn màn hình");
+          zoomBtn.type = "button";
+          zoomBtn.style.cssText = "border:0;cursor:pointer;opacity:0.92;";
+          zoomBtn.addEventListener("click", (ev) => { ev.stopPropagation(); openLightboxConcept(c.id); });
+          media.appendChild(zoomBtn);
+        } else if (isSafeImg(c.imageUrl)) {
           media.appendChild(makeEl("span", "cd-zoom-hint", "🔍 Phóng to ảnh"));
           media.addEventListener("click", () => openLightboxConcept(c.id));
         }
@@ -1912,8 +2008,17 @@
           if (asset.mediaType === "image") {
             tile.appendChild(buildImgNode(asset.url, asset.modelId, "", asset.provenance));
             if (isSafeImg(asset.url)) {
-              tile.addEventListener("click", () => openCustomLightbox(asset.url, asset.provenance));
+              tile.addEventListener("click", () => openCustomLightbox(asset.url, asset.provenance, false));
             }
+          } else if (asset.mediaType === "video" && isSafeImg(asset.url)) {
+            const vid = document.createElement("video");
+            vid.src = asset.url;
+            vid.controls = true;
+            vid.muted = true;
+            vid.playsInline = true;
+            vid.preload = "metadata";
+            vid.style.cssText = "width:100%;height:150px;object-fit:cover;display:block;background:#1A1412;";
+            tile.appendChild(vid);
           } else {
             tile.appendChild(makeEl("div", "cd-media-empty", `🎬 ${asset.mediaType.toUpperCase()} · ${asset.modelId || asset.provider}`));
           }
@@ -2318,8 +2423,62 @@
     rightRail.append(sideSummary, sideProgress);
 
     frame.append(leftRail, mainCol, rightRail);
+    const spModal = makeEl("div", "sp-preview-modal");
+    spModal.setAttribute("role", "dialog");
+    spModal.setAttribute("aria-modal", "true");
+    const spModalBox = makeEl("div", "sp-preview-box");
+    const spModalHead = document.createElement("div");
+    spModalHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;";
+    const spModalTitle = makeEl("strong", "", "");
+    const spModalClose = makeEl("button", "sp-btn-pill", "✕ Đóng");
+    spModalClose.type = "button";
+    spModalHead.append(spModalTitle, spModalClose);
+    const spModalMedia = document.createElement("div");
+    const spModalMeta = makeEl("div", "", "");
+    spModalMeta.style.cssText = "font-size:12px;color:#5E4B52;display:grid;gap:4px;";
+    spModalBox.append(spModalHead, spModalMedia, spModalMeta);
+    spModal.appendChild(spModalBox);
+    function closeSpModal() {
+      const v = spModalMedia.querySelector("video");
+      if (v) v.pause();
+      spModal.classList.remove("open");
+    }
+    function openSpModal(item) {
+      spModalTitle.textContent = `Ngày ${item.dayNum} · ${item.assetId} (${item.channel})`;
+      spModalMedia.replaceChildren();
+      if (item.videoUrl && isSafeImg(item.videoUrl)) {
+        const vid = document.createElement("video");
+        vid.src = item.videoUrl;
+        vid.controls = true;
+        vid.playsInline = true;
+        vid.preload = "metadata";
+        if (isSafeImg(item.thumbUrl)) vid.poster = item.thumbUrl;
+        spModalMedia.appendChild(vid);
+      } else if (isSafeImg(item.thumbUrl)) {
+        const img = document.createElement("img");
+        img.src = item.thumbUrl;
+        img.alt = item.assetId;
+        spModalMedia.appendChild(img);
+      }
+      spModalMeta.replaceChildren(
+        makeEl("div", "", `Hook: “${item.hookText}”`),
+        makeEl("div", "", `Nguồn media: ${item.aiProvenance || "Chưa render AI"}`)
+      );
+      const rawUrl = item.videoUrl || (item.isAiGenerated ? item.thumbUrl : "");
+      if (rawUrl && isSafeImg(rawUrl)) {
+        const link = makeEl("a", "sp-asset-badge", item.videoUrl ? "🎬 Mở file video gốc ↗" : "✨ Mở file ảnh gốc ↗");
+        link.href = rawUrl;
+        link.target = "_blank";
+        link.rel = "noreferrer";
+        spModalMeta.appendChild(link);
+      }
+      spModal.classList.add("open");
+    }
+    spModalClose.addEventListener("click", closeSpModal);
+    spModal.addEventListener("click", (e) => { if (e.target === spModal) closeSpModal(); });
+
     const toastEl = makeEl("div", "sp-toast");
-    root.append(frame, toastEl);
+    root.append(frame, spModal, toastEl);
 
     let toastTimer = null;
     function showToast(msg) {
@@ -2403,6 +2562,19 @@
           const tdCh = makeEl("td", "", item.channel);
           const tdAsset = document.createElement("td");
           tdAsset.append(makeEl("code", "", item.assetId), document.createElement("br"), makeEl("small", "", item.variantId));
+          if (item.videoUrl && isSafeImg(item.videoUrl)) {
+            const vBadge = makeEl("a", "sp-asset-badge", "🎬 Video AI thật ↗");
+            vBadge.href = item.videoUrl;
+            vBadge.target = "_blank";
+            vBadge.rel = "noreferrer";
+            tdAsset.append(document.createElement("br"), vBadge);
+          } else if (item.isAiGenerated && isSafeImg(item.thumbUrl)) {
+            const iBadge = makeEl("a", "sp-asset-badge", "✨ Ảnh AI thật ↗");
+            iBadge.href = item.thumbUrl;
+            iBadge.target = "_blank";
+            iBadge.rel = "noreferrer";
+            tdAsset.append(document.createElement("br"), iBadge);
+          }
           const tdHook = makeEl("td", "", item.hookText);
           const tdSt = document.createElement("td");
           const sel = makeEl("select", "sp-status-sel");
@@ -2417,11 +2589,21 @@
           calTbody.appendChild(tr);
 
           const tile = makeEl("div", "sp-ig-tile");
-          if (isSafeImg(item.thumbUrl)) {
+          if (item.videoUrl && isSafeImg(item.videoUrl)) {
+            const vid = document.createElement("video");
+            vid.src = item.videoUrl;
+            vid.muted = true;
+            vid.playsInline = true;
+            vid.preload = "metadata";
+            if (isSafeImg(item.thumbUrl)) vid.poster = item.thumbUrl;
+            tile.appendChild(vid);
+            tile.appendChild(makeEl("span", "sp-ig-tile-badge", "▶ VIDEO"));
+          } else if (isSafeImg(item.thumbUrl)) {
             const img = document.createElement("img");
             img.src = item.thumbUrl;
             img.alt = item.assetId;
             tile.appendChild(img);
+            tile.appendChild(makeEl("span", `sp-ig-tile-badge${item.isAiGenerated ? "" : " is-s0"}`, item.isAiGenerated ? "✨ AI" : `S0 #${item.s0Index || 1}`));
           } else {
             tile.appendChild(makeEl("small", "", item.assetId));
           }
@@ -2429,6 +2611,7 @@
             makeEl("span", "sp-ig-tile-ch", item.channel.slice(0, 8)),
             makeEl("span", "sp-ig-tile-date", `D${item.dayNum} · ${item.wave}`)
           );
+          tile.addEventListener("click", () => openSpModal(item));
           igGrid.appendChild(tile);
         });
       }

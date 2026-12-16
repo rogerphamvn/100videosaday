@@ -88,6 +88,8 @@ const apimartExpected = [
   ['video', 'kling-v4'],
   ['video', 'gemini-omni-1.2-flash'],
   ['video', 'happywan'],
+  ['video', 'happywan-prime'],
+  ['image', 'gpt-image-2.6-flare'],
   ['image', 'gpt-image-2.5-flare'],
   ['image', 'gpt-image-2.5-flare-ext'],
   ['image', 'gemini-nano-banana-3'],

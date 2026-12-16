@@ -190,9 +190,18 @@ export function compileMediaInput(promptPair,selection,sources){
     input.frame_images=[{type:'image_url',image_url:{url:sourceUrls[0]},frame_type:'first_frame'}];
     input.input_references=sourceUrls.map(url=>({type:'image_url',image_url:{url}}));
   }else if(selection.provider==='apimart'){
-    input.size=ratio;
-    input.resolution=String(params.resolution||'720p').toLowerCase();
-    input.image_urls=sourceUrls;
+    if(selection.modelId==='happywan'||selection.modelId==='happywan-prime'){
+      input.aspect_ratio=ratio;
+      input.resolution=String(params.resolution||'720P').toUpperCase();
+      input.generation_type='reference';
+      input.omni_reference_task_type='reference';
+      input.image_urls=sourceUrls;
+      input.audio=params.generateAudio===true;
+    }else{
+      input.size=ratio;
+      input.resolution=String(params.resolution||'720p').toLowerCase();
+      input.image_urls=sourceUrls;
+    }
   }else if(selection.provider==='kie'){
     input.aspect_ratio=ratio;
     input.resolution=String(params.resolution||'720p').toLowerCase();

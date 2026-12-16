@@ -15,6 +15,18 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.24.2] — 2026-12-16
+
+- **Social Plan & 10-Concept Studio Video Attachment + Rotating S0 Refs (`prototype-v2/deliverables-export.js`)**:
+  - Updated `buildConceptDetailData()` and `buildSocialPlanData()` to rotate unrendered concept/calendar cards across all uploaded S0 reference photos (`Ảnh nguồn S0 #1..#N`) instead of repeating `s0Refs[0]`.
+  - Added full playable `<video controls>` rendering, poster binding, full-screen video lightbox, Social Feed Grid preview modal, and calendar row provenance badges (`🎬 Video AI thật ↗` / `✨ Ảnh AI thật ↗`) so any completed AI image or video from `media_runtime_jobs` attaches automatically into both live previews and offline HTML exports.
+- **APIMart `happywan-prime` Official Reference Schema & Prompt-Scoped Autopilot Cache (`integrations/media-providers.mjs`, `cloudflare/workflow.mjs`, `scripts/test-apimart-kie.mjs`)**:
+  - Aligned `happywan` / `happywan-prime` request compilation with APIMart's official HappyWan video API (`aspect_ratio`, uppercase `resolution`, `generation_type: "reference"`, `omni_reference_task_type: "reference"`, `audio`).
+  - Scoped `autopilotDirective` in `stageCacheFingerprint()` to `stage === "prompts"` so switching an analyzed project between image and 15s video reuses cached Stages 1–3 (`$0.00`).
+- **Verification & Cloud Run Status**:
+  - Passed `node --check`, `scripts/test-deliverables-export.cjs`, `scripts/test-apimart-kie.mjs`, `scripts/test-media-runtime.mjs`, `scripts/test-workflow.mjs`, `scripts/test-autopilot.mjs`, `scripts/test-workflow-api.mjs`, `node scripts/build-cloudflare.mjs`, and deployed Cloudflare Worker Version `76e718bc-9411-4b92-8982-7b66c4eb4c2a`.
+  - Live 15s video Autopilot run `arun_739b08da-e8c9-4144-9a99-b3cc297981a1` (`apimart · happywan-prime`) paused safely at `phase: "workflow"` (`blocked_reason: "paid_stage_locked"`, `media_job_id: null`, `$0` APIMart video spend); paused cleanly at owner's request to resume in the evening session.
+
 ## [0.24.1] — 2026-12-16
 
 - **First Verified End-to-End Paid AI + Media Generation Run (`Sương Mềm Pro`, `TM-SUONGMEM-PRO`)**:

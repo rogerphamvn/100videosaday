@@ -245,7 +245,7 @@ async function stageCacheFingerprint(stage, context, env, sourceSnapshot) {
     pilotBillingMode: String(env.WORKFLOW_PILOT_BILLING_MODE || 'strict_total'),
     researchProvider: String(env.WORKFLOW_RESEARCH_PROVIDER || 'JEV').toUpperCase(),
     project: projectCacheFacts(context.project),
-    autopilotDirective: context.autopilotDirective||null
+    autopilotDirective: stage === 'prompts' ? (context.autopilotDirective || null) : null
   };
   if (stage === 'analyze') common.input = { sources };
   if (stage === 'research') common.input = { analysis: context.analyze };
