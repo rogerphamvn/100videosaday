@@ -389,7 +389,7 @@ for (const [mediaType, modelId] of kieExpected) {
           id: 'msg_kie_opus_01',
           type: 'message',
           role: 'assistant',
-          model: 'claude-opus-5.5',
+          model: 'claude-opus-5-5',
           content: [{
             type: 'text',
             text: JSON.stringify({
@@ -410,7 +410,7 @@ for (const [mediaType, modelId] of kieExpected) {
   assert.equal(capturedUrl, 'https://api.kie.ai/anthropic/v1/messages');
   assert.equal(capturedHeaders.Authorization, `Bearer ${KIE_SECRET}`);
   assert.equal(capturedHeaders['anthropic-version'], '2023-06-01');
-  assert.equal(capturedBody.model, 'claude-opus-5.5');
+  assert.equal(capturedBody.model, 'claude-opus-5-5');
   assert.ok(capturedBody.messages[0].content.some((b) => b.type === 'image' && b.source?.type === 'base64'), 'Must convert product photo to Anthropic base64 image block');
   assert.equal(analysisRes.provenance.provider, 'kie');
   assert.equal(analysisRes.provenance.actualModelId, 'anthropic/claude-opus-5.5');

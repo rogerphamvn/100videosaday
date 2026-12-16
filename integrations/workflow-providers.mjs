@@ -291,7 +291,15 @@ function extractCitations(payload) {
 function resolveKieAnthropicModel(modelId, env = {}) {
   const override = typeof env?.WORKFLOW_KIE_OPUS_MODEL_ID === 'string' ? env.WORKFLOW_KIE_OPUS_MODEL_ID.trim() : '';
   if (override) return override;
-  return String(modelId || '').replace(/^anthropic\//u, '') || 'claude-opus-5.5';
+  const bare = String(modelId || '').replace(/^anthropic\//u, '').trim() || 'claude-opus-5-5';
+  return bare.replace(/(\d)\.(\d)/gu, '$1-$2');
+}
+
+function canonicalAnthropicModelId(rawModel) {
+  const cleaned = String(rawModel || '').trim().replace(/^anthropic\//u, '');
+  if (!cleaned) return '';
+  const dotted = cleaned.replace(/(claude-(?:opus|sonnet|haiku)-\d+)-(\d+)(?:-|$)/u, '$1.$2');
+  return `anthropic/${dotted}`;
 }
 
 function toAnthropicContentBlocks(content) {
@@ -393,7 +401,7 @@ async function callKieAnthropicJson({ modelId, stage, system, content, authoring
   }
   const rawModel = typeof payload?.model === 'string' ? payload.model.trim() : '';
   const providerRunId = typeof payload?.id === 'string' ? payload.id.trim() : '';
-  const actualModelId = rawModel ? (rawModel.includes('/') ? rawModel : `anthropic/${rawModel}`) : '';
+  const actualModelId = canonicalAnthropicModelId(rawModel);
   const reportedCost = safeNumber(payload?.usage?.cost ?? payload?.usage?.total_cost);
   const inputToks = safeNumber(payload?.usage?.input_tokens) || 0;
   const outputToks = safeNumber(payload?.usage?.output_tokens) || 0;
