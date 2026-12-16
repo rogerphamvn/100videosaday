@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="studio-atelier.css">
   <link rel="stylesheet" href="studio-guided.css">
   <link rel="stylesheet" href="studio-v4.css">
+  <link rel="stylesheet" href="angle-radar.css">
   <script src="auth.js" defer></script>
   <script src="shared-shell.js" defer></script>
   <script src="workflow.js" defer></script>
@@ -23,6 +24,7 @@
   <script src="motion-stage.js" defer></script>
   <script src="studio-views.js" defer></script>
   <script src="studio-guided.js" defer></script>
+  <script src="angle-radar.js" defer></script>
   <script src="onboarding-guide.js" defer></script>
 </head>
 <body>
@@ -93,6 +95,10 @@
             </button>
             <span class="wc-studio-nav-divider" aria-hidden="true"></span>
             <span class="v4-nav-section-label" aria-hidden="true">CÔNG CỤ</span>
+            <button type="button" data-studio-view-btn="angles">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v2m8 6h-2m-6 8v-2M4 12h2m9.5-5.5L12 12"/></svg>
+              <span>Radar Angle VN</span>
+            </button>
             <button type="button" data-studio-view-btn="export">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
               <span>Social Plan HTML</span>
@@ -185,6 +191,16 @@
                   <label><input type="radio" name="mediaType" value="image" checked><span><b>1 ảnh</b><small>Tạo một ảnh từ prompt đã kiểm tra</small></span></label>
                   <label><input type="radio" name="mediaType" value="video"><span><b>1 video 15 giây</b><small>Tạo một đoạn 15 giây; chưa tự ghép clip dài</small></span></label>
                 </fieldset>
+                <section class="wc-auto-media-selector" data-auto-media-selector aria-labelledby="wc-auto-media-title">
+                  <div class="wc-auto-media-head"><div><strong id="wc-auto-media-title">Provider và model tạo creative</strong><p>Chọn trực tiếp model tạo ảnh hoặc video theo đầu ra phía trên rồi bấm lưu.</p></div><span data-auto-media-saved>Chưa có cấu hình đã lưu</span></div>
+                  <div class="wc-auto-media-fields">
+                    <label>Provider<select data-auto-media-provider><option value="apimart">APIMart (chính)</option><option value="kie">KIE.ai (dự phòng)</option><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
+                    <label>Tìm model<input type="search" data-auto-media-search maxlength="120" autocomplete="off" placeholder="GPT Image 2.5, Kling 4.5, Nano Banana…"></label>
+                    <label class="is-wide">Model<select data-auto-media-model><option value="">Chọn dự án để tải catalog</option></select></label>
+                  </div>
+                  <p class="wc-auto-media-status" data-auto-media-status role="status">Chọn dự án để tải model.</p>
+                  <div class="wc-auto-media-actions"><button type="button" class="wc-button" data-auto-media-key hidden>Nhập key provider</button><button type="button" class="wc-button wc-button-dark" data-auto-media-save disabled>Lưu model cho dự án</button></div>
+                </section>
                 <div class="gd-goal-grid" role="group" aria-label="Chọn nhanh mục tiêu quảng cáo">
                   <button type="button" class="gd-goal-card is-active" data-gd-goal-pick="test_angles" aria-pressed="true"><strong>Tìm nhiều góc</strong><small>Đa dạng hook &amp; nỗi đau</small></button>
                   <button type="button" class="gd-goal-card" data-gd-goal-pick="product_demo" aria-pressed="false"><strong>Demo công dụng</strong><small>Trực quan, dễ tin ngay</small></button>
@@ -212,7 +228,7 @@
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
                 </button>
                 <details class="gd-advanced-drawer" data-guided-advanced>
-                  <summary><span>Mở rộng cài đặt</span><small>Model media, ngân sách &amp; chạy Autopilot</small></summary>
+                  <summary><span>Mở rộng cài đặt</span><small>Mục tiêu chi tiết, ngân sách &amp; chạy Autopilot</small></summary>
                   <div class="gd-advanced-body">
                     <label class="wc-auto-field">Mục tiêu
                       <select name="goal" required>
@@ -225,16 +241,6 @@
                     <label class="wc-auto-field">Ưu tiên sáng tạo
                       <select name="creativePriority" required><option value="balanced">Cân bằng · đề xuất</option><option value="quality">Ưu tiên chất lượng</option><option value="speed">Ưu tiên tốc độ</option></select>
                     </label>
-                    <section class="wc-auto-media-selector" data-auto-media-selector aria-labelledby="wc-auto-media-title">
-                      <div class="wc-auto-media-head"><div><strong id="wc-auto-media-title">Provider và model tạo creative</strong><p>Chọn trực tiếp cho đầu ra phía trên. Phải lưu trước khi Autopilot có thể chạy.</p></div><span data-auto-media-saved>Chưa có cấu hình đã lưu</span></div>
-                      <div class="wc-auto-media-fields">
-                        <label>Provider<select data-auto-media-provider><option value="apimart">APIMart (chính)</option><option value="kie">KIE.ai (dự phòng)</option><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
-                        <label>Tìm model<input type="search" data-auto-media-search maxlength="120" autocomplete="off" placeholder="GPT Image, Nano Banana, Seedance…"></label>
-                        <label class="is-wide">Model<select data-auto-media-model><option value="">Chọn dự án để tải catalog</option></select></label>
-                      </div>
-                      <p class="wc-auto-media-status" data-auto-media-status role="status">Chọn dự án để tải model.</p>
-                      <div class="wc-auto-media-actions"><button type="button" class="wc-button" data-auto-media-key hidden>Nhập key provider</button><button type="button" class="wc-button wc-button-dark" data-auto-media-save disabled>Lưu model cho dự án</button></div>
-                    </section>
                     <div class="wc-auto-budget">
                       <div><strong>Ngân sách tối đa</strong><p>Tối đa 2 USD chung cho AI pipeline và media.</p></div>
                       <label>Tổng trần (USD)<input name="budgetUsd" type="number" min="0.01" max="2" step="0.01" value="2.00" required></label>
@@ -664,6 +670,11 @@
             <button type="button" class="sv-btn-outline" data-evg-open="review">Duyệt &amp; Ghi ngược EVG</button>
           </footer>
         </div>
+
+        <!-- VIEW 6: WINNING ANGLE RADAR VN -->
+        <div class="wc-studio-workspace" data-view-screen="angles">
+          <div class="ar-root" data-angle-radar-root></div>
+        </div>
         </div>
       </div>
     </main>
@@ -773,7 +784,7 @@
     <header><div><span class="eyebrow">Xác nhận lần cuối</span><h2 id="wc-auto-confirm-title">Cho phép Autopilot bắt đầu</h2><p>Kế hoạch này bị khóa theo source, model và ngân sách bên dưới.</p></div><button type="button" data-auto-confirm-close aria-label="Đóng">×</button></header>
     <div class="wc-auto-confirm-scope" data-auto-confirm-scope></div>
     <dl class="wc-auto-confirm-facts">
-      <div><dt>Model tạo creative</dt><dd data-auto-confirm-output-model>—</dd></div>
+      <div><dt class="wc-auto-confirm-dt-row"><span>Model tạo creative</span><button type="button" class="wc-link-btn wc-confirm-change-model" data-auto-confirm-change-model>Đổi model</button></dt><dd data-auto-confirm-output-model>—</dd></div>
       <div><dt>Trần tổng</dt><dd data-auto-confirm-budget>—</dd></div>
       <div><dt>Ngân sách media của dự án</dt><dd data-auto-confirm-project-budget>—</dd></div>
     </dl>
@@ -800,7 +811,7 @@
         <button type="submit" class="wc-button">Lưu &amp; kiểm tra</button><p data-wc-provider-status role="status">Key đang dùng không bao giờ được hiển thị lại.</p>
       </form>
       <form data-wc-provider-form="apimart" autocomplete="off">
-        <div class="wc-provider-form-head"><div><strong>APIMart</strong><small>Chính · 8 model ảnh &amp; video giá rẻ</small></div><span data-wc-provider-state>Chưa tải</span></div>
+        <div class="wc-provider-form-head"><div><strong>APIMart</strong><small>Chính · 10 model ảnh &amp; video (GPT 2.5 Flare, Kling 4.5, Seedance 2.5)</small></div><span data-wc-provider-state>Chưa tải</span></div>
         <label>API key<input type="password" name="apiKey" required maxlength="4096" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dán sk-... của APIMart để lưu vào vault"></label>
         <button type="submit" class="wc-button">Lưu &amp; kiểm tra</button><p data-wc-provider-status role="status">Key đang dùng không bao giờ được hiển thị lại.</p>
       </form>

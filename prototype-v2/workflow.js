@@ -1260,6 +1260,13 @@
     } finally { if (button.dataset.autopilotRequestEpoch === String(epoch)) { delete button.dataset.autopilotRequestEpoch; setBusy(button, false); updateAutopilotStartState(); } }
   });
   $$('[data-auto-confirm-close]').forEach((button) => button.addEventListener("click", () => closeAutopilotConfirm()));
+  $('[data-auto-confirm-change-model]')?.addEventListener("click", () => {
+    closeAutopilotConfirm();
+    const sel = $("[data-auto-media-selector]");
+    const modelSelect = $("[data-auto-media-model]");
+    if (sel) sel.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (modelSelect) setTimeout(() => modelSelect.focus(), 120);
+  });
   $("[data-auto-confirm-start]").addEventListener("click", async (event) => {
     const button = event.currentTarget, plan = state.autopilotPlan, status = $("[data-auto-confirm-status]"); if (!plan?.id || button.disabled) return;
     const projectId = state.projectId, epoch = state.projectSelectionEpoch, planId = plan.id, idempotencyKey = getAutopilotIntent(plan.id); button.dataset.autopilotRequestEpoch = String(epoch); setBusy(button, true, "Đang bắt đầu đúng một lần…");

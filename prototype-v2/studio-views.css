@@ -46,7 +46,8 @@
 .wc-autopilot[data-studio-view="insight"] [data-view-screen]:not([data-view-screen="insight"]),
 .wc-autopilot[data-studio-view="creative"] [data-view-screen]:not([data-view-screen="creative"]),
 .wc-autopilot[data-studio-view="remix"] [data-view-screen]:not([data-view-screen="remix"]),
-.wc-autopilot[data-studio-view="export"] [data-view-screen]:not([data-view-screen="export"]) {
+.wc-autopilot[data-studio-view="export"] [data-view-screen]:not([data-view-screen="export"]),
+.wc-autopilot[data-studio-view="angles"] [data-view-screen]:not([data-view-screen="angles"]) {
   display: none !important;
 }
 

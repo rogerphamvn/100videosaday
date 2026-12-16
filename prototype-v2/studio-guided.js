@@ -10,7 +10,8 @@
     insight: 2,
     creative: 3,
     remix: 4,
-    export: 4
+    export: 4,
+    angles: 2
   });
 
   const PROGRESS_MAP = Object.freeze({
@@ -25,7 +26,8 @@
     insight: "creative",
     creative: "export",
     remix: "export",
-    export: "export"
+    export: "export",
+    angles: "creative"
   });
 
   const PREV_VIEW = Object.freeze({
@@ -33,7 +35,8 @@
     insight: "autopilot",
     creative: "insight",
     remix: "creative",
-    export: "creative"
+    export: "creative",
+    angles: "autopilot"
   });
 
   const VIEW_TITLES = Object.freeze({
@@ -41,7 +44,8 @@
     insight: "Động cơ mua",
     creative: "Kịch bản Opus 5.5",
     remix: "Dựng 3D & Xuất bản",
-    export: "Social Plan Studio HTML"
+    export: "Social Plan Studio HTML",
+    angles: "Radar Angle VN"
   });
 
   const VALID_VIEWS = Object.keys(STEP_MAP);

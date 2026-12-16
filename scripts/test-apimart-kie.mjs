@@ -79,14 +79,16 @@ function makePromptPair(mediaType, durationS = 15) {
   };
 }
 
-// 1. Verify all 8 documented models on APIMart + 7 models on KIE
+// 1. Verify all 10 documented models on APIMart + 7 models on KIE
 const apimartExpected = [
+  ['video', 'kling-v4.5-preview'],
   ['video', 'seedance-2.5'],
   ['video', 'seedance-2-5-flash'],
   ['video', 'kling-v4'],
   ['video', 'gemini-omni-1.2-flash'],
   ['video', 'happywan'],
   ['image', 'gpt-image-2.5-flare'],
+  ['image', 'gpt-image-2.5-flare-ext'],
   ['image', 'gemini-nano-banana-3'],
   ['image', 'qwen-image-3.0']
 ];
@@ -214,7 +216,7 @@ for (const [mediaType, modelId] of kieExpected) {
   const apimartFallback = await discoverMediaModels('apimart', 'video', {}, { allowFallback: true });
   assert.equal(apimartFallback.source, 'curated_fallback');
   assert.equal(apimartFallback.warning, 'media_provider_not_configured');
-  assert.equal(apimartFallback.models.length, 5);
+  assert.equal(apimartFallback.models.length, 6);
 
   const kieLive = await discoverMediaModels('kie', 'image', env, {
     fetchImpl: async () => Response.json({ code: 200, data: 80 })
@@ -344,7 +346,7 @@ for (const [mediaType, modelId] of kieExpected) {
   assert.equal(catalogRes.status, 200);
   const catalogBody = await catalogRes.json();
   assert.equal(catalogBody.provider, 'apimart');
-  assert.equal(catalogBody.models.length, 3);
+  assert.equal(catalogBody.models.length, 4);
 
   let called = 0;
   const blockedSubmit = await handleMedia(new Request('https://studio.example/api/media/jobs', {

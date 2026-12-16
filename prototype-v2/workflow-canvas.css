@@ -578,6 +578,9 @@ body.wc-details-open .workflow-shell[data-wc-legacy] .workflow-main { width:100%
 .wc-auto-confirm-facts { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0; }
 .wc-auto-confirm-facts div { padding:11px; border:1px solid #e0e6e2; border-radius:9px; }
 .wc-auto-confirm-facts dt { color:#78847e; font-size:8px; text-transform:uppercase; }
+.wc-auto-confirm-facts dt.wc-auto-confirm-dt-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.wc-confirm-change-model { min-height:22px; padding:2px 8px; border:1px solid rgba(18,60,45,0.22); border-radius:6px; background:#edf5f0; color:#123c2d; font-size:9px; font-weight:750; text-transform:none; cursor:pointer; }
+.wc-confirm-change-model:hover { background:#dff0e6; }
 .wc-auto-confirm-facts dd { margin:5px 0 0; font-size:10px; font-weight:800; overflow-wrap:anywhere; }
 .wc-auto-confirm-tech { margin:0 0 12px; border:1px solid #e1e7e3; border-radius:10px; background:#fafbfa; }
 .wc-auto-confirm-tech > summary { padding:10px 12px; cursor:pointer; color:#607068; font-size:9px; font-weight:800; }

@@ -1,0 +1,3449 @@
+{
+  "meta": {
+    "title": "Winning Angle Radar — VN",
+    "captured_at": "2026-12-16 03:22",
+    "source": "TikTok Creative Center · Top Ads",
+    "source_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+    "country": "VN",
+    "window": "30 ngày + 180 ngày",
+    "raw_ads": 1000,
+    "vi_ads": 642,
+    "labeled_ads": 443,
+    "note": "Chỉ số win_index = điểm chuẩn hoá 0–100 từ percentile CTR (65%) + percentile like (35%) trong tập ad tiếng Việt. Không phải doanh thu; là chỉ báo sức hút sáng tạo."
+  },
+  "kpis": {
+    "raw_ads": 1000,
+    "vi_ads": 642,
+    "labeled": 443,
+    "angles": 18,
+    "top_angle": "Câu chuyện – nhân vật – đồng cảm",
+    "top_angle_index": 56,
+    "top_angle_by_volume": "Trend – vibe – POV / meme",
+    "gap_count": 4,
+    "beauty_ads": 117
+  },
+  "angles": [
+    {
+      "id": "A12",
+      "name": "Câu chuyện – nhân vật – đồng cảm",
+      "short": "Story / relatability",
+      "desc": "Kể chuyện một người: làm mẹ, sau sinh, tuổi 3x, gia đình, từng thiếu tự tin… để khán giả thấy mình trong đó.",
+      "count": 22,
+      "share": 0.034,
+      "avg_win": 0.565,
+      "win_index": 56,
+      "avg_ctr": 0.453,
+      "median_like": 844,
+      "top10_rate": 0.05,
+      "beauty_count": 7,
+      "beauty_share": 0.06,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 7
+        },
+        {
+          "name": "Home Decor",
+          "count": 2
+        },
+        {
+          "name": "Men's Clothing",
+          "count": 2
+        }
+      ],
+      "coverage": "partial",
+      "coverage_note": "Verbal Narrative; thiếu visual template storytime / talking-head",
+      "examples": [
+        {
+          "id": "7714692517824102408",
+          "title": "Lần đầu làm mẹ, có mom nào giống mình không ? #tieungocbuofficial #mebau #landaulamme  #thtruemilkhilo #hilo",
+          "brand": "",
+          "industry": "Reading",
+          "like": 17188,
+          "ctr": 0.98,
+          "duration": 85.2,
+          "win": 0.9509,
+          "cover": "/angle-media/7714692517824102408.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A3",
+            "A12"
+          ]
+        },
+        {
+          "id": "7536210063624142866",
+          "title": "KEM PHỤC HỒI ĐA NĂNG CICAPLAST B5+ | LỰA CHỌN CỦA GIA ĐÌNH HẠT NHÀI #larocheposayvn #cicaplast #kemphuchoi #kemduongphuchoi #chamsocda #kemduongb5",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 131480,
+          "ctr": 0.47,
+          "duration": 30.4,
+          "win": 0.8584,
+          "cover": "/angle-media/7536210063624142866.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A5",
+            "A12",
+            "A14"
+          ]
+        },
+        {
+          "id": "7310290142212014082",
+          "title": "Bạn ấy đã thiếu tự tin trong một khoảng thời gian dài vì sẹo rỗ và mụn thâm, nhưng hiện giờ bạn đã lấy lại được làn da vốn có của mình. #Cosan #CosanVietnam",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 129833,
+          "ctr": 0.28,
+          "duration": 38,
+          "win": 0.8123,
+          "cover": "/angle-media/7310290142212014082.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A12"
+          ]
+        },
+        {
+          "id": "7415318542868299792",
+          "title": "Tắm trắng cho em gái và cái kết #tamtrang #honus",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 352186,
+          "ctr": 0.07,
+          "duration": 41.6,
+          "win": 0.766,
+          "cover": "/angle-media/7415318542868299792.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A12"
+          ]
+        },
+        {
+          "id": "7504050718542938129",
+          "title": "Nhìn tự tin và cao hơn hẳn luôn #daichonggulung #daichonggu #daithanglung #phattrienbanthan #gym",
+          "brand": "",
+          "industry": "Medical Services",
+          "like": 80859,
+          "ctr": 0.07,
+          "duration": 46.3,
+          "win": 0.7573,
+          "cover": "/angle-media/7504050718542938129.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A7",
+            "A12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A17",
+      "name": "Hài hước – giật gân – nhây",
+      "short": "Humor / shock",
+      "desc": "Gây cười, gây sốc, nhây: \"quý vị ơi\", xỉu, cú lừa, trời ơi, tình huống dở khóc dở cười.",
+      "count": 8,
+      "share": 0.012,
+      "avg_win": 0.537,
+      "win_index": 54,
+      "avg_ctr": 0.291,
+      "median_like": 3208,
+      "top10_rate": 0,
+      "beauty_count": 2,
+      "beauty_share": 0.017,
+      "industry_mix": [
+        {
+          "name": "Oral Care",
+          "count": 1
+        },
+        {
+          "name": "Cuisine",
+          "count": 1
+        },
+        {
+          "name": "Skincare",
+          "count": 1
+        }
+      ],
+      "coverage": "gap",
+      "coverage_note": "Không có góc hài hước/giật gân; S.C.O.R.E chỉ có E cảm xúc",
+      "examples": [
+        {
+          "id": "7366886964459208705",
+          "title": "Trời ơi thơm quá tậu 3 chai nàu chắc tắm cả năm không hết quá 😂💕 #mesaylamdep #reviewlamdep #xuhuong #thebol #suatamthebol",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 118122,
+          "ctr": 0.11,
+          "duration": 33.8,
+          "win": 0.7783,
+          "cover": "/angle-media/7366886964459208705.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A10",
+            "A17"
+          ]
+        },
+        {
+          "id": "7451819452046000129",
+          "title": "Son mới son mới quý vị ơiii #colo#colorkeym#keymakeupcolor #fypM#sonMLBBl#goclamdep##xha#viralx#sonxinh",
+          "brand": "",
+          "industry": "Cosmetics",
+          "like": 38080,
+          "ctr": 0.05,
+          "duration": 80.2,
+          "win": 0.7363,
+          "cover": "/angle-media/7451819452046000129.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A17"
+          ]
+        },
+        {
+          "id": "7717343393958330375",
+          "title": "Nụ cười thân thương và sự hài lòng của bạn chính là động lực Choáy hoàn thiện hơn mỗi ngày 💕 #choaynuong #choaynuongsonghanh #nuongviet #nuongsanvuon #anngonquan12 #sinhnhat #uudai #anngonhocmon #choayxincamon",
+          "brand": "",
+          "industry": "Cuisine",
+          "like": 22,
+          "ctr": 0.83,
+          "duration": 58.1,
+          "win": 0.6054,
+          "cover": "/angle-media/7717343393958330375.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A10",
+            "A17"
+          ]
+        },
+        {
+          "id": "7716472928128663560",
+          "title": "Bí kiếp để có nụ cười tự tin cho các vịuu ơ #fyp",
+          "brand": "",
+          "industry": "Oral Care",
+          "like": 64,
+          "ctr": 0.72,
+          "duration": 108,
+          "win": 0.5861,
+          "cover": "/angle-media/7716472928128663560.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A12",
+            "A17"
+          ]
+        },
+        {
+          "id": "7521947529329950721",
+          "title": "👙🎀 VÁY BƠI SIÊU XINH – QUÀ TẶNG XỊN – CHỈ CÓ THÁNG 7! Mùa hè này, bé yêu diện váy bơi nhà Ilaby là \"cưng xỉu\" luôn đó mẹ ơi! 💗 Thiết kế váy liền quần – năng động nhưng vẫn nữ tính ☀️ Chất thun co giãn – nhẹ – thoáng – chống nắng UPF50+ 🍭 Màu hồng ngọt ngào – bé nào mặc cũng auto cute! 🎁 TẶNG TÚI ĐỰNG ĐỒ ƯỚT siêu tiện khi mua váy bơi 📦 Thêm voucher giảm 100K - 50K cho đơn từ 0Đ ⚠️ Số lượng có hạn – Duy nhất trong tháng 7! #VayBoiBeGai #DoBoiTreEm #IlabyKids #HeDenRoi #DoBoiChongNang #VayXinhMuaHe #QuaTangCucXinh #ThoiTrangBeGai #DoBoiChongUV #MeVaBe #DoXinhChoBe #TikTokKidsFashion #FYP",
+          "brand": "",
+          "industry": "Children's Apparel",
+          "like": 129,
+          "ctr": 0.58,
+          "duration": 49.2,
+          "win": 0.5755,
+          "cover": "",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6",
+            "A13",
+            "A17"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "name": "Thành phần – an toàn – tự nhiên",
+      "short": "Safety / natural",
+      "desc": "Trấn an bằng thành phần: thiên nhiên, lành tính, dịu nhẹ, không cồn, thuần chay, an toàn cho bà bầu/trẻ nhỏ.",
+      "count": 39,
+      "share": 0.061,
+      "avg_win": 0.53,
+      "win_index": 53,
+      "avg_ctr": 0.284,
+      "median_like": 2053,
+      "top10_rate": 0,
+      "beauty_count": 15,
+      "beauty_share": 0.128,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 10
+        },
+        {
+          "name": "Non-alcoholic Beverages",
+          "count": 4
+        },
+        {
+          "name": "Cosmetics",
+          "count": 3
+        }
+      ],
+      "coverage": "partial",
+      "coverage_note": "Claim–Proof + RTB; thiếu angle \"an toàn/thành phần\" ở S1/S3",
+      "examples": [
+        {
+          "id": "7532671155058196496",
+          "title": "CERAVE XANH NGỌC, DẦU NHỜN ĐỪNG CHỌC !!! 💙 Da dầu nhờn thì “trình” gì khi CeraVe mang tới các “mom” SỮA RỬA MẶT SẠCH SÂU KIỀM DẦU CERAVE FOAMING CLEANSER với dạng gel tạo bọt “out trình” làm sạch bụi bẩn, bã nhờn và “out” cả kem chống nắng, đồng thời cấp ẩm với 3 loại Ceramides thiết yếu 1, 3, 6-II, làm dịu da và phục hồi hàng rào bảo vệ da để “out” khỏi tình trạng da khô và bong tróc. THỬ NGAY !!! #cerave #ceravevietnam #outtrinhlamsach #sachamchuanchuyengia# #chamsocda",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 84534,
+          "ctr": 0.43,
+          "duration": 23.4,
+          "win": 0.8439,
+          "cover": "/angle-media/7532671155058196496.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A6",
+            "A8",
+            "A9",
+            "A11",
+            "A15"
+          ]
+        },
+        {
+          "id": "7597425164964134913",
+          "title": "Mua 1 thùng sữa tươi Vinamilk 100%, +2 mảnh ghép nam châm vào \"sự nghiệp\" sưu tầm bản đồ Việt Nam! #Vinamilk #tuoimoingay #FM100 #Freshmilk #Suatuoi100 #VinamilkMagnet",
+          "brand": "",
+          "industry": "Non-alcoholic Beverages",
+          "like": 73948,
+          "ctr": 0.41,
+          "duration": 6,
+          "win": 0.8382,
+          "cover": "/angle-media/7597425164964134913.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A11"
+          ]
+        },
+        {
+          "id": "7382634078379884545",
+          "title": "💧 Top những sản phẩm hối hận vì đã mua  Top 1: Gel nha đam nhà CoBa's Daughter  Gel gì mà dùng 1 lần là da láng mịn kinh khủng, đã vậy còn mát lạnh như mùa đông nữa 🥵. Cứ ngỡ gel dưỡng với 99% dịch nha đam thì sẽ thấm từ từ, ai dè thoa lên là thấm ngay vào da, không kịp cảm nhận gì lun hic  #cobasdaughter #premium #personalcare #vegan #aloeveragel #soothinggel #aloe #luxurylifestyle #bodycare",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 3575,
+          "ctr": 0.9,
+          "duration": 20.6,
+          "win": 0.8329,
+          "cover": "/angle-media/7382634078379884545.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A3",
+            "A4",
+            "A8",
+            "A9",
+            "A11"
+          ]
+        },
+        {
+          "id": "7457005405974429697",
+          "title": "Mày siêu sợi tự nhiên trên nền xoá sửa giúp chị em thăng hạng nhan sắc. Ưu đãi giảm ngay 65% khi chị em đăng ký tại đây #thammylinhanh #lamdep #chanmay #detsoihairstroke #chanmayphongthuy #chanmaydep #hairstroke #chanmaydeptunhien #chanmaysoi",
+          "brand": "",
+          "industry": "Beauty & Personal Care",
+          "like": 49540,
+          "ctr": 0.34,
+          "duration": 33.7,
+          "win": 0.8172,
+          "cover": "/angle-media/7457005405974429697.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6",
+            "A11"
+          ]
+        },
+        {
+          "id": "7571104917760000017",
+          "title": "Quần Caryn CẢI TIẾN MỚI với LỖ LƯNG KHÔNG HẰM BÍ - 100% THOÁNG KHÍ.  Giúp ba mẹ thoải mái vận động, con cái an tâm chăm sóc. Cải tiến LỖ LƯNG KHÔNG HẰM BÍ được áp dụng trên dòng sản phẩm Quần Caryn Mỏng thoáng và Quần Caryn Siêu thấm.  Săn ngay Quần Caryn CẢI TIẾN MỚI! #Caryn #taquancaryn #taquanthoangkhi #carynvietnam #tanguoilon",
+          "brand": "",
+          "industry": "Women's Clothing",
+          "like": 6153,
+          "ctr": 0.67,
+          "duration": 6,
+          "win": 0.808,
+          "cover": "/angle-media/7571104917760000017.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A9",
+            "A11",
+            "A18"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A18",
+      "name": "Chốt đơn – CTA trực tiếp",
+      "short": "Direct CTA",
+      "desc": "CTA thẳng vào đơn: nhắn tin, inbox, link giỏ hàng, nhấp, mua ngay, đặt hàng, shop, hotline.",
+      "count": 41,
+      "share": 0.064,
+      "avg_win": 0.525,
+      "win_index": 52,
+      "avg_ctr": 0.341,
+      "median_like": 1585,
+      "top10_rate": 0,
+      "beauty_count": 7,
+      "beauty_share": 0.06,
+      "industry_mix": [
+        {
+          "name": "Women's Clothing",
+          "count": 5
+        },
+        {
+          "name": "Skincare",
+          "count": 5
+        },
+        {
+          "name": "Food & Fresh Produce",
+          "count": 5
+        }
+      ],
+      "coverage": "full",
+      "coverage_note": "S5 CTA (WHAT/WHY/WHEN/EASY/NEXT)",
+      "examples": [
+        {
+          "id": "7629372879668133906",
+          "title": "MỚI! SERUM CHỐNG NẮNG ANTHELIOS UVAIR spf50+ MỎNG NHẸ NHƯ KHÍ Khám phá ngay đột phá chống nắng từ La Roche-Posay - Anthelios UVAIR: ✨Công nghệ 0g: kết cấu serum siêu mỏng nhẹ như khí, không bết rít, không cảm giác trên da ✨Bảo vệ mạnh mẽ: bảo vệ làn da khỏi tác hại của tia UVA/UVB và ô nhiễm môi trường lên đến 16H ✨16H kiềm dầu: cho làn da bóng mịn, khô thoáng, không bóng nhờn cả ngày dài Mua ngay tại Tiktokshop!!! #larocheposay #anthelios #uvair #mongnhenhukhi",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 51073,
+          "ctr": 0.54,
+          "duration": 19,
+          "win": 0.8664,
+          "cover": "/angle-media/7629372879668133906.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A8",
+            "A15",
+            "A18"
+          ]
+        },
+        {
+          "id": "7522052465467424785",
+          "title": "Cấy sợi sinh học - Nâng cơ  - Trẻ Hoá - Xoá Nhăn Ưu Đãi 80% chỉ còn 2999k Nhanh tay để lại số điện thoại để nhận ưu đãi.",
+          "brand": "",
+          "industry": "Aesthetic Medicine",
+          "like": 52307,
+          "ctr": 0.32,
+          "duration": 27.4,
+          "win": 0.8174,
+          "cover": "/angle-media/7522052465467424785.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A6",
+            "A14",
+            "A18"
+          ]
+        },
+        {
+          "id": "7571104917760000017",
+          "title": "Quần Caryn CẢI TIẾN MỚI với LỖ LƯNG KHÔNG HẰM BÍ - 100% THOÁNG KHÍ.  Giúp ba mẹ thoải mái vận động, con cái an tâm chăm sóc. Cải tiến LỖ LƯNG KHÔNG HẰM BÍ được áp dụng trên dòng sản phẩm Quần Caryn Mỏng thoáng và Quần Caryn Siêu thấm.  Săn ngay Quần Caryn CẢI TIẾN MỚI! #Caryn #taquancaryn #taquanthoangkhi #carynvietnam #tanguoilon",
+          "brand": "",
+          "industry": "Women's Clothing",
+          "like": 6153,
+          "ctr": 0.67,
+          "duration": 6,
+          "win": 0.808,
+          "cover": "/angle-media/7571104917760000017.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A9",
+            "A11",
+            "A18"
+          ]
+        },
+        {
+          "id": "7351366079493718018",
+          "title": "Trả lời @ngọc hân 93  gần về giá củ rôid giờ vẫn còn tri ân 3 hũ nha ce nhấp vào xem kĩ giá và tặng nếu còn mã mn săn sớm",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 85939,
+          "ctr": 0.1,
+          "duration": 53.4,
+          "win": 0.7706,
+          "cover": "/angle-media/7351366079493718018.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6",
+            "A13",
+            "A18"
+          ]
+        },
+        {
+          "id": "7532818711805739025",
+          "title": "✨ Da bật tông sau 1 tuần? Không tin thì thử ngay loạt sản phẩm đang viral khắp TikTok này 😍\n🌿 Từ sữa rửa mặt, toner đến ủ trắng đều đang cháy hàng!\nBạn đã thử chưa?\n👉 #biomocha – sạch sâu, mát da từng lỗ chân lông\n👉 #ủ trắng body – da trắng bật tông sau 7 ngày? Có thật không?!\n👉 #sachda – toner quốc dân nhà nhà dùng\n👉 #suaru amathuxley – sữa rửa mặt ngừa mụn best-seller\n👉 #srmsvr – phục hồi da yếu, da treatment “nghiện” luôn!\n\n📈 Tất cả đều đang lên xu hướng và được săn lùng cực gắt 🔥\n🛒 Ghé shop test thử – biết đâu bạn tìm thấy “chân ái” skincare 💖\n#XuHuongTrenTikTok #skincareviral #reviewchanthat #lamdepmoingay #duongda",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 22874,
+          "ctr": 0.11,
+          "duration": 50.4,
+          "win": 0.7511,
+          "cover": "/angle-media/7532818711805739025.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A4",
+            "A9",
+            "A10",
+            "A11",
+            "A18"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A2",
+      "name": "Kết quả – Before/After",
+      "short": "Proof of result",
+      "desc": "Cho thấy kết quả thật sau khi dùng (sau 7/28 ngày, trước–sau, lột xác) — bằng chứng thay vì lời hứa.",
+      "count": 40,
+      "share": 0.062,
+      "avg_win": 0.517,
+      "win_index": 52,
+      "avg_ctr": 0.239,
+      "median_like": 2454,
+      "top10_rate": 0,
+      "beauty_count": 20,
+      "beauty_share": 0.171,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 19
+        },
+        {
+          "name": "Women's Clothing",
+          "count": 4
+        },
+        {
+          "name": "Home Decor",
+          "count": 3
+        }
+      ],
+      "coverage": "full",
+      "coverage_note": "Visual \"before/after split\"; Product Aware; S8 proof",
+      "examples": [
+        {
+          "id": "7629372879668133906",
+          "title": "MỚI! SERUM CHỐNG NẮNG ANTHELIOS UVAIR spf50+ MỎNG NHẸ NHƯ KHÍ Khám phá ngay đột phá chống nắng từ La Roche-Posay - Anthelios UVAIR: ✨Công nghệ 0g: kết cấu serum siêu mỏng nhẹ như khí, không bết rít, không cảm giác trên da ✨Bảo vệ mạnh mẽ: bảo vệ làn da khỏi tác hại của tia UVA/UVB và ô nhiễm môi trường lên đến 16H ✨16H kiềm dầu: cho làn da bóng mịn, khô thoáng, không bóng nhờn cả ngày dài Mua ngay tại Tiktokshop!!! #larocheposay #anthelios #uvair #mongnhenhukhi",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 51073,
+          "ctr": 0.54,
+          "duration": 19,
+          "win": 0.8664,
+          "cover": "/angle-media/7629372879668133906.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A8",
+            "A15",
+            "A18"
+          ]
+        },
+        {
+          "id": "7711379122064752658",
+          "title": "Xịt bào tử lợi khuẩn tai mũi họng có thật sự hiệu quả? #Livesponavax #xitmuihong #HoptacungLivesponavax",
+          "brand": "",
+          "industry": "Medicine",
+          "like": 3302,
+          "ctr": 0.97,
+          "duration": 92.5,
+          "win": 0.8557,
+          "cover": "/angle-media/7711379122064752658.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A2",
+            "A9"
+          ]
+        },
+        {
+          "id": "7532671155058196496",
+          "title": "CERAVE XANH NGỌC, DẦU NHỜN ĐỪNG CHỌC !!! 💙 Da dầu nhờn thì “trình” gì khi CeraVe mang tới các “mom” SỮA RỬA MẶT SẠCH SÂU KIỀM DẦU CERAVE FOAMING CLEANSER với dạng gel tạo bọt “out trình” làm sạch bụi bẩn, bã nhờn và “out” cả kem chống nắng, đồng thời cấp ẩm với 3 loại Ceramides thiết yếu 1, 3, 6-II, làm dịu da và phục hồi hàng rào bảo vệ da để “out” khỏi tình trạng da khô và bong tróc. THỬ NGAY !!! #cerave #ceravevietnam #outtrinhlamsach #sachamchuanchuyengia# #chamsocda",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 84534,
+          "ctr": 0.43,
+          "duration": 23.4,
+          "win": 0.8439,
+          "cover": "/angle-media/7532671155058196496.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A6",
+            "A8",
+            "A9",
+            "A11",
+            "A15"
+          ]
+        },
+        {
+          "id": "7492986900618264577",
+          "title": "Liệu trình hiệu quả xoá sổ tàn nhang với ƯU ĐÃI GIẢM 65% - Duy nhất 5 suất cuối tại đây! #thammylinhanh #tmvlinhanh #lamdep #dadep #laser",
+          "brand": "",
+          "industry": "Aesthetic Medicine",
+          "like": 53756,
+          "ctr": 0.39,
+          "duration": 36.5,
+          "win": 0.829,
+          "cover": "/angle-media/7492986900618264577.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A6"
+          ]
+        },
+        {
+          "id": "7310290142212014082",
+          "title": "Bạn ấy đã thiếu tự tin trong một khoảng thời gian dài vì sẹo rỗ và mụn thâm, nhưng hiện giờ bạn đã lấy lại được làn da vốn có của mình. #Cosan #CosanVietnam",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 129833,
+          "ctr": 0.28,
+          "duration": 38,
+          "win": 0.8123,
+          "cover": "/angle-media/7310290142212014082.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A3",
+      "name": "Tò mò – bí mật / bất ngờ",
+      "short": "Curiosity gap",
+      "desc": "Mở vòng tò mò: bí quyết, sự thật, không ai nói, tại sao, hoá ra, sốc, lần đầu…",
+      "count": 26,
+      "share": 0.04,
+      "avg_win": 0.5,
+      "win_index": 50,
+      "avg_ctr": 0.291,
+      "median_like": 1977,
+      "top10_rate": 0.04,
+      "beauty_count": 9,
+      "beauty_share": 0.077,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 8
+        },
+        {
+          "name": "Non-alcoholic Beverages",
+          "count": 3
+        },
+        {
+          "name": "Home Decor",
+          "count": 2
+        }
+      ],
+      "coverage": "partial",
+      "coverage_note": "S.C.O.R.E chữ C (curiosity) + verbal Question; thiếu hook device riêng cho \"bí mật/sự thật/bất ngờ\"",
+      "examples": [
+        {
+          "id": "7714692517824102408",
+          "title": "Lần đầu làm mẹ, có mom nào giống mình không ? #tieungocbuofficial #mebau #landaulamme  #thtruemilkhilo #hilo",
+          "brand": "",
+          "industry": "Reading",
+          "like": 17188,
+          "ctr": 0.98,
+          "duration": 85.2,
+          "win": 0.9509,
+          "cover": "/angle-media/7714692517824102408.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A3",
+            "A12"
+          ]
+        },
+        {
+          "id": "7382634078379884545",
+          "title": "💧 Top những sản phẩm hối hận vì đã mua  Top 1: Gel nha đam nhà CoBa's Daughter  Gel gì mà dùng 1 lần là da láng mịn kinh khủng, đã vậy còn mát lạnh như mùa đông nữa 🥵. Cứ ngỡ gel dưỡng với 99% dịch nha đam thì sẽ thấm từ từ, ai dè thoa lên là thấm ngay vào da, không kịp cảm nhận gì lun hic  #cobasdaughter #premium #personalcare #vegan #aloeveragel #soothinggel #aloe #luxurylifestyle #bodycare",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 3575,
+          "ctr": 0.9,
+          "duration": 20.6,
+          "win": 0.8329,
+          "cover": "/angle-media/7382634078379884545.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A3",
+            "A4",
+            "A8",
+            "A9",
+            "A11"
+          ]
+        },
+        {
+          "id": "7349404491406163970",
+          "title": "LASER CO2 FRACTIONAL bí quyết “chữa lành” làn da Sẹo Rỗ, Lỗ chân lông to, Thâm mụn. Ưu đãi 65% chi phí #lamdep #thammylinhanh #co2fractional_laser",
+          "brand": "",
+          "industry": "Aesthetic Medicine",
+          "like": 38539,
+          "ctr": 0.39,
+          "duration": 36.8,
+          "win": 0.8209,
+          "cover": "/angle-media/7349404491406163970.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A3",
+            "A6"
+          ]
+        },
+        {
+          "id": "7135376753757863937",
+          "title": "Bí quyết để quần chip sạch thơm, “cô bé” được an toàn ✨",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 55520,
+          "ctr": 0.16,
+          "duration": 20.4,
+          "win": 0.7921,
+          "cover": "/angle-media/7135376753757863937.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A3",
+            "A11"
+          ]
+        },
+        {
+          "id": "7213450003729088513",
+          "title": "mẹo giúp cô bé không có mùi mồ hôi ???",
+          "brand": "",
+          "industry": "Feminine Care",
+          "like": 33698,
+          "ctr": 0.13,
+          "duration": 105.9,
+          "win": 0.7736,
+          "cover": "/angle-media/7213450003729088513.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A6",
+      "name": "Giá – ưu đãi – offer",
+      "short": "Offer / price",
+      "desc": "Đẩy mạnh giá và ưu đãi: giảm %, mua 1 tặng 1, freeship, voucher, combo, hạn sale.",
+      "count": 107,
+      "share": 0.167,
+      "avg_win": 0.476,
+      "win_index": 48,
+      "avg_ctr": 0.234,
+      "median_like": 2227,
+      "top10_rate": 0.01,
+      "beauty_count": 23,
+      "beauty_share": 0.197,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 14
+        },
+        {
+          "name": "Internet Services",
+          "count": 7
+        },
+        {
+          "name": "Women's Clothing",
+          "count": 7
+        }
+      ],
+      "coverage": "full",
+      "coverage_note": "S5 CTA + visual \"price reveal\"; Most Aware",
+      "examples": [
+        {
+          "id": "7710261258834411572",
+          "title": "VĐV CHÂU TUYẾT VÂN ĐỒNG HÀNH CÙNG 1 DỰ ÁN QUÁ Ý NGHĨA #idollive #theanh28 #tiktoknews #tiktokgiaitri #longchau",
+          "brand": "",
+          "industry": "Live Events",
+          "like": 9926,
+          "ctr": 0.95,
+          "duration": 70.1,
+          "win": 0.9259,
+          "cover": "/angle-media/7710261258834411572.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6"
+          ]
+        },
+        {
+          "id": "7532671155058196496",
+          "title": "CERAVE XANH NGỌC, DẦU NHỜN ĐỪNG CHỌC !!! 💙 Da dầu nhờn thì “trình” gì khi CeraVe mang tới các “mom” SỮA RỬA MẶT SẠCH SÂU KIỀM DẦU CERAVE FOAMING CLEANSER với dạng gel tạo bọt “out trình” làm sạch bụi bẩn, bã nhờn và “out” cả kem chống nắng, đồng thời cấp ẩm với 3 loại Ceramides thiết yếu 1, 3, 6-II, làm dịu da và phục hồi hàng rào bảo vệ da để “out” khỏi tình trạng da khô và bong tróc. THỬ NGAY !!! #cerave #ceravevietnam #outtrinhlamsach #sachamchuanchuyengia# #chamsocda",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 84534,
+          "ctr": 0.43,
+          "duration": 23.4,
+          "win": 0.8439,
+          "cover": "/angle-media/7532671155058196496.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A6",
+            "A8",
+            "A9",
+            "A11",
+            "A15"
+          ]
+        },
+        {
+          "id": "7597062961345314817",
+          "title": "✨Đăng ký gói ShopeeVIP ngay - nhận loạt voucher giảm cực sâu, từ 18% - 35% & ưu đãi hot từ đối tác",
+          "brand": "Shopee Việt Nam",
+          "industry": "Online Shopping",
+          "like": 117213,
+          "ctr": 0.4,
+          "duration": 15,
+          "win": 0.8386,
+          "cover": "/angle-media/7597062961345314817.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6"
+          ]
+        },
+        {
+          "id": "7230627526602293249",
+          "title": "Ưu Đãi Vali Nhựa 45% - FREESHIP",
+          "brand": "",
+          "industry": "Small & Medium-sized E-commerce Platforms",
+          "like": 4729,
+          "ctr": 0.86,
+          "duration": 50.8,
+          "win": 0.8292,
+          "cover": "/angle-media/7230627526602293249.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6"
+          ]
+        },
+        {
+          "id": "7492986900618264577",
+          "title": "Liệu trình hiệu quả xoá sổ tàn nhang với ƯU ĐÃI GIẢM 65% - Duy nhất 5 suất cuối tại đây! #thammylinhanh #tmvlinhanh #lamdep #dadep #laser",
+          "brand": "",
+          "industry": "Aesthetic Medicine",
+          "like": 53756,
+          "ctr": 0.39,
+          "duration": 36.5,
+          "win": 0.829,
+          "cover": "/angle-media/7492986900618264577.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "name": "Routine – quy trình – hướng dẫn",
+      "short": "Routine / how-to",
+      "desc": "Dạy cách dùng/kết hợp: routine sáng tối, các bước, dùng sao cho đúng, kết hợp với gì.",
+      "count": 34,
+      "share": 0.053,
+      "avg_win": 0.478,
+      "win_index": 48,
+      "avg_ctr": 0.257,
+      "median_like": 2940,
+      "top10_rate": 0,
+      "beauty_count": 26,
+      "beauty_share": 0.222,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 22
+        },
+        {
+          "name": "Cosmetics",
+          "count": 3
+        },
+        {
+          "name": "Clothing Accessories",
+          "count": 1
+        }
+      ],
+      "coverage": "partial",
+      "coverage_note": "S3 List/Steps + S4 educational; thiếu routine template",
+      "examples": [
+        {
+          "id": "7285584057223806978",
+          "title": "Bí kíp dưỡng da giúp Amandine SAO CŨNG ĐẸP, đanh cho mọi cô gái ✨ #OLAY #SAOcungDEP #SongThuVi #skincare #skincarereview #skincareroutine #chamsocda #OLAYLuminous #AHA #niacinamide #serum",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 12753,
+          "ctr": 0.8,
+          "duration": 45.3,
+          "win": 0.8683,
+          "cover": "/angle-media/7285584057223806978.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A5",
+            "A15"
+          ]
+        },
+        {
+          "id": "7629372879668133906",
+          "title": "MỚI! SERUM CHỐNG NẮNG ANTHELIOS UVAIR spf50+ MỎNG NHẸ NHƯ KHÍ Khám phá ngay đột phá chống nắng từ La Roche-Posay - Anthelios UVAIR: ✨Công nghệ 0g: kết cấu serum siêu mỏng nhẹ như khí, không bết rít, không cảm giác trên da ✨Bảo vệ mạnh mẽ: bảo vệ làn da khỏi tác hại của tia UVA/UVB và ô nhiễm môi trường lên đến 16H ✨16H kiềm dầu: cho làn da bóng mịn, khô thoáng, không bóng nhờn cả ngày dài Mua ngay tại Tiktokshop!!! #larocheposay #anthelios #uvair #mongnhenhukhi",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 51073,
+          "ctr": 0.54,
+          "duration": 19,
+          "win": 0.8664,
+          "cover": "/angle-media/7629372879668133906.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A8",
+            "A15",
+            "A18"
+          ]
+        },
+        {
+          "id": "7549154028065062913",
+          "title": "“Siêu phẩm” Xúc xích Xì Xèo mới với sự kết hợp độc đáo của kẹo nổ bùng vị, xốt thơm ngon và xúc xích giòn giòn, cùng bộ dụng cụ chiên xúc xích cực kì thú vị, sẵn sàng cho bạn những trải nghiệm siêu vuii. Thử ngay thôi nào! #heocaoboi #snackdinhduongheocaoboi #snackdinhduong",
+          "brand": "",
+          "industry": "Food & Fresh Produce",
+          "like": 46385,
+          "ctr": 0.48,
+          "duration": 30,
+          "win": 0.851,
+          "cover": "/angle-media/7549154028065062913.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A4",
+            "A8",
+            "A9",
+            "A15"
+          ]
+        },
+        {
+          "id": "7532671155058196496",
+          "title": "CERAVE XANH NGỌC, DẦU NHỜN ĐỪNG CHỌC !!! 💙 Da dầu nhờn thì “trình” gì khi CeraVe mang tới các “mom” SỮA RỬA MẶT SẠCH SÂU KIỀM DẦU CERAVE FOAMING CLEANSER với dạng gel tạo bọt “out trình” làm sạch bụi bẩn, bã nhờn và “out” cả kem chống nắng, đồng thời cấp ẩm với 3 loại Ceramides thiết yếu 1, 3, 6-II, làm dịu da và phục hồi hàng rào bảo vệ da để “out” khỏi tình trạng da khô và bong tróc. THỬ NGAY !!! #cerave #ceravevietnam #outtrinhlamsach #sachamchuanchuyengia# #chamsocda",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 84534,
+          "ctr": 0.43,
+          "duration": 23.4,
+          "win": 0.8439,
+          "cover": "/angle-media/7532671155058196496.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A6",
+            "A8",
+            "A9",
+            "A11",
+            "A15"
+          ]
+        },
+        {
+          "id": "7286420521444130817",
+          "title": "💗3 màu má trong 5 Years Collection💗 #05 - Cánh Hoa Hồng Khô: Sự kết hợp giữa sắc hồng, đất và 1 chút ánh đỏ tạo nên màu má ngọt ngào, ấm áp, phù hợp với những bạn thích makeup layout trong trẻo, tự nhiên. #09 - Cam San Hô: Tone màu cam tươi sáng, trẻ trung và cực kì dễ thương. Màu cam rực rỡ kết hợp cùng tone hồng dịu dàng tạo sự cân bằng hoàn hảo. #18 - Cam Nâu Đất: Màu cam có chút ánh nâu tươi tắn, phù hợp với nhiều tone da, mang lại vẻ ngoài rạng rỡ, khỏe khoắn và tràn đầy năng lượng. #Lemonade #perfectcouple #makeupdedang #5yearscollection",
+          "brand": "",
+          "industry": "Cosmetics",
+          "like": 6005,
+          "ctr": 0.46,
+          "duration": 41.4,
+          "win": 0.7713,
+          "cover": "/angle-media/7286420521444130817.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A11",
+            "A15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A5",
+      "name": "Chuyên gia – thương hiệu – khoa học",
+      "short": "Authority / science",
+      "desc": "Mượn uy tín: bác sĩ da liễu, chuyên gia, thương hiệu lớn, số 1, nghiên cứu, thành phần – nồng độ.",
+      "count": 21,
+      "share": 0.033,
+      "avg_win": 0.485,
+      "win_index": 48,
+      "avg_ctr": 0.276,
+      "median_like": 1880,
+      "top10_rate": 0,
+      "beauty_count": 11,
+      "beauty_share": 0.094,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 9
+        },
+        {
+          "name": "Aesthetic Medicine",
+          "count": 1
+        },
+        {
+          "name": "Medical Services",
+          "count": 1
+        }
+      ],
+      "coverage": "partial",
+      "coverage_note": "Claim–Proof (Tầng 2) + RTB; thiếu angle/visual device \"authority/explainer\"",
+      "examples": [
+        {
+          "id": "7285584057223806978",
+          "title": "Bí kíp dưỡng da giúp Amandine SAO CŨNG ĐẸP, đanh cho mọi cô gái ✨ #OLAY #SAOcungDEP #SongThuVi #skincare #skincarereview #skincareroutine #chamsocda #OLAYLuminous #AHA #niacinamide #serum",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 12753,
+          "ctr": 0.8,
+          "duration": 45.3,
+          "win": 0.8683,
+          "cover": "/angle-media/7285584057223806978.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A5",
+            "A15"
+          ]
+        },
+        {
+          "id": "7536210063624142866",
+          "title": "KEM PHỤC HỒI ĐA NĂNG CICAPLAST B5+ | LỰA CHỌN CỦA GIA ĐÌNH HẠT NHÀI #larocheposayvn #cicaplast #kemphuchoi #kemduongphuchoi #chamsocda #kemduongb5",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 131480,
+          "ctr": 0.47,
+          "duration": 30.4,
+          "win": 0.8584,
+          "cover": "/angle-media/7536210063624142866.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A5",
+            "A12",
+            "A14"
+          ]
+        },
+        {
+          "id": "7714256374215131144",
+          "title": "3 tiêu chí chọn tinh chất hỗ trợ phục hồi da chuẩn khoa học #daolavn #hoptaccungDAOLA",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 3342,
+          "ctr": 0.85,
+          "duration": 120.2,
+          "win": 0.7996,
+          "cover": "/angle-media/7714256374215131144.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A5",
+            "A11"
+          ]
+        },
+        {
+          "id": "7712305365592948743",
+          "title": "✨ BÁC SĨ BVTM VIỆT MỸ THAM GIA KHÓA ĐÀO TẠO HÚT MỠ TẠO HÌNH ĐƯỜNG NÉT CƠ THỂ TẠI TÂY BAN NHA #benhvienthammyvietmy #benhvienvietmy #chiemquocthai #bschiemquocthai #hutmobung #taohinhthammy #hutmo #MicroAire",
+          "brand": "",
+          "industry": "Medical Services",
+          "like": 1827,
+          "ctr": 0.9,
+          "duration": 59.7,
+          "win": 0.7659,
+          "cover": "/angle-media/7712305365592948743.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A5",
+            "A9"
+          ]
+        },
+        {
+          "id": "7578570599410515969",
+          "title": "Khi chuyên gia make up quốc tế chọn gửi gắm đôi chân mày tại Phi Beauty #phibeauty #coverchanmaycu #fyp #vantran #makeup",
+          "brand": "",
+          "industry": "Beauty & Personal Care",
+          "like": 3973,
+          "ctr": 0.25,
+          "duration": 34.5,
+          "win": 0.6943,
+          "cover": "/angle-media/7578570599410515969.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A1",
+      "name": "Nỗi đau – gọi tên vấn đề",
+      "short": "Problem callout",
+      "desc": "Mở đầu bằng đúng nỗi đau khách đang chịu (mụn, thâm, mùi, mồ hôi, nhờn…) để khách thấy \"nói về tôi\".",
+      "count": 59,
+      "share": 0.092,
+      "avg_win": 0.467,
+      "win_index": 47,
+      "avg_ctr": 0.184,
+      "median_like": 2602,
+      "top10_rate": 0,
+      "beauty_count": 33,
+      "beauty_share": 0.282,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 29
+        },
+        {
+          "name": "Aesthetic Medicine",
+          "count": 5
+        },
+        {
+          "name": "Women's Clothing",
+          "count": 5
+        }
+      ],
+      "coverage": "full",
+      "coverage_note": "S1 pain_cards + Problem Aware; verbal Question/Statement; visual demo cut",
+      "examples": [
+        {
+          "id": "7629372879668133906",
+          "title": "MỚI! SERUM CHỐNG NẮNG ANTHELIOS UVAIR spf50+ MỎNG NHẸ NHƯ KHÍ Khám phá ngay đột phá chống nắng từ La Roche-Posay - Anthelios UVAIR: ✨Công nghệ 0g: kết cấu serum siêu mỏng nhẹ như khí, không bết rít, không cảm giác trên da ✨Bảo vệ mạnh mẽ: bảo vệ làn da khỏi tác hại của tia UVA/UVB và ô nhiễm môi trường lên đến 16H ✨16H kiềm dầu: cho làn da bóng mịn, khô thoáng, không bóng nhờn cả ngày dài Mua ngay tại Tiktokshop!!! #larocheposay #anthelios #uvair #mongnhenhukhi",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 51073,
+          "ctr": 0.54,
+          "duration": 19,
+          "win": 0.8664,
+          "cover": "/angle-media/7629372879668133906.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A8",
+            "A15",
+            "A18"
+          ]
+        },
+        {
+          "id": "7532671155058196496",
+          "title": "CERAVE XANH NGỌC, DẦU NHỜN ĐỪNG CHỌC !!! 💙 Da dầu nhờn thì “trình” gì khi CeraVe mang tới các “mom” SỮA RỬA MẶT SẠCH SÂU KIỀM DẦU CERAVE FOAMING CLEANSER với dạng gel tạo bọt “out trình” làm sạch bụi bẩn, bã nhờn và “out” cả kem chống nắng, đồng thời cấp ẩm với 3 loại Ceramides thiết yếu 1, 3, 6-II, làm dịu da và phục hồi hàng rào bảo vệ da để “out” khỏi tình trạng da khô và bong tróc. THỬ NGAY !!! #cerave #ceravevietnam #outtrinhlamsach #sachamchuanchuyengia# #chamsocda",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 84534,
+          "ctr": 0.43,
+          "duration": 23.4,
+          "win": 0.8439,
+          "cover": "/angle-media/7532671155058196496.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A6",
+            "A8",
+            "A9",
+            "A11",
+            "A15"
+          ]
+        },
+        {
+          "id": "7492986900618264577",
+          "title": "Liệu trình hiệu quả xoá sổ tàn nhang với ƯU ĐÃI GIẢM 65% - Duy nhất 5 suất cuối tại đây! #thammylinhanh #tmvlinhanh #lamdep #dadep #laser",
+          "brand": "",
+          "industry": "Aesthetic Medicine",
+          "like": 53756,
+          "ctr": 0.39,
+          "duration": 36.5,
+          "win": 0.829,
+          "cover": "/angle-media/7492986900618264577.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A6"
+          ]
+        },
+        {
+          "id": "7349404491406163970",
+          "title": "LASER CO2 FRACTIONAL bí quyết “chữa lành” làn da Sẹo Rỗ, Lỗ chân lông to, Thâm mụn. Ưu đãi 65% chi phí #lamdep #thammylinhanh #co2fractional_laser",
+          "brand": "",
+          "industry": "Aesthetic Medicine",
+          "like": 38539,
+          "ctr": 0.39,
+          "duration": 36.8,
+          "win": 0.8209,
+          "cover": "/angle-media/7349404491406163970.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A3",
+            "A6"
+          ]
+        },
+        {
+          "id": "7522052465467424785",
+          "title": "Cấy sợi sinh học - Nâng cơ  - Trẻ Hoá - Xoá Nhăn Ưu Đãi 80% chỉ còn 2999k Nhanh tay để lại số điện thoại để nhận ưu đãi.",
+          "brand": "",
+          "industry": "Aesthetic Medicine",
+          "like": 52307,
+          "ctr": 0.32,
+          "duration": 27.4,
+          "win": 0.8174,
+          "cover": "/angle-media/7522052465467424785.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A6",
+            "A14",
+            "A18"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A9",
+      "name": "Demo – cận cảnh – ASMR",
+      "short": "Demo / sensory",
+      "desc": "Cận cảnh thao tác/ kết cấu: thoa, xịt, nặn mụn, bóc, lau, bọt, âm thanh, thử nghiệm tại chỗ.",
+      "count": 52,
+      "share": 0.081,
+      "avg_win": 0.467,
+      "win_index": 47,
+      "avg_ctr": 0.232,
+      "median_like": 1862,
+      "top10_rate": 0,
+      "beauty_count": 21,
+      "beauty_share": 0.179,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 14
+        },
+        {
+          "name": "Women's Clothing",
+          "count": 5
+        },
+        {
+          "name": "Daily Essentials",
+          "count": 3
+        }
+      ],
+      "coverage": "full",
+      "coverage_note": "Visual demonstration cut / unboxing ASMR / hands-only POV",
+      "examples": [
+        {
+          "id": "7711379122064752658",
+          "title": "Xịt bào tử lợi khuẩn tai mũi họng có thật sự hiệu quả? #Livesponavax #xitmuihong #HoptacungLivesponavax",
+          "brand": "",
+          "industry": "Medicine",
+          "like": 3302,
+          "ctr": 0.97,
+          "duration": 92.5,
+          "win": 0.8557,
+          "cover": "/angle-media/7711379122064752658.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A2",
+            "A9"
+          ]
+        },
+        {
+          "id": "7549154028065062913",
+          "title": "“Siêu phẩm” Xúc xích Xì Xèo mới với sự kết hợp độc đáo của kẹo nổ bùng vị, xốt thơm ngon và xúc xích giòn giòn, cùng bộ dụng cụ chiên xúc xích cực kì thú vị, sẵn sàng cho bạn những trải nghiệm siêu vuii. Thử ngay thôi nào! #heocaoboi #snackdinhduongheocaoboi #snackdinhduong",
+          "brand": "",
+          "industry": "Food & Fresh Produce",
+          "like": 46385,
+          "ctr": 0.48,
+          "duration": 30,
+          "win": 0.851,
+          "cover": "/angle-media/7549154028065062913.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A4",
+            "A8",
+            "A9",
+            "A15"
+          ]
+        },
+        {
+          "id": "7532671155058196496",
+          "title": "CERAVE XANH NGỌC, DẦU NHỜN ĐỪNG CHỌC !!! 💙 Da dầu nhờn thì “trình” gì khi CeraVe mang tới các “mom” SỮA RỬA MẶT SẠCH SÂU KIỀM DẦU CERAVE FOAMING CLEANSER với dạng gel tạo bọt “out trình” làm sạch bụi bẩn, bã nhờn và “out” cả kem chống nắng, đồng thời cấp ẩm với 3 loại Ceramides thiết yếu 1, 3, 6-II, làm dịu da và phục hồi hàng rào bảo vệ da để “out” khỏi tình trạng da khô và bong tróc. THỬ NGAY !!! #cerave #ceravevietnam #outtrinhlamsach #sachamchuanchuyengia# #chamsocda",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 84534,
+          "ctr": 0.43,
+          "duration": 23.4,
+          "win": 0.8439,
+          "cover": "/angle-media/7532671155058196496.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A6",
+            "A8",
+            "A9",
+            "A11",
+            "A15"
+          ]
+        },
+        {
+          "id": "7382634078379884545",
+          "title": "💧 Top những sản phẩm hối hận vì đã mua  Top 1: Gel nha đam nhà CoBa's Daughter  Gel gì mà dùng 1 lần là da láng mịn kinh khủng, đã vậy còn mát lạnh như mùa đông nữa 🥵. Cứ ngỡ gel dưỡng với 99% dịch nha đam thì sẽ thấm từ từ, ai dè thoa lên là thấm ngay vào da, không kịp cảm nhận gì lun hic  #cobasdaughter #premium #personalcare #vegan #aloeveragel #soothinggel #aloe #luxurylifestyle #bodycare",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 3575,
+          "ctr": 0.9,
+          "duration": 20.6,
+          "win": 0.8329,
+          "cover": "/angle-media/7382634078379884545.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A3",
+            "A4",
+            "A8",
+            "A9",
+            "A11"
+          ]
+        },
+        {
+          "id": "7244453680769990657",
+          "title": "SIÊU CHÂN THẬT ! Cận cảnh 1 ca tạo sợi chân mày siêu đẹp. Ưu đãi lớn 65%",
+          "brand": "",
+          "industry": "Beauty & Personal Care",
+          "like": 51734,
+          "ctr": 0.38,
+          "duration": 24.9,
+          "win": 0.8254,
+          "cover": "/angle-media/7244453680769990657.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6",
+            "A9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A8",
+      "name": "Cảnh báo – sợ hãi – đừng sai",
+      "short": "Fear / warning",
+      "desc": "Đánh vào sợ mất / sợ hại: cảnh báo, đừng làm sai, tác hại, nguy hiểm, hối hận.",
+      "count": 25,
+      "share": 0.039,
+      "avg_win": 0.469,
+      "win_index": 47,
+      "avg_ctr": 0.28,
+      "median_like": 1398,
+      "top10_rate": 0,
+      "beauty_count": 10,
+      "beauty_share": 0.085,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 10
+        },
+        {
+          "name": "Food & Fresh Produce",
+          "count": 3
+        },
+        {
+          "name": "Home Decor",
+          "count": 2
+        }
+      ],
+      "coverage": "partial",
+      "coverage_note": "CTA 5 yếu tố tâm lý \"sợ hãi\"; thiếu angle/hook device cảnh báo ở S3",
+      "examples": [
+        {
+          "id": "7629372879668133906",
+          "title": "MỚI! SERUM CHỐNG NẮNG ANTHELIOS UVAIR spf50+ MỎNG NHẸ NHƯ KHÍ Khám phá ngay đột phá chống nắng từ La Roche-Posay - Anthelios UVAIR: ✨Công nghệ 0g: kết cấu serum siêu mỏng nhẹ như khí, không bết rít, không cảm giác trên da ✨Bảo vệ mạnh mẽ: bảo vệ làn da khỏi tác hại của tia UVA/UVB và ô nhiễm môi trường lên đến 16H ✨16H kiềm dầu: cho làn da bóng mịn, khô thoáng, không bóng nhờn cả ngày dài Mua ngay tại Tiktokshop!!! #larocheposay #anthelios #uvair #mongnhenhukhi",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 51073,
+          "ctr": 0.54,
+          "duration": 19,
+          "win": 0.8664,
+          "cover": "/angle-media/7629372879668133906.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A8",
+            "A15",
+            "A18"
+          ]
+        },
+        {
+          "id": "7549154028065062913",
+          "title": "“Siêu phẩm” Xúc xích Xì Xèo mới với sự kết hợp độc đáo của kẹo nổ bùng vị, xốt thơm ngon và xúc xích giòn giòn, cùng bộ dụng cụ chiên xúc xích cực kì thú vị, sẵn sàng cho bạn những trải nghiệm siêu vuii. Thử ngay thôi nào! #heocaoboi #snackdinhduongheocaoboi #snackdinhduong",
+          "brand": "",
+          "industry": "Food & Fresh Produce",
+          "like": 46385,
+          "ctr": 0.48,
+          "duration": 30,
+          "win": 0.851,
+          "cover": "/angle-media/7549154028065062913.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A4",
+            "A8",
+            "A9",
+            "A15"
+          ]
+        },
+        {
+          "id": "7532671155058196496",
+          "title": "CERAVE XANH NGỌC, DẦU NHỜN ĐỪNG CHỌC !!! 💙 Da dầu nhờn thì “trình” gì khi CeraVe mang tới các “mom” SỮA RỬA MẶT SẠCH SÂU KIỀM DẦU CERAVE FOAMING CLEANSER với dạng gel tạo bọt “out trình” làm sạch bụi bẩn, bã nhờn và “out” cả kem chống nắng, đồng thời cấp ẩm với 3 loại Ceramides thiết yếu 1, 3, 6-II, làm dịu da và phục hồi hàng rào bảo vệ da để “out” khỏi tình trạng da khô và bong tróc. THỬ NGAY !!! #cerave #ceravevietnam #outtrinhlamsach #sachamchuanchuyengia# #chamsocda",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 84534,
+          "ctr": 0.43,
+          "duration": 23.4,
+          "win": 0.8439,
+          "cover": "/angle-media/7532671155058196496.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A6",
+            "A8",
+            "A9",
+            "A11",
+            "A15"
+          ]
+        },
+        {
+          "id": "7382634078379884545",
+          "title": "💧 Top những sản phẩm hối hận vì đã mua  Top 1: Gel nha đam nhà CoBa's Daughter  Gel gì mà dùng 1 lần là da láng mịn kinh khủng, đã vậy còn mát lạnh như mùa đông nữa 🥵. Cứ ngỡ gel dưỡng với 99% dịch nha đam thì sẽ thấm từ từ, ai dè thoa lên là thấm ngay vào da, không kịp cảm nhận gì lun hic  #cobasdaughter #premium #personalcare #vegan #aloeveragel #soothinggel #aloe #luxurylifestyle #bodycare",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 3575,
+          "ctr": 0.9,
+          "duration": 20.6,
+          "win": 0.8329,
+          "cover": "/angle-media/7382634078379884545.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A3",
+            "A4",
+            "A8",
+            "A9",
+            "A11"
+          ]
+        },
+        {
+          "id": "7583584496839868432",
+          "title": "Áo sơ mi nam giá giảm 40%: Đừng bỏ lỡ cơ hội!",
+          "brand": "Việt Tín- Thời trang nam cao cấp",
+          "industry": "Men's Clothing",
+          "like": 6052,
+          "ctr": 0.22,
+          "duration": 21.5,
+          "win": 0.7197,
+          "cover": "/angle-media/7583584496839868432.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6",
+            "A8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A14",
+      "name": "Tiện lợi – nhanh – tức thì",
+      "short": "Convenience / speed",
+      "desc": "Bán sự tiện: 1 phút, 10 giây, bỏ túi, 2 trong 1, dùng là thấy ngay, giải pháp tức thì.",
+      "count": 43,
+      "share": 0.067,
+      "avg_win": 0.456,
+      "win_index": 46,
+      "avg_ctr": 0.221,
+      "median_like": 1880,
+      "top10_rate": 0,
+      "beauty_count": 12,
+      "beauty_share": 0.103,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 6
+        },
+        {
+          "name": "Cosmetics",
+          "count": 4
+        },
+        {
+          "name": "Cell Phones",
+          "count": 4
+        }
+      ],
+      "coverage": "partial",
+      "coverage_note": "S4 educational/convenience; thiếu device \"tức thì 1 bước\"",
+      "examples": [
+        {
+          "id": "7536210063624142866",
+          "title": "KEM PHỤC HỒI ĐA NĂNG CICAPLAST B5+ | LỰA CHỌN CỦA GIA ĐÌNH HẠT NHÀI #larocheposayvn #cicaplast #kemphuchoi #kemduongphuchoi #chamsocda #kemduongb5",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 131480,
+          "ctr": 0.47,
+          "duration": 30.4,
+          "win": 0.8584,
+          "cover": "/angle-media/7536210063624142866.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A5",
+            "A12",
+            "A14"
+          ]
+        },
+        {
+          "id": "7522052465467424785",
+          "title": "Cấy sợi sinh học - Nâng cơ  - Trẻ Hoá - Xoá Nhăn Ưu Đãi 80% chỉ còn 2999k Nhanh tay để lại số điện thoại để nhận ưu đãi.",
+          "brand": "",
+          "industry": "Aesthetic Medicine",
+          "like": 52307,
+          "ctr": 0.32,
+          "duration": 27.4,
+          "win": 0.8174,
+          "cover": "/angle-media/7522052465467424785.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A6",
+            "A14",
+            "A18"
+          ]
+        },
+        {
+          "id": "7539790814144053265",
+          "title": "Nghe đâu lót ẩm lót dầu nhà tui đang được mấy bà quan tâm lắm. Nhanh tay vào live đi giá tốt cho mấy bà còn tư vấn chi tiết cho luôn nghe #xuhuong #judydollvn #viral #fyp #reviewlamdep",
+          "brand": "",
+          "industry": "Cosmetics",
+          "like": 44078,
+          "ctr": 0.11,
+          "duration": 16.3,
+          "win": 0.7669,
+          "cover": "/angle-media/7539790814144053265.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6",
+            "A10",
+            "A14"
+          ]
+        },
+        {
+          "id": "7393247682367832080",
+          "title": "Mi giả không cần keo",
+          "brand": "",
+          "industry": "Cosmetics",
+          "like": 189115,
+          "ctr": 0.06,
+          "duration": 64,
+          "win": 0.7578,
+          "cover": "/angle-media/7393247682367832080.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A7",
+            "A14"
+          ]
+        },
+        {
+          "id": "7403593475294085136",
+          "title": "Mi giả không cần keo",
+          "brand": "",
+          "industry": "Cosmetics",
+          "like": 147259,
+          "ctr": 0.04,
+          "duration": 66.5,
+          "win": 0.7506,
+          "cover": "/angle-media/7403593475294085136.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A7",
+            "A14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "name": "Quà tặng – cảm xúc – dịp",
+      "short": "Gifting / occasion",
+      "desc": "Bán bằng cảm xúc và dịp: tặng người yêu, vợ, mẹ, 8/3, 20/10, Valentine, Tết, Giáng sinh, sinh nhật.",
+      "count": 38,
+      "share": 0.059,
+      "avg_win": 0.44,
+      "win_index": 44,
+      "avg_ctr": 0.327,
+      "median_like": 844,
+      "top10_rate": 0,
+      "beauty_count": 7,
+      "beauty_share": 0.06,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 4
+        },
+        {
+          "name": "Home Decor",
+          "count": 4
+        },
+        {
+          "name": "Women's Clothing",
+          "count": 4
+        }
+      ],
+      "coverage": "gap",
+      "coverage_note": "Không có góc dịp/quà tặng; S5 WHEN chỉ áp cho flash-sale",
+      "examples": [
+        {
+          "id": "7434082599734657041",
+          "title": "CHỈ MẸ BIẾT KHI NÀO CẦN MẠNH MẼ, LÚC NÀO NÊN DỊU DÀNG Đôi khi, mẹ biết mình cần phải đóng vai “mẹ gấu” mạnh mẽ để con thêm vững bước. Nhưng có lúc, mẹ hiểu rằng mình nên dịu dàng như “nàng thiên nga” cho con những vỗ về yêu thương. Giống như mẹ, Nước giặt xả MaxKleen cũng vừa mạnh mẽ đánh bay mọi vết bẩn và vi khuẩn, vừa dịu êm nâng niu từng sợi vải và lưu hương trọn ngày dài. 💜 MaxKleen - Mạnh mẽ và Dịu êm, như chính mẹ!  #maxkleenvietnam #nuocgiatxamaxkleen #ManhMe #DiuEm",
+          "brand": "",
+          "industry": "Cleaning Supplies",
+          "like": 39035,
+          "ctr": 0.71,
+          "duration": 30,
+          "win": 0.8807,
+          "cover": "/angle-media/7434082599734657041.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A13"
+          ]
+        },
+        {
+          "id": "7582938316497403912",
+          "title": "Tết đến là lịch hẹn dày đặc, tiệc tùng nối tiếp, sáng chưa kịp tỉnh đã phải “on mode” đón khách. Đánh thức giác quan ngay với Marvis Classic Strong Mint – vị bạc hà mát lạnh hoà cùng cảm giác tươi mát, mang lại cảm giác sảng khoái bừng tỉnh chỉ sau vài nhịp chải răng #Marvis #Marvisvietnam #MarvelYourRoutine #DanhThucGiacQuan #RefreshYourSenses",
+          "brand": "marvis",
+          "industry": "Watches",
+          "like": 41861,
+          "ctr": 0.44,
+          "duration": 15,
+          "win": 0.8397,
+          "cover": "/angle-media/7582938316497403912.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A13"
+          ]
+        },
+        {
+          "id": "7351366079493718018",
+          "title": "Trả lời @ngọc hân 93  gần về giá củ rôid giờ vẫn còn tri ân 3 hũ nha ce nhấp vào xem kĩ giá và tặng nếu còn mã mn săn sớm",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 85939,
+          "ctr": 0.1,
+          "duration": 53.4,
+          "win": 0.7706,
+          "cover": "/angle-media/7351366079493718018.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6",
+            "A13",
+            "A18"
+          ]
+        },
+        {
+          "id": "7558854140401238032",
+          "title": "Món quà cực xinh nhân ngày 20-10 tại Tea.Joy #phuongdian #ancungtiktok #teajoy #ngayphunuvietnam #quan3",
+          "brand": "",
+          "industry": "Food & Fresh Produce",
+          "like": 566,
+          "ctr": 0.97,
+          "duration": 56.9,
+          "win": 0.7254,
+          "cover": "/angle-media/7558854140401238032.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A13"
+          ]
+        },
+        {
+          "id": "7321374839745560577",
+          "title": "Cô gì ơi! Tết đến rồi❤️ #xuhuong #thinhhanh #tet2023 #codon #capcut",
+          "brand": "",
+          "industry": "Other Apparel & Accessories",
+          "like": 460,
+          "ctr": 0.96,
+          "duration": 9.7,
+          "win": 0.7168,
+          "cover": "/angle-media/7321374839745560577.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A10",
+            "A13"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A7",
+      "name": "So sánh – thay thế (us vs them)",
+      "short": "Comparison",
+      "desc": "Đặt cạnh đối thủ / cách cũ: so với, thay vì, tốt hơn, rẻ hơn, không cần… để chốt lợi thế.",
+      "count": 15,
+      "share": 0.023,
+      "avg_win": 0.443,
+      "win_index": 44,
+      "avg_ctr": 0.083,
+      "median_like": 3294,
+      "top10_rate": 0,
+      "beauty_count": 8,
+      "beauty_share": 0.068,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 5
+        },
+        {
+          "name": "Cosmetics",
+          "count": 3
+        },
+        {
+          "name": "IT Services",
+          "count": 1
+        }
+      ],
+      "coverage": "partial",
+      "coverage_note": "Product Aware cho phép \"so sánh/proof\"; thiếu visual device & template us-vs-them",
+      "examples": [
+        {
+          "id": "7492246259974455313",
+          "title": "Làn da mịn màng chỉ với 1 LIỆU TRÌNH Laser Co2. Ưu đãi giảm 65% tại đây! #thammylinhanh #tmvlinhanh #lamdep #dadep #laser #laserco2",
+          "brand": "",
+          "industry": "Aesthetic Medicine",
+          "like": 22433,
+          "ctr": 0.37,
+          "duration": 25.7,
+          "win": 0.8022,
+          "cover": "/angle-media/7492246259974455313.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6",
+            "A7"
+          ]
+        },
+        {
+          "id": "7393247682367832080",
+          "title": "Mi giả không cần keo",
+          "brand": "",
+          "industry": "Cosmetics",
+          "like": 189115,
+          "ctr": 0.06,
+          "duration": 64,
+          "win": 0.7578,
+          "cover": "/angle-media/7393247682367832080.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A7",
+            "A14"
+          ]
+        },
+        {
+          "id": "7504050718542938129",
+          "title": "Nhìn tự tin và cao hơn hẳn luôn #daichonggulung #daichonggu #daithanglung #phattrienbanthan #gym",
+          "brand": "",
+          "industry": "Medical Services",
+          "like": 80859,
+          "ctr": 0.07,
+          "duration": 46.3,
+          "win": 0.7573,
+          "cover": "/angle-media/7504050718542938129.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A7",
+            "A12"
+          ]
+        },
+        {
+          "id": "7403593475294085136",
+          "title": "Mi giả không cần keo",
+          "brand": "",
+          "industry": "Cosmetics",
+          "like": 147259,
+          "ctr": 0.04,
+          "duration": 66.5,
+          "win": 0.7506,
+          "cover": "/angle-media/7403593475294085136.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A7",
+            "A14"
+          ]
+        },
+        {
+          "id": "7517529435550498833",
+          "title": "Trả lời @Huyền Phạm  ⸻ [❄️ CĂNG BÓNG ĐÀN HỒI HỒNG HÀO DA – GIẢM NHĂN SƯỚNG MÊ LY] Em mới rinh MÁY MASSAGE lăn lạnh 2in1 mà mê quá đi mất 😍 ✨ Vỏ nhựa ABS chắc tay, thiết kế sang xịn 🧊 2 đầu lăn chứa đá PE giữ lạnh lâu – vừa đủ mát lạnh da, không sốc nhiệt  🌬️ KHÔNG CẦN THÊM NƯỚC, CHỈ CẦN ĐỂ TRONG NGĂN ĐÁ TỦ LẠNH → khi rảnh lấy ra lăn cái là da mát rượi, đã cực kỳ 🌸 Giảm nhăn – nâng cơ – se khít – da hồng hào lên từng ngày 🎁 Nhìn xịn vậy mà giá vài chục cành săn phờ ri ship luôn đã thiệt chớ #thanhlanmassage #maymassage2in1 #maymassagelanlanh #conlanmassage #conlandalanhmassage #xuhuong #top1trendy #maymassage #massage #sanchacda #dadep  @TOP TRENDING  @TOP TRENDING  @TOP TRENDING",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 17745,
+          "ctr": 0.02,
+          "duration": 227.8,
+          "win": 0.5854,
+          "cover": "",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A3",
+            "A6",
+            "A7",
+            "A8",
+            "A10",
+            "A14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "name": "Trend – vibe – POV / meme",
+      "short": "Trend / culture",
+      "desc": "Bắt trend âm thanh, POV, biến hình, nhảy, meme — mua bằng văn hoá giải trí chứ không bằng công dụng.",
+      "count": 156,
+      "share": 0.243,
+      "avg_win": 0.431,
+      "win_index": 43,
+      "avg_ctr": 0.265,
+      "median_like": 1697,
+      "top10_rate": 0,
+      "beauty_count": 34,
+      "beauty_share": 0.291,
+      "industry_mix": [
+        {
+          "name": "Women's Clothing",
+          "count": 24
+        },
+        {
+          "name": "Home Decor",
+          "count": 22
+        },
+        {
+          "name": "Skincare",
+          "count": 18
+        }
+      ],
+      "coverage": "gap",
+      "coverage_note": "Không có nhóm trend/audio-native/POV/meme trong 9 visual hook; dù đây là angle đông nhất dữ liệu VN",
+      "examples": [
+        {
+          "id": "7285881527451910146",
+          "title": "Trả lời @Nguyễn K An488 thanh tô xin chào #xuhuong",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 235674,
+          "ctr": 0.12,
+          "duration": 43.7,
+          "win": 0.7903,
+          "cover": "/angle-media/7285881527451910146.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A10"
+          ]
+        },
+        {
+          "id": "7573623662215086088",
+          "title": "Muốn xinhh đẹp thì phải sẵn váy trong tủ đồ nha mấy bồ 🥳🥳 #vaydutiecsangchanh #vayxinh #vaythietke #xuhuong #vayxinhmoingay",
+          "brand": "",
+          "industry": "Women's Clothing",
+          "like": 5474,
+          "ctr": 0.56,
+          "duration": 18,
+          "win": 0.7839,
+          "cover": "/angle-media/7573623662215086088.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A10"
+          ]
+        },
+        {
+          "id": "7366886964459208705",
+          "title": "Trời ơi thơm quá tậu 3 chai nàu chắc tắm cả năm không hết quá 😂💕 #mesaylamdep #reviewlamdep #xuhuong #thebol #suatamthebol",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 118122,
+          "ctr": 0.11,
+          "duration": 33.8,
+          "win": 0.7783,
+          "cover": "/angle-media/7366886964459208705.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A10",
+            "A17"
+          ]
+        },
+        {
+          "id": "7458177348322295824",
+          "title": "Thích làm em bé nhưng mê nhạc remix kiểu: 🧸 #hellabeauty #bodymist",
+          "brand": "",
+          "industry": "Fragrances & Perfumes",
+          "like": 107418,
+          "ctr": 0.11,
+          "duration": 25.7,
+          "win": 0.7767,
+          "cover": "/angle-media/7458177348322295824.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A10"
+          ]
+        },
+        {
+          "id": "7525446420766244880",
+          "title": "mask êm, đắp da mướt mịn lắm nha 🫶🫧🍒#colorkey #colorkeyvn #colorkeyluminous #fyp #xuhuong #skincare #matnab5 #matnaduongda",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 76119,
+          "ctr": 0.1,
+          "duration": 25.8,
+          "win": 0.7689,
+          "cover": "/angle-media/7525446420766244880.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A2",
+            "A9",
+            "A10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A16",
+      "name": "Trải nghiệm – địa điểm – sự kiện",
+      "short": "Experience / event",
+      "desc": "Bán trải nghiệm: địa điểm, du lịch, quán, không khí lễ, show, phim, sự kiện.",
+      "count": 22,
+      "share": 0.034,
+      "avg_win": 0.415,
+      "win_index": 42,
+      "avg_ctr": 0.349,
+      "median_like": 363,
+      "top10_rate": 0,
+      "beauty_count": 4,
+      "beauty_share": 0.034,
+      "industry_mix": [
+        {
+          "name": "Home Decor",
+          "count": 3
+        },
+        {
+          "name": "Women's Clothing",
+          "count": 3
+        },
+        {
+          "name": "Language Training",
+          "count": 2
+        }
+      ],
+      "coverage": "gap",
+      "coverage_note": "Không có góc trải nghiệm/địa điểm/sự kiện",
+      "examples": [
+        {
+          "id": "7445346980216717329",
+          "title": "Kem chống nắng nâng tông Hàn Quốc MinUni SPF50+/ PA++++ dành cho mọi loại da. Kem chống nắng cho da mụn , kem chống nắng cho da dầu , kem chống nắng cho da nhạy cảm , kem chống nắng cho da khô .",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 5291,
+          "ctr": 0.08,
+          "duration": 36.5,
+          "win": 0.6718,
+          "cover": "/angle-media/7445346980216717329.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A15",
+            "A16"
+          ]
+        },
+        {
+          "id": "7458111058853003265",
+          "title": "Sự kiện Beauty Submit vừa qua là bước đầu đánh dấu sự hợp tác giữa Kocovina và đối tác chiến lược Gen Group. Cùng xem CEO hai bên nói gì về lần hợp tác này nhé #kocovina #beautysummit #myphamhanquoc",
+          "brand": "",
+          "industry": "Cosmetics",
+          "like": 13,
+          "ctr": 0.98,
+          "duration": 115.8,
+          "win": 0.6663,
+          "cover": "/angle-media/7458111058853003265.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A16"
+          ]
+        },
+        {
+          "id": "7713991769809010696",
+          "title": "PHÁ BỎ ĐỊNH KIẾN HỌC ONLINE DỄ BỎ CUỘC: CHINH PHỤC JLPT NGAY TẠI NHÀ VỚI C.AM K.ẾT ĐẦU RA BẰNG VĂN BẢN TẠI KOHI! Bạn muốn lấy bằng JLPT nhưng không có thời gian đến trung tâm, lại sợ học Online một mình dễ nản? Lớp tiếng Nhật Online tương tác trực tiếp tại Kohi giải quyết triệt để vấn đề này: ✅ Tương tác trực tiếp: Học trực tuyến 2 chiều cùng đội ngũ giảng viên N1, N2, nói không với video thu sẵn. ✅ Có người đốc thúc sát sao: Đội ngũ dịch vụ khách hàng luôn theo sát tiến độ học tập, kịp thời hỗ trợ khi bạn bận rộn. ✅ Kết quả được kiểm chứng thực tế: Hơn 500 học viên đỗ JLPT chỉ trong một kỳ tại một miền của hệ thống Kohi. ✅ An tâm tuyệt đối: Lộ trình tinh gọn, ký Bản c.am k.ết chất lượng đầu ra có dấu đỏ minh bạch ngay khi nhập học. 👉 Gửi tin nhắn ngay hôm nay để Kohi tư vấn chi tiết lịch khai giảng gần nhất cho bạn! --------------------------- HỆ THỐNG CHUỖI CƠ SỞ 🏠 𝐂𝐨̛ 𝐬𝐨̛̉ 𝐦𝐢𝐞̂̀𝐧 𝐁𝐚̆́𝐜: 383 Trần Đại Nghĩa, P. Tương Mai, Q. Hoàng Mai, TP. Hà Nội Hotline: 032.505.0383 🏠 𝐂𝐨̛ 𝐬𝐨̛̉ 𝐦𝐢𝐞̂̀𝐧 𝐓𝐫𝐮𝐧𝐠: 205 - 207 Nguyễn Văn Linh, P. Phước Ninh, Q. Hải Châu, TP. Đà Nẵng Hotline: 083.6446.333 🏠 𝐂𝐨̛ 𝐬𝐨̛̉ 𝐦𝐢𝐞̂̀𝐧 𝐍𝐚𝐦: 📍 CS1: 453 Sư Vạn Hạnh, Phường 12, Quận 10, TP.HCM Hotline: 0971.539.453 📍 CS: 660 Sư Vạn Hạnh, Phường 12, Quận 10, TP.HCM Hotline: 0358.646.660 📞 𝐊𝐡𝐨́𝐚 𝐡𝐨̣𝐜 𝐎𝐧𝐥𝐢𝐧𝐞 𝐪𝐮𝐚 𝐙𝐨𝐨𝐦: 0987.634.373 - 0915.910.383 - 0913.780.383",
+          "brand": "",
+          "industry": "Language Training",
+          "like": 0,
+          "ctr": 0.92,
+          "duration": 53.8,
+          "win": 0.6257,
+          "cover": "/angle-media/7713991769809010696.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A2",
+            "A6",
+            "A8",
+            "A14",
+            "A16",
+            "A18"
+          ]
+        },
+        {
+          "id": "7591922922362191888",
+          "title": "💘 MUỐN HẸN HÒ KIỂU MỚI? THỬ “TRỐN VÀO” WISH HOME XEM! 💘 Lâu lâu thay đổi một chút, rời xa mấy buổi cà phê hay rạp phim quen thuộc, hai đứa tìm một nơi riêng tư hơn để hẹn hò — và đó chính là lúc Wish Home lên ngôi ✨ Wish Home mang đến cho bạn một không gian chỉ dành cho hai người: 🌿 Tự check-in nhẹ nhàng, không gặp lễ tân – riêng tư từ lúc bước vào 🧺 Phòng decor ấm áp, sạch thơm và cực chill, hợp mọi kiểu mood 🎬 Máy chiếu 4K biến phòng thành rạp phim thu nhỏ, hai đứa nằm xem phim ôm nhau cho ấm 🛁 Bồn tắm nước nóng giúp cả hai thư giãn, xua tan cái lạnh ngoài trời 🛏️ Giường siêu êm, chỉ cần nằm xuống là muốn ở cạnh nhau lâu thêm chút nữa 🌬 Ban công thoáng, đứng cùng nhau ngắm phố xíu rồi lại quay vào ôm tiếp Một buổi hẹn hò đơn giản nhưng đủ ấm, đủ gần, đủ để hai người cảm nhận rõ rằng: chỉ cần ở cạnh nhau là thấy hạnh phúc. 👉 Nếu bạn đang tìm một nơi để “đổi gió”, làm mới cảm xúc và có không gian riêng trọn vẹn, Wish Home chính là điểm hẹn hoàn hảo. 💖 WISH HOME – KHÔNG GIAN YÊU THÍCH CỦA CÁC CẶP ĐÔI 📍 117 ngõ 172 Phú Diễn (cạnh Đại học Tài Nguyên & Môi Trường) 📞 Booking: 036.323.8877 #wishhomehanoi #wishhomephuly #homestayhanoi #homestaycaudien #homestaycapdoi",
+          "brand": "",
+          "industry": "Other Life Services",
+          "like": 869,
+          "ctr": 0.47,
+          "duration": 60.5,
+          "win": 0.6224,
+          "cover": "/angle-media/7591922922362191888.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A2",
+            "A4",
+            "A11",
+            "A13",
+            "A16"
+          ]
+        },
+        {
+          "id": "7717947419917287432",
+          "title": "NGẮM NHÌN LẠI NHỮNG “ĐIỂM CHẠM” VĂN HOÁ CỦA 7799WST TẠI DỰ ÁN DẤU MÀI SON - TRIỂN LÃM “SONG HÀNH” 🌟 Hai ngày 05 - 06/12 vừa qua, triển lãm “SONG HÀNH” đã chính thức diễn ra, khép lại một chặng đường nhiều dấu ấn của dự án Dấu Mài Son. Là đơn vị tài trợ kim cương của dự án, nhà 7799 đã có dịp gặp gỡ và chiêm ngưỡng những tác phẩm Sơn mài được sáng tạo bởi các học viên Cao học, Trường Đại học Mỹ thuật Việt Nam. Với chúng mình, “Song Hành” không chỉ là một triển lãm nghệ thuật, mà còn là không gian để khám phá thêm những cách tiếp cận mới đối với chất liệu và di sản văn hóa Việt. Qua từng tác phẩm, câu chuyện sáng tạo và góc nhìn riêng của người nghệ sĩ, nhà 7799 tìm thấy nhiều nguồn cảm hứng quý giá, mở ra những liên tưởng mới trong cách đưa bản sắc Việt vào không gian cưới - nơi mỗi chất liệu, đường nét hay biểu tượng văn hóa đều có thể trở thành một phần trong câu chuyện tình yêu của các cặp đôi. Với 7799WST, đồng hành cùng Dấu Mài Son không đơn thuần là một sự hợp tác giữa hai lĩnh vực tưởng chừng khác biệt. Đó còn là sự gặp gỡ trong cùng một niềm trân quý dành cho văn hóa Việt, cùng tin tưởng rằng di sản sẽ luôn có những cách thức mới để hiện diện và tiếp tục được kể trong dòng chảy đương đại. 7799WST trân trọng tinh thần sáng tạo, sự tâm huyết và nỗ lực của đội ngũ thực hiện dự án, đặc biệt là những người trẻ đã dành thời gian, công sức để đưa nghệ thuật Sơn mài đến gần hơn với công chúng. Hy vọng rằng, từ những cuộc gặp gỡ tại “Song Hành”, tình yêu dành cho nghệ thuật và văn hóa Việt sẽ tiếp tục được nuôi dưỡng, mở ra thêm nhiều hành trình kết nối ý nghĩa trong tương lai. 💫7799 Wedding Storyteller tự hào được đồng hành, góp một nhịp nối để những giá trị văn hóa Việt tiếp tục được nâng niu và viết tiếp qua góc nhìn của thế hệ hôm nay!  ——— 7799 Wedding Storyteller - Affordable Luxury Wedding Địa chỉ: 9 Tô Hiến Thành, Hai Bà Trưng, Hà Nội Hotline: 038 511 7799 #7799wst #weddingconcept #weddingdecor #weddingidea",
+          "brand": "",
+          "industry": "Home Decor",
+          "like": 1,
+          "ctr": 0.91,
+          "duration": 109,
+          "win": 0.6208,
+          "cover": "",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A6",
+            "A9",
+            "A12",
+            "A13",
+            "A16",
+            "A18"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A4",
+      "name": "Review – trải nghiệm người thật",
+      "short": "UGC review",
+      "desc": "Người dùng thật tự nói: mình đã dùng, review thật, cảm nhận, có đáng mua, mua lần 2, chân ái.",
+      "count": 55,
+      "share": 0.086,
+      "avg_win": 0.36,
+      "win_index": 36,
+      "avg_ctr": 0.142,
+      "median_like": 1514,
+      "top10_rate": 0,
+      "beauty_count": 14,
+      "beauty_share": 0.12,
+      "industry_mix": [
+        {
+          "name": "Skincare",
+          "count": 12
+        },
+        {
+          "name": "Women's Clothing",
+          "count": 7
+        },
+        {
+          "name": "Home Decor",
+          "count": 4
+        }
+      ],
+      "coverage": "full",
+      "coverage_note": "Visual \"testimonial-to-camera\"; UGC; S4 format testimonial",
+      "examples": [
+        {
+          "id": "7549154028065062913",
+          "title": "“Siêu phẩm” Xúc xích Xì Xèo mới với sự kết hợp độc đáo của kẹo nổ bùng vị, xốt thơm ngon và xúc xích giòn giòn, cùng bộ dụng cụ chiên xúc xích cực kì thú vị, sẵn sàng cho bạn những trải nghiệm siêu vuii. Thử ngay thôi nào! #heocaoboi #snackdinhduongheocaoboi #snackdinhduong",
+          "brand": "",
+          "industry": "Food & Fresh Produce",
+          "like": 46385,
+          "ctr": 0.48,
+          "duration": 30,
+          "win": 0.851,
+          "cover": "/angle-media/7549154028065062913.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A4",
+            "A8",
+            "A9",
+            "A15"
+          ]
+        },
+        {
+          "id": "7382634078379884545",
+          "title": "💧 Top những sản phẩm hối hận vì đã mua  Top 1: Gel nha đam nhà CoBa's Daughter  Gel gì mà dùng 1 lần là da láng mịn kinh khủng, đã vậy còn mát lạnh như mùa đông nữa 🥵. Cứ ngỡ gel dưỡng với 99% dịch nha đam thì sẽ thấm từ từ, ai dè thoa lên là thấm ngay vào da, không kịp cảm nhận gì lun hic  #cobasdaughter #premium #personalcare #vegan #aloeveragel #soothinggel #aloe #luxurylifestyle #bodycare",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 3575,
+          "ctr": 0.9,
+          "duration": 20.6,
+          "win": 0.8329,
+          "cover": "/angle-media/7382634078379884545.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A3",
+            "A4",
+            "A8",
+            "A9",
+            "A11"
+          ]
+        },
+        {
+          "id": "7486980988901998599",
+          "title": "Mùa hè Địa Trung Hải – nơi nắng vàng sóng sánh trên làn nước trong xanh, hòa quyện cùng hương thơm tươi mát. YSL Beauty chắt chiu tinh hoa mùa hè ấy vào Libre L’Eau Nue – phiên bản ‘dầu trong nước’ đầu tiên của dòng Libre huyền thoại, một trải nghiệm hương thơm đầy mê hoặc, dành riêng cho những tâm hồn phóng khoáng, khao khát tự do như cô nàng Dua Lipa. #yslbeautyvn #LIBRE",
+          "brand": "yslmexico",
+          "industry": "Fragrances & Perfumes",
+          "like": 33286,
+          "ctr": 0.33,
+          "duration": 10,
+          "win": 0.8075,
+          "cover": "/angle-media/7486980988901998599.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A4"
+          ]
+        },
+        {
+          "id": "7533574297249038337",
+          "title": "Trà Lạc Tiên Tâm Sen TH true HERBAL: Bí quyết cho giấc ngủ ngon 🌿🌙 Bạn có biết, một giấc ngủ chất lượng là nền tảng cho một ngày dài tràn đầy năng lượng? Hãy để Trà Lạc Tiên Tâm Sen TH true HERBAL giúp bạn tìm lại sự an yên sau một ngày làm việc căng thẳng. Với công thức từ những loại thảo dược thiên nhiên, sản phẩm mang lại những lợi ích tuyệt vời: Lạc Tiên giúp an thần, thư giãn thần kinh, làm dịu tâm trạng. Tâm Sen hỗ trợ giấc ngủ sâu và ngon hơn, giảm thiểu tình trạng trằn trọc. Chỉ cần một ly trà ấm nóng trước khi ngủ, bạn sẽ cảm nhận được sự thư thái lan tỏa khắp cơ thể, giúp bạn dễ dàng chìm vào giấc ngủ. Sáng mai thức dậy, bạn sẽ thấy mình sảng khoái và tràn đầy năng lượng hơn bao giờ hết. #THtrueHERBAL #LacTienTamSen #NguNgon #AnThan #ThaoDuocThienNhien",
+          "brand": "",
+          "industry": "Non-alcoholic Beverages",
+          "like": 4936,
+          "ctr": 0.47,
+          "duration": 49.2,
+          "win": 0.7586,
+          "cover": "/angle-media/7533574297249038337.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A3",
+            "A4",
+            "A6",
+            "A11"
+          ]
+        },
+        {
+          "id": "7532818711805739025",
+          "title": "✨ Da bật tông sau 1 tuần? Không tin thì thử ngay loạt sản phẩm đang viral khắp TikTok này 😍\n🌿 Từ sữa rửa mặt, toner đến ủ trắng đều đang cháy hàng!\nBạn đã thử chưa?\n👉 #biomocha – sạch sâu, mát da từng lỗ chân lông\n👉 #ủ trắng body – da trắng bật tông sau 7 ngày? Có thật không?!\n👉 #sachda – toner quốc dân nhà nhà dùng\n👉 #suaru amathuxley – sữa rửa mặt ngừa mụn best-seller\n👉 #srmsvr – phục hồi da yếu, da treatment “nghiện” luôn!\n\n📈 Tất cả đều đang lên xu hướng và được săn lùng cực gắt 🔥\n🛒 Ghé shop test thử – biết đâu bạn tìm thấy “chân ái” skincare 💖\n#XuHuongTrenTikTok #skincareviral #reviewchanthat #lamdepmoingay #duongda",
+          "brand": "",
+          "industry": "Skincare",
+          "like": 22874,
+          "ctr": 0.11,
+          "duration": 50.4,
+          "win": 0.7511,
+          "cover": "/angle-media/7532818711805739025.jpg",
+          "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+          "pos": [
+            "A1",
+            "A2",
+            "A4",
+            "A9",
+            "A10",
+            "A11",
+            "A18"
+          ]
+        }
+      ]
+    }
+  ],
+  "beauty_top": [
+    {
+      "id": "A10",
+      "name": "Trend – vibe – POV / meme",
+      "count": 34
+    },
+    {
+      "id": "A1",
+      "name": "Nỗi đau – gọi tên vấn đề",
+      "count": 33
+    },
+    {
+      "id": "A15",
+      "name": "Routine – quy trình – hướng dẫn",
+      "count": 26
+    },
+    {
+      "id": "A6",
+      "name": "Giá – ưu đãi – offer",
+      "count": 23
+    },
+    {
+      "id": "A9",
+      "name": "Demo – cận cảnh – ASMR",
+      "count": 21
+    },
+    {
+      "id": "A2",
+      "name": "Kết quả – Before/After",
+      "count": 20
+    },
+    {
+      "id": "A11",
+      "name": "Thành phần – an toàn – tự nhiên",
+      "count": 15
+    },
+    {
+      "id": "A4",
+      "name": "Review – trải nghiệm người thật",
+      "count": 14
+    }
+  ],
+  "framework": {
+    "verbal_8": [
+      "Labels",
+      "Questions",
+      "Conditionals",
+      "Commands",
+      "Statements",
+      "Lists/Steps",
+      "Narratives",
+      "Exclamations"
+    ],
+    "visual_9": [
+      "pattern-interrupt frame-1",
+      "demonstration cut ≤2s",
+      "unboxing ASMR",
+      "before/after split",
+      "hands-only POV",
+      "price reveal cuối",
+      "testimonial-to-camera",
+      "screen-recording",
+      "prop sai kỳ vọng"
+    ],
+    "covered_full": [
+      "A18",
+      "A2",
+      "A6",
+      "A1",
+      "A9",
+      "A4"
+    ],
+    "covered_partial": [
+      "A12",
+      "A11",
+      "A3",
+      "A15",
+      "A5",
+      "A8",
+      "A14",
+      "A7"
+    ],
+    "gaps": [
+      "A17",
+      "A13",
+      "A10",
+      "A16"
+    ],
+    "gap_angles": [
+      "Hài hước – giật gân – nhây",
+      "Quà tặng – cảm xúc – dịp",
+      "Trend – vibe – POV / meme",
+      "Trải nghiệm – địa điểm – sự kiện"
+    ],
+    "framework_gaps": [
+      "S8 chỉ ghi \"học từ ad thắng\" — không có schema, không có điểm, không có nhịp lấy dữ liệu",
+      "9 visual hook thiếu 4 family đang thắng thật ở VN: trend/audio-native, dịp-quà, trải nghiệm-địa điểm, hài hước-giật gân",
+      "Chưa có \"angle library\" + cổng đa dạng góc (hiện chỉ gate theo tầng awareness & S.C.O.R.E)",
+      "Chưa phân công agent/nguồn dữ liệu/nhịp cào cho vòng học angle thắng",
+      "Chưa có tiêu chí \"đủ\" cho vòng học: bao nhiêu ad, bao nhiêu ngành, độ tươi bao lâu"
+    ],
+    "verdict": "Framework đủ cho sản xuất & đo lường (S0–S8, G1–G8), nhưng KHÔNG đủ cho vòng học angle từ thị trường: 6/18 nhóm full, 8/18 partial, 4/18 gap; thiếu data loop và phân công agent.",
+    "proposed_v12": [
+      {
+        "id": "W1",
+        "title": "Thư viện 18 Angle thắng (Angle Library)",
+        "detail": "Đưa bảng 18 nhóm angle + win_index + ví dụ vào framework, cập nhật theo tuần từ dữ liệu Top Ads VN."
+      },
+      {
+        "id": "W2",
+        "title": "Bổ sung 4 family angle còn thiếu vào S3",
+        "detail": "Trend/audio-native/POV · Dịp-quà tặng · Trải nghiệm-địa điểm · Hài hước-giật gân — mỗi family 3–5 hook mẫu + 1 visual device."
+      },
+      {
+        "id": "W3",
+        "title": "Gate G9 — Đa dạng góc",
+        "detail": "50 hook phải phủ ≥6/18 nhóm angle, có ≥1 hook từ top-3 angle thắng của ngành, ghi rõ angle_id cho từng hook."
+      },
+      {
+        "id": "W4",
+        "title": "Vòng radar 7 ngày (Winning Angle Radar)",
+        "detail": "AG-01→AG-05 chạy hằng tuần: cào 500+ ad VN → gắn nhãn → chấm win_index → đối chiếu framework → cập nhật app. Ad thắng quay lại S3 làm nguồn hook."
+      },
+      {
+        "id": "W5",
+        "title": "Media pattern từ dữ liệu",
+        "detail": "Dữ liệu VN 180 ngày: ≤15s win_index cao nhất (54) và giảm dần theo độ dài (>60s còn 39). Đưa khuyến nghị độ dài vào S4/S7."
+      }
+    ]
+  },
+  "agents": [
+    {
+      "id": "AG-01",
+      "codename": "Scout",
+      "name": "Agent cào dữ liệu",
+      "color": "#5EE0A8",
+      "status": "done",
+      "mission": "Cào ad thắng thật từ TikTok Creative Center Top Ads (VN, 30/180 ngày, sort CTR/For You), mở rộng Meta Ad Library + Google Ads Transparency khi có quyền.",
+      "inputs": [
+        "country=VN",
+        "period=30/180d",
+        "order=for_you/ctr",
+        "industry filter"
+      ],
+      "outputs": [
+        "raw/tiktok_topads.jsonl (1.000 ad)",
+        "meta: pages, total_count, captured_at"
+      ],
+      "kpi": "≥500 ad/lượt · dedupe theo ad id · 0 ad ngoài VN",
+      "cadence": "Daily 06:00 · Weekly deep 180d",
+      "handoff": "AG-02",
+      "proof": "1.000 ad unique · 41 trang · 2 kỳ (30d/180d) · 2 kiểu sort (For You/CTR)"
+    },
+    {
+      "id": "AG-02",
+      "codename": "Curator",
+      "name": "Agent làm sạch & gắn nhãn",
+      "color": "#7FD4FF",
+      "status": "done",
+      "mission": "Lọc tiếng Việt, bỏ ad tự quảng cáo của TikTok, map ngành, gắn 18 nhãn angle bằng từ khóa + hashtag.",
+      "inputs": [
+        "raw ads jsonl"
+      ],
+      "outputs": [
+        "ads_labeled (645 ad vi)",
+        "18 angle labels · 509 ad có nhãn (79%)"
+      ],
+      "kpi": "≥65% ad có ≥1 nhãn · không trùng id · giữ nguyên ad_title gốc",
+      "cadence": "Mỗi lần AG-01 chạy xong",
+      "handoff": "AG-03",
+      "proof": "642 ad tiếng Việt · 443 ad có nhãn (69%) · 18 nhãn"
+    },
+    {
+      "id": "AG-03",
+      "codename": "Angle Analyst",
+      "name": "Agent chấm điểm angle",
+      "color": "#FFD166",
+      "status": "done",
+      "mission": "Tính win score (65% percentile CTR + 35% percentile like), xếp hạng 18 angle, lấy ví dụ tốt nhất, đo mẫu media (độ dài, format).",
+      "inputs": [
+        "ads_labeled"
+      ],
+      "outputs": [
+        "winning_angles.json",
+        "top 60 ad + thumbnail 360×640"
+      ],
+      "kpi": "Mỗi angle ≥1 ví dụ có ảnh · win_index 0–100 · top10_rate",
+      "cadence": "Mỗi lần có dữ liệu mới",
+      "handoff": "AG-04",
+      "proof": "18 angle · 84 ad + thumbnail 360×640 · top 60 ad toàn thị trường"
+    },
+    {
+      "id": "AG-04",
+      "codename": "Framework Auditor",
+      "name": "Agent đối chiếu framework",
+      "color": "#FF8FA3",
+      "status": "done",
+      "mission": "Đối chiếu từng angle thắng với S1–S8, 8 verbal hook, 9 visual hook, 5 tầng awareness; đánh dấu full/partial/gap và đề xuất sửa framework.",
+      "inputs": [
+        "winning_angles.json",
+        "EVG-MASTER-FRAMEWORK v1.1"
+      ],
+      "outputs": [
+        "coverage matrix",
+        "gap list",
+        "framework addendum (v1.2)"
+      ],
+      "kpi": "18/18 angle có trạng thái · mỗi gap có đề xuất vá",
+      "cadence": "Weekly + khi có angle mới",
+      "handoff": "AG-05 + Creative Director",
+      "proof": "6 full · 8 partial · 4 gap · 5 đề xuất v1.2"
+    },
+    {
+      "id": "AG-05",
+      "codename": "Publisher",
+      "name": "Agent đẩy vào web app",
+      "color": "#C4B5FD",
+      "status": "done",
+      "mission": "Ghi public/winning-angles.json + ảnh, cập nhật trang \"Angle Win\" (phân công agent + biểu đồ + thẻ ad + ma trận độ phủ), build & deploy, kiểm tra thật.",
+      "inputs": [
+        "winning_angles.json",
+        "framework addendum"
+      ],
+      "outputs": [
+        "web app live /angle-win",
+        "snapshot ngày"
+      ],
+      "kpi": "Trang load <2s · 0 lỗi console · mobile 390px không tràn",
+      "cadence": "Mỗi lần AG-04 xong",
+      "handoff": "Team MKT",
+      "proof": "Trang /angle-win + public/winning-angles.json + 84 ảnh trong /angle-media/"
+    }
+  ],
+  "media_patterns": [
+    {
+      "bucket": "≤15s",
+      "count": 18,
+      "share": 0.041,
+      "avg_win": 0.54
+    },
+    {
+      "bucket": "16–30s",
+      "count": 126,
+      "share": 0.284,
+      "avg_win": 0.46
+    },
+    {
+      "bucket": "31–45s",
+      "count": 111,
+      "share": 0.251,
+      "avg_win": 0.453
+    },
+    {
+      "bucket": "46–60s",
+      "count": 79,
+      "share": 0.178,
+      "avg_win": 0.426
+    },
+    {
+      "bucket": ">60s",
+      "count": 109,
+      "share": 0.246,
+      "avg_win": 0.389
+    }
+  ],
+  "top_ads": [
+    {
+      "id": "7714692517824102408",
+      "title": "Lần đầu làm mẹ, có mom nào giống mình không ? #tieungocbuofficial #mebau #landaulamme  #thtruemilkhilo #hilo",
+      "brand": "",
+      "industry": "Reading",
+      "like": 17188,
+      "ctr": 0.98,
+      "duration": 85.2,
+      "win": 0.9509,
+      "cover": "/angle-media/7714692517824102408.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A3",
+        "A12"
+      ]
+    },
+    {
+      "id": "7710261258834411572",
+      "title": "VĐV CHÂU TUYẾT VÂN ĐỒNG HÀNH CÙNG 1 DỰ ÁN QUÁ Ý NGHĨA #idollive #theanh28 #tiktoknews #tiktokgiaitri #longchau",
+      "brand": "",
+      "industry": "Live Events",
+      "like": 9926,
+      "ctr": 0.95,
+      "duration": 70.1,
+      "win": 0.9259,
+      "cover": "/angle-media/7710261258834411572.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6"
+      ]
+    },
+    {
+      "id": "7434082599734657041",
+      "title": "CHỈ MẸ BIẾT KHI NÀO CẦN MẠNH MẼ, LÚC NÀO NÊN DỊU DÀNG Đôi khi, mẹ biết mình cần phải đóng vai “mẹ gấu” mạnh mẽ để con thêm vững bước. Nhưng có lúc, mẹ hiểu rằng mình nên dịu dàng như “nàng thiên nga” cho con những vỗ về yêu thương. Giống như mẹ, Nước giặt xả MaxKleen cũng vừa mạnh mẽ đánh bay mọi vết bẩn và vi khuẩn, vừa dịu êm nâng niu từng sợi vải và lưu hương trọn ngày dài. 💜 MaxKleen - Mạnh mẽ và Dịu êm, như chính mẹ!  #maxkleenvietnam #nuocgiatxamaxkleen #ManhMe #DiuEm",
+      "brand": "",
+      "industry": "Cleaning Supplies",
+      "like": 39035,
+      "ctr": 0.71,
+      "duration": 30,
+      "win": 0.8807,
+      "cover": "/angle-media/7434082599734657041.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A13"
+      ]
+    },
+    {
+      "id": "7285584057223806978",
+      "title": "Bí kíp dưỡng da giúp Amandine SAO CŨNG ĐẸP, đanh cho mọi cô gái ✨ #OLAY #SAOcungDEP #SongThuVi #skincare #skincarereview #skincareroutine #chamsocda #OLAYLuminous #AHA #niacinamide #serum",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 12753,
+      "ctr": 0.8,
+      "duration": 45.3,
+      "win": 0.8683,
+      "cover": "/angle-media/7285584057223806978.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A5",
+        "A15"
+      ]
+    },
+    {
+      "id": "7629372879668133906",
+      "title": "MỚI! SERUM CHỐNG NẮNG ANTHELIOS UVAIR spf50+ MỎNG NHẸ NHƯ KHÍ Khám phá ngay đột phá chống nắng từ La Roche-Posay - Anthelios UVAIR: ✨Công nghệ 0g: kết cấu serum siêu mỏng nhẹ như khí, không bết rít, không cảm giác trên da ✨Bảo vệ mạnh mẽ: bảo vệ làn da khỏi tác hại của tia UVA/UVB và ô nhiễm môi trường lên đến 16H ✨16H kiềm dầu: cho làn da bóng mịn, khô thoáng, không bóng nhờn cả ngày dài Mua ngay tại Tiktokshop!!! #larocheposay #anthelios #uvair #mongnhenhukhi",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 51073,
+      "ctr": 0.54,
+      "duration": 19,
+      "win": 0.8664,
+      "cover": "/angle-media/7629372879668133906.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A2",
+        "A8",
+        "A15",
+        "A18"
+      ]
+    },
+    {
+      "id": "7536210063624142866",
+      "title": "KEM PHỤC HỒI ĐA NĂNG CICAPLAST B5+ | LỰA CHỌN CỦA GIA ĐÌNH HẠT NHÀI #larocheposayvn #cicaplast #kemphuchoi #kemduongphuchoi #chamsocda #kemduongb5",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 131480,
+      "ctr": 0.47,
+      "duration": 30.4,
+      "win": 0.8584,
+      "cover": "/angle-media/7536210063624142866.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A5",
+        "A12",
+        "A14"
+      ]
+    },
+    {
+      "id": "7711379122064752658",
+      "title": "Xịt bào tử lợi khuẩn tai mũi họng có thật sự hiệu quả? #Livesponavax #xitmuihong #HoptacungLivesponavax",
+      "brand": "",
+      "industry": "Medicine",
+      "like": 3302,
+      "ctr": 0.97,
+      "duration": 92.5,
+      "win": 0.8557,
+      "cover": "/angle-media/7711379122064752658.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A2",
+        "A9"
+      ]
+    },
+    {
+      "id": "7549154028065062913",
+      "title": "“Siêu phẩm” Xúc xích Xì Xèo mới với sự kết hợp độc đáo của kẹo nổ bùng vị, xốt thơm ngon và xúc xích giòn giòn, cùng bộ dụng cụ chiên xúc xích cực kì thú vị, sẵn sàng cho bạn những trải nghiệm siêu vuii. Thử ngay thôi nào! #heocaoboi #snackdinhduongheocaoboi #snackdinhduong",
+      "brand": "",
+      "industry": "Food & Fresh Produce",
+      "like": 46385,
+      "ctr": 0.48,
+      "duration": 30,
+      "win": 0.851,
+      "cover": "/angle-media/7549154028065062913.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A4",
+        "A8",
+        "A9",
+        "A15"
+      ]
+    },
+    {
+      "id": "7532671155058196496",
+      "title": "CERAVE XANH NGỌC, DẦU NHỜN ĐỪNG CHỌC !!! 💙 Da dầu nhờn thì “trình” gì khi CeraVe mang tới các “mom” SỮA RỬA MẶT SẠCH SÂU KIỀM DẦU CERAVE FOAMING CLEANSER với dạng gel tạo bọt “out trình” làm sạch bụi bẩn, bã nhờn và “out” cả kem chống nắng, đồng thời cấp ẩm với 3 loại Ceramides thiết yếu 1, 3, 6-II, làm dịu da và phục hồi hàng rào bảo vệ da để “out” khỏi tình trạng da khô và bong tróc. THỬ NGAY !!! #cerave #ceravevietnam #outtrinhlamsach #sachamchuanchuyengia# #chamsocda",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 84534,
+      "ctr": 0.43,
+      "duration": 23.4,
+      "win": 0.8439,
+      "cover": "/angle-media/7532671155058196496.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A2",
+        "A6",
+        "A8",
+        "A9",
+        "A11",
+        "A15"
+      ]
+    },
+    {
+      "id": "7582938316497403912",
+      "title": "Tết đến là lịch hẹn dày đặc, tiệc tùng nối tiếp, sáng chưa kịp tỉnh đã phải “on mode” đón khách. Đánh thức giác quan ngay với Marvis Classic Strong Mint – vị bạc hà mát lạnh hoà cùng cảm giác tươi mát, mang lại cảm giác sảng khoái bừng tỉnh chỉ sau vài nhịp chải răng #Marvis #Marvisvietnam #MarvelYourRoutine #DanhThucGiacQuan #RefreshYourSenses",
+      "brand": "marvis",
+      "industry": "Watches",
+      "like": 41861,
+      "ctr": 0.44,
+      "duration": 15,
+      "win": 0.8397,
+      "cover": "/angle-media/7582938316497403912.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A13"
+      ]
+    },
+    {
+      "id": "7597062961345314817",
+      "title": "✨Đăng ký gói ShopeeVIP ngay - nhận loạt voucher giảm cực sâu, từ 18% - 35% & ưu đãi hot từ đối tác",
+      "brand": "Shopee Việt Nam",
+      "industry": "Online Shopping",
+      "like": 117213,
+      "ctr": 0.4,
+      "duration": 15,
+      "win": 0.8386,
+      "cover": "/angle-media/7597062961345314817.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6"
+      ]
+    },
+    {
+      "id": "7597425164964134913",
+      "title": "Mua 1 thùng sữa tươi Vinamilk 100%, +2 mảnh ghép nam châm vào \"sự nghiệp\" sưu tầm bản đồ Việt Nam! #Vinamilk #tuoimoingay #FM100 #Freshmilk #Suatuoi100 #VinamilkMagnet",
+      "brand": "",
+      "industry": "Non-alcoholic Beverages",
+      "like": 73948,
+      "ctr": 0.41,
+      "duration": 6,
+      "win": 0.8382,
+      "cover": "/angle-media/7597425164964134913.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A11"
+      ]
+    },
+    {
+      "id": "7382634078379884545",
+      "title": "💧 Top những sản phẩm hối hận vì đã mua  Top 1: Gel nha đam nhà CoBa's Daughter  Gel gì mà dùng 1 lần là da láng mịn kinh khủng, đã vậy còn mát lạnh như mùa đông nữa 🥵. Cứ ngỡ gel dưỡng với 99% dịch nha đam thì sẽ thấm từ từ, ai dè thoa lên là thấm ngay vào da, không kịp cảm nhận gì lun hic  #cobasdaughter #premium #personalcare #vegan #aloeveragel #soothinggel #aloe #luxurylifestyle #bodycare",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 3575,
+      "ctr": 0.9,
+      "duration": 20.6,
+      "win": 0.8329,
+      "cover": "/angle-media/7382634078379884545.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A3",
+        "A4",
+        "A8",
+        "A9",
+        "A11"
+      ]
+    },
+    {
+      "id": "7230627526602293249",
+      "title": "Ưu Đãi Vali Nhựa 45% - FREESHIP",
+      "brand": "",
+      "industry": "Small & Medium-sized E-commerce Platforms",
+      "like": 4729,
+      "ctr": 0.86,
+      "duration": 50.8,
+      "win": 0.8292,
+      "cover": "/angle-media/7230627526602293249.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6"
+      ]
+    },
+    {
+      "id": "7492986900618264577",
+      "title": "Liệu trình hiệu quả xoá sổ tàn nhang với ƯU ĐÃI GIẢM 65% - Duy nhất 5 suất cuối tại đây! #thammylinhanh #tmvlinhanh #lamdep #dadep #laser",
+      "brand": "",
+      "industry": "Aesthetic Medicine",
+      "like": 53756,
+      "ctr": 0.39,
+      "duration": 36.5,
+      "win": 0.829,
+      "cover": "/angle-media/7492986900618264577.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A2",
+        "A6"
+      ]
+    },
+    {
+      "id": "7244453680769990657",
+      "title": "SIÊU CHÂN THẬT ! Cận cảnh 1 ca tạo sợi chân mày siêu đẹp. Ưu đãi lớn 65%",
+      "brand": "",
+      "industry": "Beauty & Personal Care",
+      "like": 51734,
+      "ctr": 0.38,
+      "duration": 24.9,
+      "win": 0.8254,
+      "cover": "/angle-media/7244453680769990657.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6",
+        "A9"
+      ]
+    },
+    {
+      "id": "7278659227467235330",
+      "title": "Đồ họa cực nét, âm thanh sống động.",
+      "brand": "ブロックブラスト (Block Blast)",
+      "industry": "Khác",
+      "like": 1046129,
+      "ctr": 0.29,
+      "duration": 37.4,
+      "win": 0.8223,
+      "cover": "/angle-media/7278659227467235330.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A9"
+      ]
+    },
+    {
+      "id": "7349404491406163970",
+      "title": "LASER CO2 FRACTIONAL bí quyết “chữa lành” làn da Sẹo Rỗ, Lỗ chân lông to, Thâm mụn. Ưu đãi 65% chi phí #lamdep #thammylinhanh #co2fractional_laser",
+      "brand": "",
+      "industry": "Aesthetic Medicine",
+      "like": 38539,
+      "ctr": 0.39,
+      "duration": 36.8,
+      "win": 0.8209,
+      "cover": "/angle-media/7349404491406163970.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A3",
+        "A6"
+      ]
+    },
+    {
+      "id": "7522052465467424785",
+      "title": "Cấy sợi sinh học - Nâng cơ  - Trẻ Hoá - Xoá Nhăn Ưu Đãi 80% chỉ còn 2999k Nhanh tay để lại số điện thoại để nhận ưu đãi.",
+      "brand": "",
+      "industry": "Aesthetic Medicine",
+      "like": 52307,
+      "ctr": 0.32,
+      "duration": 27.4,
+      "win": 0.8174,
+      "cover": "/angle-media/7522052465467424785.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A6",
+        "A14",
+        "A18"
+      ]
+    },
+    {
+      "id": "7457005405974429697",
+      "title": "Mày siêu sợi tự nhiên trên nền xoá sửa giúp chị em thăng hạng nhan sắc. Ưu đãi giảm ngay 65% khi chị em đăng ký tại đây #thammylinhanh #lamdep #chanmay #detsoihairstroke #chanmayphongthuy #chanmaydep #hairstroke #chanmaydeptunhien #chanmaysoi",
+      "brand": "",
+      "industry": "Beauty & Personal Care",
+      "like": 49540,
+      "ctr": 0.34,
+      "duration": 33.7,
+      "win": 0.8172,
+      "cover": "/angle-media/7457005405974429697.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6",
+        "A11"
+      ]
+    },
+    {
+      "id": "7310290142212014082",
+      "title": "Bạn ấy đã thiếu tự tin trong một khoảng thời gian dài vì sẹo rỗ và mụn thâm, nhưng hiện giờ bạn đã lấy lại được làn da vốn có của mình. #Cosan #CosanVietnam",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 129833,
+      "ctr": 0.28,
+      "duration": 38,
+      "win": 0.8123,
+      "cover": "/angle-media/7310290142212014082.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A2",
+        "A12"
+      ]
+    },
+    {
+      "id": "7571104917760000017",
+      "title": "Quần Caryn CẢI TIẾN MỚI với LỖ LƯNG KHÔNG HẰM BÍ - 100% THOÁNG KHÍ.  Giúp ba mẹ thoải mái vận động, con cái an tâm chăm sóc. Cải tiến LỖ LƯNG KHÔNG HẰM BÍ được áp dụng trên dòng sản phẩm Quần Caryn Mỏng thoáng và Quần Caryn Siêu thấm.  Săn ngay Quần Caryn CẢI TIẾN MỚI! #Caryn #taquancaryn #taquanthoangkhi #carynvietnam #tanguoilon",
+      "brand": "",
+      "industry": "Women's Clothing",
+      "like": 6153,
+      "ctr": 0.67,
+      "duration": 6,
+      "win": 0.808,
+      "cover": "/angle-media/7571104917760000017.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A9",
+        "A11",
+        "A18"
+      ]
+    },
+    {
+      "id": "7486980988901998599",
+      "title": "Mùa hè Địa Trung Hải – nơi nắng vàng sóng sánh trên làn nước trong xanh, hòa quyện cùng hương thơm tươi mát. YSL Beauty chắt chiu tinh hoa mùa hè ấy vào Libre L’Eau Nue – phiên bản ‘dầu trong nước’ đầu tiên của dòng Libre huyền thoại, một trải nghiệm hương thơm đầy mê hoặc, dành riêng cho những tâm hồn phóng khoáng, khao khát tự do như cô nàng Dua Lipa. #yslbeautyvn #LIBRE",
+      "brand": "yslmexico",
+      "industry": "Fragrances & Perfumes",
+      "like": 33286,
+      "ctr": 0.33,
+      "duration": 10,
+      "win": 0.8075,
+      "cover": "/angle-media/7486980988901998599.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A4"
+      ]
+    },
+    {
+      "id": "7548367325491118087",
+      "title": "RA MẮT HÔM NAY! Đua top ngay>>>",
+      "brand": "Quần Anh Phong Hoa Lục - Vplay",
+      "industry": "Khác",
+      "like": 19346,
+      "ctr": 0.39,
+      "duration": 91.3,
+      "win": 0.8029,
+      "cover": "/angle-media/7548367325491118087.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6"
+      ]
+    },
+    {
+      "id": "7492246259974455313",
+      "title": "Làn da mịn màng chỉ với 1 LIỆU TRÌNH Laser Co2. Ưu đãi giảm 65% tại đây! #thammylinhanh #tmvlinhanh #lamdep #dadep #laser #laserco2",
+      "brand": "",
+      "industry": "Aesthetic Medicine",
+      "like": 22433,
+      "ctr": 0.37,
+      "duration": 25.7,
+      "win": 0.8022,
+      "cover": "/angle-media/7492246259974455313.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6",
+        "A7"
+      ]
+    },
+    {
+      "id": "7714256374215131144",
+      "title": "3 tiêu chí chọn tinh chất hỗ trợ phục hồi da chuẩn khoa học #daolavn #hoptaccungDAOLA",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 3342,
+      "ctr": 0.85,
+      "duration": 120.2,
+      "win": 0.7996,
+      "cover": "/angle-media/7714256374215131144.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A5",
+        "A11"
+      ]
+    },
+    {
+      "id": "7505989464344674320",
+      "title": "CHỈ 450K - CẢI THIỆN NÁM, TÀN NHANG sau 1 buổi. Ưu đãi áp dụng trong tháng, đăng ký giữ ngay SUẤT 450K tại đây! #thammylinhanh #tmvlinhanh #lamdep #trehoada #laser #dadep #dacangbong",
+      "brand": "",
+      "industry": "Aesthetic Medicine",
+      "like": 13328,
+      "ctr": 0.41,
+      "duration": 33.5,
+      "win": 0.7995,
+      "cover": "/angle-media/7505989464344674320.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A2",
+        "A6"
+      ]
+    },
+    {
+      "id": "7135376753757863937",
+      "title": "Bí quyết để quần chip sạch thơm, “cô bé” được an toàn ✨",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 55520,
+      "ctr": 0.16,
+      "duration": 20.4,
+      "win": 0.7921,
+      "cover": "/angle-media/7135376753757863937.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A3",
+        "A11"
+      ]
+    },
+    {
+      "id": "7285881527451910146",
+      "title": "Trả lời @Nguyễn K An488 thanh tô xin chào #xuhuong",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 235674,
+      "ctr": 0.12,
+      "duration": 43.7,
+      "win": 0.7903,
+      "cover": "/angle-media/7285881527451910146.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A10"
+      ]
+    },
+    {
+      "id": "7565448699745828880",
+      "title": "Đơn giản nhưng vẫn cuốn hút 💫 #caraclub #outfitideas #fashion #mixmatchoutfit",
+      "brand": "",
+      "industry": "Women's Clothing",
+      "like": 28651,
+      "ctr": 0.24,
+      "duration": 9.2,
+      "win": 0.7849,
+      "cover": "/angle-media/7565448699745828880.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A9"
+      ]
+    },
+    {
+      "id": "7573623662215086088",
+      "title": "Muốn xinhh đẹp thì phải sẵn váy trong tủ đồ nha mấy bồ 🥳🥳 #vaydutiecsangchanh #vayxinh #vaythietke #xuhuong #vayxinhmoingay",
+      "brand": "",
+      "industry": "Women's Clothing",
+      "like": 5474,
+      "ctr": 0.56,
+      "duration": 18,
+      "win": 0.7839,
+      "cover": "/angle-media/7573623662215086088.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A10"
+      ]
+    },
+    {
+      "id": "7366886964459208705",
+      "title": "Trời ơi thơm quá tậu 3 chai nàu chắc tắm cả năm không hết quá 😂💕 #mesaylamdep #reviewlamdep #xuhuong #thebol #suatamthebol",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 118122,
+      "ctr": 0.11,
+      "duration": 33.8,
+      "win": 0.7783,
+      "cover": "/angle-media/7366886964459208705.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A10",
+        "A17"
+      ]
+    },
+    {
+      "id": "7458177348322295824",
+      "title": "Thích làm em bé nhưng mê nhạc remix kiểu: 🧸 #hellabeauty #bodymist",
+      "brand": "",
+      "industry": "Fragrances & Perfumes",
+      "like": 107418,
+      "ctr": 0.11,
+      "duration": 25.7,
+      "win": 0.7767,
+      "cover": "/angle-media/7458177348322295824.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A10"
+      ]
+    },
+    {
+      "id": "7538675670098542608",
+      "title": "Còn gì đẹp hơn #quockhanh2024🇻🇳",
+      "brand": "",
+      "industry": "Ordinary Jewelry",
+      "like": 1618,
+      "ctr": 0.92,
+      "duration": 40,
+      "win": 0.7756,
+      "cover": "/angle-media/7538675670098542608.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A2"
+      ]
+    },
+    {
+      "id": "7647056569326714901",
+      "title": "Chọn Abbott Grow Gold từ hôm nay để bổ sung dưỡng chất giúp bé phát triển xương và chiều cao, mẹ nhé! 🧡  #AbbottGrowGold #SuaHuouQuocDan #25namdonghanh",
+      "brand": "",
+      "industry": "Baby Formula",
+      "like": 9925,
+      "ctr": 0.37,
+      "duration": 38.7,
+      "win": 0.7755,
+      "cover": "/angle-media/7647056569326714901.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6"
+      ]
+    },
+    {
+      "id": "7213450003729088513",
+      "title": "mẹo giúp cô bé không có mùi mồ hôi ???",
+      "brand": "",
+      "industry": "Feminine Care",
+      "like": 33698,
+      "ctr": 0.13,
+      "duration": 105.9,
+      "win": 0.7736,
+      "cover": "/angle-media/7213450003729088513.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A3"
+      ]
+    },
+    {
+      "id": "7286420521444130817",
+      "title": "💗3 màu má trong 5 Years Collection💗 #05 - Cánh Hoa Hồng Khô: Sự kết hợp giữa sắc hồng, đất và 1 chút ánh đỏ tạo nên màu má ngọt ngào, ấm áp, phù hợp với những bạn thích makeup layout trong trẻo, tự nhiên. #09 - Cam San Hô: Tone màu cam tươi sáng, trẻ trung và cực kì dễ thương. Màu cam rực rỡ kết hợp cùng tone hồng dịu dàng tạo sự cân bằng hoàn hảo. #18 - Cam Nâu Đất: Màu cam có chút ánh nâu tươi tắn, phù hợp với nhiều tone da, mang lại vẻ ngoài rạng rỡ, khỏe khoắn và tràn đầy năng lượng. #Lemonade #perfectcouple #makeupdedang #5yearscollection",
+      "brand": "",
+      "industry": "Cosmetics",
+      "like": 6005,
+      "ctr": 0.46,
+      "duration": 41.4,
+      "win": 0.7713,
+      "cover": "/angle-media/7286420521444130817.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A11",
+        "A15"
+      ]
+    },
+    {
+      "id": "7351366079493718018",
+      "title": "Trả lời @ngọc hân 93  gần về giá củ rôid giờ vẫn còn tri ân 3 hũ nha ce nhấp vào xem kĩ giá và tặng nếu còn mã mn săn sớm",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 85939,
+      "ctr": 0.1,
+      "duration": 53.4,
+      "win": 0.7706,
+      "cover": "/angle-media/7351366079493718018.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6",
+        "A13",
+        "A18"
+      ]
+    },
+    {
+      "id": "7525446420766244880",
+      "title": "mask êm, đắp da mướt mịn lắm nha 🫶🫧🍒#colorkey #colorkeyvn #colorkeyluminous #fyp #xuhuong #skincare #matnab5 #matnaduongda",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 76119,
+      "ctr": 0.1,
+      "duration": 25.8,
+      "win": 0.7689,
+      "cover": "/angle-media/7525446420766244880.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A2",
+        "A9",
+        "A10"
+      ]
+    },
+    {
+      "id": "7358754433067778049",
+      "title": "Võ Tòng đánh mèo XỬ TRÍ cơn đau bụng, đi ngoài của \"ông con rể tương lai\" #bifina#bifinanhatban#menvisinhnhatban#viemdaitrang#tieuhoa#learnontiktok#menvisinh",
+      "brand": "",
+      "industry": "Dietary Supplements",
+      "like": 24456,
+      "ctr": 0.15,
+      "duration": 186,
+      "win": 0.7685,
+      "cover": "/angle-media/7358754433067778049.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1"
+      ]
+    },
+    {
+      "id": "7421886534377127937",
+      "title": "Jean baggy túi hộp, ae phải thử 1 lần #quan_jean_nam #quanjeannam #quần_áo_nam #xuhuong #thinhhanh #havado",
+      "brand": "",
+      "industry": "Men's Clothing",
+      "like": 20514,
+      "ctr": 0.16,
+      "duration": 19.8,
+      "win": 0.7681,
+      "cover": "/angle-media/7421886534377127937.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A10"
+      ]
+    },
+    {
+      "id": "7539790814144053265",
+      "title": "Nghe đâu lót ẩm lót dầu nhà tui đang được mấy bà quan tâm lắm. Nhanh tay vào live đi giá tốt cho mấy bà còn tư vấn chi tiết cho luôn nghe #xuhuong #judydollvn #viral #fyp #reviewlamdep",
+      "brand": "",
+      "industry": "Cosmetics",
+      "like": 44078,
+      "ctr": 0.11,
+      "duration": 16.3,
+      "win": 0.7669,
+      "cover": "/angle-media/7539790814144053265.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6",
+        "A10",
+        "A14"
+      ]
+    },
+    {
+      "id": "7415318542868299792",
+      "title": "Tắm trắng cho em gái và cái kết #tamtrang #honus",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 352186,
+      "ctr": 0.07,
+      "duration": 41.6,
+      "win": 0.766,
+      "cover": "/angle-media/7415318542868299792.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A12"
+      ]
+    },
+    {
+      "id": "7712305365592948743",
+      "title": "✨ BÁC SĨ BVTM VIỆT MỸ THAM GIA KHÓA ĐÀO TẠO HÚT MỠ TẠO HÌNH ĐƯỜNG NÉT CƠ THỂ TẠI TÂY BAN NHA #benhvienthammyvietmy #benhvienvietmy #chiemquocthai #bschiemquocthai #hutmobung #taohinhthammy #hutmo #MicroAire",
+      "brand": "",
+      "industry": "Medical Services",
+      "like": 1827,
+      "ctr": 0.9,
+      "duration": 59.7,
+      "win": 0.7659,
+      "cover": "/angle-media/7712305365592948743.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A5",
+        "A9"
+      ]
+    },
+    {
+      "id": "7561978782664884241",
+      "title": "Serum chấm mụn bọc, mụn viêm, mụn ẩn, mờ thâm sau 3 ngày sử dụng",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 3898,
+      "ctr": 0.55,
+      "duration": 28.9,
+      "win": 0.76,
+      "cover": "/angle-media/7561978782664884241.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A15"
+      ]
+    },
+    {
+      "id": "7533574297249038337",
+      "title": "Trà Lạc Tiên Tâm Sen TH true HERBAL: Bí quyết cho giấc ngủ ngon 🌿🌙 Bạn có biết, một giấc ngủ chất lượng là nền tảng cho một ngày dài tràn đầy năng lượng? Hãy để Trà Lạc Tiên Tâm Sen TH true HERBAL giúp bạn tìm lại sự an yên sau một ngày làm việc căng thẳng. Với công thức từ những loại thảo dược thiên nhiên, sản phẩm mang lại những lợi ích tuyệt vời: Lạc Tiên giúp an thần, thư giãn thần kinh, làm dịu tâm trạng. Tâm Sen hỗ trợ giấc ngủ sâu và ngon hơn, giảm thiểu tình trạng trằn trọc. Chỉ cần một ly trà ấm nóng trước khi ngủ, bạn sẽ cảm nhận được sự thư thái lan tỏa khắp cơ thể, giúp bạn dễ dàng chìm vào giấc ngủ. Sáng mai thức dậy, bạn sẽ thấy mình sảng khoái và tràn đầy năng lượng hơn bao giờ hết. #THtrueHERBAL #LacTienTamSen #NguNgon #AnThan #ThaoDuocThienNhien",
+      "brand": "",
+      "industry": "Non-alcoholic Beverages",
+      "like": 4936,
+      "ctr": 0.47,
+      "duration": 49.2,
+      "win": 0.7586,
+      "cover": "/angle-media/7533574297249038337.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A3",
+        "A4",
+        "A6",
+        "A11"
+      ]
+    },
+    {
+      "id": "7393247682367832080",
+      "title": "Mi giả không cần keo",
+      "brand": "",
+      "industry": "Cosmetics",
+      "like": 189115,
+      "ctr": 0.06,
+      "duration": 64,
+      "win": 0.7578,
+      "cover": "/angle-media/7393247682367832080.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A7",
+        "A14"
+      ]
+    },
+    {
+      "id": "7504050718542938129",
+      "title": "Nhìn tự tin và cao hơn hẳn luôn #daichonggulung #daichonggu #daithanglung #phattrienbanthan #gym",
+      "brand": "",
+      "industry": "Medical Services",
+      "like": 80859,
+      "ctr": 0.07,
+      "duration": 46.3,
+      "win": 0.7573,
+      "cover": "/angle-media/7504050718542938129.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A7",
+        "A12"
+      ]
+    },
+    {
+      "id": "7532818711805739025",
+      "title": "✨ Da bật tông sau 1 tuần? Không tin thì thử ngay loạt sản phẩm đang viral khắp TikTok này 😍\n🌿 Từ sữa rửa mặt, toner đến ủ trắng đều đang cháy hàng!\nBạn đã thử chưa?\n👉 #biomocha – sạch sâu, mát da từng lỗ chân lông\n👉 #ủ trắng body – da trắng bật tông sau 7 ngày? Có thật không?!\n👉 #sachda – toner quốc dân nhà nhà dùng\n👉 #suaru amathuxley – sữa rửa mặt ngừa mụn best-seller\n👉 #srmsvr – phục hồi da yếu, da treatment “nghiện” luôn!\n\n📈 Tất cả đều đang lên xu hướng và được săn lùng cực gắt 🔥\n🛒 Ghé shop test thử – biết đâu bạn tìm thấy “chân ái” skincare 💖\n#XuHuongTrenTikTok #skincareviral #reviewchanthat #lamdepmoingay #duongda",
+      "brand": "",
+      "industry": "Skincare",
+      "like": 22874,
+      "ctr": 0.11,
+      "duration": 50.4,
+      "win": 0.7511,
+      "cover": "/angle-media/7532818711805739025.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A1",
+        "A2",
+        "A4",
+        "A9",
+        "A10",
+        "A11",
+        "A18"
+      ]
+    },
+    {
+      "id": "7403593475294085136",
+      "title": "Mi giả không cần keo",
+      "brand": "",
+      "industry": "Cosmetics",
+      "like": 147259,
+      "ctr": 0.04,
+      "duration": 66.5,
+      "win": 0.7506,
+      "cover": "/angle-media/7403593475294085136.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A7",
+        "A14"
+      ]
+    },
+    {
+      "id": "7589204755621707792",
+      "title": "Học VSTEP từ Mất Gốc lên B2 —> quá dễ với eVSTEP #xuhuong #vstep #learnontiktok #trend #tienganh",
+      "brand": "",
+      "industry": "Language Training",
+      "like": 3414,
+      "ctr": 0.49,
+      "duration": 21.4,
+      "win": 0.7375,
+      "cover": "/angle-media/7589204755621707792.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A10"
+      ]
+    },
+    {
+      "id": "7451819452046000129",
+      "title": "Son mới son mới quý vị ơiii #colo#colorkeym#keymakeupcolor #fypM#sonMLBBl#goclamdep##xha#viralx#sonxinh",
+      "brand": "",
+      "industry": "Cosmetics",
+      "like": 38080,
+      "ctr": 0.05,
+      "duration": 80.2,
+      "win": 0.7363,
+      "cover": "/angle-media/7451819452046000129.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A17"
+      ]
+    },
+    {
+      "id": "7503067412801306625",
+      "title": "Mua 1 được ê hề kiểu mặc luôn đó mí bà 💖 #madmind #viral #ootd #outfitideas #summervibes #mixandmatch #fashion #macgidexinh🌷 #xuhuong2025 #fypシ゚ #xh #tiktokviral",
+      "brand": "",
+      "industry": "Women's Clothing",
+      "like": 9088,
+      "ctr": 0.15,
+      "duration": 52.8,
+      "win": 0.7314,
+      "cover": "/angle-media/7503067412801306625.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A10"
+      ]
+    },
+    {
+      "id": "7368067988958969872",
+      "title": "Băng keo chống thấm, siêu dính mọi bề mặt, chống dột trần tường nhà nứt, mái tôn thủng…. #suachuanhacua #nongdan #bangkeochongtham #giadungtienich #chongdot#chongnuoc",
+      "brand": "",
+      "industry": "Daily Essentials",
+      "like": 20704,
+      "ctr": 0.06,
+      "duration": 63.8,
+      "win": 0.7262,
+      "cover": "/angle-media/7368067988958969872.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A9"
+      ]
+    },
+    {
+      "id": "7573716485869813776",
+      "title": "Combo mua 4 NGHỆ GẠO LỨT tặng 1 BÌNH GIỮ NHIỆT ngay trong giỏ hàng 🍃#thuanchayvn #nghegaolut #tinhbotnghenguyenchat #tinhbotnghenguyenchat #traonguocdaday",
+      "brand": "",
+      "industry": "Food & Fresh Produce",
+      "like": 17813,
+      "ctr": 0.07,
+      "duration": 28.3,
+      "win": 0.7262,
+      "cover": "/angle-media/7573716485869813776.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6",
+        "A18"
+      ]
+    },
+    {
+      "id": "7558854140401238032",
+      "title": "Món quà cực xinh nhân ngày 20-10 tại Tea.Joy #phuongdian #ancungtiktok #teajoy #ngayphunuvietnam #quan3",
+      "brand": "",
+      "industry": "Food & Fresh Produce",
+      "like": 566,
+      "ctr": 0.97,
+      "duration": 56.9,
+      "win": 0.7254,
+      "cover": "/angle-media/7558854140401238032.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A13"
+      ]
+    },
+    {
+      "id": "7583584496839868432",
+      "title": "Áo sơ mi nam giá giảm 40%: Đừng bỏ lỡ cơ hội!",
+      "brand": "Việt Tín- Thời trang nam cao cấp",
+      "industry": "Men's Clothing",
+      "like": 6052,
+      "ctr": 0.22,
+      "duration": 21.5,
+      "win": 0.7197,
+      "cover": "/angle-media/7583584496839868432.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A6",
+        "A8"
+      ]
+    },
+    {
+      "id": "7509053487171895297",
+      "title": "Nhân viên khổ sở nhất Việt Nam😂😂 #tiktok #sapuwa #capcut #vanphong #genz #office #ypfッ",
+      "brand": "",
+      "industry": "Streaming Site",
+      "like": 372,
+      "ctr": 0.99,
+      "duration": 20.8,
+      "win": 0.7178,
+      "cover": "/angle-media/7509053487171895297.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A10"
+      ]
+    },
+    {
+      "id": "7321374839745560577",
+      "title": "Cô gì ơi! Tết đến rồi❤️ #xuhuong #thinhhanh #tet2023 #codon #capcut",
+      "brand": "",
+      "industry": "Other Apparel & Accessories",
+      "like": 460,
+      "ctr": 0.96,
+      "duration": 9.7,
+      "win": 0.7168,
+      "cover": "/angle-media/7321374839745560577.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A10",
+        "A13"
+      ]
+    },
+    {
+      "id": "7613279327346049032",
+      "title": "Pin sạc dự phòng nhỏ gọn #pinduphong #sacduphong #sacduphong20000mah #pinsacduphong",
+      "brand": "",
+      "industry": "Cell Phones",
+      "like": 5673,
+      "ctr": 0.2,
+      "duration": 23.3,
+      "win": 0.7111,
+      "cover": "/angle-media/7613279327346049032.jpg",
+      "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+      "pos": [
+        "A14"
+      ]
+    }
+  ],
+  "industries": [
+    {
+      "name": "Women's Clothing",
+      "count": 88
+    },
+    {
+      "name": "Skincare",
+      "count": 87
+    },
+    {
+      "name": "Home Decor",
+      "count": 36
+    },
+    {
+      "name": "Cosmetics",
+      "count": 34
+    },
+    {
+      "name": "Food & Fresh Produce",
+      "count": 26
+    },
+    {
+      "name": "Men's Clothing",
+      "count": 26
+    },
+    {
+      "name": "Cell Phones",
+      "count": 17
+    },
+    {
+      "name": "Home Appliances",
+      "count": 12
+    },
+    {
+      "name": "Daily Essentials",
+      "count": 11
+    },
+    {
+      "name": "Children's Apparel",
+      "count": 10
+    }
+  ]
+}

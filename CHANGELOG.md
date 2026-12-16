@@ -15,6 +15,20 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.20.0] — 2026-12-16
+
+- **Always-Visible Step 1 Image/Video Model Selector, Quick Model Switch in Final Confirm & APIMart Catalog Expansion (`prototype-v2/workflow.{html,js}`, `prototype-v2/workflow-canvas.css`, `integrations/media-providers.mjs`, `scripts/test-apimart-kie.mjs`)**:
+  - Surfaced the **Provider & Model selector** (`[data-auto-media-selector]`: Provider, Tìm model, Model, Lưu model cho dự án) directly below the `1 ảnh | 1 video 15 giây` output toggle on Step 1 (`01 Sản phẩm thật`) instead of hiding it inside the collapsed `<details class="gd-advanced-drawer">`.
+  - Added a quick **`Đổi model`** button (`[data-auto-confirm-change-model]`) inside the `"Xác nhận lần cuối"` dialog so users can jump straight back to the model selector without hunting through settings.
+  - Added `gpt-image-2.5-flare-ext` (`image`, up to 16 reference images / 4K) and `kling-v4.5-preview` (`video`, 3–15s) to APIMart's curated runnable catalog (`10` curated models on APIMart + `7` on KIE.ai).
+- **Winning Angle Radar VN — Framework v1.2 & Gate G9 Auditor (`prototype-v2/angle-radar.{js,css}`, `prototype-v2/winning-angles.json`, `prototype-v2/angle-media/*.jpg`, `prototype-v2/studio-views.{js,css}`, `prototype-v2/studio-guided.js`, `cloudflare/worker.mjs`, `scripts/build-cloudflare.mjs`, `scripts/test-angle-radar.mjs`)**:
+  - Added **`Radar Angle VN`** (`[data-studio-view-btn="angles"]`) backed by real TikTok Creative Center Top Ads VN data (1,000 ads scanned → 642 Vietnamese → 443 labeled across 18 winning angle groups, 67 locally hosted ad thumbnails `/angle-media/<id>.jpg`, zero external CDN hotlinks or expiring signed `video_url` tokens).
+  - Rendered all 6 overview KPIs (`1.000`, `642`, `443`, `56`, `6/8/4`, `54 · 117`), an explicit provenance caveat (title/hashtag classification & creative engagement `win_index`, not revenue/CVR; read alongside measured G7 data), the 5-Agent pipeline (`AG-01 Scout → AG-05 Publisher`), interactive 18-angle bar chart (`Win index` / `Số ad` / `Top 10%`, `Toàn VN` vs `Beauty`, Coverage filter, click any row to inspect real ads + copy Opus 5.5 angle brief), filterable Top Ads gallery (60 real ads), media duration pattern chart (`≤15s: Win 54` → `>60s: Win 39`), Framework v1.1 → v1.2 matrix + 5 proposals (`W1`–`W5`, 4 new families), and a live **Gate G9 auditor** evaluating the currently open project's hooks.
+  - Gated `/winning-angles.json`, `/angle-radar.{js,css}`, and `/angle-media/\d{10,25}\.jpg` behind Worker authentication with strict numeric regex traversal protection.
+- **Verification**:
+  - `python scripts/check-release.py` (`RELEASE PASS: 3 meta-schemas; 7 fixtures; 78 HTML references; 4 current concepts`), `node scripts/build-cloudflare.mjs` (`37 UI files, 4 design concepts, 67 local angle thumbnails`), `node --check` on all JS files, and all `24/24` Node test suites (including new `scripts/test-angle-radar.mjs` and updated `scripts/test-apimart-kie.mjs`) passed.
+  - Real Chromium QA on Desktop `1440×900` (Light & Dark) and Mobile `390×844` passed: `0` console errors, `0` failed requests, `0/17` broken visible thumbnails, `0` horizontal overflow; Step 1 model selector visible with drawer collapsed and `Radar Angle VN` interactive filters verified.
+
 ## [0.19.1] — 2026-12-16
 
 - **Secret-Backed Super Admin Login (`cloudflare/worker.mjs`, `prototype-v2/login.html`, `prototype-v2/auth.js`, `.env.example`, `scripts/test-cloudflare.mjs`)**:

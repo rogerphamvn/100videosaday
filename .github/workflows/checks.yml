@@ -44,6 +44,7 @@ jobs:
           node --check mcp/creative-hook-lab-mcp.mjs
           node --check prototype-v2/studio-views.js
           node --check prototype-v2/studio-guided.js
+          node --check prototype-v2/angle-radar.js
           node --check prototype-v2/onboarding-guide.js
           node --check prototype-v2/motion-stage.js
           node --check prototype-v2/deliverables-export.js
@@ -74,3 +75,4 @@ jobs:
           node scripts/test-rd-mcp-bridge.mjs
           node scripts/test-deliverables-export.cjs
           node scripts/test-rust-motion-engine.mjs
+          node scripts/test-angle-radar.mjs

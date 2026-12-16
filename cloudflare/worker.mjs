@@ -43,6 +43,9 @@ const PRIVATE_ASSETS = new Map([
   ['/studio-guided.css', '/studio-guided.css'],
   ['/studio-v4.css', '/studio-v4.css'],
   ['/studio-guided.js', '/studio-guided.js'],
+  ['/angle-radar.css', '/angle-radar.css'],
+  ['/angle-radar.js', '/angle-radar.js'],
+  ['/winning-angles.json', '/winning-angles.json'],
   ['/onboarding-guide.js', '/onboarding-guide.js'],
   ['/motion-stage.js', '/motion-stage.js'],
   ['/rust-motion-engine.wasm', '/rust-motion-engine.wasm'],
@@ -643,7 +646,8 @@ async function handleRequest(request, env) {
     return assetResponse(request, env, publicAsset);
   }
 
-  const privateAsset = PRIVATE_ASSETS.get(pathname);
+  const angleThumb = /^\/angle-media\/\d{10,25}\.jpg$/u.test(pathname) ? pathname : null;
+  const privateAsset = PRIVATE_ASSETS.get(pathname) || angleThumb;
   if (!privateAsset) return text('Not found', 404);
   const session = await authenticate(request, env);
   if (!session) {

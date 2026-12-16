@@ -174,7 +174,7 @@
   }
 
   function switchView(nextView) {
-    const valid = ["autopilot", "insight", "creative", "remix", "export"];
+    const valid = ["autopilot", "insight", "creative", "remix", "export", "angles"];
     const target = valid.includes(nextView) ? nextView : "autopilot";
     const prevView = viewState.view;
     viewState.view = target;
