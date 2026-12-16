@@ -392,7 +392,7 @@ for (const [mediaType, modelId] of kieExpected) {
           model: 'claude-opus-5-5',
           content: [{
             type: 'text',
-            text: JSON.stringify({
+            text: `Đây là kết quả phân tích sản phẩm:\n\`\`\`json\n${JSON.stringify({
               productName: 'Xịt khử mùi T3 50ml',
               category: 'Chăm sóc cá nhân',
               observedFeatures: ['Chai thủy tinh mờ 50ml', 'Vòi xịt nhôm bạc'],
@@ -400,7 +400,7 @@ for (const [mediaType, modelId] of kieExpected) {
               painPoints: ['Xịt có cồn gây ố áo'],
               useCases: ['Xịt trước khi đi làm buổi sáng'],
               unknowns: ['Chưa có ảnh bảng thành phần mặt sau']
-            })
+            })}\n\`\`\``
           }],
           usage: { input_tokens: 1200, output_tokens: 240 }
         });

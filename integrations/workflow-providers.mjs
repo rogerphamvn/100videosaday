@@ -199,8 +199,19 @@ function messageContent(payload) {
 }
 
 function parseModelJson(text) {
-  const trimmed = String(text || '').trim().replace(/^```(?:json)?\s*/iu, '').replace(/\s*```$/u, '');
-  try { return JSON.parse(trimmed); } catch { throw new WorkflowProviderError('model_output_invalid', 'Model did not return the required JSON object.', 502); }
+  const raw = String(text || '').trim();
+  const stripped = raw.replace(/^```(?:json)?\s*/iu, '').replace(/\s*```$/u, '').trim();
+  try { return JSON.parse(stripped); } catch { /* try fenced or braced extraction */ }
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/iu);
+  if (fenced?.[1]) {
+    try { return JSON.parse(fenced[1].trim()); } catch { /* continue */ }
+  }
+  const firstBrace = raw.indexOf('{');
+  const lastBrace = raw.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    try { return JSON.parse(raw.slice(firstBrace, lastBrace + 1)); } catch { /* fall through */ }
+  }
+  throw new WorkflowProviderError('model_output_invalid', 'Model did not return the required JSON object.', 502);
 }
 
 async function throwBudgetReconciling(reservation, reason, env, settlement = {}) {
@@ -347,8 +358,8 @@ async function callKieAnthropicJson({ modelId, stage, system, content, authoring
   const apiKey = requiredEnv(env, 'KIE_API_KEY', 16);
   const executionMode = requireAiExecutionEnabled(env, options);
   const kieModelId = resolveKieAnthropicModel(modelId, env);
-  const stableSystem = buildStableSystemPrompt({ stage, instruction: system, schemaContract });
-  const maxTokens = PILOT_STAGE_OUTPUT_TOKENS[stage] || 4_096;
+  const stableSystem = `${buildStableSystemPrompt({ stage, instruction: system, schemaContract })}\nCRITICAL OUTPUT FORMAT: Respond with ONLY one valid JSON object starting with { and ending with }. No prose, no commentary, no markdown fences.`;
+  const maxTokens = Math.max(PILOT_STAGE_OUTPUT_TOKENS[stage] || 4_096, 4_096);
   const requestBody = {
     model: kieModelId,
     max_tokens: maxTokens,
