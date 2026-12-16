@@ -734,8 +734,10 @@ export async function executeWorkflowRun(env, projectId, options = {}) {
       stages = await stageMap(env, run.id, projectId);
       advancedStages+=1;
     } catch (error) {
+      const safeCode = error?.code && /^[a-z0-9_]{3,64}$/u.test(String(error.code)) ? String(error.code) : 'workflow_stage_failed';
+      const safeMsg = String(error?.message || 'Workflow stage failed.').replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]').slice(0, 220);
       const normalized = error instanceof WorkflowError || error instanceof WorkflowProviderError
-        ? error : new WorkflowError('workflow_stage_failed', 'Workflow stage failed.', 502);
+        ? error : new WorkflowError(safeCode, safeMsg || 'Workflow stage failed.', Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : 502, error?.details);
       const state = normalized.status === 503 || normalized.status === 409 ? 'blocked' : 'failed';
       const blockedProvenance = normalized.code === 'research_pending' ? { jev: normalized.details } : {};
       await upsertStage(env, { runId: run.id, projectId, stage, status: state, origin: 'model', provenance: blockedProvenance, blockedReason: normalized.code, error: { code: normalized.code, message: normalized.message, details: normalized.details } });

@@ -19,6 +19,7 @@ const OPENROUTER_KEY_URL = 'https://openrouter.ai/api/v1/key';
 const KIE_ANTHROPIC_MESSAGES_URL = 'https://api.kie.ai/anthropic/v1/messages';
 const KIE_ANTHROPIC_VERSION = '2023-06-01';
 const MAX_PROVIDER_RESPONSE_BYTES = 1_048_576;
+const MAX_CATALOG_RESPONSE_BYTES = 4_194_304;
 const PILOT_MAX_USD = 2;
 const PILOT_BILLING_MODES = Object.freeze({
   strict: 'strict_total',
@@ -101,7 +102,7 @@ async function backoff(attempt, options) {
 
 async function openRouterGet(url, apiKey, maxBytes, options) {
   const attempts = boundedGetAttempts(options), implementation = fetchImpl(options);
-  const attemptTimeoutMs = Math.max(3_000, Math.floor(18_000 / attempts));
+  const attemptTimeoutMs = Math.max(5_000, Math.floor(30_000 / attempts));
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       const result = await fetchAndReadWithTimeout(url, {
@@ -111,7 +112,12 @@ async function openRouterGet(url, apiKey, maxBytes, options) {
       if (!transient || attempt === attempts - 1) return result;
     } catch (error) {
       const transient = ['integration_timeout', 'integration_unreachable'].includes(error?.code);
-      if (!transient || attempt === attempts - 1) throw error;
+      if (!transient || attempt === attempts - 1) {
+        if (error instanceof IntegrationError) {
+          throw new WorkflowProviderError(error.code || 'openrouter_get_unavailable', error.message || 'OpenRouter metadata GET failed.', error.status || 502, error.details);
+        }
+        throw error;
+      }
     }
     await backoff(attempt, options);
   }
@@ -128,7 +134,7 @@ function decodeJson(bytes, code = 'provider_invalid_response') {
 
 async function openRouterCatalog(env, options = {}) {
   const apiKey = requiredEnv(env, 'OPENROUTER_API_KEY', 16);
-  const { response, bytes } = await openRouterGet(OPENROUTER_MODELS_URL, apiKey, MAX_PROVIDER_RESPONSE_BYTES, options);
+  const { response, bytes } = await openRouterGet(OPENROUTER_MODELS_URL, apiKey, MAX_CATALOG_RESPONSE_BYTES, options);
   if (!response.ok) throw new WorkflowProviderError('openrouter_catalog_failed', `OpenRouter catalog returned HTTP ${response.status}.`, 502);
   const payload = decodeJson(bytes, 'openrouter_catalog_invalid');
   if (!Array.isArray(payload?.data)) throw new WorkflowProviderError('openrouter_catalog_invalid', 'OpenRouter catalog omitted data.', 502);
