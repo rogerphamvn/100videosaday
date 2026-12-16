@@ -405,7 +405,7 @@ async function callKieAnthropicJson({ modelId, stage, system, content, authoring
 
   let reservation = null;
   if (executionMode === 'pilot') {
-    const conservativeEstimateUsd = stage === 'prompts' ? 0.35 : 0.20;
+    const conservativeEstimateUsd = stage === 'prompts' ? 0.65 : 0.25;
     let autopilotReservation = null;
     if (options.autopilotContext) {
       try {

@@ -28,7 +28,7 @@ if HERE not in sys.path:
 import engine  # noqa: E402
 
 SERVER_NAME = "angle-radar"
-SERVER_VERSION = "1.0.0"
+SERVER_VERSION = "1.1.0"
 PROTOCOL_FALLBACK = "2025-06-18"
 
 JOBS = {}
@@ -114,20 +114,34 @@ TOOLS = [
     },
     {
         "name": "angle_radar_summary",
-        "description": "Đọc báo cáo angle mới nhất: KPIs, top 10 angle thắng (win_index, số ad, độ phủ framework), gap, media patterns.",
+        "description": "Đọc báo cáo angle mới nhất: KPIs, trạng thái 4 nền tảng (tiktok_vn, douyin, instagram_reels, facebook_reels), top angle thắng, gap, media patterns.",
         "inputSchema": {
             "type": "object",
-            "properties": {"top": {"type": "integer", "default": 10}},
+            "properties": {
+                "top": {"type": "integer", "default": 10},
+                "platform": {
+                    "type": "string",
+                    "enum": ["all", "tiktok_vn", "douyin", "instagram_reels", "facebook_reels"],
+                    "default": "all",
+                    "description": "Lọc theo nền tảng (all | tiktok_vn | douyin | instagram_reels | facebook_reels)",
+                },
+            },
         },
     },
     {
         "name": "angle_radar_top_ads",
-        "description": "Lấy ad thắng thật từ báo cáo (có title, brand, ngành, CTR, like, duration, win, cover). Lọc theo angle_id hoặc ngành.",
+        "description": "Lấy ad thắng thật từ báo cáo (có title, brand, ngành, platform, CTR, like, duration, win, cover). Lọc theo angle_id, ngành hoặc platform.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "angle_id": {"type": "string", "description": "Mã angle A1..A18 (tuỳ chọn)"},
                 "industry": {"type": "string", "description": "Tên ngành (tuỳ chọn, vd Skincare)"},
+                "platform": {
+                    "type": "string",
+                    "enum": ["all", "tiktok_vn", "douyin", "instagram_reels", "facebook_reels"],
+                    "default": "all",
+                    "description": "Lọc theo nền tảng (all | tiktok_vn | douyin | instagram_reels | facebook_reels)",
+                },
                 "min_win": {"type": "number", "default": 0},
                 "limit": {"type": "integer", "default": 10},
             },
@@ -153,6 +167,36 @@ TOOLS = [
                 "push_live": {"type": "boolean", "default": False, "description": "Đẩy thẳng lên Cloudflare Worker qua POST /api/integrations/angle-radar"},
                 "base_url": {"type": "string", "description": "URL Creative Hook Lab Worker (mặc định HOOKLAB_BASE_URL)"},
             },
+        },
+    },
+    {
+        "name": "angle_radar_ingest_platform",
+        "description": (
+            "Nạp (ingest) dữ liệu creative thật từ Douyin, Instagram Reels, Facebook Reels hoặc TikTok VN "
+            "(qua danh sách items hoặc file .json/.jsonl/.csv), chuẩn hoá trường, gộp chống trùng, phân tích lại "
+            "winning-angles.json đa nền tảng và tuỳ chọn đẩy live lên Cloudflare D1 (push_live=true)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "platform": {
+                    "type": "string",
+                    "enum": ["tiktok_vn", "douyin", "instagram_reels", "facebook_reels"],
+                    "description": "Nền tảng nguồn dữ liệu",
+                },
+                "file_path": {"type": "string", "description": "Đường dẫn file .json, .jsonl hoặc .csv (tuỳ chọn nếu truyền items)"},
+                "items": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                    "description": "Danh sách bản ghi thô cần ingest (tuỳ chọn nếu truyền file_path)",
+                },
+                "push_live": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "Đẩy báo cáo cập nhật lên Cloudflare D1 sau khi ingest",
+                },
+            },
+            "required": ["platform"],
         },
     },
 ]
@@ -254,35 +298,75 @@ def handle_tool(name, args):
     if name == "angle_radar_summary":
         rep = engine.load_report()
         top = max(1, int(args.get("top") or 10))
-        return text_result({
-            "meta": rep.get("meta"), "kpis": rep.get("kpis"),
-            "top_angles": rep.get("angles", [])[:top],
+        plat = str(args.get("platform") or "all").strip()
+        if plat != "all" and plat not in engine.PLATFORMS:
+            return text_result({"error": f"Platform không hợp lệ: {plat}"}, True)
+        top_angles = rep.get("angles", [])[:top]
+        if plat != "all":
+            filtered_angles = []
+            for a in top_angles:
+                exs = [ex for ex in (a.get("examples") or []) if (ex.get("platform") or "tiktok_vn") == plat]
+                filtered_angles.append({**a, "examples": exs})
+            top_angles = filtered_angles
+        out = {
+            "meta": rep.get("meta"),
+            "kpis": rep.get("kpis"),
+            "platforms": rep.get("platforms", {}),
+            "top_angles": top_angles,
             "framework": rep.get("framework"),
             "media_patterns": rep.get("media_patterns"),
             "summary": engine.summary_text(rep),
-        })
+        }
+        if plat != "all":
+            out["platform_filter"] = plat
+            out["platform_summary"] = (rep.get("platforms") or {}).get(plat)
+        return text_result(out)
 
     if name == "angle_radar_top_ads":
         rep = engine.load_report()
         ads = rep.get("top_ads", [])
         aid = args.get("angle_id")
         ind = args.get("industry")
+        plat = str(args.get("platform") or "all").strip()
+        if plat != "all" and plat not in engine.PLATFORMS:
+            return text_result({"error": f"Platform không hợp lệ: {plat}"}, True)
         min_win = float(args.get("min_win") or 0)
         limit = max(1, int(args.get("limit") or 10))
         out = []
+        seen_keys = set()
+
+        def _matches(ad):
+            if ad.get("win", 0) < min_win:
+                return False
+            if ind and ad.get("industry") != ind:
+                return False
+            if plat != "all" and (ad.get("platform") or "tiktok_vn") != plat:
+                return False
+            return True
+
         if aid and rep.get("angles"):
+            aid_u = str(aid).upper()
             for a in rep["angles"]:
-                if a["id"].upper() == str(aid).upper():
+                if a["id"].upper() == aid_u:
                     for ex in a.get("examples", []):
-                        if ex.get("win", 0) >= min_win and (not ind or ex.get("industry") == ind):
-                            out.append(ex)
+                        if _matches(ex):
+                            k = (ex.get("platform") or "tiktok_vn", str(ex.get("id") or ""))
+                            if k not in seen_keys:
+                                seen_keys.add(k)
+                                out.append(ex)
                     break
+            for r in ads:
+                if aid_u in [str(p).upper() for p in (r.get("pos") or [])] and _matches(r):
+                    k = (r.get("platform") or "tiktok_vn", str(r.get("id") or ""))
+                    if k not in seen_keys:
+                        seen_keys.add(k)
+                        out.append(r)
         else:
             for r in ads:
-                if r.get("win", 0) >= min_win and (not ind or r.get("industry") == ind):
+                if _matches(r):
                     out.append(r)
         out.sort(key=lambda r: -r.get("win", 0))
-        return text_result({"count": len(out[:limit]), "ads": out[:limit]})
+        return text_result({"count": len(out[:limit]), "platform": plat, "ads": out[:limit]})
 
     if name == "angle_radar_angles":
         from classify import ANGLES
@@ -304,6 +388,16 @@ def handle_tool(name, args):
             if not base_url or not evg_token:
                 return text_result({"error": "push_live=true cần HOOKLAB_BASE_URL và EVG_TOKEN trong env."}, True)
             res["remote"] = engine.push_remote(base_url, evg_token)
+        return text_result(res)
+
+    if name == "angle_radar_ingest_platform":
+        plat = str(args.get("platform") or "").strip()
+        res = engine.ingest_platform(
+            platform=plat,
+            items=args.get("items"),
+            file_path=args.get("file_path"),
+            push_live=bool(args.get("push_live", False)),
+        )
         return text_result(res)
 
     return text_result({"error": f"Unknown tool: {name}"}, True)
@@ -331,9 +425,9 @@ def handle_message(msg):
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
                 "instructions": (
-                    "Angle Radar: cào TikTok Creative Center Top Ads (VN), gắn 18 nhãn angle, chấm win_index, "
-                    "đối chiếu framework EVG. Dùng angle_radar_run để cào (chạy nền), angle_radar_job để theo dõi, "
-                    "angle_radar_summary / angle_radar_top_ads để đọc kết quả, angle_radar_publish để đẩy vào web app."
+                    "Angle Radar đa nền tảng (tiktok_vn, douyin, instagram_reels, facebook_reels): cào TikTok Creative Center Top Ads (VN) "
+                    "hoặc ingest dữ liệu từ Douyin/IG/FB Reels bằng angle_radar_ingest_platform, gắn 18 nhãn angle đa ngôn ngữ, chấm win_index, "
+                    "đối chiếu framework EVG. Dùng angle_radar_summary / angle_radar_top_ads để đọc kết quả, angle_radar_publish để đẩy vào web app."
                 ),
             },
         }

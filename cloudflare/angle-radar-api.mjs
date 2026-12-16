@@ -30,6 +30,49 @@ function sanitizeAd(ad) {
   return copy;
 }
 
+function sanitizePlatforms(rawPlatforms) {
+  if (!rawPlatforms || typeof rawPlatforms !== 'object' || Array.isArray(rawPlatforms)) {
+    return null;
+  }
+  const out = {};
+  for (const [key, val] of Object.entries(rawPlatforms)) {
+    if (!val || typeof val !== 'object' || Array.isArray(val)) continue;
+    const id = String(val.id || key).trim().slice(0, 64);
+    if (!id) continue;
+    out[id] = {
+      id,
+      label: String(val.label || id).trim().slice(0, 120),
+      status: val.status === 'active' ? 'active' : 'pending_ingest',
+      raw_count: Math.max(0, Number(val.raw_count ?? 0) || 0),
+      classified_count: Math.max(0, Number(val.classified_count ?? 0) || 0),
+      avg_win_index: Math.max(0, Math.min(100, Number(val.avg_win_index ?? 0) || 0)),
+      top_angle_id: val.top_angle_id ? String(val.top_angle_id).trim().slice(0, 16) : null,
+      updated_at: val.updated_at ? String(val.updated_at).trim().slice(0, 64) : null
+    };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function buildPlatformsSummary(payload) {
+  const sanitized = sanitizePlatforms(payload?.platforms);
+  if (!sanitized) return null;
+  let activeCount = 0;
+  let totalRawCount = 0;
+  let totalClassifiedCount = 0;
+  for (const entry of Object.values(sanitized)) {
+    if (entry.status === 'active') activeCount += 1;
+    totalRawCount += entry.raw_count;
+    totalClassifiedCount += entry.classified_count;
+  }
+  return {
+    activeCount,
+    totalCount: Object.keys(sanitized).length,
+    totalRawCount,
+    totalClassifiedCount,
+    platforms: sanitized
+  };
+}
+
 export function sanitizeAngleRadarPayload(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { error: 'angle_radar_payload_invalid', message: 'Payload must be a JSON object.' };
@@ -38,8 +81,10 @@ export function sanitizeAngleRadarPayload(raw) {
   if (!Array.isArray(source.angles) || source.angles.length < 1 || source.angles.length > 64) {
     return { error: 'angle_radar_angles_invalid', message: 'Payload must include between 1 and 64 angle groups.' };
   }
+  const sanitizedPlatforms = sanitizePlatforms(source.platforms);
   const sanitized = {
     ...source,
+    ...(sanitizedPlatforms ? { platforms: sanitizedPlatforms } : {}),
     angles: source.angles
       .filter((a) => a && typeof a === 'object' && typeof a.id === 'string' && typeof a.name === 'string')
       .map((a) => ({
@@ -97,9 +142,10 @@ export async function handleAngleRadarApi(request, env, authMode = 'session_ui')
     if (!env.AUTH_DB) return json({ ok: true, source: 'static_fallback', data: null });
     try {
       const row = await env.AUTH_DB.prepare(
-        'SELECT id, captured_at, source, raw_ads, vi_ads, labeled_ads, angles_count, top_ads_count, origin, payload_json, created_at FROM angle_radar_snapshots ORDER BY created_at DESC LIMIT 1'
+        'SELECT id, captured_at, source, raw_ads, vi_ads, labeled_ads, angles_count, top_ads_count, origin, payload_json, created_at FROM angle_radar_snapshots ORDER BY created_at DESC, rowid DESC LIMIT 1'
       ).first();
       if (!row) return json({ ok: true, source: 'static_fallback', data: null });
+      const payload = JSON.parse(row.payload_json);
       return json({
         ok: true,
         source: 'd1_live',
@@ -114,7 +160,8 @@ export async function handleAngleRadarApi(request, env, authMode = 'session_ui')
           anglesCount: row.angles_count,
           topAdsCount: row.top_ads_count
         },
-        data: JSON.parse(row.payload_json)
+        platformsSummary: buildPlatformsSummary(payload),
+        data: payload
       });
     } catch {
       // Gracefully fall back to static asset if table is not yet migrated in a minimal environment.
@@ -156,6 +203,7 @@ export async function handleAngleRadarApi(request, env, authMode = 'session_ui')
     origin: authMode,
     anglesCount,
     topAdsCount,
-    kpis: payload.kpis || null
+    kpis: payload.kpis || null,
+    platformsSummary: buildPlatformsSummary(payload)
   });
 }

@@ -856,6 +856,442 @@ html[data-at-theme="dark"] .ar-btn.is-primary {
   border-color: #a3e635;
 }
 
+/* 4-Platform Switcher Bar */
+.ar-platform-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.14));
+  background: var(--at-bg-surface, #fffdf6);
+}
+
+.ar-platform-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ar-platform-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.14));
+  background: var(--at-bg-well, #f7f3e8);
+  color: var(--at-ink-primary, #0c1f16);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.ar-platform-tab:hover {
+  border-color: var(--at-hairline-strong, rgba(18, 60, 45, 0.3));
+}
+
+.ar-platform-tab.is-active {
+  background: var(--wc-forest, #123c2d);
+  color: #ffffff;
+  border-color: var(--wc-forest, #123c2d);
+}
+
+html[data-at-theme="dark"] .ar-platform-tab.is-active,
+html[data-theme="studio"] .ar-platform-tab.is-active {
+  background: #c6f24e;
+  color: #0a1400;
+  border-color: #c6f24e;
+}
+
+.ar-platform-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: rgba(18, 60, 45, 0.1);
+  color: inherit;
+}
+
+.ar-platform-tab.is-active .ar-platform-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+html[data-at-theme="dark"] .ar-platform-tab.is-active .ar-platform-count,
+html[data-theme="studio"] .ar-platform-tab.is-active .ar-platform-count {
+  background: rgba(10, 20, 0, 0.16);
+  color: #0a1400;
+}
+
+.ar-platform-count.is-zero {
+  opacity: 0.72;
+}
+
+/* Platform Pill Badges on Cards & Examples */
+.ar-platform-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+}
+
+.ar-platform-pill.is-tiktok {
+  background: #e7f6ee;
+  color: #114b34;
+  border-color: rgba(17, 75, 52, 0.22);
+}
+
+.ar-platform-pill.is-douyin {
+  background: #fdeceb;
+  color: #9b2226;
+  border-color: rgba(155, 34, 38, 0.24);
+}
+
+.ar-platform-pill.is-ig {
+  background: #f5ebfc;
+  color: #6b21a8;
+  border-color: rgba(107, 33, 168, 0.24);
+}
+
+.ar-platform-pill.is-fb {
+  background: #e8f1fd;
+  color: #1d4ed8;
+  border-color: rgba(29, 78, 216, 0.24);
+}
+
+html[data-at-theme="dark"] .ar-platform-pill.is-tiktok,
+html[data-theme="studio"] .ar-platform-pill.is-tiktok {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.34);
+}
+
+html[data-at-theme="dark"] .ar-platform-pill.is-douyin,
+html[data-theme="studio"] .ar-platform-pill.is-douyin {
+  background: rgba(251, 113, 133, 0.16);
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.34);
+}
+
+html[data-at-theme="dark"] .ar-platform-pill.is-ig,
+html[data-theme="studio"] .ar-platform-pill.is-ig {
+  background: rgba(192, 132, 252, 0.16);
+  color: #d8b4fe;
+  border-color: rgba(192, 132, 252, 0.34);
+}
+
+html[data-at-theme="dark"] .ar-platform-pill.is-fb,
+html[data-theme="studio"] .ar-platform-pill.is-fb {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.34);
+}
+
+/* Ad Placeholder (when external CDN thumbnail is stripped/absent) */
+.ar-ad-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px;
+  text-align: center;
+  background: radial-gradient(circle at 30% 20%, rgba(198, 242, 78, 0.14), rgba(12, 17, 15, 0.94));
+}
+
+.ar-ad-placeholder-code {
+  font-size: 11px;
+  font-weight: 700;
+  color: #d7e3dc;
+}
+
+/* Honest Empty State Card */
+.ar-platform-empty {
+  gap: 16px;
+}
+
+.ar-mcp-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--at-hairline-strong, rgba(18, 60, 45, 0.25));
+  background: var(--at-bg-well, #f7f3e8);
+  font-size: 12px;
+  color: var(--at-ink-primary, #0c1f16);
+}
+
+.ar-mcp-hint code {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--at-bg-surface, #ffffff);
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.15));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--at-ink-primary, #0c1f16);
+  overflow-wrap: anywhere;
+}
+
+.ar-empty-cues {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.14));
+  background: var(--at-bg-well, #f7f3e8);
+}
+
+.ar-empty-cues-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ar-empty-cues-head strong {
+  font-size: 13px;
+  color: var(--at-ink-primary, #0c1f16);
+}
+
+.ar-cues-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ar-cue-item {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.12));
+  background: var(--at-bg-surface, #ffffff);
+}
+
+.ar-cue-num {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--at-accent, #3f6000);
+}
+
+.ar-cue-item strong {
+  font-size: 12.5px;
+  color: var(--at-ink-primary, #0c1f16);
+}
+
+.ar-cue-item p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--at-ink-secondary, #394740);
+}
+
+/* Multi-Platform Import Modal (High Contrast Light + Dark) */
+.ar-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 10, 8, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.ar-modal {
+  width: min(740px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--at-hairline-strong, rgba(18, 60, 45, 0.24));
+  background: var(--at-bg-surface, #fffdf6);
+  color: var(--at-ink-primary, #0c1f16);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.38);
+}
+
+html[data-at-theme="dark"] .ar-modal,
+html[data-theme="studio"] .ar-modal {
+  background: #0f1613;
+  color: #ecf3ec;
+  border-color: rgba(198, 242, 78, 0.28);
+}
+
+.ar-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ar-modal-head h2 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: inherit;
+}
+
+.ar-modal-body {
+  display: grid;
+  gap: 12px;
+}
+
+.ar-modal-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ar-field {
+  display: grid;
+  gap: 6px;
+}
+
+.ar-field-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--at-ink-secondary, #394740);
+}
+
+html[data-at-theme="dark"] .ar-field-label,
+html[data-theme="studio"] .ar-field-label {
+  color: #c2d0c8;
+}
+
+.ar-field select,
+.ar-field input[type="file"],
+.ar-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--at-hairline-strong, rgba(18, 60, 45, 0.24));
+  background: var(--at-bg-well, #f7f3e8);
+  color: var(--at-ink-primary, #0c1f16);
+  font-size: 12.5px;
+  font-family: inherit;
+}
+
+html[data-at-theme="dark"] .ar-field select,
+html[data-at-theme="dark"] .ar-field input[type="file"],
+html[data-at-theme="dark"] .ar-field textarea,
+html[data-theme="studio"] .ar-field select,
+html[data-theme="studio"] .ar-field input[type="file"],
+html[data-theme="studio"] .ar-field textarea {
+  background: #16201c;
+  color: #ecf3ec;
+  border-color: rgba(198, 242, 78, 0.24);
+}
+
+.ar-field textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.ar-import-preview {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.16));
+  background: var(--at-bg-well, #f7f3e8);
+  font-size: 12px;
+  color: var(--at-ink-primary, #0c1f16);
+}
+
+html[data-at-theme="dark"] .ar-import-preview,
+html[data-theme="studio"] .ar-import-preview {
+  background: #141d19;
+  color: #ecf3ec;
+  border-color: rgba(198, 242, 78, 0.2);
+}
+
+.ar-preview-err {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+html[data-at-theme="dark"] .ar-preview-err,
+html[data-theme="studio"] .ar-preview-err {
+  color: #fca5a5;
+}
+
+.ar-import-status {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 650;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.2));
+  background: var(--at-bg-well, #f7f3e8);
+}
+
+.ar-import-status.is-ok {
+  background: #e5f1ea;
+  color: #123c2d;
+  border-color: rgba(18, 60, 45, 0.28);
+}
+
+.ar-import-status.is-err {
+  background: #fdeceb;
+  color: #9b2c22;
+  border-color: rgba(155, 44, 34, 0.3);
+}
+
+html[data-at-theme="dark"] .ar-import-status.is-ok,
+html[data-theme="studio"] .ar-import-status.is-ok {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+html[data-at-theme="dark"] .ar-import-status.is-err,
+html[data-theme="studio"] .ar-import-status.is-err {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+.ar-modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.14));
+}
+
+.ar-muted {
+  font-size: 11.5px;
+  color: var(--at-ink-muted, #5e6c64);
+}
+
+html[data-at-theme="dark"] .ar-muted,
+html[data-theme="studio"] .ar-muted {
+  color: #9fb0a6;
+}
+
 /* Responsive Breakpoints (Zero horizontal overflow at 390px) */
 @media (max-width: 1280px) {
   .ar-kpi-grid {
@@ -867,12 +1303,16 @@ html[data-at-theme="dark"] .ar-btn.is-primary {
   .ar-gallery-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .ar-cues-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 960px) {
   .ar-chart-split,
   .ar-bottom-split,
-  .ar-g9-grid {
+  .ar-g9-grid,
+  .ar-modal-row {
     grid-template-columns: minmax(0, 1fr);
   }
   .ar-agents-grid,
@@ -886,7 +1326,8 @@ html[data-at-theme="dark"] .ar-btn.is-primary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ar-agents-grid,
-  .ar-gallery-grid {
+  .ar-gallery-grid,
+  .ar-cues-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .ar-bar-row {
@@ -901,5 +1342,13 @@ html[data-at-theme="dark"] .ar-btn.is-primary {
   }
   .ar-card {
     padding: 14px;
+  }
+  .ar-platform-tab {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+  .ar-import-trigger {
+    width: 100%;
+    justify-content: center;
   }
 }

@@ -11,6 +11,7 @@ import asyncio
 import bisect
 import collections
 import csv
+import hashlib
 import json
 import os
 import shutil
@@ -52,6 +53,104 @@ BEAUTY_IND = {
     "Daily Essentials", "Personal Care Appliances",
 }
 
+PLATFORM_ORDER = ("tiktok_vn", "douyin", "instagram_reels", "facebook_reels")
+
+PLATFORMS = {
+    "tiktok_vn": {
+        "id": "tiktok_vn",
+        "label": "TikTok Creative Center VN",
+        "raw_file": "tiktok_topads.jsonl",
+        "default_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+    },
+    "douyin": {
+        "id": "douyin",
+        "label": "Douyin 抖音",
+        "raw_file": "douyin.jsonl",
+        "default_url": "https://www.douyin.com/",
+    },
+    "instagram_reels": {
+        "id": "instagram_reels",
+        "label": "Instagram Reels",
+        "raw_file": "instagram_reels.jsonl",
+        "default_url": "https://www.facebook.com/ads/library/",
+    },
+    "facebook_reels": {
+        "id": "facebook_reels",
+        "label": "Facebook Reels",
+        "raw_file": "facebook_reels.jsonl",
+        "default_url": "https://www.facebook.com/ads/library/",
+    },
+}
+
+FRAMEWORK_GAPS = [
+    "S8 chỉ ghi \"học từ ad thắng\" — không có schema, không có điểm, không có nhịp lấy dữ liệu",
+    "9 visual hook thiếu 4 family đang thắng thật ở VN: trend/audio-native, dịp-quà, trải nghiệm-địa điểm, hài hước-giật gân",
+    "Chưa có \"angle library\" + cổng đa dạng góc (hiện chỉ gate theo tầng awareness & S.C.O.R.E)",
+    "Chưa phân công agent/nguồn dữ liệu/nhịp cào cho vòng học angle thắng",
+    "Chưa có tiêu chí \"đủ\" cho vòng học: bao nhiêu ad, bao nhiêu ngành, độ tươi bao lâu",
+]
+
+PROPOSED_V12 = [
+    {"id": "W1", "title": "Thư viện 18 Angle thắng (Angle Library)",
+     "detail": "Đưa bảng 18 nhóm angle + win_index + ví dụ vào framework, cập nhật theo tuần từ dữ liệu Top Ads VN."},
+    {"id": "W2", "title": "Bổ sung 4 family angle còn thiếu vào S3",
+     "detail": "Trend/audio-native/POV · Dịp-quà tặng · Trải nghiệm-địa điểm · Hài hước-giật gân — mỗi family 3–5 hook mẫu + 1 visual device."},
+    {"id": "W3", "title": "Gate G9 — Đa dạng góc",
+     "detail": "50 hook phải phủ ≥6/18 nhóm angle, có ≥1 hook từ top-3 angle thắng của ngành, ghi rõ angle_id cho từng hook."},
+    {"id": "W4", "title": "Vòng radar 7 ngày (Winning Angle Radar)",
+     "detail": "AG-01→AG-05 chạy hằng tuần: cào 500+ ad VN → gắn nhãn → chấm win_index → đối chiếu framework → cập nhật app. Ad thắng quay lại S3 làm nguồn hook."},
+    {"id": "W5", "title": "Media pattern từ dữ liệu",
+     "detail": "Dữ liệu VN 180 ngày: ≤15s win_index cao nhất (54) và giảm dần theo độ dài (>60s còn 39). Đưa khuyến nghị độ dài vào S4/S7."},
+]
+
+AGENTS = [
+    {
+        "id": "AG-01", "codename": "Scout", "name": "Agent cào dữ liệu", "color": "#5EE0A8", "status": "done",
+        "mission": "Cào ad thắng thật từ TikTok Creative Center Top Ads (VN, 30/180 ngày, sort CTR/For You), nạp dữ liệu Douyin, Instagram Reels, Facebook Reels khi ingest.",
+        "inputs": ["country=VN", "period=30/180d", "order=for_you/ctr", "Douyin / Meta Ad Library / Apify Reels"],
+        "outputs": ["raw/*.jsonl", "meta: pages, total_count, captured_at"],
+        "kpi": "≥500 ad/lượt · dedupe theo ad id · phân tách rõ từng platform",
+        "cadence": "Daily 06:00 · Weekly deep 180d", "handoff": "AG-02",
+        "proof": "Multi-platform raw ingestion (tiktok_vn, douyin, instagram_reels, facebook_reels)",
+    },
+    {
+        "id": "AG-02", "codename": "Curator", "name": "Agent làm sạch & gắn nhãn", "color": "#7FD4FF", "status": "done",
+        "mission": "Lọc ngôn ngữ theo platform (VI/ZH/EN), bỏ ad tự quảng cáo, map ngành, gắn 18 nhãn angle bằng từ khóa đa ngôn ngữ.",
+        "inputs": ["raw ads jsonl"],
+        "outputs": ["ads_labeled", "18 angle labels (VI + 简体中文 + EN)"],
+        "kpi": "≥65% ad có ≥1 nhãn · không trùng id · giữ nguyên ad_title gốc",
+        "cadence": "Mỗi lần AG-01 chạy xong", "handoff": "AG-03",
+        "proof": "18 nhãn angle đa ngôn ngữ · dedupe theo id",
+    },
+    {
+        "id": "AG-03", "codename": "Angle Analyst", "name": "Agent chấm điểm angle", "color": "#FFD166", "status": "done",
+        "mission": "Tính win score (65% percentile CTR + 35% percentile like trong từng platform), xếp hạng 18 angle, lấy ví dụ tốt nhất, đo mẫu media.",
+        "inputs": ["ads_labeled"],
+        "outputs": ["winning-angles.json", "top 60 ad + platforms summary"],
+        "kpi": "win_index 0–100 · top10_rate · platforms summary",
+        "cadence": "Mỗi lần có dữ liệu mới", "handoff": "AG-04",
+        "proof": "18 angle · top 60 ad đa nền tảng",
+    },
+    {
+        "id": "AG-04", "codename": "Framework Auditor", "name": "Agent đối chiếu framework", "color": "#FF8FA3", "status": "done",
+        "mission": "Đối chiếu từng angle thắng với S1–S8, 8 verbal hook, 9 visual hook, 5 tầng awareness; đánh dấu full/partial/gap và đề xuất sửa framework.",
+        "inputs": ["winning-angles.json", "EVG-MASTER-FRAMEWORK v1.1"],
+        "outputs": ["coverage matrix", "gap list", "framework addendum (v1.2)"],
+        "kpi": "18/18 angle có trạng thái · mỗi gap có đề xuất vá",
+        "cadence": "Weekly + khi có angle mới", "handoff": "AG-05 + Creative Director",
+        "proof": "6 full · 8 partial · 4 gap · 5 đề xuất v1.2",
+    },
+    {
+        "id": "AG-05", "codename": "Publisher", "name": "Agent đẩy vào web app", "color": "#C4B5FD", "status": "done",
+        "mission": "Ghi public/winning-angles.json + ảnh hoặc đẩy trực tiếp qua API POST /api/integrations/angle-radar vào D1 live.",
+        "inputs": ["winning-angles.json", "framework addendum"],
+        "outputs": ["web app live /angle-win", "D1 live snapshot"],
+        "kpi": "Trang load <2s · 0 lỗi console · CSP-safe local thumbs",
+        "cadence": "Mỗi lần AG-04 xong", "handoff": "Team MKT",
+        "proof": "Sync winning-angles.json + D1 /api/integrations/angle-radar",
+    },
+]
+
 
 # --------------------------------------------------------------------------- paths
 
@@ -71,7 +170,17 @@ def paths(home=None):
         "report": os.path.join(h, "data", "winning-angles.json"),
         "csv": os.path.join(h, "data", "angles-summary.csv"),
         "thumbs": os.path.join(h, "thumbs"),
+        "platforms_raw": {
+            pid: os.path.join(h, "raw", cfg["raw_file"])
+            for pid, cfg in PLATFORMS.items()
+        },
     }
+
+
+def platform_raw_path(platform, home=None):
+    if platform not in PLATFORMS:
+        raise ValueError(f"Unsupported platform '{platform}'. Valid platforms: {', '.join(PLATFORM_ORDER)}")
+    return paths(home)["platforms_raw"][platform]
 
 
 # --------------------------------------------------------------------------- crawl
@@ -279,61 +388,344 @@ def crawl(country="VN", periods=(30, 180), orders=("for_you", "ctr"), max_clicks
 # --------------------------------------------------------------------------- analyze
 
 def _is_selfpromo(r):
-    t = (r.get("ad_title") or "").lower()
-    return (r.get("brand_name") or "").lower() in ("tiktok", "tiktok for business") or any(
+    t = (r.get("ad_title") or r.get("title") or r.get("caption") or r.get("text") or "").lower()
+    b = (r.get("brand_name") or r.get("author") or r.get("page_name") or "").lower()
+    return b in ("tiktok", "tiktok for business") or any(
         x in t for x in ("tiktok ads manager", "bán hàng trên tiktok", "tiktok shop seller")
     )
 
 
+def _to_int(v, default=0):
+    if v is None or v == "":
+        return default
+    if isinstance(v, bool):
+        return default
+    if isinstance(v, (int, float)):
+        return int(v)
+    try:
+        s = str(v).strip().replace(",", "")
+        return int(float(s))
+    except Exception:
+        return default
+
+
+def _to_float(v, default=0.0):
+    if v is None or v == "":
+        return default
+    if isinstance(v, bool):
+        return default
+    if isinstance(v, (int, float)):
+        return float(v)
+    try:
+        s = str(v).strip().replace("%", "").replace(",", "")
+        return float(s)
+    except Exception:
+        return default
+
+
+def _first_nonempty(d, *keys):
+    for k in keys:
+        v = d.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+        if v is not None and not isinstance(v, (str, dict, list)):
+            return v
+    return ""
+
+
+def _normalize_item(item, platform):
+    if not isinstance(item, dict):
+        return None
+    vid = item.get("video_info") if isinstance(item.get("video_info"), dict) else {}
+    stats = item.get("statistics") if isinstance(item.get("statistics"), dict) else {}
+    author_meta = item.get("authorMeta") if isinstance(item.get("authorMeta"), dict) else {}
+
+    title = _first_nonempty(item, "ad_title", "title", "caption", "text", "ad_creative_body", "desc", "description")
+    if not title and isinstance(item.get("ad_creative_bodies"), list) and item["ad_creative_bodies"]:
+        title = str(item["ad_creative_bodies"][0] or "").strip()
+    if not isinstance(title, str):
+        title = str(title or "").strip()
+
+    brand = _first_nonempty(item, "brand_name", "author", "page_name", "ownerUsername", "owner_username", "nickname", "advertiser_name")
+    if not brand and author_meta:
+        brand = str(author_meta.get("name") or author_meta.get("nickName") or author_meta.get("nickname") or "").strip()
+    brand = str(brand or "").strip()
+
+    like_raw = None
+    for k in ("like", "likes", "digg_count", "likesCount", "like_count", "reactions"):
+        if item.get(k) is not None and item.get(k) != "":
+            like_raw = item.get(k)
+            break
+    if like_raw is None and stats.get("digg_count") is not None:
+        like_raw = stats.get("digg_count")
+    like_val = _to_int(like_raw, 0)
+
+    ctr_raw = item.get("ctr") if item.get("ctr") is not None and item.get("ctr") != "" else item.get("click_through_rate")
+    ctr_val = _to_float(ctr_raw, 0.0)
+
+    dur_raw = None
+    for k in ("duration", "videoDuration", "video_duration"):
+        if item.get(k) is not None and item.get(k) != "":
+            dur_raw = item.get(k)
+            break
+    if dur_raw is None:
+        dur_raw = vid.get("duration")
+    dur_val = _to_float(dur_raw, 0.0)
+
+    raw_ind = _first_nonempty(item, "industry_key", "industry", "category", "niche")
+    raw_ind = str(raw_ind or "").strip()
+    industry_val = map_industry(raw_ind) if raw_ind else "Khác"
+
+    cover_val = _first_nonempty(item, "cover", "thumbnail", "thumbnailUrl", "displayUrl")
+    if not cover_val:
+        cover_val = str(vid.get("cover") or "").strip()
+    cover_val = str(cover_val or "").strip()
+
+    ad_url_val = _first_nonempty(item, "ad_url", "url", "ad_snapshot_url", "webVideoUrl", "permalink")
+    ad_url_val = str(ad_url_val or PLATFORMS[platform]["default_url"]).strip()
+
+    raw_id = _first_nonempty(item, "id", "ad_archive_id", "aweme_id", "shortCode", "pk", "post_id")
+    rid = str(raw_id or "").strip()
+    if not rid:
+        rid = hashlib.sha1(f"{platform}|{brand}|{title}".encode("utf-8")).hexdigest()[:16]
+
+    return {
+        "id": rid,
+        "platform": platform,
+        "ad_title": title,
+        "brand_name": brand,
+        "like": like_val,
+        "ctr": ctr_val,
+        "industry_key": raw_ind,
+        "industry": industry_val,
+        "cover": cover_val,
+        "ad_url": ad_url_val,
+        "video_info": {
+            "duration": dur_val,
+            "cover": cover_val,
+            "video_url": vid.get("video_url") or {},
+        },
+        "_source": item.get("_source") or f"{platform}_ingest",
+        "_captured_at": item.get("_captured_at") or time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
+def _load_ingest_file(file_path):
+    if not os.path.exists(file_path):
+        raise FileNotFoundError(f"Không tìm thấy file ingest: {file_path}")
+    ext = os.path.splitext(file_path)[1].lower()
+    if ext in (".jsonl", ".ndjson"):
+        rows = []
+        with open(file_path, encoding="utf-8") as f:
+            for line in f:
+                s = line.strip()
+                if not s:
+                    continue
+                rows.append(json.loads(s))
+        return rows
+    if ext == ".json":
+        with open(file_path, encoding="utf-8") as f:
+            obj = json.load(f)
+        if isinstance(obj, list):
+            return obj
+        if isinstance(obj, dict):
+            for k in ("items", "data", "ads", "materials", "records", "results"):
+                if isinstance(obj.get(k), list):
+                    return obj[k]
+        raise ValueError(f"JSON không phải danh sách hợp lệ: {file_path}")
+    if ext == ".csv":
+        with open(file_path, encoding="utf-8-sig", newline="") as f:
+            return [dict(row) for row in csv.DictReader(f)]
+    raise ValueError(f"Định dạng file không hỗ trợ ({ext}). Chỉ nhận .json, .jsonl, .ndjson, .csv")
+
+
+def ingest_platform(platform, items=None, file_path=None, push_live=False, home=None, thumbs=False, log=None):
+    log = log or (lambda s: print(s, file=sys.stderr, flush=True))
+    if platform not in PLATFORMS:
+        raise ValueError(f"Platform không hợp lệ '{platform}'. Hỗ trợ: {', '.join(PLATFORM_ORDER)}")
+    if items is not None:
+        if not isinstance(items, list):
+            raise ValueError("items phải là danh sách object (list of dicts).")
+        raw_items = items
+    elif file_path:
+        raw_items = _load_ingest_file(file_path)
+    else:
+        raise ValueError("Cần cung cấp items hoặc file_path để ingest.")
+
+    normalized = []
+    for it in raw_items:
+        norm_row = _normalize_item(it, platform)
+        if norm_row and norm_row["ad_title"]:
+            normalized.append(norm_row)
+    if not normalized:
+        raise ValueError("Không có bản ghi hợp lệ nào (thiếu title/ad_title/caption/text).")
+
+    raw_out = platform_raw_path(platform, home=home)
+    merged = {}
+    if os.path.exists(raw_out):
+        with open(raw_out, encoding="utf-8") as f:
+            for line in f:
+                s = line.strip()
+                if not s:
+                    continue
+                try:
+                    existing = json.loads(s)
+                    eid = str(existing.get("id") or "")
+                    if eid:
+                        if not existing.get("platform"):
+                            existing["platform"] = platform
+                        merged[eid] = existing
+                except Exception:
+                    pass
+    for row in normalized:
+        merged[str(row["id"])] = row
+
+    with open(raw_out, "w", encoding="utf-8") as f:
+        for row in merged.values():
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    log(f"ingest[{platform}]: +{len(normalized)} normalized -> total={len(merged)} in {raw_out}")
+    rep = analyze(home=home, thumbs=thumbs, log=log)
+
+    res = {
+        "ok": True,
+        "platform": platform,
+        "ingested_count": len(normalized),
+        "total_platform_raw": len(merged),
+        "raw_path": raw_out,
+        "report_path": paths(home)["report"],
+        "kpis": rep["kpis"],
+        "platforms": rep["platforms"],
+    }
+    if push_live:
+        base_url = (os.environ.get("HOOKLAB_BASE_URL") or "").strip()
+        token = (os.environ.get("EVG_TOKEN") or "").strip()
+        if not base_url or not token:
+            raise RuntimeError("push_live=True cần HOOKLAB_BASE_URL và EVG_TOKEN trong env.")
+        res["remote"] = push_remote(base_url, token, home=home)
+    return res
+
+
 def _ex_payload(r, thumbs_dir):
     vid = r.get("video_info") or {}
-    fn = os.path.join(thumbs_dir, f"{r['id']}.jpg")
-    cover = f"/angle-media/{r['id']}.jpg" if os.path.exists(fn) else (vid.get("cover") or "")
+    rid = str(r.get("id") or "")
+    fn = os.path.join(thumbs_dir, f"{rid}.jpg")
+    cover = f"/angle-media/{rid}.jpg" if os.path.exists(fn) else (vid.get("cover") or r.get("cover") or "")
+    platform = r.get("_platform") or r.get("platform") or "tiktok_vn"
+    like_val = _to_int(r.get("like") if r.get("like") is not None else (r.get("likes") or r.get("digg_count")), 0)
+    ctr_val = _to_float(r.get("ctr"), 0.0)
+    dur_val = _to_float(vid.get("duration") if vid.get("duration") is not None else r.get("duration"), 0.0)
+    ad_url = r.get("ad_url") or r.get("url") or PLATFORMS.get(platform, {}).get("default_url", "")
     return {
-        "id": str(r["id"]), "title": (r.get("ad_title") or "").strip(),
-        "brand": r.get("brand_name") or "", "industry": r.get("_industry"),
-        "like": r.get("like") or 0, "ctr": r.get("ctr") or 0,
-        "duration": round(vid.get("duration") or 0, 1), "win": r["_win"],
+        "id": rid,
+        "platform": platform,
+        "title": (r.get("_title") or r.get("ad_title") or "").strip(),
+        "brand": r.get("brand_name") or r.get("author") or r.get("page_name") or "",
+        "industry": r.get("_industry"),
+        "like": like_val,
+        "ctr": ctr_val,
+        "duration": round(dur_val, 1),
+        "win": r["_win"],
         "cover": cover,
         "video_url": ((vid.get("video_url") or {}).get("720p") or (vid.get("video_url") or {}).get("540p") or ""),
-        "ad_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
+        "ad_url": ad_url,
         "pos": [k for k in r["_labels"]],
     }
 
 
-def analyze(raw_path=None, home=None, thumbs=True, log=None):
-    log = log or (lambda s: print(s, file=sys.stderr, flush=True))
-    P = paths(home)
-    raw_path = raw_path or P["raw"]
-    if not os.path.exists(raw_path):
-        raise RuntimeError(f"Chưa có dữ liệu thô: {raw_path}. Chạy crawl trước.")
-    ROWS = []
-    with open(raw_path, encoding="utf-8") as f:
+def _read_jsonl(path):
+    rows = []
+    with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line:
                 continue
             try:
-                ROWS.append(json.loads(line))
+                rows.append(json.loads(line))
             except Exception:
                 pass
+    return rows
+
+
+def analyze(raw_path=None, home=None, thumbs=True, log=None):
+    log = log or (lambda s: print(s, file=sys.stderr, flush=True))
+    P = paths(home)
+    ROWS = []
+    raw_counts = {pid: 0 for pid in PLATFORM_ORDER}
+    updated_ats = {pid: None for pid in PLATFORM_ORDER}
+
+    if raw_path and os.path.abspath(raw_path) != os.path.abspath(P["raw"]):
+        if not os.path.exists(raw_path):
+            raise RuntimeError(f"Chưa có dữ liệu thô: {raw_path}. Chạy crawl trước.")
+        loaded = _read_jsonl(raw_path)
+        mtime = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(raw_path)))
+        for r in loaded:
+            pid = r.get("platform") if r.get("platform") in PLATFORMS else "tiktok_vn"
+            r["_platform"] = pid
+            raw_counts[pid] += 1
+            updated_ats[pid] = updated_ats[pid] or mtime
+            ROWS.append(r)
+    else:
+        any_file = False
+        for pid in PLATFORM_ORDER:
+            ppath = P["platforms_raw"][pid]
+            if os.path.exists(ppath):
+                any_file = True
+                mtime = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(ppath)))
+                loaded = _read_jsonl(ppath)
+                raw_counts[pid] = len(loaded)
+                if loaded:
+                    updated_ats[pid] = mtime
+                for r in loaded:
+                    r["_platform"] = pid
+                    ROWS.append(r)
+        if not any_file:
+            raise RuntimeError(f"Chưa có dữ liệu thô: {P['raw']}. Chạy crawl hoặc ingest_platform trước.")
+
     if not ROWS:
         raise RuntimeError("File dữ liệu thô rỗng.")
 
     for r in ROWS:
-        r["_lang"] = lang(r.get("ad_title", ""))
-        r["_industry"] = map_industry(r.get("industry_key", ""))
-        r["_labels"] = classify(r.get("ad_title", ""))
+        title = r.get("ad_title") or r.get("title") or r.get("caption") or r.get("text") or ""
+        r["_title"] = str(title).strip()
+        r["_lang"] = lang(r["_title"])
+        ind_src = r.get("industry_key") or r.get("industry") or r.get("category") or ""
+        r["_industry"] = map_industry(ind_src)
+        r["_labels"] = classify(r["_title"])
+        r["_like_num"] = _to_int(r.get("like") if r.get("like") is not None else (r.get("likes") or r.get("digg_count")), 0)
+        r["_ctr_num"] = _to_float(r.get("ctr"), 0.0)
 
-    rows = [r for r in ROWS if r["_lang"] == "vi" and not _is_selfpromo(r)]
+    rows = []
+    for r in ROWS:
+        if _is_selfpromo(r):
+            continue
+        if r["_platform"] == "tiktok_vn":
+            if r["_lang"] == "vi":
+                rows.append(r)
+        else:
+            if r["_title"]:
+                rows.append(r)
+
     if not rows:
-        raise RuntimeError("Không có ad tiếng Việt nào trong dữ liệu.")
-    ctrs = sorted([r.get("ctr") or 0 for r in rows])
-    likes = sorted([r.get("like") or 0 for r in rows])
-    for r in rows:
-        r["_win"] = win_score(r.get("ctr") or 0, r.get("like") or 0, ctrs, likes)
+        raise RuntimeError("Không có ad hợp lệ nào trong dữ liệu.")
+
+    # Compute win_score per platform so TikTok VN scores stay backward-compatible
+    for pid in PLATFORM_ORDER:
+        prows = [r for r in rows if r["_platform"] == pid]
+        if not prows:
+            continue
+        ctrs = sorted([r["_ctr_num"] for r in prows])
+        likes = sorted([r["_like_num"] for r in prows])
+        has_ctr = bool(ctrs and ctrs[-1] > 0)
+        for r in prows:
+            if has_ctr:
+                r["_win"] = win_score(r["_ctr_num"], r["_like_num"], ctrs, likes)
+            else:
+                r["_win"] = win_score(r["_like_num"], r["_like_num"], likes, likes)
+
     covered = [r for r in rows if r["_labels"]]
-    log(f"vi ads={len(rows)} classified={len(covered)} ({len(covered)/len(rows)*100:.1f}%)")
+    vi_rows = [r for r in rows if r["_lang"] == "vi"]
+    log(f"ads={len(rows)} (vi={len(vi_rows)}) classified={len(covered)} ({len(covered)/len(rows)*100:.1f}%)")
 
     # thumbnails (tuỳ chọn, dùng Pillow nếu có; không có cũng không sao)
     os.makedirs(P["thumbs"], exist_ok=True)
@@ -353,10 +745,10 @@ def analyze(raw_path=None, home=None, thumbs=True, log=None):
             continue
         n = len(ex)
         avg_win = round(statistics.mean([r["_win"] for r in ex]), 3)
-        med_like = int(statistics.median([r.get("like") or 0 for r in ex]))
-        avg_ctr = round(statistics.mean([r.get("ctr") or 0 for r in ex]), 3)
+        med_like = int(statistics.median([r["_like_num"] for r in ex]))
+        avg_ctr = round(statistics.mean([r["_ctr_num"] for r in ex]), 3)
         top10 = round(sum(1 for r in ex if r["_win"] >= 0.9) / n, 2)
-        exs = sorted(ex, key=lambda r: (-r["_win"], -(r.get("like") or 0)))[:5]
+        exs = sorted(ex, key=lambda r: (-r["_win"], -r["_like_num"]))[:5]
         cov, note = COVERAGE.get(a["id"], ("partial", ""))
         bcount = sum(1 for r in ex if r["_industry"] in beauty_ind)
         imix = collections.Counter(r["_industry"] for r in ex).most_common(3)
@@ -382,15 +774,72 @@ def analyze(raw_path=None, home=None, thumbs=True, log=None):
     buckets = [("≤15s", 0, 15), ("16–30s", 15, 30), ("31–45s", 30, 45), ("46–60s", 45, 60), (">60s", 60, 9999)]
     media = []
     for label, lo, hi in buckets:
-        durs = lambda r: ((r.get("video_info") or {}).get("duration") or 0)
+        durs = lambda r: _to_float((r.get("video_info") or {}).get("duration") or r.get("duration"), 0.0)
         ex = [r for r in covered if (durs(r) <= hi if lo == 0 else lo < durs(r) <= hi)]
         if not ex:
             continue
         media.append({"bucket": label, "count": len(ex), "share": round(len(ex) / len(covered), 3),
                       "avg_win": round(statistics.mean([r["_win"] for r in ex]), 3)})
 
-    top_ads = [_ex_payload(r, P["thumbs"]) for r in
-               sorted(covered, key=lambda r: (-r["_win"], -(r.get("like") or 0)))[:60]]
+    # Build top_ads (up to 60): identical to global sort when single-platform,
+    # and ensures every active platform gets representation when multi-platform is active.
+    active_pids = [pid for pid in PLATFORM_ORDER if any(r["_platform"] == pid for r in covered)]
+    if len(active_pids) <= 1:
+        top_rows = sorted(covered, key=lambda r: (-r["_win"], -r["_like_num"]))[:60]
+    else:
+        quota = max(5, 60 // len(active_pids))
+        picked_keys = set()
+        picked = []
+        for pid in active_pids:
+            prows = sorted([r for r in covered if r["_platform"] == pid], key=lambda r: (-r["_win"], -r["_like_num"]))
+            for r in prows[:quota]:
+                key = (r["_platform"], str(r.get("id") or ""))
+                if key not in picked_keys:
+                    picked_keys.add(key)
+                    picked.append(r)
+        if len(picked) < 60:
+            for r in sorted(covered, key=lambda r: (-r["_win"], -r["_like_num"])):
+                key = (r["_platform"], str(r.get("id") or ""))
+                if key not in picked_keys:
+                    picked_keys.add(key)
+                    picked.append(r)
+                if len(picked) >= 60:
+                    break
+        top_rows = sorted(picked[:60], key=lambda r: (-r["_win"], -r["_like_num"]))
+    top_ads = [_ex_payload(r, P["thumbs"]) for r in top_rows]
+
+    platforms_summary = {}
+    for pid in PLATFORM_ORDER:
+        pinfo = PLATFORMS[pid]
+        p_eligible = [r for r in rows if r["_platform"] == pid]
+        p_covered = [r for r in covered if r["_platform"] == pid]
+        p_raw_count = raw_counts.get(pid, 0)
+        if p_covered:
+            avg_win_idx = int(round(statistics.mean([r["_win"] for r in p_covered]) * 100))
+            best_aid = None
+            best_score = (-1, -1)
+            for a in ANGLES:
+                a_rows = [r for r in p_covered if a["id"] in r["_labels"]]
+                if not a_rows:
+                    continue
+                a_idx = int(round(statistics.mean([r["_win"] for r in a_rows]) * 100))
+                score = (a_idx, len(a_rows))
+                if score > best_score:
+                    best_score = score
+                    best_aid = a["id"]
+        else:
+            avg_win_idx = 0
+            best_aid = None
+        platforms_summary[pid] = {
+            "id": pid,
+            "label": pinfo["label"],
+            "status": "active" if len(p_eligible) > 0 else "pending_ingest",
+            "raw_count": p_raw_count,
+            "classified_count": len(p_covered),
+            "avg_win_index": avg_win_idx,
+            "top_angle_id": best_aid,
+            "updated_at": updated_ats.get(pid),
+        }
 
     fw = {
         "verbal_8": ["Labels", "Questions", "Conditionals", "Commands", "Statements", "Lists/Steps", "Narratives", "Exclamations"],
@@ -400,7 +849,9 @@ def analyze(raw_path=None, home=None, thumbs=True, log=None):
         "covered_partial": [a["id"] for a in angles_out if a["coverage"] == "partial"],
         "gaps": [a["id"] for a in angles_out if a["coverage"] == "gap"],
         "gap_angles": [a["name"] for a in angles_out if a["coverage"] == "gap"],
+        "framework_gaps": FRAMEWORK_GAPS,
         "verdict": "Framework đủ cho sản xuất & đo lường (S0–S8, G1–G8), nhưng chưa đủ cho vòng học angle từ thị trường: cần Angle Library + Gate G9 + nhịp radar tuần.",
+        "proposed_v12": PROPOSED_V12,
     }
 
     payload = {
@@ -409,26 +860,29 @@ def analyze(raw_path=None, home=None, thumbs=True, log=None):
             "captured_at": time.strftime("%Y-%m-%d %H:%M"),
             "source": "TikTok Creative Center · Top Ads",
             "source_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
-            "country": "VN", "raw_ads": len(ROWS), "vi_ads": len(rows), "labeled_ads": len(covered),
-            "note": "win_index = điểm chuẩn hoá 0–100 từ percentile CTR (65%) + percentile like (35%) trong tập ad tiếng Việt. Không phải doanh thu; là chỉ báo sức hút sáng tạo.",
+            "country": "VN", "raw_ads": len(ROWS), "vi_ads": len(vi_rows), "labeled_ads": len(covered),
+            "note": "win_index = điểm chuẩn hoá 0–100 từ percentile CTR (65%) + percentile like (35%) trong từng nền tảng. Không phải doanh thu; là chỉ báo sức hút sáng tạo.",
         },
         "kpis": {
-            "raw_ads": len(ROWS), "vi_ads": len(rows), "labeled": len(covered),
+            "raw_ads": len(ROWS), "vi_ads": len(vi_rows), "labeled": len(covered),
             "angles": len(angles_out),
             "top_angle": angles_out[0]["name"] if angles_out else "",
             "top_angle_index": angles_out[0]["win_index"] if angles_out else 0,
             "top_angle_by_volume": max(angles_out, key=lambda a: a["count"])["name"] if angles_out else "",
             "gap_count": len(fw["gaps"]), "beauty_ads": len(beauty),
         },
+        "platforms": platforms_summary,
         "angles": angles_out,
         "beauty_top": beauty_top,
         "framework": fw,
+        "agents": AGENTS,
         "media_patterns": media,
         "top_ads": top_ads,
         "industries": [{"name": k, "count": v} for k, v in collections.Counter(r["_industry"] for r in rows).most_common(10)],
     }
 
-    json.dump(payload, open(P["report"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with open(P["report"], "w", encoding="utf-8") as rf:
+        json.dump(payload, rf, ensure_ascii=False, indent=1)
 
     # CSV tóm tắt
     with open(P["csv"], "w", newline="", encoding="utf-8") as f:
@@ -499,9 +953,15 @@ def summary_text(rep):
         f"Angle Radar — {rep.get('meta', {}).get('country', 'VN')} · {rep.get('meta', {}).get('captured_at', '')}",
         f"raw={k.get('raw_ads')} · vi={k.get('vi_ads')} · labeled={k.get('labeled')} · angles={k.get('angles')}",
         f"Top angle: {k.get('top_angle')} (index {k.get('top_angle_index')}) · nhiều ad nhất: {k.get('top_angle_by_volume')} · gap={k.get('gap_count')}",
-        "",
-        "Top angles:",
     ]
+    plats = rep.get("platforms") or {}
+    if plats:
+        ps = [
+            f"{pid}:{p.get('status')}({p.get('classified_count', 0)}/{p.get('raw_count', 0)})"
+            for pid, p in plats.items()
+        ]
+        lines.append("Platforms: " + " · ".join(ps))
+    lines.extend(["", "Top angles:"])
     for a in rep.get("angles", [])[:10]:
         lines.append(f"  {a['id']:>3} {a['name'][:38]:<38} n={a['count']:<4} idx={a['win_index']:<3} cov={a['coverage']}")
     return "\n".join(lines)
@@ -590,13 +1050,23 @@ def publish(target_dir, home=None, with_thumbs=True):
 
 def status(home=None):
     P = paths(home)
-    out = {"home": P["home"], "has_raw": os.path.exists(P["raw"]),
-           "has_report": os.path.exists(P["report"])}
-    if out["has_raw"]:
-        try:
-            out["raw_lines"] = sum(1 for _ in open(P["raw"], encoding="utf-8"))
-        except Exception:
-            pass
+    plat_files = {}
+    any_raw = False
+    for pid, ppath in P["platforms_raw"].items():
+        exists = os.path.exists(ppath)
+        any_raw = any_raw or exists
+        n_lines = 0
+        if exists:
+            try:
+                n_lines = sum(1 for _ in open(ppath, encoding="utf-8"))
+            except Exception:
+                pass
+        plat_files[pid] = {"exists": exists, "raw_lines": n_lines, "raw_path": ppath}
+    out = {"home": P["home"], "has_raw": any_raw,
+           "has_report": os.path.exists(P["report"]),
+           "platform_files": plat_files}
+    if os.path.exists(P["raw"]):
+        out["raw_lines"] = plat_files["tiktok_vn"]["raw_lines"]
     if os.path.exists(P["meta"]):
         try:
             out["meta"] = json.load(open(P["meta"], encoding="utf-8"))
@@ -606,6 +1076,7 @@ def status(home=None):
         try:
             rep = json.load(open(P["report"], encoding="utf-8"))
             out["kpis"] = rep.get("kpis", {})
+            out["platforms"] = rep.get("platforms", {})
             out["captured_at"] = rep.get("meta", {}).get("captured_at")
             out["top_angles"] = [{"id": a["id"], "name": a["name"], "win_index": a["win_index"],
                                   "count": a["count"], "coverage": a["coverage"]}
@@ -649,6 +1120,12 @@ def _main():
     p.add_argument("target_dir")
     p.add_argument("--no-thumbs", action="store_true")
 
+    ing = sub.add_parser("ingest")
+    ing.add_argument("--platform", required=True, choices=list(PLATFORM_ORDER))
+    ing.add_argument("--file", required=True, dest="file_path")
+    ing.add_argument("--push-live", action="store_true")
+    ing.add_argument("--no-thumbs", action="store_true")
+
     args = ap.parse_args()
     if args.cmd == "crawl":
         res = crawl(country=args.country, periods=tuple(int(x) for x in args.periods.split(",")),
@@ -671,6 +1148,10 @@ def _main():
     elif args.cmd == "publish":
         print(json.dumps(publish(args.target_dir, args.home, with_thumbs=not args.no_thumbs),
                          ensure_ascii=False, indent=1))
+    elif args.cmd == "ingest":
+        res = ingest_platform(args.platform, file_path=args.file_path, push_live=args.push_live,
+                              home=args.home, thumbs=not args.no_thumbs)
+        print(json.dumps(res, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

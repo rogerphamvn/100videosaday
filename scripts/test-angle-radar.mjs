@@ -169,6 +169,80 @@ if (existsSync(resolve(distDir, 'winning-angles.json'))) {
   assert.ok(!JSON.stringify(getOut).includes('video_url'));
   assert.ok(TOOLS.length >= 7, 'creative-hook-lab MCP must expose at least 7 tools');
   assert.ok(TOOLS.some((t) => t.name === 'chl_get_angle_radar') && TOOLS.some((t) => t.name === 'chl_push_angle_radar'));
+
+  // 6. Verify multi-platform platforms metadata persistence & platformsSummary exposure on GET/POST
+  const multiData = structuredClone(data);
+  multiData.platforms = {
+    tiktok_vn: {
+      id: 'tiktok_vn',
+      label: 'TikTok Creative Center VN',
+      status: 'active',
+      raw_count: 1000,
+      classified_count: 443,
+      avg_win_index: 52,
+      top_angle_id: 'A12',
+      updated_at: '2026-12-16 03:22'
+    },
+    douyin: {
+      id: 'douyin',
+      label: 'Douyin 抖音',
+      status: 'active',
+      raw_count: 12,
+      classified_count: 10,
+      avg_win_index: 64,
+      top_angle_id: 'A1',
+      updated_at: '2026-12-16 06:30'
+    },
+    instagram_reels: {
+      id: 'instagram_reels',
+      label: 'Instagram Reels',
+      status: 'active',
+      raw_count: 8,
+      classified_count: 7,
+      avg_win_index: 58,
+      top_angle_id: 'A9',
+      updated_at: '2026-12-16 06:31'
+    },
+    facebook_reels: {
+      id: 'facebook_reels',
+      label: 'Facebook Reels',
+      status: 'pending_ingest',
+      raw_count: 0,
+      classified_count: 0,
+      avg_win_index: 0,
+      top_angle_id: null,
+      updated_at: null
+    }
+  };
+  multiData.top_ads[0].platform = 'douyin';
+  multiData.top_ads[0].cover = 'https://p3-sign.douyinpic.com/external.jpg';
+
+  const postMultiRes = await worker.fetch(new Request('https://studio.example/api/integrations/angle-radar', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${TEST_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(multiData)
+  }), liveEnv);
+  assert.equal(postMultiRes.status, 200);
+  const postMultiOut = await postMultiRes.json();
+  assert.equal(postMultiOut.ok, true);
+  assert.equal(postMultiOut.platformsSummary.activeCount, 3);
+  assert.equal(postMultiOut.platformsSummary.totalCount, 4);
+  assert.equal(postMultiOut.platformsSummary.platforms.douyin.top_angle_id, 'A1');
+  assert.equal(postMultiOut.platformsSummary.platforms.facebook_reels.status, 'pending_ingest');
+
+  const getMultiRes = await worker.fetch(new Request('https://studio.example/api/integrations/angle-radar', {
+    headers: { Authorization: `Bearer ${TEST_TOKEN}` }
+  }), liveEnv);
+  assert.equal(getMultiRes.status, 200);
+  const getMultiOut = await getMultiRes.json();
+  assert.equal(getMultiOut.source, 'd1_live');
+  assert.equal(getMultiOut.platformsSummary.activeCount, 3);
+  assert.equal(getMultiOut.platformsSummary.totalRawCount, 1020);
+  assert.equal(getMultiOut.platformsSummary.totalClassifiedCount, 460);
+  assert.equal(getMultiOut.data.platforms.douyin.status, 'active');
+  assert.equal(getMultiOut.data.platforms.instagram_reels.top_angle_id, 'A9');
+  assert.equal(getMultiOut.data.top_ads[0].platform, 'douyin');
+  assert.equal(getMultiOut.data.top_ads[0].cover, '', 'External non-local cover URLs must be stripped');
 }
 
-console.log(`ANGLE RADAR PASS: 18 angles, 60 top ads, ${localThumbs.length} local thumbnails, Step 1 model selector visible, Worker auth gate, D1 live sync & 7 MCP tools verified.`);
+console.log(`ANGLE RADAR PASS: 18 angles, 60 top ads, ${localThumbs.length} local thumbnails, Step 1 model selector visible, Worker auth gate, D1 live multi-platform sync & 7 MCP tools verified.`);
