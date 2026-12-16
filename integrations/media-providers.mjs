@@ -265,7 +265,7 @@ export function validateProviderAssetUrl(provider,candidate){
   if(/^\d{1,3}(?:\.\d{1,3}){3}$/u.test(host)||host.includes(':')||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal'))throw new MediaProviderError('media_asset_url_invalid','Provider asset host is not allowed.',502,{provider});
   const allowed=provider==='fal'?hostMatchesSuffix(host,['storage.googleapis.com','fal.media'])
     :provider==='replicate'?hostMatchesSuffix(host,['replicate.delivery'])
-    :provider==='apimart'?hostMatchesSuffix(host,['apimart.ai','storage.googleapis.com','googleusercontent.com','aliyuncs.com','volces.com','byteimg.com','myqcloud.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com','blob.core.windows.net','b-cdn.net','aiquickdraw.com'])
+    :provider==='apimart'?hostMatchesSuffix(host,['apimart.ai','getapib.org','storage.googleapis.com','googleusercontent.com','aliyuncs.com','volces.com','byteimg.com','myqcloud.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com','blob.core.windows.net','b-cdn.net','aiquickdraw.com'])
     :provider==='kie'?hostMatchesSuffix(host,['kie.ai','aiquickdraw.com','storage.googleapis.com','googleusercontent.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com'])
     :false;
   if(!allowed)throw new MediaProviderError('media_asset_url_invalid','Provider asset host is not allowed.',502,{provider,host});
