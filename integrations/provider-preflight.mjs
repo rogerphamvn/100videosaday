@@ -78,6 +78,7 @@ export async function preflightWorkflowProviders(env = {}, options = {}) {
   const result = {
     executionEnabled: env.WORKFLOW_AI_EXECUTION_ENABLED === 'true',
     pilotExecutionEnabled: env.WORKFLOW_PILOT_EXECUTION_ENABLED === 'true',
+    opusProvider: String(env.WORKFLOW_OPUS_PROVIDER || 'openrouter').trim().toLowerCase() === 'kie' ? 'kie' : 'openrouter',
     researchProvider: String(env.WORKFLOW_RESEARCH_PROVIDER || 'JEV').toUpperCase(),
     openrouter: {
       status: 'not_configured',

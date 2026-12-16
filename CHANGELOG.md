@@ -15,6 +15,15 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.23.0] — 2026-12-16
+
+- **KIE.ai Anthropic Messages Routing for Claude Opus 5.5 (`integrations/workflow-providers.mjs`, `integrations/provider-preflight.mjs`, `cloudflare/worker.mjs`, `wrangler.jsonc`, `prototype-v2/studio-guided.js`, `prototype-v2/studio-views.js`, `prototype-v2/workflow.html`, `scripts/test-apimart-kie.mjs`)**:
+  - Added `WORKFLOW_OPUS_PROVIDER="kie"` in `wrangler.jsonc` and implemented `callKieAnthropicJson()` targeting KIE.ai's official Anthropic-compatible endpoint (`POST https://api.kie.ai/anthropic/v1/messages`, `Authorization: Bearer <KIE_API_KEY>`, `anthropic-version: 2023-06-01`, ephemeral system prompt caching, and base64 multimodal image conversion) for all Claude Opus 5.5 stages (`analyze`, `strategy`, `prompt`), preserving Pilot/Autopilot budget reservations and execution-OFF zero-fetch guards.
+  - Hydrated `KIE_API_KEY` from the AES-GCM D1 Provider Vault across `/api/workflow`, `/api/autopilot`, and `/api/provider-preflight`, and exposed `opusProvider` + `kie` readiness in `workflowProviderReadiness()`.
+  - Updated live UI telemetry (`prototype-v2/studio-guided.js`, `prototype-v2/studio-views.js`, `prototype-v2/workflow.html`) so sidebar and Step 1/3 badges show **`Claude Opus 5.5 · KIE.ai`** (with OpenRouter fallback).
+- **Verification**:
+  - `python scripts/check-release.py`, `node scripts/build-cloudflare.mjs`, and all **24/24** Node test suites passed — including new KIE.ai Opus 5.5 Anthropic Messages routing, base64 image conversion, provenance (`provider: 'kie'`), and execution-OFF guard assertions in `scripts/test-apimart-kie.mjs`.
+
 ## [0.22.0] — 2026-12-16
 
 - **Night Tech Lab Studio UI Redesign — "Phòng lab kỹ thuật ban đêm" (`prototype-v2/studio-nightlab.{css,js}`, `prototype-v2/studio-fonts.css`, `prototype-v2/fonts/*.woff2`, `prototype-v2/workflow.html`, `prototype-v2/studio-views.js`, `cloudflare/worker.mjs`, `scripts/build-cloudflare.mjs`, `.github/workflows/checks.yml`)**:

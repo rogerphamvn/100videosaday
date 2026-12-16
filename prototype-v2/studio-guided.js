@@ -158,12 +158,15 @@
   // Honest Live Claude Opus 5.5 Background Telemetry
   // =========================================================================
   const telemetry = {
+    credKieConfigured: null,
     credOpenrouterConfigured: null,
     snapshot: null,
     credFetchSeq: 0
   };
 
-  function renderSidebarTelemetry(openrouterConfigured) {
+  function renderSidebarTelemetry(kieConfigured, openrouterConfigured) {
+    const opusReady = Boolean(kieConfigured || openrouterConfigured);
+    const activeProviderLabel = kieConfigured ? "KIE.ai" : openrouterConfigured ? "OpenRouter" : "KIE.ai";
     const pb = telemetry.snapshot?.pilotBudget;
     const spent = pb ? Number(pb.spentUsd || 0) : 0;
     const cap = pb ? Number(pb.capUsd || 2) : 2;
@@ -184,26 +187,33 @@
     });
 
     $$("[data-gd-side-opus]").forEach((el) => {
-      el.classList.toggle("is-ready", Boolean(openrouterConfigured));
-      el.classList.toggle("is-warn", !openrouterConfigured);
+      el.classList.toggle("is-ready", opusReady);
+      el.classList.toggle("is-warn", !opusReady);
     });
 
     $$("[data-gd-side-opus-copy]").forEach((el) => {
-      el.textContent = openrouterConfigured
-        ? "Sẵn sàng · OpenRouter"
-        : "Chờ kết nối OpenRouter key";
+      el.textContent = opusReady
+        ? `Sẵn sàng · ${activeProviderLabel}`
+        : "Chờ kết nối KIE.ai key";
     });
   }
 
   function renderOpusTelemetry() {
     const snap = telemetry.snapshot || {};
-    const snapConfigured = snap.providerReadiness?.openrouter?.configured;
+    const snapKie = snap.providerReadiness?.kie?.configured;
+    const snapOr = snap.providerReadiness?.openrouter?.configured;
+    const kieConfigured =
+      telemetry.credKieConfigured !== null
+        ? telemetry.credKieConfigured
+        : Boolean(snapKie);
     const openrouterConfigured =
       telemetry.credOpenrouterConfigured !== null
         ? telemetry.credOpenrouterConfigured
-        : Boolean(snapConfigured);
+        : Boolean(snapOr);
+    const opusReady = kieConfigured || openrouterConfigured;
+    const providerLabel = kieConfigured ? "KIE.ai" : openrouterConfigured ? "OpenRouter" : "KIE.ai";
 
-    renderSidebarTelemetry(openrouterConfigured);
+    renderSidebarTelemetry(kieConfigured, openrouterConfigured);
 
     const activeRunId = snap.activeRun?.id;
     const stages = asArray(snap.stages).filter(
@@ -218,28 +228,28 @@
 
     $$("[data-gd-opus-badge]").forEach((el) => {
       el.classList.remove("is-done", "is-ready", "is-warn");
-      if (openrouterConfigured && hasCompletedScript) {
-        el.textContent = "Opus 5.5 · Đã viết kịch bản";
+      if (opusReady && hasCompletedScript) {
+        el.textContent = `Opus 5.5 (${providerLabel}) · Đã viết kịch bản`;
         el.classList.add("is-done");
-      } else if (openrouterConfigured) {
-        el.textContent = "Opus 5.5 · Sẵn sàng chạy ngầm";
+      } else if (opusReady) {
+        el.textContent = `Opus 5.5 (${providerLabel}) · Sẵn sàng`;
         el.classList.add("is-ready");
       } else {
-        el.textContent = "Opus 5.5 · Chờ OpenRouter key";
+        el.textContent = "Opus 5.5 · Chờ KIE.ai key";
         el.classList.add("is-warn");
       }
     });
 
     const detailText =
-      openrouterConfigured && hasCompletedScript
-        ? "Đã viết bằng Claude Opus 5.5"
-        : openrouterConfigured
-          ? "Sẵn sàng chạy ngầm · OpenRouter đã kết nối"
-          : "Chờ kết nối OpenRouter key";
+      opusReady && hasCompletedScript
+        ? `Đã viết bằng Claude Opus 5.5 (${providerLabel})`
+        : opusReady
+          ? `Sẵn sàng chạy ngầm · ${providerLabel} đã kết nối`
+          : "Chờ kết nối KIE.ai key";
     const detailClass =
-      openrouterConfigured && hasCompletedScript
+      opusReady && hasCompletedScript
         ? "is-done"
-        : openrouterConfigured
+        : opusReady
           ? "is-ready"
           : "is-warn";
 
@@ -250,7 +260,7 @@
     });
 
     $$(".gd-opus-pipeline").forEach((el) => {
-      el.classList.toggle("is-ready", openrouterConfigured);
+      el.classList.toggle("is-ready", opusReady);
     });
 
     $$("[data-gd-stage]").forEach((stageEl) => {
@@ -282,7 +292,7 @@
         stageEl.classList.add("is-running");
         stateEl.classList.add("is-running");
       } else {
-        stateEl.textContent = openrouterConfigured ? "Sẵn sàng" : "Chờ key";
+        stateEl.textContent = opusReady ? "Sẵn sàng" : "Chờ key";
       }
     });
   }
@@ -300,13 +310,11 @@
       const payload = await response.json();
       if (seq !== telemetry.credFetchSeq) return;
       const providers = asArray(payload?.providers);
-      const openrouter = providers.find(
-        (item) => item && item.provider === "openrouter"
-      );
-      if (openrouter) {
-        telemetry.credOpenrouterConfigured = Boolean(openrouter.configured);
-        renderOpusTelemetry();
-      }
+      const kie = providers.find((item) => item && item.provider === "kie");
+      const openrouter = providers.find((item) => item && item.provider === "openrouter");
+      if (kie) telemetry.credKieConfigured = Boolean(kie.configured);
+      if (openrouter) telemetry.credOpenrouterConfigured = Boolean(openrouter.configured);
+      if (kie || openrouter) renderOpusTelemetry();
     } catch {
       // Fail gracefully when unauthenticated or offline.
     }

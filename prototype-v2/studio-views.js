@@ -612,10 +612,12 @@
 
     if (modelsRoot) {
       const orModels = safeObj(ctx.snap.providerReadiness?.openrouter?.models);
+      const kieReady = Boolean(ctx.snap.providerReadiness?.kie?.configured);
+      const orReady = Boolean(ctx.snap.providerReadiness?.openrouter?.configured);
       modelsRoot.replaceChildren();
       [
-        ["Strategy / Prompt", orModels.prompt || "anthropic/claude-opus-5.5", ctx.snap.providerReadiness?.openrouter?.configured ? "Key đã cấu hình" : "Chưa kết nối"],
-        ["Research", orModels.research || "google/gemini-3.8-flash", ctx.snap.providerReadiness?.openrouter?.configured ? "Key đã cấu hình" : "Chưa kết nối"]
+        ["Strategy / Prompt (KIE.ai)", orModels.prompt || "anthropic/claude-opus-5.5", kieReady ? "KIE.ai đã cấu hình" : orReady ? "Dự phòng OpenRouter" : "Chưa kết nối"],
+        ["Research", orModels.research || "google/gemini-3.8-flash", orReady ? "OpenRouter đã cấu hình" : "Chưa kết nối"]
       ].forEach(([name, id, st]) => {
         const card = make("div", "sv-model-card");
         card.append(make("strong", "", name), make("small", "", `${id} · ${st}`));

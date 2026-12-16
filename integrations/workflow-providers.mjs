@@ -16,6 +16,8 @@ import negativePromptSchema from '../contracts/negative-prompt.schema.json' with
 const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
 const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_KEY_URL = 'https://openrouter.ai/api/v1/key';
+const KIE_ANTHROPIC_MESSAGES_URL = 'https://api.kie.ai/anthropic/v1/messages';
+const KIE_ANTHROPIC_VERSION = '2023-06-01';
 const MAX_PROVIDER_RESPONSE_BYTES = 1_048_576;
 const PILOT_MAX_USD = 2;
 const PILOT_BILLING_MODES = Object.freeze({
@@ -286,7 +288,161 @@ function extractCitations(payload) {
   return [...new Map(citations.map((item) => [item.url, item])).values()];
 }
 
+function resolveKieAnthropicModel(modelId, env = {}) {
+  const override = typeof env?.WORKFLOW_KIE_OPUS_MODEL_ID === 'string' ? env.WORKFLOW_KIE_OPUS_MODEL_ID.trim() : '';
+  if (override) return override;
+  return String(modelId || '').replace(/^anthropic\//u, '') || 'claude-opus-5.5';
+}
+
+function toAnthropicContentBlocks(content) {
+  if (typeof content === 'string') return [{ type: 'text', text: content }];
+  if (!Array.isArray(content)) return [{ type: 'text', text: JSON.stringify(content ?? '') }];
+  const blocks = [];
+  for (const item of content) {
+    if (!item || typeof item !== 'object') continue;
+    if (item.type === 'text' && typeof item.text === 'string') {
+      blocks.push({ type: 'text', text: item.text });
+    } else if (item.type === 'image_url' && typeof item.image_url?.url === 'string') {
+      const m = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/u.exec(item.image_url.url.trim());
+      if (m) {
+        blocks.push({ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } });
+      }
+    }
+  }
+  return blocks.length ? blocks : [{ type: 'text', text: '' }];
+}
+
+function extractAnthropicText(payload) {
+  if (!Array.isArray(payload?.content)) return '';
+  return payload.content
+    .filter((block) => block && block.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text)
+    .join('\n')
+    .trim();
+}
+
+async function callKieAnthropicJson({ modelId, stage, system, content, authoring = false, schemaContract = null }, env, options = {}) {
+  const apiKey = requiredEnv(env, 'KIE_API_KEY', 16);
+  const executionMode = requireAiExecutionEnabled(env, options);
+  const kieModelId = resolveKieAnthropicModel(modelId, env);
+  const stableSystem = buildStableSystemPrompt({ stage, instruction: system, schemaContract });
+  const maxTokens = PILOT_STAGE_OUTPUT_TOKENS[stage] || 4_096;
+  const requestBody = {
+    model: kieModelId,
+    max_tokens: maxTokens,
+    temperature: 0.2,
+    system: [{ type: 'text', text: stableSystem, cache_control: { type: 'ephemeral' } }],
+    messages: [{ role: 'user', content: toAnthropicContentBlocks(content) }]
+  };
+
+  let reservation = null;
+  if (executionMode === 'pilot') {
+    const conservativeEstimateUsd = stage === 'prompts' ? 0.35 : 0.20;
+    let autopilotReservation = null;
+    if (options.autopilotContext) {
+      try {
+        autopilotReservation = await reserveAutopilotBudget({ runId: options.autopilotContext.runId, stepKey: `workflow:${stage}`, amountUsd: conservativeEstimateUsd }, env);
+      } catch (error) {
+        if (error instanceof AutopilotBudgetError) throw new WorkflowProviderError(error.code, error.message, error.status, error.details);
+        throw error;
+      }
+    }
+    try {
+      reservation = await reservePilotBudget({ ...options.pilotContext, stage, modelId, amountUsd: conservativeEstimateUsd }, env);
+      if (autopilotReservation) reservation.autopilotReservationId = autopilotReservation.id;
+    } catch (error) {
+      if (autopilotReservation) await releaseAutopilotBudget(autopilotReservation.id, 'pilot_reservation_rejected', env);
+      if (error instanceof PilotBudgetError) throw new WorkflowProviderError(error.code, error.message, error.status, error.details);
+      throw error;
+    }
+    if (options.autopilotContext) {
+      const spendable = await env.AUTH_DB.prepare("SELECT id FROM autopilot_runs WHERE id=? AND status IN ('queued','running') AND cancel_requested=0").bind(options.autopilotContext.runId).first();
+      if (!spendable) {
+        await releasePilotBudget(reservation.id, 'autopilot_cancelled_before_submit', env);
+        if (autopilotReservation) await releaseAutopilotBudget(autopilotReservation.id, 'autopilot_cancelled_before_submit', env);
+        throw new WorkflowProviderError('autopilot_cancelled_before_submit', 'Autopilot was cancelled before the provider request.', 409);
+      }
+    }
+  }
+
+  let response, bytes;
+  try {
+    ({ response, bytes } = await fetchAndReadWithTimeout(KIE_ANTHROPIC_MESSAGES_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'anthropic-version': KIE_ANTHROPIC_VERSION,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify(requestBody)
+    }, 60_000, MAX_PROVIDER_RESPONSE_BYTES, fetchImpl(options)));
+  } catch (error) {
+    if (reservation) await throwBudgetReconciling(reservation, 'provider_outcome_uncertain', env);
+    throw error;
+  }
+  if (!response.ok) {
+    if (reservation) await throwBudgetReconciling(reservation, 'provider_http_error', env);
+    throw new WorkflowProviderError('kie_request_failed', `KIE.ai returned HTTP ${response.status}.`, response.status === 429 ? 503 : 502);
+  }
+  let payload;
+  try { payload = decodeJson(bytes, 'kie_invalid_response'); }
+  catch (error) {
+    if (reservation) await throwBudgetReconciling(reservation, 'provider_response_invalid', env);
+    throw error;
+  }
+  const rawModel = typeof payload?.model === 'string' ? payload.model.trim() : '';
+  const providerRunId = typeof payload?.id === 'string' ? payload.id.trim() : '';
+  const actualModelId = rawModel ? (rawModel.includes('/') ? rawModel : `anthropic/${rawModel}`) : '';
+  const reportedCost = safeNumber(payload?.usage?.cost ?? payload?.usage?.total_cost);
+  const inputToks = safeNumber(payload?.usage?.input_tokens) || 0;
+  const outputToks = safeNumber(payload?.usage?.output_tokens) || 0;
+  const settledUsd = reportedCost !== null ? reportedCost : Number((((inputToks * 5) + (outputToks * 25)) / 1_000_000).toFixed(6));
+  if (!actualModelId || !providerRunId) {
+    if (reservation) await throwBudgetReconciling(reservation, 'provider_provenance_missing', env, { actualUsd: settledUsd, providerRunId });
+    throw new WorkflowProviderError('kie_provenance_missing', 'KIE.ai omitted actual model or message ID.', 502);
+  }
+  if (authoring && !PROMPT_AUTHOR_MODELS.has(actualModelId) && actualModelId !== modelId) {
+    if (reservation) await throwBudgetReconciling(reservation, 'provider_model_mismatch', env, { actualUsd: settledUsd, providerRunId });
+    throw new WorkflowProviderError('prompt_author_model_mismatch', 'Actual KIE.ai model is outside the approved Opus family.', 502, { requestedModelId: modelId, actualModelId });
+  }
+  if (reservation) {
+    try {
+      if (reservation.autopilotReservationId) await commitAutopilotBudget(reservation.autopilotReservationId, { actualUsd: settledUsd, providerRunId }, env);
+      await commitPilotBudget(reservation.id, { actualUsd: settledUsd, providerRunId }, env);
+    } catch {
+      await throwBudgetReconciling(reservation, 'settlement_failed', env, { actualUsd: settledUsd, providerRunId });
+    }
+  }
+  let output;
+  try { output = parseModelJson(extractAnthropicText(payload)); }
+  catch (error) { throwPaidStageLocked(error, options); }
+  return {
+    output,
+    citations: [],
+    provenance: {
+      origin: 'model',
+      provider: 'kie',
+      endpoint: KIE_ANTHROPIC_MESSAGES_URL,
+      requestedModelId: modelId,
+      actualModelId,
+      providerRunId,
+      billingMode: 'kie_credits',
+      isByok: false,
+      verificationStatus: 'actual_invocation_verified',
+      usage: sanitizeProviderUsage({
+        prompt_tokens: inputToks,
+        completion_tokens: outputToks,
+        cost: settledUsd
+      })
+    }
+  };
+}
+
 async function callOpenRouterJson({ modelId, stage, system, content, imageInput = false, authoring = false, webSearch = false, schemaContract = null }, env, options = {}) {
+  if (String(env?.WORKFLOW_OPUS_PROVIDER || '').trim().toLowerCase() === 'kie' && String(modelId || '').startsWith('anthropic/') && !webSearch) {
+    return callKieAnthropicJson({ modelId, stage, system, content, imageInput, authoring, schemaContract }, env, options);
+  }
   const apiKey = requiredEnv(env, 'OPENROUTER_API_KEY', 16);
   const catalogModel = await requireCatalogModel(modelId, env, options, { imageInput, authoring });
   const supported = Array.isArray(catalogModel.supported_parameters) ? catalogModel.supported_parameters : [];
@@ -795,6 +951,12 @@ export function workflowProviderReadiness(env = {}) {
   return {
     executionEnabled: env.WORKFLOW_AI_EXECUTION_ENABLED === 'true',
     pilotExecutionEnabled: env.WORKFLOW_PILOT_EXECUTION_ENABLED === 'true',
+    opusProvider: String(env.WORKFLOW_OPUS_PROVIDER || 'openrouter').trim().toLowerCase() === 'kie' ? 'kie' : 'openrouter',
+    kie: {
+      configured: typeof env.KIE_API_KEY === 'string' && env.KIE_API_KEY.trim().length >= 16,
+      endpoint: KIE_ANTHROPIC_MESSAGES_URL,
+      opusModel: resolveKieAnthropicModel(workflowModel(env, 'prompt'), env)
+    },
     openrouter: {
       configured: typeof env.OPENROUTER_API_KEY === 'string' && env.OPENROUTER_API_KEY.length >= 16,
       billingMode: pilotBillingMode(env),

@@ -12,6 +12,7 @@ import {
   validateProviderAssetUrl
 } from '../integrations/media-providers.mjs';
 import { preflightWorkflowProviders } from '../integrations/provider-preflight.mjs';
+import { analyzeProduct, workflowProviderReadiness } from '../integrations/workflow-providers.mjs';
 import { credentialMetadata, saveCredential, withProviderCredentials } from '../cloudflare/provider-credentials.mjs';
 import { handleMedia } from '../cloudflare/media-runtime.mjs';
 
@@ -362,4 +363,77 @@ for (const [mediaType, modelId] of kieExpected) {
   assert.equal(called, 0);
 }
 
-console.log('APIMART + KIE MEDIA ROUTER PASS: 8 models, AES-GCM vault, free key check, submit/poll/extract, SSRF allowlist & execution-OFF guard.');
+// 6. KIE.ai Anthropic Messages API routing for Claude Opus 5.5 (WORKFLOW_OPUS_PROVIDER='kie')
+{
+  let capturedUrl = '';
+  let capturedHeaders = null;
+  let capturedBody = null;
+  const kieOpusEnv = {
+    WORKFLOW_AI_EXECUTION_ENABLED: 'true',
+    WORKFLOW_OPUS_PROVIDER: 'kie',
+    WORKFLOW_ANALYZE_MODEL_ID: 'anthropic/claude-opus-5.5',
+    KIE_API_KEY: KIE_SECRET
+  };
+  const analysisRes = await analyzeProduct(
+    {
+      project: { id: 'proj_kie_opus', name: 'Xịt T3', product: 'T3-SPRAY', market: 'VN' },
+      sources: [{ id: 'src_1', kind: 'product', sourceSlot: 1, mimeType: 'image/png', dataUrl: SAMPLE_PNG, filename: 'front.png' }]
+    },
+    kieOpusEnv,
+    {
+      fetchImpl: async (url, init) => {
+        capturedUrl = url;
+        capturedHeaders = init.headers;
+        capturedBody = JSON.parse(init.body);
+        return Response.json({
+          id: 'msg_kie_opus_01',
+          type: 'message',
+          role: 'assistant',
+          model: 'claude-opus-5.5',
+          content: [{
+            type: 'text',
+            text: JSON.stringify({
+              productName: 'Xịt khử mùi T3 50ml',
+              category: 'Chăm sóc cá nhân',
+              observedFeatures: ['Chai thủy tinh mờ 50ml', 'Vòi xịt nhôm bạc'],
+              targetHypotheses: ['Nhân viên văn phòng mặc áo sáng màu'],
+              painPoints: ['Xịt có cồn gây ố áo'],
+              useCases: ['Xịt trước khi đi làm buổi sáng'],
+              unknowns: ['Chưa có ảnh bảng thành phần mặt sau']
+            })
+          }],
+          usage: { input_tokens: 1200, output_tokens: 240 }
+        });
+      }
+    }
+  );
+  assert.equal(capturedUrl, 'https://api.kie.ai/anthropic/v1/messages');
+  assert.equal(capturedHeaders.Authorization, `Bearer ${KIE_SECRET}`);
+  assert.equal(capturedHeaders['anthropic-version'], '2023-06-01');
+  assert.equal(capturedBody.model, 'claude-opus-5.5');
+  assert.ok(capturedBody.messages[0].content.some((b) => b.type === 'image' && b.source?.type === 'base64'), 'Must convert product photo to Anthropic base64 image block');
+  assert.equal(analysisRes.provenance.provider, 'kie');
+  assert.equal(analysisRes.provenance.actualModelId, 'anthropic/claude-opus-5.5');
+  assert.equal(analysisRes.provenance.providerRunId, 'msg_kie_opus_01');
+  assert.equal(analysisRes.output.productName, 'Xịt khử mùi T3 50ml');
+  const readiness = workflowProviderReadiness(kieOpusEnv);
+  assert.equal(readiness.opusProvider, 'kie');
+  assert.equal(readiness.kie.configured, true);
+
+  // Verify execution-OFF guard blocks KIE.ai Opus 5.5 calls with zero fetch
+  let blockedCalls = 0;
+  await assert.rejects(
+    () => analyzeProduct(
+      {
+        project: { id: 'proj_kie_opus', name: 'Xịt T3', product: 'T3-SPRAY', market: 'VN' },
+        sources: [{ id: 'src_1', kind: 'product', sourceSlot: 1, mimeType: 'image/png', dataUrl: SAMPLE_PNG, filename: 'front.png' }]
+      },
+      { ...kieOpusEnv, WORKFLOW_AI_EXECUTION_ENABLED: 'false' },
+      { fetchImpl: async () => { blockedCalls += 1; throw new Error('must not run'); } }
+    ),
+    (err) => err?.code === 'ai_execution_disabled'
+  );
+  assert.equal(blockedCalls, 0);
+}
+
+console.log('APIMART + KIE MEDIA & OPUS 5.5 ROUTER PASS: 10 APIMart + 7 KIE models, KIE Anthropic Messages Opus 5.5 routing, AES-GCM vault, free key check, submit/poll/extract, SSRF allowlist & execution-OFF guard.');

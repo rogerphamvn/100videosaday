@@ -495,7 +495,7 @@ async function handleApi(request, env, pathname) {
         if (projectId && nodeId) provider = (await env.AUTH_DB.prepare('SELECT provider FROM media_node_settings WHERE project_id=? AND node_id=?').bind(projectId, nodeId).first())?.provider || null;
       }
       try {
-        env = await withProviderCredentials(env, [...new Set(['openrouter', provider].filter(Boolean))]);
+        env = await withProviderCredentials(env, [...new Set(['openrouter', 'kie', provider].filter(Boolean))]);
         if (projectId) env = await withProjectModels(env, projectId);
       } catch (error) { return json({ error: error.code || 'credential_store_unavailable' }, error.status || 503); }
     }
@@ -559,7 +559,7 @@ async function handleApi(request, env, pathname) {
       } catch { return json({ error: 'preflight_policy_unavailable' }, 503); }
     }
     try {
-      env = await withProviderCredentials(env, ['openrouter']);
+      env = await withProviderCredentials(env, ['openrouter', 'kie']);
       if(parsed.value.projectId) env=await withProjectModels(env,parsed.value.projectId);
       const result = await preflightWorkflowProviders(env, { maxGetAttempts });
       const metadata = await credentialMetadata(env);
@@ -575,7 +575,7 @@ async function handleApi(request, env, pathname) {
     if (!['GET','POST'].includes(request.method)) return json({error:'method_not_allowed'},405);
     let forwarded = request;
     let modelProjectId = new URL(request.url).searchParams.get('projectId');
-    let credentialProviders = ['openrouter'];
+    let credentialProviders = ['openrouter', 'kie'];
     if (request.method === 'POST') {
       const parsed = await readJson(request, 1_572_864);
       if (parsed.error) return parsed.error;
