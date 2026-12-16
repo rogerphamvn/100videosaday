@@ -148,6 +148,30 @@ function mediaJobDto(row) {
   return { id: row.id, projectId: row.project_id, draftId: row.draft_id, provider: row.provider, mediaType: row.media_type, modelId: row.model_id, status: row.status, executionBudgetUsd: Number(row.execution_budget_usd), request: parseJson(row.request_json), providerJobId: row.provider_job_id, response: parseJson(row.response_json), blockedReason: row.blocked_reason, createdAt: Number(row.created_at), updatedAt: Number(row.updated_at) };
 }
 
+function runtimeMediaJobDto(row) {
+  const result = parseJson(row.result_json, {}) || {};
+  const count = (result.inline?.length || 0) + (result.urls?.length || 0) + (result.openrouterContent ? 1 : 0);
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    nodeId: row.node_id,
+    draftId: row.draft_id,
+    provider: row.provider,
+    mediaType: row.media_type,
+    modelId: row.model_id,
+    status: row.status,
+    reservedUsd: Number(row.reserved_microusd) / 1e6,
+    actualUsd: row.actual_microusd == null ? null : Number(row.actual_microusd) / 1e6,
+    executionBudgetUsd: Number(row.reserved_microusd) / 1e6,
+    providerJobId: row.provider_job_id || null,
+    holdReason: row.hold_reason || null,
+    blockedReason: row.hold_reason || null,
+    assets: Array.from({ length: count }, (_, index) => `/api/media/assets/${encodeURIComponent(row.id)}/${index}`),
+    createdAt: Number(row.created_at),
+    updatedAt: Number(row.updated_at)
+  };
+}
+
 function measurementDto(row) {
   return { id: row.id, projectId: row.project_id, draftId: row.draft_id, metric: row.metric, value: Number(row.value), unit: row.unit, evidenceRef: row.evidence_ref, observedAt: row.observed_at, createdAt: Number(row.created_at) };
 }
@@ -163,25 +187,30 @@ function cloneDto(row) {
 export async function workflowSnapshot(env, projectId) {
   const project = await projectRow(env, projectId);
   const workflow = await ensureWorkflowProject(env, projectId);
-  const [sourceRows, runRows, stageRows, draftRows, mediaRows, measurementRows, winnerRows, cloneRows, pilotBudget, aiCache] = await Promise.all([
+  const [sourceRows, runRows, stageRows, draftRows, mediaRows, runtimeMediaRows, measurementRows, winnerRows, cloneRows, pilotBudget, aiCache] = await Promise.all([
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_sources WHERE project_id = ? ORDER BY created_at, id').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_runs WHERE project_id = ? ORDER BY created_at DESC').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_stage_outputs WHERE project_id = ? ORDER BY created_at, stage').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_drafts WHERE project_id = ? ORDER BY updated_at DESC').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_media_jobs WHERE project_id = ? ORDER BY created_at DESC').bind(projectId)),
+    rows(env.AUTH_DB.prepare('SELECT * FROM media_runtime_jobs WHERE project_id = ? ORDER BY created_at DESC LIMIT 100').bind(projectId)).catch(() => []),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_measurements WHERE project_id = ? ORDER BY created_at DESC').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_winners WHERE project_id = ? ORDER BY created_at DESC').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_clones WHERE project_id = ? ORDER BY created_at DESC').bind(projectId)),
     pilotBudgetSnapshot(env),
     aiCacheSnapshot(env, projectId)
   ]);
+  const mediaJobMap = new Map();
+  for (const row of mediaRows) mediaJobMap.set(row.id, mediaJobDto(row));
+  for (const row of runtimeMediaRows) mediaJobMap.set(row.id, runtimeMediaJobDto(row));
+  const mergedMediaJobs = [...mediaJobMap.values()].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
   return {
     project: projectDto(project),
     workflow: { status: workflow.status, sourceRevision: Number(workflow.source_revision), activeRunId: workflow.active_run_id },
     sources: sourceRows.map(sourceDto),
     runs: runRows.map(runDto),
     activeRun: runDto(runRows.find((item) => item.id === workflow.active_run_id)),
-    stages: stageRows.map(stageDto), drafts: draftRows.map(draftDto), mediaJobs: mediaRows.map(mediaJobDto),
+    stages: stageRows.map(stageDto), drafts: draftRows.map(draftDto), mediaJobs: mergedMediaJobs,
     measurements: measurementRows.map(measurementDto), winners: winnerRows.map(winnerDto), clones: cloneRows.map(cloneDto),
     providerReadiness: workflowProviderReadiness(env),
     pilotBudget,
@@ -477,9 +506,11 @@ async function validateCreativePayload(payload, env, projectId) {
   validatePromptContext(parseJson(promptDraft.payload_json), projectId, await currentSourceSnapshot(env, projectId));
   if (artifact.origin === 'provider_output') {
     const mediaJobId = requiredId(payload.mediaJobId, 'mediaJobId');
-    const job = await env.AUTH_DB.prepare("SELECT id FROM workflow_media_jobs WHERE id = ? AND project_id = ? AND draft_id = ? AND status = 'complete'")
+    const legacyJob = await env.AUTH_DB.prepare("SELECT id FROM workflow_media_jobs WHERE id = ? AND project_id = ? AND draft_id = ? AND status = 'complete'")
       .bind(mediaJobId, projectId, promptDraftId).first();
-    if (!job) throw new WorkflowError('completed_media_required', 'Provider creative requires a completed same-project media job.', 409);
+    const runtimeJob = legacyJob || await env.AUTH_DB.prepare("SELECT id FROM media_runtime_jobs WHERE id = ? AND project_id = ? AND draft_id = ? AND status = 'complete'")
+      .bind(mediaJobId, projectId, promptDraftId).first().catch(() => null);
+    if (!runtimeJob) throw new WorkflowError('completed_media_required', 'Provider creative requires a completed same-project media job.', 409);
   }
   return { promptDraftId, artifact };
 }

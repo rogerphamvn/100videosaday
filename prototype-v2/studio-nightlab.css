@@ -681,6 +681,32 @@ code, pre, kbd, .sv-json-pre, .ar-bar-code, .sv-table td:first-child {
   box-shadow: var(--nl-shadow-soft);
 }
 
+.wc-studio-asset-card.is-ai-output {
+  border-color: rgba(190, 242, 100, 0.42) !important;
+  background: rgba(190, 242, 100, 0.05) !important;
+}
+.wc-studio-asset-card.is-ai-output img,
+.wc-studio-asset-card.is-ai-output video {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+.wc-studio-asset-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--c-lime, #bef264);
+  text-decoration: none;
+}
+.wc-studio-asset-link:hover {
+  text-decoration: underline;
+}
+
 .wc-studio-preview-stage {
   background-color: var(--c-bg-2) !important;
   background-image:

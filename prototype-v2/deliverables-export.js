@@ -31,15 +31,16 @@
           : clean(rawAsset?.dataUrl || rawAsset?.url || rawAsset?.locator);
         if (!url) return;
         const modelLabel = clean(job.modelId || job.provider, "Media Job");
+        const costTag = job.actualUsd != null && Number.isFinite(Number(job.actualUsd)) ? ` · $${Number(job.actualUsd).toFixed(4)}` : "";
         out.push({
           id: clean(job.id, `job_${jIdx + 1}`) + `_${aIdx + 1}`,
           jobId: clean(job.id),
-          promptDraftId: clean(job.promptDraftId),
+          promptDraftId: clean(job.promptDraftId || job.draftId),
           mediaType: clean(job.mediaType, "image"),
           provider: clean(job.provider, "provider"),
           modelId: clean(job.modelId),
           url,
-          provenance: `Creative đã tạo bởi AI (${modelLabel})`
+          provenance: `Creative đã tạo bởi AI (${modelLabel}${costTag})`
         });
       });
     });

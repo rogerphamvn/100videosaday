@@ -15,6 +15,21 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.24.1] — 2026-12-16
+
+- **First Verified End-to-End Paid AI + Media Generation Run (`Sương Mềm Pro`, `TM-SUONGMEM-PRO`)**:
+  - Completed all 4 real AI workflow stages (`workflow:analyze` via KIE.ai `claude-opus-5-5`, `workflow:research` via OpenRouter `google/gemini-3.8-flash`, `workflow:strategy` via KIE.ai `claude-opus-5-5`, `workflow:prompts` via KIE.ai `claude-opus-5-5` → verified runtime prompt draft `draft_82041628-3381-4321-87c9-240ee2982976`) and generated the first real live creative image on APIMart (`apimart · gemini-nano-banana-3`, job `mjob_fac4e9e2-a788-4490-a918-a025cd0bf964`, provider task `task_01M9YW2W16XXKYGEQQ2XTA7139`, `image/jpeg`, `590,307 bytes`, actual provider cost `$0.05459`).
+- **APIMart `gpt-image-2.6-flare` + `happywan-prime` Adapters & Runtime Fixes (`integrations/media-providers.mjs`, `integrations/workflow-providers.mjs`, `integrations/autopilot-budget.mjs`, `cloudflare/media-runtime.mjs`, `scripts/test-apimart-kie.mjs`)**:
+  - Added APIMart adapters for `gpt-image-2.6-flare` (image, verified in APIMart's live catalog) and `happywan-prime` (video, 12 APIMart + 7 KIE models total).
+  - Allowlisted APIMart's production asset CDN host `getapib.org` (plus standard cloud CDNs) in `validateProviderAssetUrl()`, logged sanitized `providerError` details on terminal media poll failures, and fixed D1 trigger `meta.changes < 1` checks in `integrations/autopilot-budget.mjs`.
+  - Added moderation-safe editorial still-life / hand-only scene guidance for bath & body-care products in `authorPromptPair()` after OpenAI `gpt-image-2.6-flare` rejected an earlier bare-back shower scene prompt (`sexual/nude` safety filter).
+- **Live Completed Media Surface Wiring (`cloudflare/workflow.mjs`, `prototype-v2/workflow.js`, `prototype-v2/workflow-canvas.js`, `prototype-v2/deliverables-export.js`, `prototype-v2/studio-nightlab.css`)**:
+  - Merged `media_runtime_jobs` into `workflowSnapshot().mediaJobs` (and allowed `media_runtime_jobs` in `provider_output` validation) so real completed provider outputs automatically appear across all 4 UI surfaces: Hero Showcase (`Xem trước ý tưởng`), `Creative của dự án` (with thumbnail, cost, and `Mở file gốc ↗`), `Canvas nâng cao` (`Tạo ảnh` / `Tạo video` nodes), and `Social Plan HTML` (`10-Concept Demo Studio`).
+- **Verification & Material Limits**:
+  - Passed `node --check`, `scripts/test-deliverables-export.cjs`, `scripts/test-apimart-kie.mjs`, `scripts/test-media-runtime.mjs`, `scripts/test-workflow-api.mjs`, `node scripts/build-cloudflare.mjs`, and deployed Cloudflare Worker Version `b0c9d7d9-ecaa-48ec-8745-fa4423e9c2da`.
+  - Live production browser verification (`?nocache=v46`, `1440×900`, 0 console errors) confirmed `/api/media/assets/mjob_fac4e9e2-a788-4490-a918-a025cd0bf964/0` returns HTTP `200` and renders cleanly across all 4 surfaces.
+  - Material limits: Live video generation on `happywan-prime` and a second still-life prompt test on `gpt-image-2.6-flare` have not yet been submitted on live production (awaiting owner go-ahead so no unrequested spend occurs); `gh` CLI local TLS/keyring remains blocked for automated PR merge (branch pushed to `origin/feat/ui-redesign-evg-handoff`).
+
 ## [0.24.0] — 2026-12-16
 
 - **Editorial 10-Concept Demo Studio & Social Plan Studio Live Preview + Offline HTML Export (`prototype-v2/deliverables-export.js`, `prototype-v2/workflow.html`, `prototype-v2/studio-views.js`, `prototype-v2/studio-views.css`, `scripts/test-deliverables-export.cjs`)**:

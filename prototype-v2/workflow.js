@@ -63,6 +63,35 @@
   const firstFinite = (...values) => values.find((value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)));
   const isSafeUrl = (value) => { try { return ["http:", "https:"].includes(new URL(value, location.origin).protocol); } catch { return false; } };
   const isHttpsUrl = (value) => { try { return new URL(value).protocol === "https:"; } catch { return false; } };
+  const isMediaAssetPath = (value) => typeof value === "string" && /^\/api\/media\/assets\/[A-Za-z0-9._:-]+\/\d+$/u.test(value);
+  function getCompletedMediaAssets(snapshotJobs, runtimeJobs) {
+    const byId = new Map();
+    [...asArray(snapshotJobs), ...asArray(runtimeJobs)].forEach((job) => { if (job?.id) byId.set(job.id, job); });
+    const list = [];
+    const seenUrls = new Set();
+    [...byId.values()]
+      .filter((job) => job.status === "complete")
+      .sort((a, b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0))
+      .forEach((job) => {
+        asArray(job.assets).forEach((asset, index) => {
+          const url = typeof asset === "string" ? asset : asset?.url || "";
+          if ((!isMediaAssetPath(url) && !isHttpsUrl(url)) || seenUrls.has(url)) return;
+          seenUrls.add(url);
+          list.push({
+            id: `${job.id}_${index}`,
+            jobId: job.id,
+            provider: job.provider || "provider",
+            modelId: job.modelId || "model",
+            mediaType: job.mediaType === "video" ? "video" : "image",
+            actualUsd: job.actualUsd ?? null,
+            providerJobId: job.providerJobId || "",
+            url,
+            createdAt: job.updatedAt || job.createdAt || 0
+          });
+        });
+      });
+    return list;
+  }
   function sameAutopilotScope(expected, current) {
     return Boolean(expected?.projectId) && expected.projectId === current?.projectId && (expected.epoch === undefined || expected.epoch === current?.epoch) && (!expected.runId || expected.runId === current?.runId) && (!expected.planId || expected.planId === current?.planId);
   }
@@ -354,13 +383,14 @@
     const drafts = asArray(snapshot.drafts);
     const jobs = asArray(snapshot.mediaJobs);
     const eligibleCreatives = getEligibleCreativeDrafts(drafts, jobs);
+    const completedMediaAssets = getCompletedMediaAssets(jobs, state.mediaRuntimeJobs);
 
     // 4-step studio rail
     const stepDone = {
       source: sources.some((s) => s.kind === "product"),
       research: completeStages.has("analyze") || completeStages.has("research"),
       hooks: completeStages.has("strategy") || state.evgHandoffs.length > 0,
-      creative: eligibleCreatives.length > 0
+      creative: eligibleCreatives.length > 0 || completedMediaAssets.length > 0
     };
     $$("[data-studio-step]").forEach((el) => el.classList.toggle("is-complete", Boolean(stepDone[el.dataset.studioStep])));
 
@@ -380,9 +410,10 @@
     if (previewStage && previewBadge) {
       previewStage.replaceChildren();
       const firstCreative = eligibleCreatives[0];
+      const firstMediaAsset = completedMediaAssets[0];
       const realProduct = sources.find((s) => s.kind === "product") || sources[0];
       const creativeUrl = firstCreative?.payload?.artifact?.locator;
-      if (creativeUrl && isHttpsUrl(creativeUrl)) {
+      if (creativeUrl && (isHttpsUrl(creativeUrl) || isMediaAssetPath(creativeUrl))) {
         const originLabel = firstCreative.payload.artifact.origin === "provider_output" ? "Output thật" : "Import đã gắn nguồn";
         previewBadge.textContent = originLabel;
         previewBadge.dataset.kind = "ready";
@@ -396,6 +427,21 @@
           const img = new Image();
           img.src = creativeUrl;
           img.alt = firstCreative.title || "Creative của dự án";
+          previewStage.append(img);
+        }
+      } else if (firstMediaAsset) {
+        previewBadge.textContent = `Output AI thật · ${firstMediaAsset.provider} · ${firstMediaAsset.modelId}`;
+        previewBadge.dataset.kind = "ready";
+        if (firstMediaAsset.mediaType === "video") {
+          const video = document.createElement("video");
+          video.src = firstMediaAsset.url;
+          video.controls = true;
+          video.preload = "metadata";
+          previewStage.append(video);
+        } else {
+          const img = new Image();
+          img.src = firstMediaAsset.url;
+          img.alt = `Creative AI (${firstMediaAsset.provider} · ${firstMediaAsset.modelId})`;
           previewStage.append(img);
         }
       } else if (realProduct) {
@@ -445,13 +491,44 @@
     if (assetGrid && assetCount) {
       assetGrid.replaceChildren();
       const evgPlans = asArray(state.evgHandoffs[0]?.payload?.["04_video_plan"]?.plans);
-      const totalItems = eligibleCreatives.length + evgPlans.length;
-      assetCount.textContent = `${eligibleCreatives.length} creative${evgPlans.length ? ` · ${evgPlans.length} EVG plan` : ""}`;
+      const totalCreatives = completedMediaAssets.length + eligibleCreatives.length;
+      const totalItems = totalCreatives + evgPlans.length;
+      assetCount.textContent = `${totalCreatives} creative${evgPlans.length ? ` · ${evgPlans.length} EVG plan` : ""}`;
+
+      completedMediaAssets.slice(0, 6).forEach((asset) => {
+        const card = make("article", "wc-studio-asset-card is-ai-output");
+        if (asset.mediaType === "video") {
+          const video = document.createElement("video");
+          video.src = asset.url;
+          video.controls = true;
+          video.preload = "metadata";
+          card.append(video);
+        } else {
+          const img = new Image();
+          img.src = asset.url;
+          img.alt = `Creative AI · ${asset.provider} · ${asset.modelId}`;
+          img.loading = "lazy";
+          card.append(img);
+        }
+        const meta = make("div", "wc-studio-asset-meta");
+        const costText = asset.actualUsd != null ? ` · ${money(asset.actualUsd)}` : "";
+        const openLink = make("a", "wc-studio-asset-link", "Mở file gốc ↗");
+        openLink.href = asset.url;
+        openLink.target = "_blank";
+        openLink.rel = "noreferrer";
+        meta.append(
+          make("strong", "", `${asset.provider} · ${asset.modelId}`),
+          make("small", "", `${asset.mediaType === "video" ? "Video AI thật" : "Ảnh AI thật"}${costText} · ${asset.jobId.slice(0, 14)}`),
+          openLink
+        );
+        card.append(meta);
+        assetGrid.append(card);
+      });
 
       eligibleCreatives.slice(0, 6).forEach((draft) => {
         const artifact = safeObject(draft.payload?.artifact);
         const card = make("article", "wc-studio-asset-card");
-        if (artifact.mediaType === "image" && isHttpsUrl(artifact.locator)) {
+        if (artifact.mediaType === "image" && (isHttpsUrl(artifact.locator) || isMediaAssetPath(artifact.locator))) {
           const img = new Image();
           img.src = artifact.locator;
           img.alt = draft.title || "Creative asset";
@@ -691,9 +768,11 @@
     setStatus($("[data-media-budget-status]"), budget?.state === "active" ? `${money(budget.remainingUsd)} còn lại · ${money(budget.maxPerJobUsd)} tối đa/job · provider không có hard cap.` : "0 USD · đang tạm dừng.", budget?.state === "active" ? "success" : "");
   }
   function renderMediaRuntimeJobs(jobs) {
-    state.mediaRuntimeJobs = asArray(jobs); const root = $("[data-media-runtime-jobs]"); if (!root) return; root.replaceChildren();
-    if (!state.mediaRuntimeJobs.length) { root.append(make("p", "empty-state", "Chưa có media runtime job.")); return; }
-    state.mediaRuntimeJobs.forEach((job) => { const card = make("article", "job-card"), title = make("strong", "", `${job.mediaType || "media"} · ${job.modelId || "model"}`), meta = make("p", "", `${job.status || "unknown"} · giữ ${money(job.reservedUsd)}${job.actualUsd == null ? "" : ` · thực ${money(job.actualUsd)}`}`); card.append(title, meta); if (["submitted", "processing"].includes(job.status)) { const poll = make("button", "secondary-button", "Cập nhật trạng thái"); poll.type = "button"; poll.dataset.mediaPoll = job.id; card.append(poll); } for (const url of asArray(job.assets)) { const link = make("a", "secondary-button", "Mở asset"); link.href = url; link.target = "_blank"; link.rel = "noreferrer"; card.append(link); } if (job.holdReason) card.append(make("small", "", `Hold: ${job.holdReason}`)); root.append(card); });
+    state.mediaRuntimeJobs = asArray(jobs); const root = $("[data-media-runtime-jobs]"); if (root) { root.replaceChildren();
+      if (!state.mediaRuntimeJobs.length) { root.append(make("p", "empty-state", "Chưa có media runtime job.")); }
+      else { state.mediaRuntimeJobs.forEach((job) => { const card = make("article", "job-card"), title = make("strong", "", `${job.mediaType || "media"} · ${job.modelId || "model"}`), meta = make("p", "", `${job.status || "unknown"} · giữ ${money(job.reservedUsd)}${job.actualUsd == null ? "" : ` · thực ${money(job.actualUsd)}`}`); card.append(title, meta); if (["submitted", "processing"].includes(job.status)) { const poll = make("button", "secondary-button", "Cập nhật trạng thái"); poll.type = "button"; poll.dataset.mediaPoll = job.id; card.append(poll); } for (const url of asArray(job.assets)) { const link = make("a", "secondary-button", "Mở asset"); link.href = url; link.target = "_blank"; link.rel = "noreferrer"; card.append(link); } if (job.holdReason) card.append(make("small", "", `Hold: ${job.holdReason}`)); root.append(card); }); }
+    }
+    if (state.snapshot) renderStudioWorkspace();
   }
   async function loadMediaRuntime(force = false) {
     const projectId = state.projectId; if (!projectId || (!force && state.mediaRuntimeProjectId === projectId)) return; state.mediaRuntimeProjectId = projectId;

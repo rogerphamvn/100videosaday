@@ -156,13 +156,21 @@
   function sourceUrl(kind, fallbackIndex = 0) { const item = asArray(state.snapshot?.sources).find((source) => source.kind === kind) || asArray(state.snapshot?.sources)[fallbackIndex]; const url = item?.url || item?.previewUrl || item?.dataUrl || ""; return /^(?:data:image\/|https?:\/\/)/.test(url) ? url : ""; }
   function strategyHooks() { const output = safeObject(stage("strategy")?.output); return asArray(output.hooks).slice(0, 3).map((item) => typeof item === "string" ? item : item.hook || item.statement || item.title).filter(Boolean); }
   function selectedHook() { return strategyHooks()[0] || ""; }
+  function completedMediaJob(mediaType) {
+    return asArray(state.snapshot?.mediaJobs).find((job) => job.mediaType === mediaType && job.status === "complete" && asArray(job.assets).length > 0) || null;
+  }
+  function mediaAssetUrl(job) {
+    const first = asArray(job?.assets)[0];
+    const url = typeof first === "string" ? first : first?.url || "";
+    return /^\/api\/media\/assets\/[A-Za-z0-9._:-]+\/\d+$/.test(url) || /^https:\/\//.test(url) ? url : "";
+  }
   function graphNodeStatus(node) {
+    if (["image", "video"].includes(node.id) && completedMediaJob(node.id)) return "complete";
     const map = { analyze: "analyze", research: "research", hooks: "strategy", prompt: "prompts", image: "prompts", video: "prompts" };
     if (map[node.id]) return stageStatus(map[node.id]);
     if (node.id === "project" && state.projectId) return "complete";
     if (node.id === "source" && asArray(state.snapshot?.sources).length) return "complete";
     if (node.id === "production" && asArray(state.snapshot?.productionBatches).length) return "complete";
-    if (["image", "video"].includes(node.id) && asArray(state.snapshot?.mediaJobs).some((job) => job.mediaType === node.id && job.status === "complete")) return "complete";
     return "pending";
   }
   function statusClass(status) { return status === "complete" || status === "imported" ? "is-complete" : status === "running" ? "is-running" : status === "cache" ? "is-cache" : ""; }
@@ -177,8 +185,16 @@
     if (node.id === "research") return `<strong>Nguồn web · Xu hướng</strong><p>${asArray(stage("research")?.output?.evidence).length || asArray(stage("research")?.output?.sources).length} nguồn đã lưu</p>${chip(status)}`;
     if (node.id === "hooks") return hooks.length ? `<ul class="wc-node-list">${hooks.map((hook, index) => `<li><span>${index + 1}</span>${escapeHtml(hook)}</li>`).join("")}</ul><span class="wc-node-chip is-hypothesis">Giả thuyết</span>` : '<div class="wc-node-upload">Chưa có hook · chạy pipeline</div><span class="wc-node-chip">Chưa có dữ liệu</span>';
     if (node.id === "prompt") return `<strong>MEGA PROMPT + Negative</strong><p>Versioned JSON · backend validate · giữ provenance</p>${promptChip(status)}`;
-    if (node.id === "image") return `${imageMarkup("", false)}<p>Chọn provider/model trong Thông số</p>${promptChip(status)}`;
-    if (node.id === "video") return `${imageMarkup(product, state.mode === "overview")}<p>${state.video.duration}s · ${escapeHtml(state.video.ratio)} · ${Math.ceil(state.video.duration / 15)} đoạn planning · chưa tự render</p>${promptChip(status)}`;
+    if (node.id === "image") {
+      const doneImg = completedMediaJob("image"), doneUrl = mediaAssetUrl(doneImg);
+      if (doneImg && doneUrl) return `${imageMarkup(doneUrl, true)}<p>${escapeHtml(doneImg.provider || "provider")} · ${escapeHtml(doneImg.modelId || "image")}</p><span class="wc-node-chip is-success">Ảnh AI thật</span>`;
+      return `${imageMarkup("", false)}<p>Chọn provider/model trong Thông số</p>${promptChip(status)}`;
+    }
+    if (node.id === "video") {
+      const doneVid = completedMediaJob("video"), doneUrl = mediaAssetUrl(doneVid);
+      if (doneVid && doneUrl) return `<div class="wc-node-media is-portrait"><video src="${escapeHtml(doneUrl)}" muted playsinline preload="metadata"></video></div><p>${escapeHtml(doneVid.provider || "provider")} · ${escapeHtml(doneVid.modelId || "video")}</p><span class="wc-node-chip is-success">Video AI thật</span>`;
+      return `${imageMarkup(product, state.mode === "overview")}<p>${state.video.duration}s · ${escapeHtml(state.video.ratio)} · ${Math.ceil(state.video.duration / 15)} đoạn planning · chưa tự render</p>${promptChip(status)}`;
+    }
     if (node.id === "test") return `<div class="wc-node-upload">↻</div><p>Chỉ xác nhận winner khi có measurement + evidence.</p>`;
     if (node.id === "voice") return `<strong>VieNeu-TTS</strong><p>Chỉ phát khi backend trả WAV thật.</p><span class="wc-node-chip">Theo trạng thái bridge</span>`;
     if (node.id === "production") return `<strong>Capacity plan</strong><p>Batch · concurrency · retry · budget. Plan không phải output.</p><span class="wc-node-chip">Mở để lập batch</span>`;
