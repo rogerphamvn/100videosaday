@@ -390,8 +390,28 @@ async function callKieAnthropicJson({ modelId, stage, system, content, authoring
     throw error;
   }
   if (!response.ok) {
-    if (reservation) await throwBudgetReconciling(reservation, 'provider_http_error', env);
-    throw new WorkflowProviderError('kie_request_failed', `KIE.ai returned HTTP ${response.status}.`, response.status === 429 ? 503 : 502);
+    let providerMsg = '';
+    try {
+      const errBody = JSON.parse(new TextDecoder('utf-8', { fatal: false }).decode(bytes));
+      providerMsg = String(errBody?.error?.message || errBody?.message || errBody?.msg || '').replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]').slice(0, 200);
+    } catch { /* ignore non-JSON error body */ }
+    const definiteClientReject = [400, 401, 403, 404, 422, 429].includes(response.status);
+    if (reservation) {
+      if (definiteClientReject) {
+        try { await releasePilotBudget(reservation.id, `kie_http_${response.status}`, env); } catch {}
+        if (reservation.autopilotReservationId) {
+          try { await releaseAutopilotBudget(reservation.autopilotReservationId, `kie_http_${response.status}`, env); } catch {}
+        }
+      } else {
+        await throwBudgetReconciling(reservation, `provider_http_${response.status}`, env);
+      }
+    }
+    throw new WorkflowProviderError(
+      'kie_request_failed',
+      `KIE.ai returned HTTP ${response.status}${providerMsg ? `: ${providerMsg}` : '.'}`,
+      response.status === 429 ? 503 : 502,
+      { provider: 'kie', httpStatus: response.status, requestedModel: kieModelId, ...(providerMsg ? { providerMsg } : {}) }
+    );
   }
   let payload;
   try { payload = decodeJson(bytes, 'kie_invalid_response'); }
