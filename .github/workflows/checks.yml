@@ -44,6 +44,7 @@ jobs:
           node --check mcp/creative-hook-lab-mcp.mjs
           node --check prototype-v2/studio-views.js
           node --check prototype-v2/studio-guided.js
+          node --check prototype-v2/studio-nightlab.js
           node --check prototype-v2/angle-radar.js
           node --check prototype-v2/onboarding-guide.js
           node --check prototype-v2/motion-stage.js

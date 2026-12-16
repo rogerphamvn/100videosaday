@@ -874,14 +874,15 @@
   }
 
   function applyTheme(nextTheme, notify = false) {
-    const theme = nextTheme === "dark" ? "dark" : "light";
+    const theme = nextTheme === "light" ? "light" : "dark";
+    const isDark = theme === "dark";
     document.documentElement.dataset.atTheme = theme;
+    document.documentElement.dataset.theme = isDark ? "studio" : "daylight";
     document.documentElement.style.colorScheme = theme;
     const btn = $("[data-at-theme-toggle]");
     if (btn) {
-      const isDark = theme === "dark";
       btn.setAttribute("aria-pressed", String(isDark));
-      btn.replaceChildren(renderThemeIcon(isDark), make("span", "", isDark ? "Sáng" : "Tối"));
+      btn.replaceChildren(renderThemeIcon(isDark), make("span", "", isDark ? "Daylight" : "Studio"));
     }
     if (notify) {
       window.dispatchEvent(new CustomEvent("studio:theme-changed", { detail: { theme } }));
@@ -889,12 +890,12 @@
   }
 
   function initTheme() {
-    let saved = "light";
+    let saved = "dark";
     try {
       const stored = localStorage.getItem("chl_theme");
       if (stored === "dark" || stored === "light") saved = stored;
     } catch {
-      saved = "light";
+      saved = "dark";
     }
     applyTheme(saved, false);
 

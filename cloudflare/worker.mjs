@@ -25,6 +25,7 @@ const PUBLIC_ASSETS = new Map([
   ['/login.html', '/login.html'],
   ['/auth.css', '/auth.css'],
   ['/auth.js', '/auth.js'],
+  ['/studio-fonts.css', '/studio-fonts.css'],
   ['/shared-shell.css', '/shared-shell.css'],
   ['/shared-shell.js', '/shared-shell.js']
 ]);
@@ -44,6 +45,8 @@ const PRIVATE_ASSETS = new Map([
   ['/studio-guided.css', '/studio-guided.css'],
   ['/studio-v4.css', '/studio-v4.css'],
   ['/studio-guided.js', '/studio-guided.js'],
+  ['/studio-nightlab.css', '/studio-nightlab.css'],
+  ['/studio-nightlab.js', '/studio-nightlab.js'],
   ['/angle-radar.css', '/angle-radar.css'],
   ['/angle-radar.js', '/angle-radar.js'],
   ['/winning-angles.json', '/winning-angles.json'],
@@ -665,7 +668,8 @@ async function handleRequest(request, env) {
   if (!['GET', 'HEAD'].includes(request.method)) return text('Method not allowed', 405, { Allow: 'GET, HEAD' });
   if (!env.ASSETS) return text('Static assets are not configured.', 503);
 
-  const publicAsset = PUBLIC_ASSETS.get(pathname);
+  const publicFont = /^\/fonts\/[0-9a-f]{10}\.woff2$/u.test(pathname) ? pathname : null;
+  const publicAsset = PUBLIC_ASSETS.get(pathname) || publicFont;
   if (publicAsset) {
     if ((pathname === '/login' || pathname === '/login.html') && await authenticate(request, env)) {
       return new Response(null, { status: 302, headers: responseHeaders({ Location: '/' }) });

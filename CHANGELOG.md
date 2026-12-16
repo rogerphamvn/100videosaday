@@ -15,6 +15,17 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.22.0] — 2026-12-16
+
+- **Night Tech Lab Studio UI Redesign — "Phòng lab kỹ thuật ban đêm" (`prototype-v2/studio-nightlab.{css,js}`, `prototype-v2/studio-fonts.css`, `prototype-v2/fonts/*.woff2`, `prototype-v2/workflow.html`, `prototype-v2/studio-views.js`, `cloudflare/worker.mjs`, `scripts/build-cloudflare.mjs`, `.github/workflows/checks.yml`)**:
+  - **Self-Hosted Typography (`26` `.woff2` files, `389.7 KB`, zero external Google Fonts)**: Ported full Vietnamese + Latin subsets for **Sora** (display/KPI), **Be Vietnam Pro** (body/UI), and **JetBrains Mono** (micro-eyebrows/JSON/IDs), served via Worker allowlisted public font route `/fonts/[0-9a-f]{10}\.woff2`.
+  - **Studio Dark Default (`#060907` / `#0c110f` / `#c6f24e` Lime) + Daylight Warm Cream (`#f3f0e6` / `#fffdf6` / `#3f6000`)**: Bridged the full `--c-*` token palette from `01-DESIGN-SYSTEM.md` across all existing `--at-*`, `--v4-*`, `--wc-*`, `--wf-*`, and `--shell-*` layers so every real production screen (Steps 1–4, Radar Angle VN, Social Plan HTML, Provider Vault, EVG Handoff, Confirm Dialog, Onboarding Coach) upgrades cohesively while preserving 100% of backend APIs, auth, Vault keys, and DOM contracts.
+  - **Zero-Dependency Native WebGL GLSL Aurora (`studio-nightlab.js`)**: Ported the 4-octave FBM aurora shader to pure WebGL (~3.5 KB vs 486 KB Three.js bundle) with subtle pointer parallax, theme-awareness (`studio` ↔ `daylight`), CSS fallback, and automatic pause under `prefers-reduced-motion` or `data-motion="off"`.
+  - **Command Palette (`⌘K / Ctrl+K`), Collapsible Sidebar (`256px ↔ 78px`) & Mobile Bottom Nav + Sheet (`< 1024px`)**: Added diacritic-friendly Vietnamese keyboard command palette (jump across all screens, tools, theme toggle, reduced-motion toggle), 3-group glass sidebar (`QUY TRÌNH · 01–04`, `CÔNG CỤ`, Pilot Budget/Opus footer), and responsive mobile bottom nav with `"Thêm"` sheet.
+- **Verification**:
+  - `python scripts/check-release.py` (`RELEASE PASS: 3 meta-schemas; 7 fixtures; 81 HTML references; 4 current concepts`), `node scripts/build-cloudflare.mjs` (`Prepared 40 UI files, 4 design concepts, 67 local angle thumbnails, and 26 self-hosted woff2 fonts`), `node --check` on all JS files, and all **24/24** Node test suites passed.
+  - Chromium QA on Desktop `1440×900` (Studio Dark + Daylight toggle + `⌘K` Command Palette + WebGL Aurora + 14 loaded local `.woff2` faces / 0 Google Fonts requests) and Mobile `390×844` (bottom nav + `"Thêm"` sheet + `0 px` horizontal overflow, `0` console errors) verified and polished.
+
 ## [0.21.0] — 2026-12-16
 
 - **Dual MCP Server Hub (`angle-radar` 8 tools + `creative-hook-lab` 7 tools) & Live Cloudflare Angle Radar Sync (`mcp/angle-radar/*`, `mcp/creative-hook-lab-mcp.mjs`, `mcp/configs/*`, `mcp/README.md`, `cloudflare/migrations/0013_angle_radar.sql`, `cloudflare/angle-radar-api.mjs`, `cloudflare/worker.mjs`, `prototype-v2/angle-radar.js`)**:

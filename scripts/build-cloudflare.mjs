@@ -1,10 +1,10 @@
 import { mkdir, copyFile, readdir } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
-const allowed = ['index.html', 'styles.css', 'app.js', 'login.html', 'account.html', 'auth.css', 'auth.js', 'review.html', 'studio.html', 'studio.css', 'studio.js', 'shared-shell.css', 'shared-shell.js', 'canvas-agent.css', 'canvas-agent.js', 'workflow.html', 'workflow.css', 'workflow.js', 'workflow-canvas.js', 'workflow-canvas.css', 'rd-report-parser.js', 'evg-handoff-ui.js', 'studio-views.css', 'studio-views.js', 'studio-atelier.css', 'studio-guided.css', 'studio-v4.css', 'studio-guided.js', 'angle-radar.css', 'angle-radar.js', 'winning-angles.json', 'onboarding-guide.js', 'motion-stage.js', 'rust-motion-engine.wasm', 'deliverables-export.js', 'legacy-redirect.html', 'legacy-redirect.js'];
+const allowed = ['index.html', 'styles.css', 'app.js', 'login.html', 'account.html', 'auth.css', 'auth.js', 'review.html', 'studio.html', 'studio.css', 'studio.js', 'studio-fonts.css', 'shared-shell.css', 'shared-shell.js', 'canvas-agent.css', 'canvas-agent.js', 'workflow.html', 'workflow.css', 'workflow.js', 'workflow-canvas.js', 'workflow-canvas.css', 'rd-report-parser.js', 'evg-handoff-ui.js', 'studio-views.css', 'studio-views.js', 'studio-atelier.css', 'studio-guided.css', 'studio-v4.css', 'studio-guided.js', 'studio-nightlab.css', 'studio-nightlab.js', 'angle-radar.css', 'angle-radar.js', 'winning-angles.json', 'onboarding-guide.js', 'motion-stage.js', 'rust-motion-engine.wasm', 'deliverables-export.js', 'legacy-redirect.html', 'legacy-redirect.js'];
 const images = ['01-insight.png', '02-creative-lab.png', '03-remix.png', '04-video-studio.png'];
 await mkdir(new URL('dist/', root), { recursive: true });
 for (const name of await readdir(new URL('dist/', root))) {
-  if (!allowed.includes(name) && name !== 'mockups' && name !== 'angle-media') throw new Error(`Unexpected deploy asset: ${name}`);
+  if (!allowed.includes(name) && name !== 'mockups' && name !== 'angle-media' && name !== 'fonts') throw new Error(`Unexpected deploy asset: ${name}`);
 }
 for (const name of allowed) {
   await copyFile(new URL(`prototype-v2/${name}`, root), new URL(`dist/${name}`, root));
@@ -24,4 +24,12 @@ for (const name of await readdir(new URL('dist/angle-media/', root))) {
 for (const name of angleThumbs) {
   await copyFile(new URL(`prototype-v2/angle-media/${name}`, root), new URL(`dist/angle-media/${name}`, root));
 }
-console.log(`Prepared ${allowed.length} UI files, ${images.length} design concepts, and ${angleThumbs.length} local angle thumbnails; no source docs or secrets.`);
+await mkdir(new URL('dist/fonts/', root), { recursive: true });
+const fontFiles = (await readdir(new URL('prototype-v2/fonts/', root))).filter((name) => /^[0-9a-f]{10}\.woff2$/u.test(name));
+for (const name of await readdir(new URL('dist/fonts/', root))) {
+  if (!fontFiles.includes(name)) throw new Error(`Unexpected font asset: ${name}`);
+}
+for (const name of fontFiles) {
+  await copyFile(new URL(`prototype-v2/fonts/${name}`, root), new URL(`dist/fonts/${name}`, root));
+}
+console.log(`Prepared ${allowed.length} UI files, ${images.length} design concepts, ${angleThumbs.length} local angle thumbnails, and ${fontFiles.length} self-hosted woff2 fonts; no source docs or secrets.`);
