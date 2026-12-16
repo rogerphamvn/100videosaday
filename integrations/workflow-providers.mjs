@@ -302,6 +302,20 @@ function canonicalAnthropicModelId(rawModel) {
   return `anthropic/${dotted}`;
 }
 
+function selectVisionSources(sources, limit = 3) {
+  if (!Array.isArray(sources) || sources.length <= limit) return Array.isArray(sources) ? sources : [];
+  const picked = [];
+  const firstProduct = sources.find((s) => s?.kind === 'product');
+  const firstPackaging = sources.find((s) => s?.kind === 'packaging');
+  if (firstProduct) picked.push(firstProduct);
+  if (firstPackaging && !picked.includes(firstPackaging)) picked.push(firstPackaging);
+  for (const s of sources) {
+    if (picked.length >= limit) break;
+    if (!picked.includes(s)) picked.push(s);
+  }
+  return picked;
+}
+
 function toAnthropicContentBlocks(content) {
   if (typeof content === 'string') return [{ type: 'text', text: content }];
   if (!Array.isArray(content)) return [{ type: 'text', text: JSON.stringify(content ?? '') }];
@@ -384,7 +398,7 @@ async function callKieAnthropicJson({ modelId, stage, system, content, authoring
         Accept: 'application/json'
       },
       body: JSON.stringify(requestBody)
-    }, 60_000, MAX_PROVIDER_RESPONSE_BYTES, fetchImpl(options)));
+    }, 120_000, MAX_PROVIDER_RESPONSE_BYTES, fetchImpl(options)));
   } catch (error) {
     if (reservation) await throwBudgetReconciling(reservation, 'provider_outcome_uncertain', env);
     throw error;
@@ -665,7 +679,7 @@ export async function analyzeProduct({ project, sources }, env, options = {}) {
   const modelId = requiredStageModel(env, 'analyze');
   const context = boundedStageContext('analyze', { project });
   const content = [{ type: 'text', text: `Analyze only visible product evidence. Context: ${JSON.stringify(context)}. Creative objective: ${JSON.stringify(options.autopilotDirective||null)}. Return JSON keys productName, category, observedFeatures, targetHypotheses, painPoints, useCases, unknowns. Label inference as hypotheses; never invent claims.` }];
-  for (const source of sources) content.push({ type: 'image_url', image_url: { url: source.dataUrl } });
+  for (const source of selectVisionSources(sources, 3)) content.push({ type: 'image_url', image_url: { url: source.dataUrl } });
   const result = await callOpenRouterJson({ modelId, stage: 'analyze', imageInput: true, system: 'You are an evidence-bounded product analyst. Output JSON only.', content }, env, options);
   try { result.output = validateWorkflowStageOutput('analyze', result.output); }
   catch (error) { throwPaidStageLocked(error, options); }
