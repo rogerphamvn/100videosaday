@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.19.1] — 2026-12-16
+
+- **Secret-Backed Super Admin Login (`cloudflare/worker.mjs`, `prototype-v2/login.html`, `prototype-v2/auth.js`, `.env.example`, `scripts/test-cloudflare.mjs`)**:
+  - Added optional Cloudflare Worker Secret-backed Super Admin authentication (`SUPER_ADMIN_USERNAME` + `SUPER_ADMIN_PASSWORD`, case-insensitive email, constant-time SHA-256 compare, same 8h hashed `auth_sessions` cookie and rate-limit protection) alongside the existing `team` D1 PBKDF2 credential; zero credentials are ever stored in source code or Git.
+  - Unlocked `#username` on `prototype-v2/login.html` with client-side validation in `prototype-v2/auth.js` so both Super Admin email and `team` can sign in cleanly.
+- **Verification**:
+  - `node scripts/test-cloudflare.mjs` (added Super Admin login, wrong-password rejection & authenticated session checks), `python scripts/check-release.py`, `node scripts/build-cloudflare.mjs`, and `node --check prototype-v2/auth.js` passed.
+
 ## [0.19.0] — 2026-12-16
 
 - **Multi-Image & Video Reference Source Upload (12 Slots) + Interactive Step-by-Step Onboarding Coach (`cloudflare/migrations/0012_expand_source_slots.sql`, `cloudflare/workflow.mjs`, `prototype-v2/workflow.{html,js}`, `prototype-v2/onboarding-guide.js`, `prototype-v2/studio-views.js`, `prototype-v2/studio-v4.css`, `cloudflare/worker.mjs`, `scripts/build-cloudflare.mjs`)**:

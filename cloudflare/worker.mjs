@@ -287,9 +287,15 @@ async function login(request, env) {
     return json({ error: 'too_many_attempts' }, 429, { 'Retry-After': String(LOGIN_WINDOW_SECONDS) });
   }
 
-  const validUsername = await constantTimeEqual(username, credential.username);
-  const validPassword = await verifyPassword(password, credential);
-  if (!validUsername || !validPassword) {
+  const normalizedUser = username.trim().toLowerCase();
+  const validTeam = (await constantTimeEqual(username.trim(), credential.username))
+    && (await verifyPassword(password, credential));
+  const superAdminEmail = typeof env.SUPER_ADMIN_USERNAME === 'string' ? env.SUPER_ADMIN_USERNAME.trim().toLowerCase() : '';
+  const superAdminPass = typeof env.SUPER_ADMIN_PASSWORD === 'string' ? env.SUPER_ADMIN_PASSWORD : '';
+  const validSuperAdmin = Boolean(superAdminEmail && superAdminPass.length >= 8)
+    && (await constantTimeEqual(normalizedUser, superAdminEmail))
+    && (await constantTimeEqual(password, superAdminPass));
+  if (!validTeam && !validSuperAdmin) {
     return json({ error: 'invalid_credentials' }, 401);
   }
 
@@ -307,7 +313,12 @@ async function login(request, env) {
      VALUES (?, ?, ?, ?, NULL)`
   ).bind(tokenHash, Number(credential.credential_version), createdAt, expiresAt).run();
   return json(
-    { authenticated: true, username: credential.username, expiresAt },
+    {
+      authenticated: true,
+      username: validSuperAdmin ? env.SUPER_ADMIN_USERNAME.trim() : credential.username,
+      role: validSuperAdmin ? 'super_admin' : 'team',
+      expiresAt
+    },
     200,
     { 'Set-Cookie': sessionCookie(token) }
   );

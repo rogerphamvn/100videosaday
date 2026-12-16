@@ -130,6 +130,11 @@
       clearErrors(form);
       const username = form.elements.username.value.trim();
       const password = form.elements.password.value;
+      if (!username) {
+        fieldError(form, "username", "Vui lòng nhập tài khoản.");
+        form.elements.username.focus();
+        return;
+      }
       if (!password) {
         fieldError(form, "password", "Vui lòng nhập mật khẩu.");
         form.elements.password.focus();
