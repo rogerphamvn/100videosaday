@@ -15,6 +15,16 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.21.0] — 2026-12-16
+
+- **Dual MCP Server Hub (`angle-radar` 8 tools + `creative-hook-lab` 7 tools) & Live Cloudflare Angle Radar Sync (`mcp/angle-radar/*`, `mcp/creative-hook-lab-mcp.mjs`, `mcp/configs/*`, `mcp/README.md`, `cloudflare/migrations/0013_angle_radar.sql`, `cloudflare/angle-radar-api.mjs`, `cloudflare/worker.mjs`, `prototype-v2/angle-radar.js`)**:
+  - Integrated the zero-dependency Python stdio MCP server `mcp/angle-radar/server.py` (8 tools: `angle_radar_run`, `angle_radar_job`, `angle_radar_status`, `angle_radar_analyze`, `angle_radar_summary`, `angle_radar_top_ads`, `angle_radar_angles`, `angle_radar_publish`) with Windows UTF-8 stdio safety, CSP-safe `winning-angles.json` sanitization (strips `video_url` & external `tiktokcdn` links), and optional `push_live: true` direct Cloudflare sync.
+  - Added non-destructive D1 migration `0013_angle_radar.sql` (`angle_radar_snapshots`) and authenticated Worker route `GET / POST /api/integrations/angle-radar` supporting both server-to-server `Authorization: Bearer <EVG_TOKEN>` (for Antigravity, Claude Code/Desktop, Codex CLI, Cursor, Windsurf) and browser session auth.
+  - Updated `prototype-v2/angle-radar.js` to read live D1 MCP-pushed snapshots from `/api/integrations/angle-radar` first (displaying a `Live MCP Sync` pill) with seamless fallback to static `/winning-angles.json`.
+  - Expanded `mcp/creative-hook-lab-mcp.mjs` from 5 → 7 tools with `chl_get_angle_radar` and `chl_push_angle_radar`, and added secret-free agent config templates in `mcp/configs/` (`antigravity-mcp-config.json`, `claude-code.mcp.json`, `codex-config.toml`).
+- **Verification**:
+  - `python mcp/angle-radar/test_client.py` (`TEST_CLIENT_OK`, 8 tools, seeded `1,000` raw ads / `642` VI / `443` labeled / `18` angles / `67` thumbs), `python scripts/check-release.py` (`RELEASE PASS`), `node scripts/build-cloudflare.mjs`, and `node scripts/test-angle-radar.mjs` (D1 migration `0013`, Bearer auth, sanitization, 7 MCP tools), `test-rd-mcp-bridge.mjs`, `test-cloudflare.mjs`, `test-evg-handoff.mjs` all passed.
+
 ## [0.20.0] — 2026-12-16
 
 - **Always-Visible Step 1 Image/Video Model Selector, Quick Model Switch in Final Confirm & APIMart Catalog Expansion (`prototype-v2/workflow.{html,js}`, `prototype-v2/workflow-canvas.css`, `integrations/media-providers.mjs`, `scripts/test-apimart-kie.mjs`)**:

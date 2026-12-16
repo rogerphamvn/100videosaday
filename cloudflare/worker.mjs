@@ -2,6 +2,7 @@ import { handleProduction } from './production.mjs';
 import { handleWorkflow } from './workflow.mjs';
 import { handleMedia } from './media-runtime.mjs';
 import { handleEvgHandoff } from './evg-handoff.mjs';
+import { handleAngleRadarApi } from './angle-radar-api.mjs';
 import { advanceAutopilot, handleAutopilot } from './autopilot.mjs';
 import { preflightWorkflowProviders } from '../integrations/provider-preflight.mjs';
 import { ensureAiCachePolicy } from '../integrations/workflow-cache.mjs';
@@ -418,6 +419,30 @@ async function handleApi(request, env, pathname) {
       authMode = 'session_ui';
     }
     const response = await handleEvgHandoff(request, env, authMode);
+    const secured = new Response(response.body, response);
+    for (const [key, value] of Object.entries(BASE_HEADERS)) secured.headers.set(key, value);
+    return secured;
+  }
+
+  if (pathname === '/api/integrations/angle-radar') {
+    const authHeader = request.headers.get('Authorization') || '';
+    let authMode = '';
+    if (authHeader.startsWith('Bearer ')) {
+      if (!env.EVG_TOKEN) return json({ error: 'evg_integration_not_configured' }, 503);
+      const providedToken = authHeader.slice(7).trim();
+      if (!providedToken || !await constantTimeEqual(providedToken, env.EVG_TOKEN)) {
+        return json({ error: 'unauthorized' }, 401);
+      }
+      authMode = 'api_token';
+    } else {
+      if (request.method === 'POST' && !assertSameOrigin(request)) {
+        return json({ error: 'origin_forbidden' }, 403);
+      }
+      const radarSession = await authenticate(request, env);
+      if (!radarSession) return json({ error: 'authentication_required' }, 401);
+      authMode = 'session_ui';
+    }
+    const response = await handleAngleRadarApi(request, env, authMode);
     const secured = new Response(response.body, response);
     for (const [key, value] of Object.entries(BASE_HEADERS)) secured.headers.set(key, value);
     return secured;

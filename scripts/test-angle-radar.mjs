@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
 import worker from '../cloudflare/worker.mjs';
+import { handleJsonRpc, TOOLS } from '../mcp/creative-hook-lab-mcp.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const protoDir = resolve(root, 'prototype-v2');
@@ -95,4 +97,77 @@ if (existsSync(resolve(distDir, 'winning-angles.json'))) {
   assert.ok(existsSync(resolve(distDir, 'angle-media', sampleThumb)));
 }
 
-console.log(`ANGLE RADAR PASS: 18 angles, 60 top ads, ${localThumbs.length} local thumbnails, Step 1 model selector visible, Worker auth gate verified.`);
+// 5. Verify D1 migration 0013 + Worker /api/integrations/angle-radar Bearer auth, sanitization & MCP tools
+{
+  const db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0013_angle_radar.sql'), 'utf8'));
+  class Statement {
+    constructor(sql, values = []) { Object.assign(this, { sql, values }); }
+    bind(...values) { return new Statement(this.sql, values); }
+    async first() { return db.prepare(this.sql).get(...this.values) || null; }
+    async all() { return { results: db.prepare(this.sql).all(...this.values) }; }
+    async run() { const r = db.prepare(this.sql).run(...this.values); return { success: true, meta: { changes: Number(r.changes) } }; }
+  }
+  const TEST_TOKEN = 'evg-angle-radar-test-token-0123456789abcdef';
+  const liveEnv = {
+    AUTH_DB: { prepare: (sql) => new Statement(sql) },
+    EVG_TOKEN: TEST_TOKEN
+  };
+
+  // Unauthenticated GET/POST rejected
+  const unauthApi = await worker.fetch(new Request('https://studio.example/api/integrations/angle-radar'), liveEnv);
+  assert.equal(unauthApi.status, 401);
+  const badBearer = await worker.fetch(new Request('https://studio.example/api/integrations/angle-radar', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer wrong-token', 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }), liveEnv);
+  assert.equal(badBearer.status, 401);
+
+  // Empty DB returns static_fallback
+  const emptyRes = await worker.fetch(new Request('https://studio.example/api/integrations/angle-radar', {
+    headers: { Authorization: `Bearer ${TEST_TOKEN}` }
+  }), liveEnv);
+  assert.equal(emptyRes.status, 200);
+  const emptyBody = await emptyRes.json();
+  assert.equal(emptyBody.source, 'static_fallback');
+
+  // Push via MCP tool chl_push_angle_radar (injecting dirty video_url & external tiktokcdn cover to prove server sanitization)
+  const dirtyData = structuredClone(data);
+  dirtyData.top_ads[0].video_url = 'https://v16.tiktokcdn.com/signed-token';
+  dirtyData.top_ads[0].cover = 'https://p16.tiktokcdn.com/external.jpg';
+  const pushRpc = await handleJsonRpc({
+    jsonrpc: '2.0',
+    id: 21,
+    method: 'tools/call',
+    params: { name: 'chl_push_angle_radar', arguments: { report: dirtyData, baseUrl: 'https://studio.example' } }
+  }, {
+    env: { EVG_TOKEN: TEST_TOKEN },
+    fetchImpl: (url, init) => worker.fetch(new Request(url, init), liveEnv)
+  });
+  assert.ok(!pushRpc.result.isError, `MCP push failed: ${pushRpc.result.content[0].text}`);
+  const pushOut = JSON.parse(pushRpc.result.content[0].text);
+  assert.equal(pushOut.ok, true);
+  assert.equal(pushOut.anglesCount, 18);
+  assert.equal(pushOut.topAdsCount, 60);
+
+  // Read back via MCP tool chl_get_angle_radar and confirm d1_live + stripped video_url/tiktokcdn
+  const getRpc = await handleJsonRpc({
+    jsonrpc: '2.0',
+    id: 22,
+    method: 'tools/call',
+    params: { name: 'chl_get_angle_radar', arguments: { baseUrl: 'https://studio.example', top: 5 } }
+  }, {
+    env: { EVG_TOKEN: TEST_TOKEN },
+    fetchImpl: (url, init) => worker.fetch(new Request(url, init), liveEnv)
+  });
+  assert.ok(!getRpc.result.isError, `MCP get failed: ${getRpc.result.content[0].text}`);
+  const getOut = JSON.parse(getRpc.result.content[0].text);
+  assert.equal(getOut.source, 'd1_live');
+  assert.equal(getOut.angles.length, 5);
+  assert.ok(!JSON.stringify(getOut).includes('tiktokcdn'));
+  assert.ok(!JSON.stringify(getOut).includes('video_url'));
+  assert.equal(TOOLS.length, 7, 'creative-hook-lab MCP must expose 7 tools');
+}
+
+console.log(`ANGLE RADAR PASS: 18 angles, 60 top ads, ${localThumbs.length} local thumbnails, Step 1 model selector visible, Worker auth gate, D1 live sync & 7 MCP tools verified.`);

@@ -19,7 +19,7 @@ import { evaluateHandoffGates } from '../integrations/evg-handoff.mjs';
 import '../prototype-v2/deliverables-export.js';
 
 const DEFAULT_BASE_URL = (process.env.HOOKLAB_BASE_URL || 'https://100videosaday.happy-candlevn.workers.dev').replace(/\/+$/, '');
-const SERVER_INFO = { name: 'creative-hook-lab', version: '0.18.0' };
+const SERVER_INFO = { name: 'creative-hook-lab', version: '0.21.0' };
 const PROTOCOL_VERSION = '2024-11-05';
 
 export const TOOLS = [
@@ -82,6 +82,29 @@ export const TOOLS = [
         outDir: { type: 'string', description: 'Output directory to write the two HTML files.' }
       },
       required: ['outDir']
+    }
+  },
+  {
+    name: 'chl_get_angle_radar',
+    description: 'Read the live Winning Angle Radar VN report (18 winning angles, KPIs, Gate G9 gaps, media patterns) from Creative Hook Lab Worker (/api/integrations/angle-radar) via EVG_TOKEN.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        baseUrl: { type: 'string', description: 'Optional override for HOOKLAB_BASE_URL.' },
+        top: { type: 'integer', description: 'Optional number of top angles to summarize (default 18).' }
+      }
+    }
+  },
+  {
+    name: 'chl_push_angle_radar',
+    description: 'Push a Winning Angle Radar VN JSON report (from filePath or inline report object) directly to live Creative Hook Lab Worker (POST /api/integrations/angle-radar) via EVG_TOKEN so /workflow?view=angles updates immediately without redeploying.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        filePath: { type: 'string', description: 'Path to winning-angles.json file.' },
+        report: { type: 'object', description: 'Inline winning-angles.json report object.' },
+        baseUrl: { type: 'string', description: 'Optional override for HOOKLAB_BASE_URL.' }
+      }
     }
   }
 ];
@@ -175,6 +198,55 @@ export async function handleToolCall(name, args = {}, deps = {}) {
     await writeFile(socialPath, socialHtml, 'utf8');
     await writeFile(conceptPath, conceptHtml, 'utf8');
     return { ok: true, sku, socialPlanHtml: socialPath, conceptDetailHtml: conceptPath };
+  }
+
+  if (name === 'chl_get_angle_radar') {
+    const token = String(env.EVG_TOKEN || '').trim();
+    if (!token) throw new Error('EVG_TOKEN environment variable is required.');
+    const base = String(args.baseUrl || env.HOOKLAB_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
+    const res = await fetchImpl(`${base}/api/integrations/angle-radar`, {
+      method: 'GET',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`Hook Lab returned HTTP ${res.status}: ${payload.message || payload.error || 'unknown_error'}`);
+    const topN = Math.max(1, Number(args.top || 18));
+    if (payload?.data && Array.isArray(payload.data.angles)) {
+      return {
+        ok: true,
+        source: payload.source,
+        id: payload.id || null,
+        capturedAt: payload.capturedAt || payload.data?.meta?.captured_at || null,
+        kpis: payload.data.kpis || null,
+        framework: payload.data.framework || null,
+        media_patterns: payload.data.media_patterns || [],
+        angles: payload.data.angles.slice(0, topN)
+      };
+    }
+    return payload;
+  }
+
+  if (name === 'chl_push_angle_radar') {
+    const token = String(env.EVG_TOKEN || '').trim();
+    if (!token) throw new Error('EVG_TOKEN environment variable is required for remote push.');
+    let report = args?.report && typeof args.report === 'object' ? args.report : null;
+    if (!report && typeof args?.filePath === 'string' && args.filePath.trim()) {
+      report = JSON.parse(await readFile(args.filePath.trim(), 'utf8'));
+    }
+    if (!report) throw new Error('Provide either report object or filePath.');
+    const base = String(args.baseUrl || env.HOOKLAB_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
+    const res = await fetchImpl(`${base}/api/integrations/angle-radar`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify(report)
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`Hook Lab returned HTTP ${res.status}: ${payload.message || payload.error || 'unknown_error'}`);
+    return { ok: true, baseUrl: base, ...payload };
   }
 
   throw new Error(`Unknown tool: ${name}`);

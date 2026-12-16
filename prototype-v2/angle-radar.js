@@ -9,6 +9,7 @@
 
   const state = {
     data: null,
+    dataSource: "static_snapshot", // d1_live | static_snapshot
     loading: false,
     error: "",
     metric: "win_index", // win_index | count | top10_rate
@@ -192,7 +193,8 @@
     const headMeta = el("div", "ar-head-meta");
     headMeta.append(
       el("span", "ar-pill is-full", `${data.meta?.source || "TikTok Creative Center"} · ${data.meta?.window || "30d + 180d"}`),
-      el("span", "ar-pill", `Chụp dữ liệu: ${data.meta?.captured_at || "2026-12-16"}`)
+      el("span", "ar-pill", `Chụp dữ liệu: ${data.meta?.captured_at || "2026-12-16"}`),
+      el("span", `ar-pill ${state.dataSource === "d1_live" ? "is-full" : ""}`, state.dataSource === "d1_live" ? "Live MCP Sync" : "Bản tích hợp tĩnh")
     );
     head.append(headText, headMeta);
     root.append(head);
@@ -780,9 +782,26 @@
     state.error = "";
     render();
     try {
-      const res = await fetch("/winning-angles.json", { credentials: "same-origin" });
-      if (!res.ok) throw new Error(`Không tải được winning-angles.json (HTTP ${res.status}).`);
-      state.data = await res.json();
+      let loaded = null;
+      try {
+        const liveRes = await fetch("/api/integrations/angle-radar", { credentials: "same-origin" });
+        if (liveRes.ok) {
+          const livePayload = await liveRes.json();
+          if (livePayload?.source === "d1_live" && livePayload?.data) {
+            loaded = livePayload.data;
+            state.dataSource = "d1_live";
+          }
+        }
+      } catch {
+        // Fall back to static winning-angles.json when local preview has no D1 endpoint.
+      }
+      if (!loaded) {
+        const res = await fetch("/winning-angles.json", { credentials: "same-origin" });
+        if (!res.ok) throw new Error(`Không tải được winning-angles.json (HTTP ${res.status}).`);
+        loaded = await res.json();
+        state.dataSource = "static_snapshot";
+      }
+      state.data = loaded;
     } catch (err) {
       state.error = err?.message || "Lỗi tải dữ liệu Winning Angle Radar VN.";
     } finally {
