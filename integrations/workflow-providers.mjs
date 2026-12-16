@@ -128,7 +128,7 @@ async function openRouterGet(url, apiKey, maxBytes, options) {
 async function lookupOpenRouterGeneration(apiKey, providerRunId, options = {}) {
   if (!providerRunId || !/^[a-zA-Z0-9._:-]{4,160}$/u.test(providerRunId)) return null;
   const url = `${OPENROUTER_GENERATION_URL}?id=${encodeURIComponent(providerRunId)}`;
-  const delays = [0, 1_500, 2_000, 2_500];
+  const delays = [0, 2_500, 3_000, 4_000, 4_000];
   for (let attempt = 0; attempt < delays.length; attempt += 1) {
     if (delays[attempt] > 0) {
       if (typeof options?.sleepImpl === 'function') await options.sleepImpl(delays[attempt]);
@@ -139,10 +139,11 @@ async function lookupOpenRouterGeneration(apiKey, providerRunId, options = {}) {
         method: 'GET',
         headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' }
       }, 8_000, MAX_PROVIDER_RESPONSE_BYTES, fetchImpl(options));
-      if (!response.ok) continue;
+      if (response.status === 404 || response.status === 429) continue;
+      if (!response.ok) return null;
       const data = decodeJson(bytes, 'openrouter_generation_invalid')?.data;
       if (data && typeof data === 'object') return data;
-    } catch { /* fall back to unverified if lookup is unavailable */ }
+    } catch { return null; }
   }
   return null;
 }
