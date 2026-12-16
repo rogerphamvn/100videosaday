@@ -22,6 +22,7 @@
   <script src="workflow-canvas.js" defer></script>
   <script src="rd-report-parser.js" defer></script>
   <script src="evg-handoff-ui.js" defer></script>
+  <script src="agent-bridge-ui.js" defer></script>
   <script src="deliverables-export.js" defer></script>
   <script src="motion-stage.js" defer></script>
   <script src="studio-views.js" defer></script>
@@ -630,48 +631,41 @@
             </div>
             <button type="button" class="sv-btn-outline" data-evg-open="review">Mở duyệt EVG 4 bước</button>
           </header>
-          <div class="sv-export-grid">
-            <article class="sv-deliverable-card">
-              <div class="sv-deliverable-head">
-                <div>
-                  <span class="eyebrow">Template 01 · social-plan-studio-3d-html</span>
-                  <h2>Social Plan Studio HTML</h2>
-                </div>
-                <span class="sv-pill is-sage">5 Views · Offline</span>
+          <section class="sv-export-bar" aria-label="Thanh xuất bản và chuyển đổi Studio trực tiếp">
+            <div class="sv-export-bar-top">
+              <div class="sv-live-switch" role="tablist" aria-label="Xem trực tiếp Studio">
+                <button type="button" role="tab" aria-selected="true" class="is-active" data-sv-live-studio-tab="concept">🎨 Xem trực tiếp: 10-Concept Demo Studio</button>
+                <button type="button" role="tab" aria-selected="false" data-sv-live-studio-tab="social">📅 Xem trực tiếp: Social Plan Studio</button>
               </div>
-              <div class="at-export-stage-wrap">
-                <canvas class="at-export-canvas" data-export-stage="social" aria-hidden="true"></canvas>
-              </div>
-              <p style="margin:0;color:var(--wc-muted);font-size:12px">Xuất file HTML 5 màn hình (Lịch triển khai lưu trạng thái cục bộ, SKU &amp; Định mức, Kênh &amp; Waves, Shoot List &amp; Hooks, Prompt Assets) kèm planar fallback an toàn.</p>
-              <div class="sv-gate-row" data-sv-sp-gates></div>
-              <div class="sv-preview-list" data-sv-sp-preview></div>
-              <div class="sv-export-actions">
-                <button type="button" class="sv-btn-forest" data-sv-dl-social-html><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Tải Social Plan HTML</button>
-                <button type="button" class="sv-btn-outline" data-sv-dl-social-json><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Tải JSON</button>
-              </div>
-            </article>
-
-            <article class="sv-deliverable-card">
-              <div class="sv-deliverable-head">
-                <div>
-                  <span class="eyebrow">Template 02 · concept-demo-studio-html</span>
-                  <h2>Concept Detail Studio HTML</h2>
-                </div>
-                <span class="sv-pill is-sage">3 Tabs · 1-Click Copy</span>
-              </div>
-              <div class="at-export-stage-wrap">
-                <canvas class="at-export-canvas" data-export-stage="concept" aria-hidden="true"></canvas>
-              </div>
-              <p style="margin:0;color:var(--wc-muted);font-size:12px">Xuất file HTML 3 tab (Visual Board lọc Awareness Stage, Prompt Studio &amp; JSON Runner copy 5 tài sản AI, Kho Ref Gốc S0 &amp; Product Fidelity Lock) kèm JSON và CSV Excel.</p>
-              <div class="sv-gate-row" data-sv-cd-gates></div>
-              <div class="sv-preview-list" data-sv-cd-preview></div>
               <div class="sv-export-actions">
                 <button type="button" class="sv-btn-forest" data-sv-dl-concept-html><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Tải Concept Detail HTML</button>
-                <button type="button" class="sv-btn-outline" data-sv-dl-concept-json><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Tải JSON</button>
-                <button type="button" class="sv-btn-outline" data-sv-dl-concept-csv><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Tải CSV Ads</button>
+                <button type="button" class="sv-btn-forest" data-sv-dl-social-html><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Tải Social Plan HTML</button>
+                <button type="button" class="sv-btn-outline" data-sv-dl-concept-json><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Xuất JSON Concept</button>
+                <button type="button" class="sv-btn-outline" data-sv-dl-social-json><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Xuất JSON Social</button>
+                <button type="button" class="sv-btn-outline" data-sv-dl-concept-csv><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Xuất CSV Ads</button>
+                <button type="button" class="sv-btn-outline" data-sv-live-studio-fullscreen aria-pressed="false">⛶ Mở toàn màn hình</button>
               </div>
-            </article>
-          </div>
+            </div>
+            <div class="sv-export-gates-strip">
+              <div class="sv-gate-group">
+                <span class="sv-gate-label">10-Concept Studio:</span>
+                <div class="sv-gate-row" data-sv-cd-gates></div>
+              </div>
+              <div class="sv-gate-group">
+                <span class="sv-gate-label">Social Plan Studio:</span>
+                <div class="sv-gate-row" data-sv-sp-gates></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="sv-live-studio-shell" data-sv-live-studio-shell aria-label="Xem trước và tương tác Studio trực tiếp">
+            <div class="sv-fullscreen-head" data-sv-fullscreen-head hidden>
+              <strong>Đang xem Studio ở chế độ toàn màn hình</strong>
+              <button type="button" class="sv-btn-outline" data-sv-live-studio-exit-fs>✕ Thu gọn (ESC)</button>
+            </div>
+            <div class="sv-live-studio-mount" data-sv-live-concept-mount></div>
+            <div class="sv-live-studio-mount" data-sv-live-social-mount hidden></div>
+          </section>
           <footer class="gd-footer-bar" data-guided-footer="4">
             <button type="button" class="sv-btn-outline gd-footer-prev" data-gd-prev="creative"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg> Quay lại Kịch bản Opus 5.5</button>
             <button type="button" class="sv-btn-outline" data-evg-open="review">Duyệt &amp; Ghi ngược EVG</button>
@@ -848,6 +842,7 @@
       </div>
       <div class="wc-role-model-actions"><button type="submit" class="wc-button">Lưu models &amp; kiểm tra</button><button type="button" class="wc-button wc-project-manage" data-wc-project-manage>Đóng và mở quản lý dự án</button><p data-wc-role-model-status role="status">Cần chọn dự án. Model không được tự gửi tới provider khi chưa bấm Run.</p></div>
     </form>
+    <section class="wc-agent-bridge" data-agent-bridge-panel aria-labelledby="agent-bridge-title"></section>
     <footer>
       <div class="wc-provider-dialog-note"><span aria-hidden="true">◆</span><p>Secret Cloudflare hiện có vẫn tiếp tục hoạt động. Chỉ nhập key khi muốn lưu mới hoặc thay thế bằng vault.</p></div>
       <div class="wc-provider-dialog-actions">

@@ -297,6 +297,52 @@ body > .studio-topbar { display: none; }
 .wc-role-model-actions { display:flex; align-items:center; gap:12px; margin-top:12px; }
 .wc-role-model-actions p { margin:0; color:var(--wc-muted); font-size:8px; line-height:1.4; }
 .wc-project-manage[hidden] { display:none; }
+.wc-agent-bridge { flex:0 0 auto; display:grid; gap:12px; margin:0 18px 16px; padding:16px; border:1px solid var(--wc-line); border-radius:12px; background:#fff; }
+.wc-agent-bridge-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.wc-agent-bridge-head h3 { margin:4px 0; font-size:16px; letter-spacing:-.02em; }
+.wc-agent-bridge-head p { margin:0; color:var(--wc-muted); font-size:9px; line-height:1.45; max-width:660px; }
+.wc-agent-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.wc-agent-card { min-width:0; display:flex; flex-direction:column; gap:6px; padding:12px; border:1px solid var(--wc-line); border-radius:10px; background:#fbfcfb; }
+.wc-agent-card.is-online { border-color:#b9e1c4; background:#f2fbf4; }
+.wc-agent-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.wc-agent-card-top strong { font-size:13px; }
+.wc-agent-badge { flex:0 0 auto; padding:4px 8px; border-radius:999px; color:#5d6b64; background:#eef1ef; font-size:8px; font-weight:800; }
+.wc-agent-badge[data-kind="ready"] { color:#1f5e36; background:#dcf4e3; }
+.wc-agent-badge[data-kind="error"] { color:#8a3022; background:#fde8e4; }
+.wc-agent-quota { margin:0; color:#3b4b42; font-size:10px; font-weight:650; line-height:1.4; }
+.wc-agent-meta { color:var(--wc-muted); font-size:8px; }
+.wc-agent-setup-box { display:grid; gap:8px; padding:12px; border:1px dashed var(--wc-line); border-radius:10px; background:#f8faf8; }
+.wc-agent-setup-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.wc-agent-cmd { flex:1 1 320px; padding:8px 10px; border:1px solid var(--wc-line); border-radius:8px; background:#fff; color:var(--wc-ink); font-size:10px; overflow-x:auto; white-space:nowrap; }
+.wc-agent-feedback { margin:0; color:var(--wc-muted); font-size:9px; line-height:1.4; }
+.wc-agent-feedback[data-kind="ready"] { color:#26613b; font-weight:700; }
+.wc-agent-feedback[data-kind="error"] { color:#8a3022; font-weight:700; }
+.wc-agent-snippets summary { cursor:pointer; font-size:10px; font-weight:750; color:#2b4a36; }
+.wc-agent-snippet-grid { display:grid; gap:8px; margin-top:8px; }
+.wc-agent-snippet-item { padding:10px; border:1px solid var(--wc-line); border-radius:8px; background:#fff; }
+.wc-agent-snippet-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; font-size:10px; }
+.wc-agent-snippet-item pre { margin:0; padding:8px; border-radius:6px; background:#f4f7f4; font-size:9px; overflow-x:auto; line-height:1.45; }
+.wc-agent-dispatch { display:grid; gap:9px; padding-top:4px; border-top:1px solid var(--wc-line); }
+.wc-agent-dispatch-head strong { display:block; font-size:12px; }
+.wc-agent-dispatch-head small { display:block; margin-top:2px; color:var(--wc-muted); font-size:9px; }
+.wc-agent-dispatch-controls { display:grid; grid-template-columns:minmax(220px,1fr) auto auto; gap:8px; align-items:center; }
+.wc-agent-dispatch-controls select { height:38px; padding:0 9px; border:1px solid var(--wc-line); border-radius:8px; color:var(--wc-ink); background:#fbfcfb; font-size:10px; }
+.wc-agent-dispatch textarea { width:100%; padding:9px 10px; border:1px solid var(--wc-line); border-radius:8px; color:var(--wc-ink); background:#fbfcfb; font-size:10px; resize:vertical; font-family:inherit; }
+.wc-agent-jobs { display:grid; gap:8px; padding-top:4px; border-top:1px solid var(--wc-line); }
+.wc-agent-jobs-head { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:11px; }
+.wc-agent-jobs-head small { color:var(--wc-muted); font-size:9px; }
+.wc-agent-empty { margin:0; color:var(--wc-muted); font-size:9px; }
+.wc-agent-job-list { display:grid; gap:8px; max-height:260px; overflow-y:auto; }
+.wc-agent-job-item { display:grid; gap:6px; padding:10px; border:1px solid var(--wc-line); border-radius:9px; background:#fbfcfb; }
+.wc-agent-job-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.wc-agent-job-title strong { display:block; font-size:11px; }
+.wc-agent-job-title small { color:var(--wc-muted); font-size:8px; }
+.wc-agent-job-actions { display:flex; align-items:center; gap:6px; }
+.wc-agent-job-prompt { margin:0; color:#313d36; font-size:10px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+.wc-agent-job-result { display:grid; gap:4px; padding:8px; border:1px solid #d5eadb; border-radius:7px; background:#f2fbf4; font-size:9px; }
+.wc-agent-job-result a { color:#1f5e36; font-weight:750; overflow-wrap:anywhere; }
+.wc-agent-job-result pre { margin:0; max-height:140px; overflow:auto; font-size:9px; white-space:pre-wrap; }
+.wc-agent-job-error { margin:0; color:#8a3022; font-size:9px; }
 .wc-provider-dialog > footer { position:sticky; z-index:2; bottom:0; flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:12px 18px; border-top:1px solid var(--wc-line); color:#58675f; background:rgba(255,255,255,.97); box-shadow:0 -8px 20px rgba(24,40,31,.05); }
 .wc-provider-dialog-note { min-width:0; display:flex; align-items:flex-start; gap:9px; }
 .wc-provider-dialog-note span { color:var(--wc-green); }
@@ -677,6 +723,8 @@ body.wc-details-open .workflow-shell[data-wc-legacy] .workflow-main { width:100%
   .wc-role-models { margin:0 12px 12px; }
   .wc-role-model-grid { grid-template-columns:1fr; }
   .wc-role-model-actions { align-items:stretch; flex-direction:column; }
+  .wc-agent-bridge { margin:0 12px 12px; padding:12px; }
+  .wc-agent-cards,.wc-agent-dispatch-controls { grid-template-columns:1fr; }
   .wc-provider-dialog > footer { position:static; align-items:stretch; flex-direction:column; }
   .wc-provider-dialog-actions { grid-template-columns:1fr 1fr; }
   .wc-provider-dialog-actions > p { grid-column:1 / -1; text-align:left; }

@@ -23,7 +23,9 @@
     hookSearch: "",
     jsonTab: "mega",
     selectedWinnerIndex: 0,
-    mutations: { hook: true, setting: true, format: true }
+    mutations: { hook: true, setting: true, format: true },
+    liveStudioTab: "concept",
+    liveStudioFullscreen: false
   };
 
   function isSafeImageSrc(src) {
@@ -795,12 +797,37 @@
     }));
   }
 
+  function syncLiveStudioModeUi() {
+    const cdMount = $("[data-sv-live-concept-mount]");
+    const spMount = $("[data-sv-live-social-mount]");
+    const shell = $("[data-sv-live-studio-shell]");
+    const fsHead = $("[data-sv-fullscreen-head]");
+    const fsBtn = $("[data-sv-live-studio-fullscreen]");
+    const isConcept = viewState.liveStudioTab !== "social";
+
+    $$("[data-sv-live-studio-tab]").forEach((btn) => {
+      const active = btn.dataset.svLiveStudioTab === (isConcept ? "concept" : "social");
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    if (cdMount) cdMount.hidden = !isConcept;
+    if (spMount) spMount.hidden = isConcept;
+    if (shell) shell.classList.toggle("is-fullscreen", viewState.liveStudioFullscreen);
+    if (fsHead) fsHead.hidden = !viewState.liveStudioFullscreen;
+    if (fsBtn) {
+      fsBtn.setAttribute("aria-pressed", String(viewState.liveStudioFullscreen));
+      fsBtn.textContent = viewState.liveStudioFullscreen ? "✕ Thu gọn toàn màn hình" : "⛶ Mở toàn màn hình";
+    }
+  }
+
   function renderExportView(ctx) {
     const spGates = $("[data-sv-sp-gates]");
-    const spList = $("[data-sv-sp-preview]");
     const cdGates = $("[data-sv-cd-gates]");
-    const cdList = $("[data-sv-cd-preview]");
+    const cdMount = $("[data-sv-live-concept-mount]");
+    const spMount = $("[data-sv-live-social-mount]");
     if (!spGates || !cdGates || !globalThis.CreativeDeliverables) return;
+
+    globalThis.CreativeDeliverables.ensureStudioStyles();
 
     const spData = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg());
     const cdData = globalThis.CreativeDeliverables.buildConceptDetailData(ctx.snap, currentEvg());
@@ -809,41 +836,24 @@
       make("span", `sv-pill ${spData.skuAllocation.length ? "is-sage" : "is-amber"}`, `SKU: ${spData.brandMeta.sku}`),
       make("span", `sv-pill ${spData.channels.length ? "is-sage" : "is-amber"}`, `${spData.channels.length} kênh`),
       make("span", `sv-pill ${spData.calendar.length ? "is-sage" : "is-amber"}`, `${spData.calendar.length} lịch bài / plans`),
-      make("span", "sv-pill is-info", "Offline HTML · Planar fallback")
+      make("span", "sv-pill is-info", "5 Views · Offline")
     );
-    spList.replaceChildren();
-    if (!spData.calendar.length) {
-      spList.append(make("p", "empty-state", "Chưa có lịch bài. Hãy chạy pipeline hoặc nạp EVG Handoff trước khi xuất Social Plan Studio."));
-    } else {
-      spData.calendar.slice(0, 5).forEach((item) => {
-        const el = make("div", "sv-preview-item");
-        el.append(
-          make("strong", "", `Ngày ${item.dayNum} · ${item.wave} · ${item.channel} (${item.assetId})`),
-          make("small", "", `${item.format} · ${item.hookText}`)
-        );
-        spList.append(el);
-      });
-    }
 
     cdGates.replaceChildren(
       make("span", `sv-pill ${cdData.s0Refs.length ? "is-sage" : "is-amber"}`, `Ảnh S0: ${cdData.s0Refs.length}`),
       make("span", `sv-pill ${cdData.concepts.length ? "is-sage" : "is-amber"}`, `${cdData.concepts.length} concepts`),
-      make("span", `sv-pill ${ctx.promptDraft ? "is-sage" : "is-amber"}`, ctx.promptDraft ? "Prompt JSON đã validate" : "Dùng EVG / Planning JSON"),
-      make("span", "sv-pill is-info", "Offline 1-File HTML + CSV")
+      make("span", `sv-pill ${cdData.generatedAssets.length ? "is-sage" : "is-info"}`, cdData.generatedAssets.length ? `${cdData.generatedAssets.length} Creative AI` : "Chưa render AI"),
+      make("span", `sv-pill ${ctx.promptDraft ? "is-sage" : "is-amber"}`, ctx.promptDraft ? "Prompt JSON đã validate" : "Dùng EVG / Planning JSON")
     );
-    cdList.replaceChildren();
-    if (!cdData.concepts.length) {
-      cdList.append(make("p", "empty-state", "Chưa có concept nào. Nạp EVG Handoff hoặc chạy stage Strategy để tạo Concept Detail Studio."));
-    } else {
-      cdData.concepts.slice(0, 5).forEach((c) => {
-        const el = make("div", "sv-preview-item");
-        el.append(
-          make("strong", "", `${c.id} (${c.hookId}) · ${c.awarenessStage}${c.selectedTaste ? " · Taste ★" : ""}`),
-          make("small", "", `Hook: ${c.hook3s} · Motivator: ${c.motivator}`)
-        );
-        cdList.append(el);
-      });
+
+    if (cdMount) {
+      globalThis.CreativeDeliverables.mountConceptStudio(cdMount, cdData, { standalone: false });
     }
+    if (spMount) {
+      if (typeof spMount._spCancelAnim === "function") spMount._spCancelAnim();
+      globalThis.CreativeDeliverables.mountSocialPlanStudio(spMount, spData, { standalone: false });
+    }
+    syncLiveStudioModeUi();
   }
 
   function syncFirstProjectButton() {
@@ -1046,6 +1056,26 @@
     const data = globalThis.CreativeDeliverables.buildConceptDetailData(ctx.snap, currentEvg());
     const csv = globalThis.CreativeDeliverables.buildConceptsCsv(data);
     globalThis.CreativeDeliverables.downloadFile(`${data.meta.sku}-concepts-ads.csv`, csv, "text/csv;charset=utf-8");
+  });
+
+  // Live Studio preview tabs + fullscreen toggle
+  $$("[data-sv-live-studio-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      viewState.liveStudioTab = btn.dataset.svLiveStudioTab === "social" ? "social" : "concept";
+      syncLiveStudioModeUi();
+    });
+  });
+  const toggleLiveFullscreen = (forceState) => {
+    viewState.liveStudioFullscreen = typeof forceState === "boolean" ? forceState : !viewState.liveStudioFullscreen;
+    syncLiveStudioModeUi();
+  };
+  $("[data-sv-live-studio-fullscreen]")?.addEventListener("click", () => toggleLiveFullscreen());
+  $("[data-sv-live-studio-exit-fs]")?.addEventListener("click", () => toggleLiveFullscreen(false));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && viewState.liveStudioFullscreen) {
+      if ($("[data-sv-live-studio-shell] .cd-lightbox.open")) return;
+      toggleLiveFullscreen(false);
+    }
   });
 
   window.addEventListener("workflow:snapshot", (event) => {

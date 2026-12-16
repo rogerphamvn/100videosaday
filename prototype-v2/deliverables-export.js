@@ -19,6 +19,53 @@
     return valid?.payload || null;
   }
 
+  function extractCompletedMediaAssets(snapshot) {
+    const out = [];
+    const jobs = asArray(snapshot?.mediaJobs);
+    jobs.forEach((job, jIdx) => {
+      if (job?.status !== "complete") return;
+      const assets = asArray(job.assets);
+      assets.forEach((rawAsset, aIdx) => {
+        const url = typeof rawAsset === "string"
+          ? rawAsset
+          : clean(rawAsset?.dataUrl || rawAsset?.url || rawAsset?.locator);
+        if (!url) return;
+        const modelLabel = clean(job.modelId || job.provider, "Media Job");
+        out.push({
+          id: clean(job.id, `job_${jIdx + 1}`) + `_${aIdx + 1}`,
+          jobId: clean(job.id),
+          promptDraftId: clean(job.promptDraftId),
+          mediaType: clean(job.mediaType, "image"),
+          provider: clean(job.provider, "provider"),
+          modelId: clean(job.modelId),
+          url,
+          provenance: `Creative đã tạo bởi AI (${modelLabel})`
+        });
+      });
+    });
+
+    // Also include completed/eligible creative drafts that carry real locators
+    asArray(snapshot?.drafts).forEach((d) => {
+      const art = d?.payload?.artifact;
+      if (d?.draftType !== "creative" || !art?.locator) return;
+      if (out.some((x) => x.url === art.locator)) return;
+      out.push({
+        id: d.id,
+        jobId: clean(d.payload?.mediaJobId),
+        promptDraftId: clean(d.payload?.promptDraftId),
+        mediaType: clean(art.mediaType, "image"),
+        provider: clean(art.origin, "creative_draft"),
+        modelId: clean(d.title, d.id),
+        url: art.locator,
+        provenance: art.origin === "external_import"
+          ? "Creative import bên ngoài (unverified external)"
+          : "Creative đã tạo bởi AI (provider output)"
+      });
+    });
+
+    return out;
+  }
+
   function collectDataSources(snapshot, evgHandoff) {
     const project = safeObj(snapshot?.project);
     const evg = safeObj(evgHandoff?.payload);
@@ -30,6 +77,7 @@
     const stageStrategy = safeObj(latestStage(snapshot, "strategy"));
     const promptPair = latestPromptPair(snapshot);
     const realSources = asArray(snapshot?.sources).filter((src) => ["product", "packaging"].includes(src.kind));
+    const generatedAssets = extractCompletedMediaAssets(snapshot);
 
     const sku = clean(evg.source?.sku || s1.sku || project.product, "SKU-CHUA-GAN");
     const productName = clean(s1.name || stageAnalysis.productName || project.name, "Sản phẩm chưa đặt tên");
@@ -64,14 +112,20 @@
     const selectedTop = approvedSet.size ? [...approvedSet] : asArray(s3.selected_top);
     const plans = asArray(s4.plans);
 
-    return { project, evg, s1, s2, s3, s4, stageAnalysis, stageStrategy, promptPair, realSources, sku, productName, brandName, motivators, rawHooks, selectedTop, plans };
+    return {
+      project, evg, s1, s2, s3, s4, stageAnalysis, stageStrategy,
+      promptPair, realSources, generatedAssets, sku, productName, brandName,
+      motivators, rawHooks, selectedTop, plans
+    };
   }
 
   function buildConceptDetailData(snapshot, evgHandoff) {
     const ctx = collectDataSources(snapshot, evgHandoff);
-    const primaryThumb = ctx.realSources.find((s) => s.kind === "product")?.dataUrl || ctx.realSources[0]?.dataUrl || "";
+    const firstS0 = ctx.realSources.find((s) => s.kind === "product") || ctx.realSources[0];
+    const primaryThumb = clean(firstS0?.dataUrl || firstS0?.previewUrl || firstS0?.url);
     const motById = new Map(ctx.motivators.map((m) => [m.id, m]));
     const planByHook = new Map(ctx.plans.map((p) => [p.hook_id, p]));
+    const completedImageAssets = ctx.generatedAssets.filter((a) => a.mediaType === "image");
 
     const orderedHooks = [...ctx.rawHooks].sort((a, b) => {
       const aTop = ctx.selectedTop.includes(a.id) ? 1 : 0;
@@ -80,30 +134,54 @@
       return (Number(b.score_avg) || 0) - (Number(a.score_avg) || 0);
     }).slice(0, 12);
 
+    const defaultChannels = asArray(ctx.s1.channels).length
+      ? asArray(ctx.s1.channels).join(" · ")
+      : "TikTok · Facebook Reels · Shopee";
+
     const concepts = orderedHooks.map((hook, idx) => {
       const mot = motById.get(hook.concept) || ctx.motivators[0] || {};
       const plan = planByHook.get(hook.id) || ctx.plans[idx] || ctx.plans[0] || null;
       const scenes = asArray(plan?.scenes);
       const meatScenes = scenes.filter((sc) => ["context", "meat", "proof"].includes(sc.role));
       const ctaScene = scenes.find((sc) => sc.role === "cta");
+      const matchedAiAsset = completedImageAssets[idx] || (idx === 0 ? completedImageAssets[0] : null) || null;
+      const displayImg = matchedAiAsset?.url || primaryThumb;
+      const isAiGenerated = Boolean(matchedAiAsset?.url);
+
       const megaJson = ctx.promptPair?.megaPrompt || (plan ? {
         schema: "evg-creative-hooklab/1.0",
         asset_id: plan.asset_id,
         variant_id: plan.variant_id,
+        concept_id: hook.concept || "K1",
+        hook_id: hook.id,
         ratio: plan.ratio || "9:16",
         duration_s: plan.duration_s,
         scene: plan.scene || {},
         visual: plan.visual || {},
         audio: plan.audio || {},
         product_truth: plan.product_truth || {}
-      } : { note: "Chưa có MEGA Prompt JSON được validate cho concept này." });
+      } : {
+        asset_id: `${ctx.sku}_${hook.id}`,
+        concept_id: hook.concept || "K1",
+        hook_id: hook.id,
+        awareness_stage: clean(hook.awareness, "Problem Aware"),
+        visual_style: clean(hook.visual_style, "Cận cảnh sản phẩm thật"),
+        note: "Chưa có MEGA Prompt JSON được validate cho concept này."
+      });
+
       const negJson = ctx.promptPair?.negativePrompt || plan?.negative || {
-        note: "Chưa có Negative Prompt JSON được validate cho concept này."
+        strict_avoid: [
+          "distorted product shape",
+          "changed label typography",
+          "unverified medical claims"
+        ],
+        flat_negative_prompt: "distorted product shape, changed packaging label, medical symbols, garbled Vietnamese text, hex codes on screen, blurry",
+        note: "Chưa có Negative Prompt JSON được validate — hiển thị guard mặc định."
       };
 
       const videoPrompt = scenes.length
         ? scenes.map((sc) => `[${sc.t_start}-${sc.t_end}s · ${sc.role}] Shot: ${sc.shot || "Cận sản phẩm"} | Spoken: ${sc.spoken || "—"} | On-screen: ${sc.on_screen || "—"}`).join("\n")
-        : `Hook 0-3s: ${hook.text || "—"} · Visual: ${hook.visual_style || "Cận sản phẩm thật"} · Cần hoàn tất video plan để có kịch bản chi tiết theo giây.`;
+        : `Hook 0-3s: ${hook.text || "—"} · Visual: ${hook.visual_style || "Cận cảnh sản phẩm thật"} · Cần hoàn tất video plan để có kịch bản chi tiết theo giây.`;
       const voiceover = scenes.length
         ? scenes.map((sc) => sc.spoken).filter(Boolean).join(" ")
         : (hook.text || "Chưa có lời thoại.");
@@ -113,7 +191,11 @@
         hookId: hook.id,
         conceptRef: hook.concept || "K1",
         name: `${hook.id} · ${clean(hook.verbal_style || mot.driver || "Concept", "Concept")}`,
+        subtitle: clean(mot.benefit || hook.visual_style || mot.driver, "Chạm đúng insight sản phẩm thật"),
         awarenessStage: clean(hook.awareness, "Problem Aware"),
+        channel: defaultChannels,
+        format: plan ? `${plan.ratio || "9:16"} · ${plan.duration_s || 15}s` : "9:16 · Kế hoạch",
+        painTag: hook.score_avg != null ? `Điểm: ${hook.score_avg}` : clean(hook.verbal_style, `Nhóm ${hook.concept || "K1"}`),
         motivator: clean(mot.driver, "Chưa có motivator"),
         barrier: clean(mot.barrier, "Chưa có rào cản"),
         benefit: clean(mot.benefit, "Chưa có lợi ích"),
@@ -121,14 +203,18 @@
         psychTriggers: asArray(hook.psychology),
         hook3s: clean(hook.text, "Chưa có hook"),
         meatScript: meatScenes.length ? meatScenes.map((s) => s.spoken || s.on_screen).filter(Boolean).join(" → ") : clean(mot.mechanism, "Chưa có kịch bản meat"),
-        cta5: clean(ctaScene?.spoken || ctaScene?.on_screen, "Chưa có CTA cụ thể"),
+        cta5: clean(ctaScene?.spoken || ctaScene?.on_screen, "Chưa có CTA cụ thể trong video plan"),
         scoreAvg: hook.score_avg ?? null,
         selectedTaste: ctx.selectedTop.includes(hook.id),
         sourceProvenance: clean(hook.source, "Dự án / EVG Handoff"),
-        imageUrl: primaryThumb,
-        imageNote: primaryThumb ? "Ảnh nguồn sản phẩm thật (chưa render AI)" : "Chưa có ảnh nguồn S0",
+        imageUrl: displayImg,
+        s0ImageUrl: primaryThumb,
+        isAiGenerated,
+        imageNote: isAiGenerated
+          ? matchedAiAsset.provenance
+          : (primaryThumb ? "Ảnh nguồn sản phẩm thật S0 (chưa render AI)" : "Chưa có ảnh nguồn S0"),
         voiceover15s: voiceover,
-        imagePrompt: `Product truth locked to ${ctx.productName} (${ctx.sku}). Visual hook: ${hook.visual_style || "clean tactile close-up"}. Preserve real packaging and exact label proportions. No text overlays with hex codes or font names.`,
+        imagePrompt: `Product truth locked to ${ctx.productName} (${ctx.sku}). Visual hook: ${hook.visual_style || "clean tactile close-up"}. Preserve real packaging and exact label proportions. Natural daylight editorial frame, no hex codes or font names in prompt.`,
         videoPrompt,
         megaPromptJson: megaJson,
         negativePromptJson: negJson
@@ -139,6 +225,42 @@
       ...asArray(ctx.plans[0]?.product_truth?.must_keep).map((x) => `Giữ nguyên: ${x}`),
       ...asArray(ctx.plans[0]?.product_truth?.forbidden_changes).map((x) => `Cấm đổi: ${x}`)
     ];
+
+    const swatchPalette = [
+      { swatch: "#EFE9DF", dot: "#8C7D70" },
+      { swatch: "#C9D6C5", dot: "#6F856B" },
+      { swatch: "#E5B8AF", dot: "#A67369" }
+    ];
+    const swatches = [0, 1, 2].map((i) => {
+      const m = ctx.motivators[i];
+      const pal = swatchPalette[i];
+      return {
+        name: m ? `${m.id || `K${i + 1}`} · Pillar` : `Pillar 0${i + 1}`,
+        mood: m ? clean(m.driver, "Chưa có dữ liệu motivator").slice(0, 68) : "Chờ bổ sung motivator từ Strategy / EVG",
+        swatch: pal.swatch,
+        dot: pal.dot
+      };
+    });
+
+    const gatesReadyCount = [
+      ctx.realSources.length > 0,
+      ctx.motivators.length > 0,
+      ctx.rawHooks.length > 0,
+      Boolean(ctx.promptPair || ctx.plans.length > 0)
+    ].filter(Boolean).length;
+
+    const complianceTable = [
+      { avoid: "Ngôn từ y tế / lâm sàng chưa kiểm chứng", replace: "Ngôn ngữ trải nghiệm thực tế & thông số có nguồn S0" },
+      { avoid: "Số liệu ROAS / CTR / doanh thu bịa đặt", replace: "Ghi nhận đo lường thật sau khi chạy thử nghiệm" },
+      { avoid: "Thay đổi dáng sản phẩm, tem nhãn, bao bì", replace: "Khóa Product Fidelity trực tiếp từ ảnh nguồn S0" },
+      { avoid: "Ghi tên font / mã #HEX trong prompt render", replace: "Mô tả sắc độ tự nhiên (nâu đất ấm, kem sáng, xanh sương)" }
+    ];
+    if (clean(ctx.s1.legal)) {
+      complianceTable.unshift({
+        avoid: "Claim ngoài phạm vi cho phép",
+        replace: clean(ctx.s1.legal)
+      });
+    }
 
     return {
       schemaVersion: "creative-hook-lab.concept-detail-export/1.0",
@@ -155,20 +277,29 @@
         complianceRule: clean(ctx.s1.legal, "Chỉ sử dụng claim có nguồn thật; không bịa số liệu hoặc công dụng y tế."),
         productFidelityLock: lockItems.length ? lockItems : ["Giữ đúng hình dáng, màu sắc và nhãn sản phẩm từ ảnh nguồn S0."],
         claims: asArray(ctx.s1.claims),
-        sellingPoints: asArray(ctx.s1.selling_points)
+        sellingPoints: asArray(ctx.s1.selling_points),
+        swatches,
+        gatesReadyCount,
+        gatesTotal: 4
       },
       s0Refs: ctx.realSources.map((src) => ({
         id: src.id,
         kind: src.kind,
         filename: src.filename || src.id,
-        dataUrl: src.dataUrl || ""
+        dataUrl: src.dataUrl || src.previewUrl || src.url || ""
       })),
+      generatedAssets: ctx.generatedAssets,
+      complianceTable,
       concepts
     };
   }
 
   function buildSocialPlanData(snapshot, evgHandoff) {
     const ctx = collectDataSources(snapshot, evgHandoff);
+    const firstS0 = ctx.realSources.find((s) => s.kind === "product") || ctx.realSources[0];
+    const primaryThumb = clean(firstS0?.dataUrl || firstS0?.previewUrl || firstS0?.url);
+    const completedImageAssets = ctx.generatedAssets.filter((a) => a.mediaType === "image");
+
     const channelsList = asArray(ctx.s1.channels).length ? asArray(ctx.s1.channels) : ["TikTok", "Facebook", "Shopee"];
     const channels = channelsList.map((name, idx) => ({
       id: `CH${idx + 1}`,
@@ -186,6 +317,7 @@
       priceText: clean(ctx.s1.price_text, "Chưa có giá"),
       videoMaster: ctx.plans.length,
       imageMaster: ctx.realSources.length,
+      aiGeneratedCount: ctx.generatedAssets.length,
       totalMaster: ctx.plans.length + ctx.realSources.length,
       videoAngles: ctx.motivators.map((m) => `${m.id}: ${m.driver || "—"}`),
       imageAngles: asArray(ctx.s1.selling_points).map((p) => p.point || "").filter(Boolean)
@@ -210,6 +342,7 @@
     usablePlans.forEach((plan, idx) => {
       const ch = channels[idx % channels.length];
       const hook = ctx.rawHooks.find((h) => h.id === plan.hook_id) || ctx.rawHooks[idx] || {};
+      const matchedImg = completedImageAssets[idx]?.url || primaryThumb;
       calendarDays.push({
         dayNum: idx * 2 + 1,
         wave: idx < 5 ? "W1" : "W2",
@@ -222,6 +355,7 @@
         format: `${plan.ratio || "9:16"} · ${plan.duration_s || 52}s`,
         hookText: clean(hook.text || plan.scenes?.[0]?.spoken, "Chưa có hook"),
         awareness: clean(hook.awareness, "Problem Aware"),
+        thumbUrl: matchedImg,
         status: "planned"
       });
     });
@@ -243,10 +377,14 @@
         brand: ctx.brandName,
         product: ctx.productName,
         sku: ctx.sku,
+        priceText: clean(ctx.s1.price_text, "Chưa có giá"),
+        packaging: clean(ctx.s1.packaging, "Chưa mô tả bao bì"),
         keyMessage: clean(ctx.s2.key_message, "Chưa có key message"),
+        counterMessage: clean(ctx.s2.counter_message, "Chưa có counter message"),
         provenanceNote: "Biên dịch từ dữ liệu thật trong Creative Hook Lab (không có số liệu ROAS/CTR giả lập)."
       },
-      skuThumbs: Object.fromEntries(ctx.realSources.slice(0, 1).map((s) => [ctx.sku, s.dataUrl || ""])),
+      skuThumbs: Object.fromEntries(ctx.realSources.slice(0, 1).map((s) => [ctx.sku, s.dataUrl || s.previewUrl || s.url || ""])),
+      generatedAssets: ctx.generatedAssets,
       skuAllocation,
       channels,
       waves,
@@ -261,21 +399,2181 @@
 
   function buildConceptsCsv(conceptData) {
     const rows = [
-      ["ID", "HookID", "Concept", "Awareness", "SelectedTaste", "ScoreAvg", "Motivator", "Hook3s", "MeatScript", "CTA", "Voiceover", "Provenance"]
+      ["ID", "HookID", "Concept", "Awareness", "SelectedTaste", "ScoreAvg", "Motivator", "Hook3s", "MeatScript", "CTA", "Voiceover", "ImagePrompt", "VideoPrompt", "Provenance"]
     ];
     asArray(conceptData?.concepts).forEach((c) => {
       rows.push([
         c.id, c.hookId, c.conceptRef, c.awarenessStage, c.selectedTaste ? "YES" : "NO",
-        c.scoreAvg ?? "", c.motivator, c.hook3s, c.meatScript, c.cta5, c.voiceover15s, c.sourceProvenance
+        c.scoreAvg ?? "", c.motivator, c.hook3s, c.meatScript, c.cta5, c.voiceover15s, c.imagePrompt, c.videoPrompt, c.sourceProvenance
       ]);
     });
     const escapeCell = (val) => `"${String(val ?? "").replace(/"/g, "\"\"")}"`;
     return `\uFEFF${rows.map((r) => r.map(escapeCell).join(",")).join("\r\n")}\r\n`;
   }
 
+  /* ============================================================================
+     CONCEPT DETAIL STUDIO CSS (Exact Warm Editorial Luxury · 100% Offline-Safe)
+     ============================================================================ */
+  const CONCEPT_STUDIO_CSS = `
+    .chl-cd-studio {
+      --bg: #FAF6F1;
+      --surface: #FFFFFF;
+      --surface-soft: #F3ECE3;
+      --surface-warm: #EFE6DB;
+      --border: #E5D9CA;
+      --border-strong: #D4C3B0;
+      --ink: #2C1E17;
+      --ink-soft: #5D4B41;
+      --ink-muted: #88766A;
+      --terracotta: #8C6A5D;
+      --terracotta-dark: #6D4E42;
+      --sage: #5A7663;
+      --sage-soft: #EBF1EC;
+      --blush: #C58F85;
+      --blush-soft: #F7ECE9;
+      --shadow-sm: 0 2px 10px rgba(44, 30, 23, 0.05);
+      --shadow-md: 0 10px 30px rgba(44, 30, 23, 0.08);
+      --shadow-lg: 0 22px 60px rgba(44, 30, 23, 0.16);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+      border-radius: 20px;
+      overflow-x: clip;
+    }
+    .chl-cd-studio *, .chl-cd-studio *::before, .chl-cd-studio *::after { box-sizing: border-box; }
+    .chl-cd-studio .cd-serif,
+    .chl-cd-studio h1,
+    .chl-cd-studio h2,
+    .chl-cd-studio h3 {
+      font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      letter-spacing: -0.01em;
+    }
+    .chl-cd-studio .cd-mono,
+    .chl-cd-studio pre,
+    .chl-cd-studio code {
+      font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+    }
+    .chl-cd-studio .cd-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(250, 246, 241, 0.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .chl-cd-studio .cd-topbar-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .chl-cd-studio .cd-brand-lock { display: flex; align-items: center; gap: 12px; }
+    .chl-cd-studio .cd-brand-mark {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 1.5px solid var(--terracotta);
+      display: grid; place-items: center;
+      background: #FFFDFB; color: var(--terracotta);
+      font-family: 'Playfair Display', Georgia, serif;
+      font-weight: 700; font-size: 15px; flex-shrink: 0;
+    }
+    .chl-cd-studio .cd-brand-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 18px; font-weight: 700; letter-spacing: 0.01em;
+      color: var(--ink); line-height: 1.15;
+    }
+    .chl-cd-studio .cd-brand-sub {
+      font-size: 11px; color: var(--ink-muted);
+      letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .chl-cd-studio .cd-nav-tabs {
+      display: flex; gap: 6px; background: var(--surface-soft);
+      padding: 4px; border-radius: 999px; border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .chl-cd-studio .cd-nav-tab {
+      border: none; background: transparent; color: var(--ink-soft);
+      padding: 8px 15px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s ease; font-family: inherit;
+    }
+    .chl-cd-studio .cd-nav-tab:hover { color: var(--ink); }
+    .chl-cd-studio .cd-nav-tab.active {
+      background: var(--ink); color: #FAF6F1;
+      box-shadow: 0 4px 12px rgba(44, 30, 23, 0.18);
+    }
+    .chl-cd-studio .cd-top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .chl-cd-studio .cd-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 13px; border-radius: 10px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--ink); transition: all 0.18s ease; font-family: inherit;
+    }
+    .chl-cd-studio .cd-btn:hover { background: var(--surface-soft); transform: translateY(-1px); }
+    .chl-cd-studio .cd-btn-primary {
+      background: var(--terracotta); color: #FFFDFB; border-color: var(--terracotta);
+    }
+    .chl-cd-studio .cd-btn-primary:hover { background: var(--terracotta-dark); border-color: var(--terracotta-dark); }
+    .chl-cd-studio .cd-btn-dark { background: var(--ink); color: #FAF6F1; border-color: var(--ink); }
+    .chl-cd-studio .cd-btn-dark:hover { background: #412D23; }
+    .chl-cd-studio .cd-btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+
+    .chl-cd-studio .cd-container { max-width: 1420px; margin: 0 auto; padding: 22px 24px 56px; }
+    .chl-cd-studio .cd-hero {
+      background: linear-gradient(135deg, #FFFDFB 0%, #F4ECE2 60%, #EFE5D9 100%);
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 26px 28px; box-shadow: var(--shadow-sm); margin-bottom: 22px;
+      display: grid; grid-template-columns: 1.55fr 1fr; gap: 22px; align-items: center;
+    }
+    .chl-cd-studio .cd-hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--terracotta); background: rgba(140, 106, 93, 0.12);
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .chl-cd-studio .cd-hero h1 {
+      margin: 0 0 10px; font-size: clamp(22px, 2.8vw, 32px);
+      line-height: 1.2; color: var(--ink); font-weight: 700;
+    }
+    .chl-cd-studio .cd-hero p { margin: 0 0 14px; color: var(--ink-soft); font-size: 13.5px; max-width: 680px; }
+    .chl-cd-studio .cd-compliance-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chl-cd-studio .cd-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--ink-soft);
+    }
+    .chl-cd-studio .cd-pill.ok { background: var(--sage-soft); border-color: #C7D9CC; color: #365240; }
+    .chl-cd-studio .cd-pill.accent { background: var(--blush-soft); border-color: #E8C7BF; color: #7D4D45; }
+
+    .chl-cd-studio .cd-hero-right {
+      background: rgba(255, 255, 255, 0.82); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 13px;
+    }
+    .chl-cd-studio .cd-swatch-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .chl-cd-studio .cd-swatch-card {
+      background: #FFFDFB; border: 1px solid var(--border); border-radius: 12px;
+      padding: 9px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .chl-cd-studio .cd-swatch-dot {
+      width: 100%; height: 22px; border-radius: 7px;
+      border: 1px solid rgba(44, 30, 23, 0.12); position: relative; overflow: hidden;
+    }
+    .chl-cd-studio .cd-swatch-name { font-size: 11.5px; font-weight: 700; color: var(--ink); }
+    .chl-cd-studio .cd-swatch-mood {
+      font-size: 10.5px; color: var(--ink-muted); line-height: 1.3;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .chl-cd-studio .cd-kpi-mini-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      border-top: 1px dashed var(--border); padding-top: 11px;
+    }
+    .chl-cd-studio .cd-kpi-mini { text-align: center; }
+    .chl-cd-studio .cd-kpi-mini strong {
+      display: block; font-size: 18px;
+      font-family: 'Playfair Display', Georgia, serif; color: var(--ink);
+    }
+    .chl-cd-studio .cd-kpi-mini span {
+      font-size: 10px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em;
+    }
+
+    .chl-cd-studio .cd-filter-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 13px 16px; margin-bottom: 20px; display: flex; flex-wrap: wrap;
+      gap: 10px 14px; align-items: center; justify-content: space-between; box-shadow: var(--shadow-sm);
+    }
+    .chl-cd-studio .cd-filter-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chl-cd-studio .cd-filter-label {
+      font-size: 11px; font-weight: 700; color: var(--ink-muted);
+      text-transform: uppercase; letter-spacing: 0.06em; margin-right: 4px;
+    }
+    .chl-cd-studio .cd-chip {
+      border: 1px solid var(--border); background: var(--bg); color: var(--ink-soft);
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.16s ease; font-family: inherit;
+    }
+    .chl-cd-studio .cd-chip:hover { border-color: var(--terracotta); color: var(--ink); }
+    .chl-cd-studio .cd-chip.active { background: var(--terracotta); border-color: var(--terracotta); color: #FFFDFB; }
+    .chl-cd-studio .cd-search-box {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-strong);
+      background: var(--bg); color: var(--ink); font-size: 12.5px; min-width: 230px;
+      font-family: inherit; outline: none;
+    }
+    .chl-cd-studio .cd-search-box:focus { border-color: var(--terracotta); background: #FFFFFF; }
+
+    .chl-cd-studio .cd-view-section { display: none; }
+    .chl-cd-studio .cd-view-section.active { display: block; }
+
+    .chl-cd-studio .cd-concept-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px;
+    }
+    .chl-cd-studio .cd-concept-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      overflow: hidden; box-shadow: var(--shadow-sm); display: grid;
+      grid-template-columns: 250px 1fr; transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .chl-cd-studio .cd-concept-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .chl-cd-studio .cd-card-media {
+      position: relative; background: var(--surface-soft); cursor: zoom-in;
+      overflow: hidden; display: flex; flex-direction: column; min-height: 320px;
+      align-items: center; justify-content: center;
+    }
+    .chl-cd-studio .cd-card-media img {
+      width: 100%; height: 100%; min-height: 320px; object-fit: cover;
+      display: block; transition: transform 0.35s ease;
+    }
+    .chl-cd-studio .cd-card-media:hover img { transform: scale(1.03); }
+    .chl-cd-studio .cd-media-empty {
+      padding: 20px; text-align: center; font-size: 12px; color: var(--ink-muted);
+    }
+    .chl-cd-studio .cd-media-badges {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+      gap: 6px; pointer-events: none;
+    }
+    .chl-cd-studio .cd-id-badge {
+      background: rgba(44, 30, 23, 0.88); color: #FAF6F1;
+      font-weight: 700; font-size: 11.5px; padding: 4px 10px;
+      border-radius: 999px; letter-spacing: 0.04em;
+    }
+    .chl-cd-studio .cd-stage-badge {
+      background: rgba(255, 253, 251, 0.94); color: var(--ink);
+      font-weight: 600; font-size: 10.5px; padding: 4px 9px;
+      border-radius: 999px; border: 1px solid rgba(44, 30, 23, 0.12);
+    }
+    .chl-cd-studio .cd-taste-badge {
+      background: #FFF4D6; color: #7C5310; border: 1px solid #E8C77B;
+      font-weight: 700; font-size: 10.5px; padding: 3px 8px; border-radius: 999px;
+    }
+    .chl-cd-studio .cd-media-prov {
+      position: absolute; bottom: 10px; left: 10px;
+      background: rgba(255, 253, 251, 0.92); color: var(--ink-soft);
+      font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid var(--border); max-width: calc(100% - 95px);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .chl-cd-studio .cd-media-prov.is-ai {
+      background: var(--sage-soft); color: #2E4B39; border-color: #C7D9CC;
+    }
+    .chl-cd-studio .cd-zoom-hint {
+      position: absolute; bottom: 10px; right: 10px;
+      background: rgba(44, 30, 23, 0.8); color: #FAF6F1;
+      font-size: 10.5px; font-weight: 600; padding: 4px 9px;
+      border-radius: 999px; opacity: 0; transition: opacity 0.2s ease;
+    }
+    .chl-cd-studio .cd-card-media:hover .cd-zoom-hint { opacity: 1; }
+
+    .chl-cd-studio .cd-card-body {
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+    }
+    .chl-cd-studio .cd-card-top-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chl-cd-studio .cd-color-tag {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
+      padding: 3px 9px; border-radius: 999px; background: var(--surface-soft);
+      color: var(--ink); border: 1px solid var(--border);
+    }
+    .chl-cd-studio .cd-color-dot-mini {
+      width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(44, 30, 23, 0.25);
+    }
+    .chl-cd-studio .cd-pain-tag {
+      font-size: 11px; font-weight: 600; color: var(--terracotta-dark);
+      background: rgba(140, 106, 93, 0.11); padding: 3px 9px; border-radius: 999px;
+    }
+    .chl-cd-studio .cd-card-title {
+      margin: 0; font-size: 18.5px; font-weight: 700; line-height: 1.25; color: var(--ink);
+    }
+    .chl-cd-studio .cd-card-sub { margin: -4px 0 0; font-size: 12px; color: var(--ink-muted); }
+    .chl-cd-studio .cd-hook-box {
+      background: #FCF8F3; border-left: 3.5px solid var(--terracotta);
+      border-radius: 0 10px 10px 0; padding: 9px 12px; font-size: 12.5px; color: var(--ink);
+    }
+    .chl-cd-studio .cd-hook-box strong {
+      display: block; font-size: 10px; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--terracotta); margin-bottom: 2px;
+    }
+    .chl-cd-studio .cd-ahmc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .chl-cd-studio .cd-ahmc-cell {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 9px; font-size: 11.5px; line-height: 1.42; color: var(--ink-soft);
+    }
+    .chl-cd-studio .cd-ahmc-cell b {
+      display: block; font-size: 9.8px; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--ink); margin-bottom: 2px;
+    }
+    .chl-cd-studio details.cd-script-toggle {
+      border: 1px solid var(--border); border-radius: 10px;
+      background: #FFFDFB; padding: 8px 11px; font-size: 12px;
+    }
+    .chl-cd-studio details.cd-script-toggle summary {
+      cursor: pointer; font-weight: 600; color: var(--ink); list-style: none;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .chl-cd-studio details.cd-script-toggle summary::-webkit-details-marker { display: none; }
+    .chl-cd-studio details.cd-script-toggle summary::after { content: "▾"; font-size: 12px; color: var(--ink-muted); }
+    .chl-cd-studio details.cd-script-toggle[open] summary::after { content: "▴"; }
+    .chl-cd-studio .cd-script-content {
+      margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+      color: var(--ink-soft); display: flex; flex-direction: column; gap: 6px; font-size: 12px;
+    }
+    .chl-cd-studio .cd-card-actions {
+      margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+    }
+    .chl-cd-studio .cd-copy-mini-group { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    /* Prompt Studio View */
+    .chl-cd-studio .cd-studio-layout {
+      display: grid; grid-template-columns: 310px 1fr; gap: 20px; align-items: start;
+    }
+    .chl-cd-studio .cd-studio-sidebar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 12px; position: sticky; top: 78px; max-height: calc(100vh - 104px);
+      overflow-y: auto; box-shadow: var(--shadow-sm);
+    }
+    .chl-cd-studio .cd-studio-item {
+      width: 100%; border: 1px solid transparent; background: transparent;
+      border-radius: 14px; padding: 9px; display: flex; align-items: center; gap: 10px;
+      text-align: left; cursor: pointer; transition: all 0.16s ease;
+      font-family: inherit; margin-bottom: 5px; color: var(--ink);
+    }
+    .chl-cd-studio .cd-studio-item:hover { background: var(--bg); }
+    .chl-cd-studio .cd-studio-item.active { background: var(--surface-soft); border-color: var(--terracotta); }
+    .chl-cd-studio .cd-studio-thumb {
+      width: 46px; height: 58px; border-radius: 8px; object-fit: cover;
+      flex-shrink: 0; border: 1px solid var(--border); background: var(--surface-soft);
+      display: grid; place-items: center; font-size: 10px; color: var(--ink-muted);
+    }
+    .chl-cd-studio .cd-studio-item-id {
+      font-size: 10.5px; font-weight: 700; color: var(--terracotta); text-transform: uppercase;
+    }
+    .chl-cd-studio .cd-studio-item-name { font-size: 12.5px; font-weight: 600; color: var(--ink); line-height: 1.25; }
+    .chl-cd-studio .cd-studio-item-color { font-size: 10.5px; color: var(--ink-muted); }
+
+    .chl-cd-studio .cd-studio-main {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 22px; box-shadow: var(--shadow-sm); min-width: 0;
+    }
+    .chl-cd-studio .cd-studio-header {
+      display: grid; grid-template-columns: 220px 1fr; gap: 20px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--border);
+      margin-bottom: 16px; align-items: start;
+    }
+    .chl-cd-studio .cd-studio-preview {
+      width: 100%; min-height: 220px; max-height: 290px; object-fit: cover;
+      border-radius: 14px; border: 1px solid var(--border); cursor: zoom-in;
+      display: block; background: var(--surface-soft);
+    }
+    .chl-cd-studio .cd-prompt-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .chl-cd-studio .cd-ptab {
+      border: 1px solid var(--border); background: var(--bg); color: var(--ink-soft);
+      padding: 8px 13px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+    }
+    .chl-cd-studio .cd-ptab.active { background: var(--ink); color: #FAF6F1; border-color: var(--ink); }
+    .chl-cd-studio .cd-code-shell {
+      background: #1F1916; color: #F4EDE6; border-radius: 16px;
+      overflow: hidden; border: 1px solid #3A2E28;
+    }
+    .chl-cd-studio .cd-code-bar {
+      background: #2A211D; padding: 10px 16px; display: flex;
+      justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #3A2E28; gap: 10px; flex-wrap: wrap;
+    }
+    .chl-cd-studio .cd-code-label { font-size: 12px; font-weight: 600; color: #DECBB8; }
+    .chl-cd-studio .cd-code-pre {
+      margin: 0; padding: 18px; font-size: 12.5px; line-height: 1.65;
+      white-space: pre-wrap; word-break: break-word; max-height: 520px; overflow-y: auto;
+      background: #1F1916; color: #F4EDE6; border: 0;
+    }
+    .chl-cd-studio .json-key { color: #E8B898; }
+    .chl-cd-studio .json-str { color: #C4DFC9; }
+    .chl-cd-studio .json-num { color: #F5CE7E; }
+
+    /* Ref & Rules View */
+    .chl-cd-studio .cd-ref-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;
+    }
+    .chl-cd-studio .cd-panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 20px; box-shadow: var(--shadow-sm);
+    }
+    .chl-cd-studio .cd-panel h2 { margin: 0 0 8px; font-size: 20px; color: var(--ink); }
+    .chl-cd-studio .cd-panel p.cd-lead { margin: 0 0 14px; font-size: 13px; color: var(--ink-muted); }
+    .chl-cd-studio .cd-s0-gallery {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;
+    }
+    .chl-cd-studio .cd-s0-tile {
+      border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      background: var(--bg); cursor: zoom-in; display: flex; flex-direction: column;
+    }
+    .chl-cd-studio .cd-s0-tile img {
+      width: 100%; height: 150px; object-fit: cover; display: block;
+    }
+    .chl-cd-studio .cd-s0-cap {
+      padding: 8px 10px; font-size: 11px; color: var(--ink-soft);
+      border-top: 1px solid var(--border);
+    }
+    .chl-cd-studio .cd-s0-cap strong { display: block; color: var(--ink); }
+    .chl-cd-studio .cd-rules-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .chl-cd-studio .cd-rules-table th, .chl-cd-studio .cd-rules-table td {
+      text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top;
+    }
+    .chl-cd-studio .cd-rules-table th {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--ink-muted); background: var(--bg);
+    }
+    .chl-cd-studio .cd-bad-txt { color: #A63A32; text-decoration: line-through; font-weight: 500; }
+    .chl-cd-studio .cd-good-txt { color: #2F5D43; font-weight: 600; }
+
+    /* Lightbox */
+    .chl-cd-studio .cd-lightbox {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(24, 17, 13, 0.88); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .chl-cd-studio .cd-lightbox.open { display: flex; }
+    .chl-cd-studio .cd-lightbox-inner {
+      max-width: 960px; width: 100%; display: flex; flex-direction: column;
+      align-items: center; gap: 12px;
+    }
+    .chl-cd-studio .cd-lightbox img {
+      max-height: 80vh; max-width: 100%; border-radius: 16px;
+      box-shadow: var(--shadow-lg); background: #FAF6F1;
+    }
+    .chl-cd-studio .cd-lightbox-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; color: #FAF6F1; font-size: 13.5px; gap: 12px; flex-wrap: wrap;
+    }
+    .chl-cd-studio .cd-lightbox-close {
+      background: rgba(255, 255, 255, 0.14); color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px;
+      padding: 6px 14px; cursor: pointer; font-family: inherit; font-weight: 600;
+    }
+    .chl-cd-studio .cd-toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 220;
+      background: var(--ink); color: #FAF6F1; padding: 11px 18px;
+      border-radius: 12px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(12px);
+      pointer-events: none; transition: all 0.22s ease;
+    }
+    .chl-cd-studio .cd-toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1180px) {
+      .chl-cd-studio .cd-concept-grid { grid-template-columns: 1fr; }
+      .chl-cd-studio .cd-hero { grid-template-columns: 1fr; }
+      .chl-cd-studio .cd-studio-layout { grid-template-columns: 1fr; }
+      .chl-cd-studio .cd-studio-sidebar { position: static; max-height: 260px; }
+      .chl-cd-studio .cd-ref-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .chl-cd-studio .cd-concept-card { grid-template-columns: 1fr; }
+      .chl-cd-studio .cd-card-media img { min-height: 260px; max-height: 380px; }
+      .chl-cd-studio .cd-studio-header { grid-template-columns: 1fr; }
+      .chl-cd-studio .cd-ahmc-grid { grid-template-columns: 1fr; }
+      .chl-cd-studio .cd-swatch-row { grid-template-columns: 1fr; }
+    }
+  `;
+
+  /* ============================================================================
+     SOCIAL PLAN STUDIO CSS (Exact Warm Cream + Deep Plum 3-Col Editorial Shell)
+     ============================================================================ */
+  const SOCIAL_PLAN_STUDIO_CSS = `
+    .chl-sp-studio {
+      --bg: #FAF5EF;
+      --bg-warm: #F3EAE0;
+      --card: #FFFFFF;
+      --rail: #3E1E36;
+      --ink: #221A1E;
+      --ink-soft: #5C4F56;
+      --muted: #8B7D84;
+      --line: #E9DFD5;
+      --line-strong: #D9CABE;
+      --accent: #6C3D72;
+      --accent-soft: #F2E8F4;
+      --burgundy: #8C1D2C;
+      --terracotta: #8C6A5D;
+      --emerald: #1F7A5A;
+      --emerald-soft: #E6F4EE;
+      --amber: #B4690E;
+      --amber-soft: #FEF3E2;
+      --rose: #B4233B;
+      --rose-soft: #FDECEF;
+      --shadow-sm: 0 4px 16px rgba(45, 28, 36, 0.05);
+      --shadow-md: 0 12px 32px rgba(45, 28, 36, 0.08);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Be Vietnam Pro', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.5;
+      border-radius: 20px;
+      position: relative;
+      overflow-x: clip;
+    }
+    .chl-sp-studio *, .chl-sp-studio *::before, .chl-sp-studio *::after { box-sizing: border-box; }
+    .chl-sp-studio h1,
+    .chl-sp-studio h2,
+    .chl-sp-studio h3,
+    .chl-sp-studio .sp-serif {
+      font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      letter-spacing: -0.015em;
+    }
+    .chl-sp-studio pre,
+    .chl-sp-studio code,
+    .chl-sp-studio .sp-mono {
+      font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+    }
+    .chl-sp-studio .sp-app-frame {
+      display: grid;
+      grid-template-columns: 70px minmax(0, 1fr) 268px;
+      gap: 16px;
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 16px;
+      min-height: 680px;
+    }
+    .chl-sp-studio .sp-left-rail {
+      position: sticky;
+      top: 16px;
+      height: fit-content;
+      min-height: 540px;
+      background: linear-gradient(180deg, #3F1D38 0%, #2D1428 100%);
+      border-radius: 22px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-md);
+      z-index: 20;
+    }
+    .chl-sp-studio .sp-rail-top,
+    .chl-sp-studio .sp-rail-bottom {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .chl-sp-studio .sp-brand-logo {
+      width: 44px; height: 44px; border-radius: 999px;
+      background: #FFF; color: #3F1D38;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-weight: 700; font-size: 16px; letter-spacing: -0.04em;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      cursor: pointer; border: 2px solid #EAD7D1;
+    }
+    .chl-sp-studio .sp-rail-btn {
+      width: 44px; height: 44px; border-radius: 999px; border: none;
+      background: transparent; color: rgba(255, 255, 255, 0.78);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 17px; position: relative; transition: all 0.18s;
+    }
+    .chl-sp-studio .sp-rail-btn:hover { background: rgba(255, 255, 255, 0.14); color: #FFF; }
+    .chl-sp-studio .sp-rail-btn.active {
+      background: #FFF; color: #3F1D38; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+    .chl-sp-studio .sp-rail-badge {
+      position: absolute; top: 2px; right: 2px;
+      background: #D97706; color: #FFF; font-size: 8.5px; font-weight: 800;
+      padding: 1px 4px; border-radius: 999px; line-height: 1.2;
+      border: 1.5px solid #3F1D38;
+    }
+    .chl-sp-studio .sp-rail-btn[data-tip]:hover::after {
+      content: attr(data-tip);
+      position: absolute; left: 54px; top: 50%; transform: translateY(-50%);
+      background: #221A1E; color: #FFF; font-size: 11.5px; font-weight: 600;
+      padding: 6px 11px; border-radius: 8px; white-space: nowrap; z-index: 99;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); pointer-events: none;
+    }
+    .chl-sp-studio .sp-avatar-pill {
+      width: 38px; height: 38px; border-radius: 999px;
+      background: #EAD7D1; color: #3F1D38; font-weight: 800; font-size: 11.5px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .chl-sp-studio .sp-main-col { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+    .chl-sp-studio .sp-view-panel { display: none; }
+    .chl-sp-studio .sp-view-panel.active { display: block; }
+
+    .chl-sp-studio .sp-hero-banner {
+      position: relative; border-radius: 24px;
+      background: linear-gradient(135deg, #F3E9DF 0%, #EDE0D4 55%, #F6EFE8 100%);
+      border: 1px solid var(--line); padding: 22px 24px; overflow: hidden;
+      display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .chl-sp-studio .sp-hero-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none; opacity: 0.78;
+    }
+    .chl-sp-studio .sp-hero-left,
+    .chl-sp-studio .sp-hero-stats { position: relative; z-index: 2; }
+    .chl-sp-studio .sp-hero-eyebrow {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--terracotta); margin-bottom: 6px;
+    }
+    .chl-sp-studio .sp-hero-title {
+      margin: 0 0 10px; font-size: clamp(24px, 3vw, 34px);
+      font-weight: 600; color: #2F1B30; line-height: 1.15;
+    }
+    .chl-sp-studio .sp-hero-cta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chl-sp-studio .sp-btn-pill {
+      appearance: none; background: #FFF; color: var(--ink);
+      border: 1.5px solid #221A1E; border-radius: 999px; padding: 7px 15px;
+      font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: all 0.16s; box-shadow: 0 3px 0 #221A1E;
+    }
+    .chl-sp-studio .sp-btn-pill:hover { transform: translateY(-1px); background: #2F1B30; color: #FFF; }
+    .chl-sp-studio .sp-btn-pill.plum {
+      background: #3F1D38; color: #FFF; border-color: #3F1D38; box-shadow: 0 3px 0 #1F0D1B;
+    }
+    .chl-sp-studio .sp-btn-pill.plum:hover { background: #5A2B50; }
+    .chl-sp-studio .sp-hero-steps {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+      padding-top: 10px; border-top: 1px solid rgba(108, 61, 114, 0.16);
+    }
+    .chl-sp-studio .sp-h-step .num { font-size: 10.5px; font-weight: 700; color: var(--terracotta); margin-bottom: 2px; }
+    .chl-sp-studio .sp-h-step p { margin: 0; font-size: 11.8px; color: var(--ink-soft); line-height: 1.42; }
+
+    .chl-sp-studio .sp-hero-stats {
+      background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 18px;
+      padding: 14px 15px; display: grid; grid-template-columns: 1fr 1fr;
+      gap: 10px 12px; align-content: space-between;
+    }
+    .chl-sp-studio .sp-h-stat .v {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 22px; font-weight: 700; color: #2F1B30; line-height: 1.05;
+    }
+    .chl-sp-studio .sp-h-stat .l { font-size: 10.5px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+    .chl-sp-studio .sp-h-stat.full { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid var(--line); }
+
+    .chl-sp-studio .sp-pillar-bar { height: 6px; border-radius: 999px; background: #F1E8DF; overflow: hidden; }
+    .chl-sp-studio .sp-pillar-fill { height: 100%; border-radius: 999px; background: var(--emerald); transition: width 0.25s; }
+
+    .chl-sp-studio .sp-sched-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 12px; margin: 4px 0 10px;
+    }
+    .chl-sp-studio .sp-kicker {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .chl-sp-studio .sp-sched-head h2 { margin: 2px 0 0; font-size: 24px; font-weight: 600; color: #2F1B30; line-height: 1.15; }
+
+    .chl-sp-studio .sp-filter-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+      align-items: center; justify-content: space-between;
+    }
+    .chl-sp-studio .sp-chip-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chl-sp-studio .sp-chip {
+      appearance: none; border: 1px solid var(--line-strong); background: #FFF;
+      color: var(--ink-soft); font-family: inherit; font-size: 11.5px; font-weight: 600;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: all 0.15s;
+    }
+    .chl-sp-studio .sp-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chl-sp-studio .sp-chip.active { background: #3F1D38; border-color: #3F1D38; color: #FFF; }
+    .chl-sp-studio .sp-mini-select,
+    .chl-sp-studio .sp-search-input {
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line-strong);
+      background: #FFF; color: var(--ink); font-family: inherit; font-size: 11.8px; font-weight: 600; outline: none;
+    }
+
+    .chl-sp-studio .sp-cal-feed-split {
+      display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(270px, 0.85fr); gap: 16px; align-items: start;
+    }
+    .chl-sp-studio .sp-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+      padding: 16px; box-shadow: var(--shadow-sm);
+    }
+    .chl-sp-studio .sp-box-kicker {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .chl-sp-studio table.sp-tbl { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+    .chl-sp-studio table.sp-tbl th {
+      background: #F5EDE5; color: #3F1D38; font-size: 10.5px; text-transform: uppercase;
+      letter-spacing: 0.05em; padding: 10px; text-align: left; border-bottom: 1px solid var(--line);
+    }
+    .chl-sp-studio table.sp-tbl td {
+      padding: 10px; border-bottom: 1px solid #F2EAE2; vertical-align: top; color: var(--ink);
+    }
+    .chl-sp-studio table.sp-tbl tr:hover td { background: #FCF8F4; }
+    .chl-sp-studio .sp-pill-tag {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .chl-sp-studio .sp-pill-tag.is-green { background: var(--emerald-soft); color: var(--emerald); }
+    .chl-sp-studio .sp-pill-tag.is-amber { background: var(--amber-soft); color: var(--amber); }
+    .chl-sp-studio .sp-status-sel {
+      padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line-strong);
+      background: #FFF; color: var(--ink); font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+
+    /* IG Feed Grid Preview */
+    .chl-sp-studio .sp-ig-profile { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #FFF; }
+    .chl-sp-studio .sp-ig-header { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+    .chl-sp-studio .sp-ig-top-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .chl-sp-studio .sp-ig-avatar {
+      width: 42px; height: 42px; border-radius: 999px;
+      background: linear-gradient(135deg, #3F1D38, #8C6A5D); color: #FFF;
+      font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 15px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 2px solid #EAD7D1;
+    }
+    .chl-sp-studio .sp-ig-stats { display: flex; gap: 12px; font-size: 11px; color: var(--ink-soft); }
+    .chl-sp-studio .sp-ig-stats strong { display: block; font-size: 13px; color: var(--ink); }
+    .chl-sp-studio .sp-ig-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;
+      max-height: 440px; overflow-y: auto; padding: 3px;
+    }
+    .chl-sp-studio .sp-ig-tile {
+      position: relative; aspect-ratio: 4/5; overflow: hidden; background: #F3EAE0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .chl-sp-studio .sp-ig-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .chl-sp-studio .sp-ig-tile-date {
+      position: absolute; left: 4px; bottom: 4px; background: rgba(63, 29, 56, 0.9);
+      color: #FFF; font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
+    }
+    .chl-sp-studio .sp-ig-tile-ch {
+      position: absolute; left: 4px; top: 4px; background: rgba(255, 255, 255, 0.92);
+      color: #2F1B30; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px;
+    }
+
+    .chl-sp-studio .sp-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .chl-sp-studio .sp-item-box {
+      padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line);
+      background: #FDFAF7; margin-bottom: 8px;
+    }
+    .chl-sp-studio .sp-item-box strong { color: #2F1B30; }
+
+    /* Prompt Assets Dark #1F1916 Codebox */
+    .chl-sp-studio .sp-prompt-split { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 14px; align-items: start; }
+    .chl-sp-studio .sp-prompt-list { display: grid; gap: 6px; max-height: 460px; overflow-y: auto; }
+    .chl-sp-studio .sp-prompt-item {
+      width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--line); background: #FFF; color: var(--ink);
+      cursor: pointer; font-family: inherit;
+    }
+    .chl-sp-studio .sp-prompt-item.active { border-color: #3F1D38; background: var(--accent-soft); }
+    .chl-sp-studio .sp-code-shell {
+      background: #1F1916; color: #F4EDE6; border-radius: 16px;
+      overflow: hidden; border: 1px solid #3A2E28;
+    }
+    .chl-sp-studio .sp-code-bar {
+      background: #2A211D; padding: 10px 15px; display: flex;
+      justify-content: space-between; align-items: center; border-bottom: 1px solid #3A2E28; gap: 8px;
+    }
+    .chl-sp-studio .sp-code-pre {
+      margin: 0; padding: 16px; font-size: 12px; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-word; max-height: 440px; overflow-y: auto;
+      background: #1F1916; color: #F4EDE6; border: 0;
+    }
+    .chl-sp-studio .json-key { color: #E8B898; }
+    .chl-sp-studio .json-str { color: #C4DFC9; }
+    .chl-sp-studio .json-num { color: #F5CE7E; }
+
+    /* Right Persistent Rail */
+    .chl-sp-studio .sp-right-rail {
+      position: sticky; top: 16px; height: fit-content;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .chl-sp-studio .sp-side-card {
+      background: #FFF; border: 1px solid var(--line); border-radius: 18px;
+      padding: 14px 15px; box-shadow: var(--shadow-sm);
+    }
+    .chl-sp-studio .sp-side-kicker {
+      font-size: 10.2px; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+    }
+    .chl-sp-studio .sp-pillar-row { margin-bottom: 8px; }
+    .chl-sp-studio .sp-pillar-lbl {
+      display: flex; justify-content: space-between; font-size: 11.5px;
+      color: var(--ink-soft); margin-bottom: 3px; font-weight: 600;
+    }
+    .chl-sp-studio .sp-toast {
+      position: fixed; right: 22px; bottom: 22px; z-index: 220;
+      background: #3F1D38; color: #FFF; padding: 10px 16px; border-radius: 12px;
+      font-size: 12.5px; font-weight: 600; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+      opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.2s;
+    }
+    .chl-sp-studio .sp-toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1180px) {
+      .chl-sp-studio .sp-app-frame { grid-template-columns: 64px minmax(0, 1fr); }
+      .chl-sp-studio .sp-right-rail { display: none; }
+      .chl-sp-studio .sp-cal-feed-split,
+      .chl-sp-studio .sp-prompt-split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .chl-sp-studio .sp-app-frame { grid-template-columns: 1fr; padding: 10px; }
+      .chl-sp-studio .sp-left-rail {
+        flex-direction: row; min-height: auto; position: static;
+        justify-content: space-around; padding: 10px;
+      }
+      .chl-sp-studio .sp-rail-top,
+      .chl-sp-studio .sp-rail-bottom { flex-direction: row; }
+      .chl-sp-studio .sp-hero-banner,
+      .chl-sp-studio .sp-hero-steps,
+      .chl-sp-studio .sp-grid-2 { grid-template-columns: 1fr; }
+    }
+  `;
+
+  function ensureStudioStyles() {
+    if (typeof document === "undefined") return;
+    if (document.getElementById("chl-studio-shared-styles")) return;
+    const style = document.createElement("style");
+    style.id = "chl-studio-shared-styles";
+    style.textContent = CONCEPT_STUDIO_CSS + "\n" + SOCIAL_PLAN_STUDIO_CSS;
+    document.head.appendChild(style);
+  }
+
+  /* ============================================================================
+     CONCEPT DETAIL STUDIO — SELF-CONTAINED NATIVE DOM RENDERER
+     (Shared 1:1 between Live Web App DOM & Standalone Offline 1-File HTML)
+     ============================================================================ */
+  function mountConceptStudio(root, data, opts = {}) {
+    if (!root) return;
+    const DATA = data && typeof data === "object" ? data : { meta: {}, s0Refs: [], generatedAssets: [], complianceTable: [], concepts: [] };
+    const META = DATA.meta || {};
+    const CONCEPTS = Array.isArray(DATA.concepts) ? DATA.concepts : [];
+    const S0_REFS = Array.isArray(DATA.s0Refs) ? DATA.s0Refs : [];
+    const AI_ASSETS = Array.isArray(DATA.generatedAssets) ? DATA.generatedAssets : [];
+    const COMPLIANCE = Array.isArray(DATA.complianceTable) ? DATA.complianceTable : [];
+    const isStandalone = Boolean(opts.standalone);
+
+    const state = {
+      activeTab: "board",
+      stageFilter: "ALL",
+      conceptFilter: "ALL",
+      search: "",
+      selectedConceptId: CONCEPTS[0]?.id || "",
+      activePromptTab: "mega",
+      lightboxIndex: -1
+    };
+
+    const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[ch]);
+    const isSafeImg = (src) => typeof src === "string" && (src.startsWith("data:image/") || src.startsWith("/") || (isStandalone && /^https?:\/\//i.test(src)));
+
+    function makeEl(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined) node.textContent = String(text);
+      return node;
+    }
+
+    function highlightJsonFrag(obj) {
+      const raw = JSON.stringify(obj === undefined ? {} : obj, null, 2) || "{}";
+      const frag = document.createDocumentFragment();
+      const re = /(\s+)|("(?:\\.|[^"\\])*")|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b|([{}\[\]:,])|([^\s"{}\[\]:,]+)/g;
+      let m;
+      while ((m = re.exec(raw)) !== null) {
+        const [full, ws, str, num, boolNull] = m;
+        if (ws) {
+          frag.appendChild(document.createTextNode(ws));
+        } else if (str) {
+          const isKey = /^\s*:/.test(raw.slice(re.lastIndex));
+          frag.appendChild(makeEl("span", isKey ? "json-key" : "json-str", str));
+        } else if (num) {
+          frag.appendChild(makeEl("span", "json-num", num));
+        } else if (boolNull) {
+          frag.appendChild(makeEl("span", "json-num", boolNull));
+        } else {
+          frag.appendChild(document.createTextNode(full));
+        }
+      }
+      return frag;
+    }
+
+    function dlFile(filename, content, mime) {
+      const url = URL.createObjectURL(new Blob([content], { type: mime }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 900);
+    }
+
+    function buildImgNode(src, alt, cls, fallbackText) {
+      if (isSafeImg(src)) {
+        const img = document.createElement("img");
+        if (cls) img.className = cls;
+        img.src = src;
+        img.alt = alt || "Preview";
+        img.loading = "lazy";
+        img.addEventListener("error", () => {
+          const box = makeEl("div", "cd-media-empty", fallbackText || "Không tải được ảnh");
+          img.replaceWith(box);
+        });
+        return img;
+      }
+      if (typeof src === "string" && /^https?:\/\//i.test(src)) {
+        const box = makeEl("div", "cd-media-empty");
+        box.appendChild(makeEl("div", "", "Creative AI (URL ngoài)"));
+        const link = document.createElement("a");
+        link.href = src;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Mở ảnh creative ↗";
+        link.style.color = "var(--terracotta-dark)";
+        link.style.fontWeight = "700";
+        box.appendChild(link);
+        return box;
+      }
+      return makeEl("div", "cd-media-empty", fallbackText || "Chưa có ảnh nguồn S0");
+    }
+
+    function colorDotBg(conceptRef) {
+      const idx = Math.max(0, parseInt(String(conceptRef || "1").replace(/\D+/g, ""), 10) - 1) % 3;
+      return ["#EFE9DF", "#C9D6C5", "#E5B8AF"][idx];
+    }
+
+    const brandText = String(META.brand || "CH").trim();
+    const initials = brandText.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "CH";
+
+    root.classList.add("chl-cd-studio");
+    root.replaceChildren();
+
+    // Topbar
+    const topbar = makeEl("header", "cd-topbar");
+    const topInner = makeEl("div", "cd-topbar-inner");
+
+    const brandLock = makeEl("div", "cd-brand-lock");
+    brandLock.appendChild(makeEl("div", "cd-brand-mark", initials));
+    const brandMeta = document.createElement("div");
+    brandMeta.appendChild(makeEl("div", "cd-brand-title", `${brandText} · ${META.sku || "SKU"}`));
+    brandMeta.appendChild(makeEl("div", "cd-brand-sub", "Concept Detail Studio · Offline 1-File"));
+    brandLock.appendChild(brandMeta);
+
+    const navTabs = makeEl("nav", "cd-nav-tabs");
+    navTabs.setAttribute("aria-label", "Chuyển đổi góc nhìn Concept Studio");
+    const tabDefs = [
+      ["board", "🎨 Visual Board"],
+      ["studio", "🧩 Prompt Studio & JSON Runner"],
+      ["refs", "📁 Kho Ref Gốc (S0) & Luật Vibe"]
+    ];
+    const tabBtns = new Map();
+    tabDefs.forEach(([id, label]) => {
+      const btn = makeEl("button", `cd-nav-tab${id === state.activeTab ? " active" : ""}`, label);
+      btn.type = "button";
+      btn.dataset.cdTab = id;
+      navTabs.appendChild(btn);
+      tabBtns.set(id, btn);
+    });
+
+    const topActions = makeEl("div", "cd-top-actions");
+    const btnJson = makeEl("button", "cd-btn", "⬇ Xuất JSON");
+    btnJson.type = "button";
+    const btnCsv = makeEl("button", "cd-btn cd-btn-primary", "⬇ Xuất CSV Chạy Ads");
+    btnCsv.type = "button";
+    topActions.append(btnJson, btnCsv);
+
+    topInner.append(brandLock, navTabs, topActions);
+    topbar.appendChild(topInner);
+
+    // Main Container
+    const container = makeEl("div", "cd-container");
+
+    // Hero
+    const hero = makeEl("section", "cd-hero");
+    const heroLeft = document.createElement("div");
+    heroLeft.appendChild(makeEl("div", "cd-hero-eyebrow", `✦ Creative Direction · ${META.product || "Sản phẩm"} (${META.sku || "SKU"})`));
+    heroLeft.appendChild(makeEl("h1", "cd-serif", `${META.product || "Sản phẩm"} — ${CONCEPTS.length} Concept AHMC & Prompt Studio`));
+    const heroDesc = document.createElement("p");
+    heroDesc.innerHTML = `Key message: <strong>${esc(META.keyMessage || "Chưa có key message")}</strong> · Giá: <strong>${esc(META.priceText || "Chưa có giá")}</strong> · Bao bì: ${esc(META.packaging || "Chưa mô tả")}.`;
+    heroLeft.appendChild(heroDesc);
+
+    const strip = makeEl("div", "cd-compliance-strip");
+    strip.appendChild(makeEl("span", "cd-pill ok", `✅ Ảnh nguồn S0 thật (${S0_REFS.length})`));
+    if (AI_ASSETS.length) {
+      strip.appendChild(makeEl("span", "cd-pill ok", `✨ Creative đã tạo bởi AI (${AI_ASSETS.length})`));
+    }
+    strip.appendChild(makeEl("span", "cd-pill ok", "✅ 0% Từ Y Tế / Lâm Sàng"));
+    strip.appendChild(makeEl("span", "cd-pill accent", "🔒 Product Fidelity Lock"));
+    heroLeft.appendChild(strip);
+
+    const heroRight = makeEl("div", "cd-hero-right");
+    const swatchRow = makeEl("div", "cd-swatch-row");
+    const swatches = Array.isArray(META.swatches) && META.swatches.length ? META.swatches : [
+      { name: "K1 · Pillar", mood: "Insight & Động cơ chính", swatch: "#EFE9DF", dot: "#8C7D70" },
+      { name: "K2 · Pillar", mood: "Thao tác & Bằng chứng thật", swatch: "#C9D6C5", dot: "#6F856B" },
+      { name: "K3 · Pillar", mood: "Xóa rào cản & CTA", swatch: "#E5B8AF", dot: "#A67369" }
+    ];
+    swatches.slice(0, 3).forEach((sw) => {
+      const card = makeEl("div", "cd-swatch-card");
+      const dot = makeEl("div", "cd-swatch-dot");
+      dot.style.background = sw.swatch || "#EFE9DF";
+      card.append(dot, makeEl("div", "cd-swatch-name", sw.name), makeEl("div", "cd-swatch-mood", sw.mood));
+      swatchRow.appendChild(card);
+    });
+    const kpiRow = makeEl("div", "cd-kpi-mini-row");
+    const promptReadyCount = CONCEPTS.filter((c) => c.megaPromptJson && !c.megaPromptJson.note).length;
+    [
+      [String(CONCEPTS.length), "Concepts AHMC"],
+      [String(promptReadyCount ? CONCEPTS.length * 4 : CONCEPTS.length), "Prompts Sẵn Chạy"],
+      [`${META.gatesReadyCount ?? 0}/${META.gatesTotal ?? 4}`, "EVG / Workflow Gates"]
+    ].forEach(([val, lbl]) => {
+      const k = makeEl("div", "cd-kpi-mini");
+      k.append(makeEl("strong", "", val), makeEl("span", "", lbl));
+      kpiRow.appendChild(k);
+    });
+    heroRight.append(swatchRow, kpiRow);
+    hero.append(heroLeft, heroRight);
+
+    // View 1: Visual Board
+    const viewBoard = makeEl("section", "cd-view-section active");
+    const filterBar = makeEl("div", "cd-filter-bar");
+
+    const stageGroup = makeEl("div", "cd-filter-group");
+    stageGroup.appendChild(makeEl("span", "cd-filter-label", "Nhận thức:"));
+    const stages = ["ALL", "Unaware", "Problem Aware", "Solution Aware", "Product Aware", "Most Aware"];
+    stages.forEach((st) => {
+      const label = st === "ALL" ? `Tất cả (${CONCEPTS.length})` : st;
+      const chip = makeEl("button", `cd-chip${st === state.stageFilter ? " active" : ""}`, label);
+      chip.type = "button";
+      chip.dataset.cdStage = st;
+      stageGroup.appendChild(chip);
+    });
+
+    const conceptRefs = ["ALL", ...new Set(CONCEPTS.map((c) => c.conceptRef).filter(Boolean))];
+    const motGroup = makeEl("div", "cd-filter-group");
+    motGroup.appendChild(makeEl("span", "cd-filter-label", "Motivator:"));
+    conceptRefs.forEach((cr) => {
+      const chip = makeEl("button", `cd-chip${cr === state.conceptFilter ? " active" : ""}`, cr === "ALL" ? "Tất cả" : cr);
+      chip.type = "button";
+      chip.dataset.cdConceptRef = cr;
+      motGroup.appendChild(chip);
+    });
+
+    const searchInput = makeEl("input", "cd-search-box");
+    searchInput.type = "search";
+    searchInput.placeholder = "Tìm concept, hook, motivator, rào cản...";
+
+    filterBar.append(stageGroup, motGroup, searchInput);
+    const conceptGrid = makeEl("div", "cd-concept-grid");
+    viewBoard.append(filterBar, conceptGrid);
+
+    // View 2: Prompt Studio & JSON Runner
+    const viewStudio = makeEl("section", "cd-view-section");
+    const studioLayout = makeEl("div", "cd-studio-layout");
+    const studioSidebar = makeEl("aside", "cd-studio-sidebar");
+    const studioMain = makeEl("div", "cd-studio-main");
+    studioLayout.append(studioSidebar, studioMain);
+    viewStudio.appendChild(studioLayout);
+
+    // View 3: Kho Ref Gốc S0 & Compliance
+    const viewRefs = makeEl("section", "cd-view-section");
+    const refsTopGrid = makeEl("div", "cd-ref-grid");
+    const panelS0 = makeEl("div", "cd-panel");
+    panelS0.append(
+      makeEl("h2", "", `📸 Kho Ảnh Sản Phẩm Gốc S0 (${S0_REFS.length})`),
+      makeEl("p", "cd-lead", "Product Fidelity Lock trực tiếp từ ảnh nguồn S0 đã tải lên dự án. Bấm ảnh để phóng to kiểm tra chi tiết.")
+    );
+    const s0Gallery = makeEl("div", "cd-s0-gallery");
+    panelS0.appendChild(s0Gallery);
+
+    const panelAi = makeEl("div", "cd-panel");
+    panelAi.append(
+      makeEl("h2", "", `✨ Creative Đã Tạo Bởi AI (${AI_ASSETS.length})`),
+      makeEl("p", "cd-lead", "Chỉ hiển thị các asset thật từ mediaJobs đã complete hoặc creative draft đã lưu — không tạo output giả.")
+    );
+    const aiGallery = makeEl("div", "cd-s0-gallery");
+    panelAi.appendChild(aiGallery);
+    refsTopGrid.append(panelS0, panelAi);
+
+    const refsBottomGrid = makeEl("div", "cd-ref-grid");
+    const panelLock = makeEl("div", "cd-panel");
+    panelLock.append(
+      makeEl("h2", "", "🔒 Product Fidelity Lock & Quy Chuẩn"),
+      makeEl("p", "cd-lead", META.complianceRule || "Giữ nguyên hình dáng, màu sắc và tem nhãn sản phẩm thật S0.")
+    );
+    const lockList = document.createElement("ul");
+    lockList.style.cssText = "margin:0;padding-left:18px;font-size:13px;color:var(--ink-soft);display:flex;flex-direction:column;gap:6px;";
+    (Array.isArray(META.productFidelityLock) ? META.productFidelityLock : []).forEach((item) => {
+      lockList.appendChild(makeEl("li", "", item));
+    });
+    panelLock.appendChild(lockList);
+
+    const panelGuard = makeEl("div", "cd-panel");
+    panelGuard.append(
+      makeEl("h2", "", "🛡️ Bộ Lọc Ngôn Ngữ (Compliance Guard)"),
+      makeEl("p", "cd-lead", "Thanh lọc từ nhạy cảm y khoa và các lỗi render phổ biến trước khi chạy quảng cáo.")
+    );
+    const rulesTable = makeEl("table", "cd-rules-table");
+    rulesTable.innerHTML = "<thead><tr><th>Tránh dùng (Cấm)</th><th>Thay thế chuẩn</th></tr></thead>";
+    const rulesBody = document.createElement("tbody");
+    COMPLIANCE.forEach((row) => {
+      const tr = document.createElement("tr");
+      tr.append(makeEl("td", "cd-bad-txt", row.avoid), makeEl("td", "cd-good-txt", row.replace));
+      rulesBody.appendChild(tr);
+    });
+    rulesTable.appendChild(rulesBody);
+    panelGuard.appendChild(rulesTable);
+    refsBottomGrid.append(panelLock, panelGuard);
+    viewRefs.append(refsTopGrid, refsBottomGrid);
+
+    container.append(hero, viewBoard, viewStudio, viewRefs);
+
+    // Lightbox & Toast
+    const lightbox = makeEl("div", "cd-lightbox");
+    lightbox.setAttribute("role", "dialog");
+    lightbox.setAttribute("aria-modal", "true");
+    const lbInner = makeEl("div", "cd-lightbox-inner");
+    const lbBar = makeEl("div", "cd-lightbox-bar");
+    const lbCaption = document.createElement("span");
+    const lbBtns = document.createElement("div");
+    lbBtns.style.cssText = "display:flex;gap:8px;";
+    const lbPrev = makeEl("button", "cd-lightbox-close", "← Trước");
+    lbPrev.type = "button";
+    const lbNext = makeEl("button", "cd-lightbox-close", "Sau →");
+    lbNext.type = "button";
+    const lbClose = makeEl("button", "cd-lightbox-close", "✕ Đóng (ESC)");
+    lbClose.type = "button";
+    lbBtns.append(lbPrev, lbNext, lbClose);
+    lbBar.append(lbCaption, lbBtns);
+    const lbImg = document.createElement("img");
+    lbImg.alt = "Zoom preview";
+    lbInner.append(lbBar, lbImg);
+    lightbox.appendChild(lbInner);
+
+    const toastEl = makeEl("div", "cd-toast");
+    root.append(topbar, container, lightbox, toastEl);
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      if (typeof opts.onToast === "function") opts.onToast(msg);
+    }
+
+    function copyText(text, label) {
+      const value = String(text ?? "");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(() => showToast(`✅ Đã copy ${label}`)).catch(() => {
+          showToast(`Đã chọn ${label}`);
+        });
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = value;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        document.body.removeChild(ta);
+        showToast(`✅ Đã copy ${label}`);
+      }
+    }
+
+    function openLightboxConcept(cid) {
+      const idx = CONCEPTS.findIndex((c) => c.id === cid);
+      if (idx < 0 || !isSafeImg(CONCEPTS[idx].imageUrl)) return;
+      state.lightboxIndex = idx;
+      const c = CONCEPTS[idx];
+      lbImg.src = c.imageUrl;
+      lbCaption.textContent = `${c.id} · ${c.name} (${c.awarenessStage} · ${c.imageNote})`;
+      lbPrev.style.display = "inline-flex";
+      lbNext.style.display = "inline-flex";
+      lightbox.classList.add("open");
+    }
+
+    function openCustomLightbox(src, caption) {
+      if (!isSafeImg(src)) return;
+      state.lightboxIndex = -1;
+      lbImg.src = src;
+      lbCaption.textContent = caption;
+      lbPrev.style.display = "none";
+      lbNext.style.display = "none";
+      lightbox.classList.add("open");
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove("open");
+    }
+
+    lbClose.addEventListener("click", closeLightbox);
+    lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+    lbPrev.addEventListener("click", () => {
+      if (state.lightboxIndex < 0 || !CONCEPTS.length) return;
+      state.lightboxIndex = (state.lightboxIndex - 1 + CONCEPTS.length) % CONCEPTS.length;
+      const c = CONCEPTS[state.lightboxIndex];
+      if (isSafeImg(c.imageUrl)) {
+        lbImg.src = c.imageUrl;
+        lbCaption.textContent = `${c.id} · ${c.name} (${c.awarenessStage})`;
+      }
+    });
+    lbNext.addEventListener("click", () => {
+      if (state.lightboxIndex < 0 || !CONCEPTS.length) return;
+      state.lightboxIndex = (state.lightboxIndex + 1) % CONCEPTS.length;
+      const c = CONCEPTS[state.lightboxIndex];
+      if (isSafeImg(c.imageUrl)) {
+        lbImg.src = c.imageUrl;
+        lbCaption.textContent = `${c.id} · ${c.name} (${c.awarenessStage})`;
+      }
+    });
+
+    if (root._cdKeyHandler) document.removeEventListener("keydown", root._cdKeyHandler);
+    root._cdKeyHandler = (e) => {
+      if (!lightbox.classList.contains("open")) return;
+      if (e.key === "Escape") {
+        e.stopImmediatePropagation();
+        closeLightbox();
+      } else if (e.key === "ArrowLeft") lbPrev.click();
+      else if (e.key === "ArrowRight") lbNext.click();
+    };
+    document.addEventListener("keydown", root._cdKeyHandler);
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      tabBtns.forEach((btn, id) => btn.classList.toggle("active", id === tabName));
+      viewBoard.classList.toggle("active", tabName === "board");
+      viewStudio.classList.toggle("active", tabName === "studio");
+      viewRefs.classList.toggle("active", tabName === "refs");
+      if (tabName === "studio") renderStudio();
+    }
+
+    tabBtns.forEach((btn, id) => btn.addEventListener("click", () => switchTab(id)));
+
+    function getFilteredConcepts() {
+      const q = state.search.trim().toLowerCase();
+      return CONCEPTS.filter((c) => {
+        if (state.stageFilter !== "ALL" && c.awarenessStage !== state.stageFilter) return false;
+        if (state.conceptFilter !== "ALL" && c.conceptRef !== state.conceptFilter) return false;
+        if (q) {
+          const hay = [c.id, c.hookId, c.conceptRef, c.name, c.subtitle, c.awarenessStage, c.hook3s, c.motivator, c.barrier, c.benefit, c.voiceover15s].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderBoard() {
+      conceptGrid.replaceChildren();
+      const list = getFilteredConcepts();
+      if (!list.length) {
+        const empty = makeEl("div", "cd-panel", "Không tìm thấy concept nào khớp bộ lọc hiện tại.");
+        empty.style.cssText = "grid-column:1/-1;text-align:center;padding:34px;";
+        conceptGrid.appendChild(empty);
+        return;
+      }
+
+      list.forEach((c) => {
+        const card = makeEl("article", "cd-concept-card");
+        card.dataset.cid = c.id;
+
+        const media = makeEl("div", "cd-card-media");
+        media.appendChild(buildImgNode(c.imageUrl, `${c.id} - ${c.name}`, "", c.imageNote));
+        const badges = makeEl("div", "cd-media-badges");
+        badges.appendChild(makeEl("span", "cd-id-badge", c.id));
+        const rightBadges = document.createElement("div");
+        rightBadges.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;";
+        rightBadges.appendChild(makeEl("span", "cd-stage-badge", c.awarenessStage));
+        if (c.selectedTaste) rightBadges.appendChild(makeEl("span", "cd-taste-badge", "Taste ★"));
+        badges.appendChild(rightBadges);
+
+        const provPill = makeEl("span", `cd-media-prov${c.isAiGenerated ? " is-ai" : ""}`, c.isAiGenerated ? "✨ Creative AI" : (c.s0ImageUrl ? "📷 Ảnh nguồn S0" : "Chưa có ảnh"));
+        media.append(badges, provPill);
+        if (isSafeImg(c.imageUrl)) {
+          media.appendChild(makeEl("span", "cd-zoom-hint", "🔍 Phóng to ảnh"));
+          media.addEventListener("click", () => openLightboxConcept(c.id));
+        }
+
+        const body = makeEl("div", "cd-card-body");
+        const topMeta = makeEl("div", "cd-card-top-meta");
+        const cTag = makeEl("span", "cd-color-tag");
+        const dot = makeEl("span", "cd-color-dot-mini");
+        dot.style.background = colorDotBg(c.conceptRef);
+        cTag.append(dot, document.createTextNode(`${c.conceptRef} · ${c.hookId}`));
+        topMeta.append(cTag, makeEl("span", "cd-pain-tag", c.painTag));
+
+        const hookBox = makeEl("div", "cd-hook-box");
+        hookBox.append(makeEl("strong", "", "⚡ Hook 3 giây đầu"), document.createTextNode(`“${c.hook3s}”`));
+
+        const ahmcGrid = makeEl("div", "cd-ahmc-grid");
+        [
+          ["Motivator", c.motivator],
+          ["Rào cản (Barrier)", c.barrier],
+          ["Lợi ích (Benefit)", c.benefit],
+          ["CTA / Chốt", c.cta5]
+        ].forEach(([lbl, val]) => {
+          const cell = makeEl("div", "cd-ahmc-cell");
+          cell.append(makeEl("b", "", lbl), document.createTextNode(val));
+          ahmcGrid.appendChild(cell);
+        });
+
+        const details = makeEl("details", "cd-script-toggle");
+        const summary = makeEl("summary", "", "🎙️ Xem Kịch Bản Meat · Voiceover · Nguồn");
+        const scContent = makeEl("div", "cd-script-content");
+        [
+          ["Meat:", c.meatScript],
+          ["Voiceover:", c.voiceover15s],
+          ["AnxietyGo:", c.anxietyGo],
+          ["Provenance:", `${c.sourceProvenance} · ${c.imageNote}`]
+        ].forEach(([k, v]) => {
+          const row = document.createElement("div");
+          row.append(makeEl("strong", "", `${k} `), document.createTextNode(v));
+          scContent.appendChild(row);
+        });
+        details.append(summary, scContent);
+
+        const actions = makeEl("div", "cd-card-actions");
+        const copyGroup = makeEl("div", "cd-copy-mini-group");
+        const bHook = makeEl("button", "cd-btn cd-btn-sm", "📋 Copy Hook");
+        bHook.type = "button";
+        bHook.addEventListener("click", () => copyText(c.hook3s, `${c.id} Hook`));
+        const bImg = makeEl("button", "cd-btn cd-btn-sm", "🖼️ Image Prompt");
+        bImg.type = "button";
+        bImg.addEventListener("click", () => copyText(c.imagePrompt, `${c.id} Image Prompt`));
+        const bVid = makeEl("button", "cd-btn cd-btn-sm", "🎬 Video Prompt");
+        bVid.type = "button";
+        bVid.addEventListener("click", () => copyText(c.videoPrompt, `${c.id} Video Prompt`));
+        copyGroup.append(bHook, bImg, bVid);
+
+        const bStudio = makeEl("button", "cd-btn cd-btn-sm cd-btn-dark", "Mở Prompt Studio →");
+        bStudio.type = "button";
+        bStudio.addEventListener("click", () => {
+          state.selectedConceptId = c.id;
+          state.activePromptTab = "mega";
+          switchTab("studio");
+        });
+        actions.append(copyGroup, bStudio);
+
+        body.append(topMeta, makeEl("h3", "cd-card-title", c.name), makeEl("p", "cd-card-sub", c.subtitle), hookBox, ahmcGrid, details, actions);
+        card.append(media, body);
+        conceptGrid.appendChild(card);
+      });
+    }
+
+    function renderStudio() {
+      studioSidebar.replaceChildren();
+      studioMain.replaceChildren();
+      if (!CONCEPTS.length) {
+        studioMain.appendChild(makeEl("p", "", "Chưa có concept nào. Hãy chạy Stage Strategy hoặc nhập EVG Handoff."));
+        return;
+      }
+
+      CONCEPTS.forEach((c) => {
+        const item = makeEl("button", `cd-studio-item${c.id === state.selectedConceptId ? " active" : ""}`);
+        item.type = "button";
+        if (isSafeImg(c.imageUrl)) {
+          const thumb = document.createElement("img");
+          thumb.className = "cd-studio-thumb";
+          thumb.src = c.imageUrl;
+          thumb.alt = c.id;
+          item.appendChild(thumb);
+        } else {
+          item.appendChild(makeEl("div", "cd-studio-thumb", c.id));
+        }
+        const meta = document.createElement("div");
+        meta.append(
+          makeEl("div", "cd-studio-item-id", `${c.id} · ${c.awarenessStage}`),
+          makeEl("div", "cd-studio-item-name", c.name),
+          makeEl("div", "cd-studio-item-color", `${c.conceptRef} · ${c.hookId}`)
+        );
+        item.appendChild(meta);
+        item.addEventListener("click", () => {
+          state.selectedConceptId = c.id;
+          renderStudio();
+        });
+        studioSidebar.appendChild(item);
+      });
+
+      const c = CONCEPTS.find((x) => x.id === state.selectedConceptId) || CONCEPTS[0];
+      const header = makeEl("div", "cd-studio-header");
+      const previewWrap = document.createElement("div");
+      const previewEl = buildImgNode(c.imageUrl, c.name, "cd-studio-preview", c.imageNote);
+      if (isSafeImg(c.imageUrl)) {
+        previewEl.addEventListener("click", () => openLightboxConcept(c.id));
+      }
+      previewWrap.appendChild(previewEl);
+
+      const headInfo = document.createElement("div");
+      const metaTags = makeEl("div", "cd-card-top-meta");
+      metaTags.style.marginBottom = "8px";
+      metaTags.append(
+        makeEl("span", "cd-id-badge", c.id),
+        makeEl("span", "cd-stage-badge", c.awarenessStage),
+        makeEl("span", "cd-color-tag", c.conceptRef),
+        makeEl("span", "cd-pain-tag", c.format)
+      );
+      if (c.selectedTaste) metaTags.appendChild(makeEl("span", "cd-taste-badge", "Taste ★"));
+
+      const titleEl = makeEl("h2", "cd-serif", c.name);
+      titleEl.style.cssText = "margin:0 0 6px;font-size:24px;color:var(--ink);";
+      const subEl = makeEl("p", "", c.subtitle);
+      subEl.style.cssText = "margin:0 0 10px;color:var(--ink-soft);font-size:13px;";
+      const hookBox = makeEl("div", "cd-hook-box");
+      hookBox.append(makeEl("strong", "", `Hook 3s · ${c.channel}`), document.createTextNode(`“${c.hook3s}”`));
+      const provNote = makeEl("div", "", `${c.imageNote} · Nguồn: ${c.sourceProvenance}`);
+      provNote.style.cssText = "margin-top:8px;font-size:11.5px;color:var(--ink-muted);";
+      headInfo.append(metaTags, titleEl, subEl, hookBox, provNote);
+      header.append(previewWrap, headInfo);
+
+      const pTabs = makeEl("div", "cd-prompt-tabs");
+      [
+        ["mega", "🧩 Mega Prompt JSON"],
+        ["neg", "🚫 Negative Prompt JSON"],
+        ["video", "🎬 Video Prompt / Scenes"],
+        ["image", "🖼️ Image Prompt"],
+        ["vo", "🎙️ Voiceover"]
+      ].forEach(([id, label]) => {
+        const b = makeEl("button", `cd-ptab${state.activePromptTab === id ? " active" : ""}`, label);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          state.activePromptTab = id;
+          renderStudio();
+        });
+        pTabs.appendChild(b);
+      });
+
+      const codeShell = makeEl("div", "cd-code-shell");
+      const codeBar = makeEl("div", "cd-code-bar");
+      const codePre = makeEl("pre", "cd-code-pre cd-mono");
+      const codeEl = document.createElement("code");
+
+      let codeLabel = "";
+      let rawCopy = "";
+      const barActions = document.createElement("div");
+      barActions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+
+      if (state.activePromptTab === "mega") {
+        codeLabel = `${c.megaPromptJson?.asset_id || c.id} · mega_prompt.json`;
+        codeEl.appendChild(highlightJsonFrag(c.megaPromptJson));
+        rawCopy = JSON.stringify(c.megaPromptJson, null, 2);
+      } else if (state.activePromptTab === "neg") {
+        codeLabel = `${c.megaPromptJson?.asset_id || c.id} · negative_prompt.json`;
+        codeEl.appendChild(highlightJsonFrag(c.negativePromptJson));
+        rawCopy = JSON.stringify(c.negativePromptJson, null, 2);
+        const flatNeg = c.negativePromptJson?.flat_negative_prompt || (Array.isArray(c.negativePromptJson?.strict_avoid) ? c.negativePromptJson.strict_avoid.join(", ") : "");
+        if (flatNeg) {
+          const flatBtn = makeEl("button", "cd-btn cd-btn-sm", "📋 Copy Flat Negative");
+          flatBtn.type = "button";
+          flatBtn.addEventListener("click", () => copyText(flatNeg, `${c.id} Flat Negative`));
+          barActions.appendChild(flatBtn);
+        }
+      } else if (state.activePromptTab === "video") {
+        codeLabel = `${c.id} · video_prompt_scenes.txt`;
+        codeEl.textContent = c.videoPrompt;
+        rawCopy = c.videoPrompt;
+      } else if (state.activePromptTab === "image") {
+        codeLabel = `${c.id} · image_prompt_3x4.txt`;
+        codeEl.textContent = c.imagePrompt;
+        rawCopy = c.imagePrompt;
+      } else {
+        codeLabel = `${c.id} · voiceover_script.txt`;
+        const fullVo = `CONCEPT ${c.id}: ${c.name}\nGiai đoạn: ${c.awarenessStage}\n\n[HOOK 3S]\n${c.hook3s}\n\n[MEAT]\n${c.meatScript}\n\n[CTA]\n${c.cta5}\n\n[VOICEOVER]\n${c.voiceover15s}`;
+        codeEl.textContent = fullVo;
+        rawCopy = fullVo;
+      }
+
+      const copyCodeBtn = makeEl("button", "cd-btn cd-btn-sm cd-btn-primary", "📋 Copy Prompt Này");
+      copyCodeBtn.type = "button";
+      copyCodeBtn.addEventListener("click", () => copyText(rawCopy, codeLabel));
+      barActions.appendChild(copyCodeBtn);
+      codeBar.append(makeEl("span", "cd-code-label cd-mono", codeLabel), barActions);
+      codePre.appendChild(codeEl);
+      codeShell.append(codeBar, codePre);
+
+      studioMain.append(header, pTabs, codeShell);
+    }
+
+    function renderRefs() {
+      s0Gallery.replaceChildren();
+      if (!S0_REFS.length) {
+        s0Gallery.appendChild(makeEl("p", "", "Chưa có ảnh nguồn S0 trong dự án."));
+      } else {
+        S0_REFS.forEach((ref) => {
+          const tile = makeEl("div", "cd-s0-tile");
+          tile.appendChild(buildImgNode(ref.dataUrl, ref.filename, "", "Chưa có preview"));
+          const cap = makeEl("div", "cd-s0-cap");
+          cap.append(makeEl("strong", "", ref.kind || "S0"), document.createTextNode(ref.filename || ref.id));
+          tile.appendChild(cap);
+          if (isSafeImg(ref.dataUrl)) {
+            tile.addEventListener("click", () => openCustomLightbox(ref.dataUrl, `Ảnh nguồn S0 · ${ref.kind}: ${ref.filename || ref.id}`));
+          }
+          s0Gallery.appendChild(tile);
+        });
+      }
+
+      aiGallery.replaceChildren();
+      if (!AI_ASSETS.length) {
+        aiGallery.appendChild(makeEl("p", "", "Chưa có mediaJob nào complete hoặc creative artifact đã tạo."));
+      } else {
+        AI_ASSETS.forEach((asset) => {
+          const tile = makeEl("div", "cd-s0-tile");
+          if (asset.mediaType === "image") {
+            tile.appendChild(buildImgNode(asset.url, asset.modelId, "", asset.provenance));
+            if (isSafeImg(asset.url)) {
+              tile.addEventListener("click", () => openCustomLightbox(asset.url, asset.provenance));
+            }
+          } else {
+            tile.appendChild(makeEl("div", "cd-media-empty", `🎬 ${asset.mediaType.toUpperCase()} · ${asset.modelId || asset.provider}`));
+          }
+          const cap = makeEl("div", "cd-s0-cap");
+          cap.append(makeEl("strong", "", asset.modelId || asset.provider), document.createTextNode(asset.provenance));
+          tile.appendChild(cap);
+          aiGallery.appendChild(tile);
+        });
+      }
+    }
+
+    stageGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cd-stage]");
+      if (!btn) return;
+      state.stageFilter = btn.dataset.cdStage;
+      stageGroup.querySelectorAll(".cd-chip").forEach((b) => b.classList.toggle("active", b === btn));
+      renderBoard();
+    });
+    motGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cd-concept-ref]");
+      if (!btn) return;
+      state.conceptFilter = btn.dataset.cdConceptRef;
+      motGroup.querySelectorAll(".cd-chip").forEach((b) => b.classList.toggle("active", b === btn));
+      renderBoard();
+    });
+    searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value || "";
+      renderBoard();
+    });
+
+    btnJson.addEventListener("click", () => {
+      dlFile(`${META.sku || "SKU"}-concepts-data.json`, JSON.stringify(DATA, null, 2), "application/json;charset=utf-8");
+      showToast(`⬇ Đã xuất ${META.sku || "SKU"}-concepts-data.json`);
+    });
+    btnCsv.addEventListener("click", () => {
+      const headers = ["ID", "HookID", "Concept", "Awareness", "Motivator", "Hook3s", "Meat", "CTA", "Voiceover", "ImagePrompt", "VideoPrompt", "Provenance"];
+      const escCsv = (v) => `"${String(v ?? "").replace(/"/g, "\"\"")}"`;
+      const rows = [headers.map(escCsv).join(",")];
+      CONCEPTS.forEach((c) => {
+        rows.push([c.id, c.hookId, c.conceptRef, c.awarenessStage, c.motivator, c.hook3s, c.meatScript, c.cta5, c.voiceover15s, c.imagePrompt, c.videoPrompt, c.sourceProvenance].map(escCsv).join(","));
+      });
+      dlFile(`${META.sku || "SKU"}-concepts-ads.csv`, `\uFEFF${rows.join("\r\n")}\r\n`, "text/csv;charset=utf-8");
+      showToast(`⬇ Đã xuất ${META.sku || "SKU"}-concepts-ads.csv`);
+    });
+
+    renderBoard();
+    renderStudio();
+    renderRefs();
+  }
+
+  /* ============================================================================
+     SOCIAL PLAN STUDIO — SELF-CONTAINED NATIVE DOM RENDERER
+     (5 Views + Canvas 2D Sóng Sương Motif + LocalStorage Status Persistence)
+     ============================================================================ */
+  function mountSocialPlanStudio(root, data, opts = {}) {
+    if (!root) return;
+    const DATA = data && typeof data === "object" ? data : { brandMeta: {}, skuAllocation: [], channels: [], waves: [], hooks: [], shootList: [], promptAssets: [], calendar: [], motivators: [] };
+    const META = DATA.brandMeta || {};
+    const CALENDAR = Array.isArray(DATA.calendar) ? DATA.calendar : [];
+    const CHANNELS = Array.isArray(DATA.channels) ? DATA.channels : [];
+    const WAVES = Array.isArray(DATA.waves) ? DATA.waves : [];
+    const SKUS = Array.isArray(DATA.skuAllocation) ? DATA.skuAllocation : [];
+    const SHOOTS = Array.isArray(DATA.shootList) ? DATA.shootList : [];
+    const HOOKS = Array.isArray(DATA.hooks) ? DATA.hooks : [];
+    const PROMPTS = Array.isArray(DATA.promptAssets) ? DATA.promptAssets : [];
+    const isStandalone = Boolean(opts.standalone);
+
+    const STORE_KEY = `social-plan-status:${META.sku || "default"}`;
+    let statuses = {};
+    try { statuses = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch { statuses = {}; }
+    const saveStatuses = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(statuses)); } catch {} };
+
+    const state = {
+      activeView: "calendar",
+      waveFilter: "ALL",
+      channelFilter: "ALL",
+      statusFilter: "ALL",
+      hookSearch: "",
+      selectedPromptIdx: 0
+    };
+
+    const isSafeImg = (src) => typeof src === "string" && (src.startsWith("data:image/") || src.startsWith("/") || (isStandalone && /^https?:\/\//i.test(src)));
+
+    function makeEl(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined) node.textContent = String(text);
+      return node;
+    }
+
+    function highlightJsonFrag(obj) {
+      const raw = JSON.stringify(obj === undefined ? {} : obj, null, 2) || "{}";
+      const frag = document.createDocumentFragment();
+      const re = /(\s+)|("(?:\\.|[^"\\])*")|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b|([{}\[\]:,])|([^\s"{}\[\]:,]+)/g;
+      let m;
+      while ((m = re.exec(raw)) !== null) {
+        const [full, ws, str, num, boolNull] = m;
+        if (ws) {
+          frag.appendChild(document.createTextNode(ws));
+        } else if (str) {
+          const isKey = /^\s*:/.test(raw.slice(re.lastIndex));
+          frag.appendChild(makeEl("span", isKey ? "json-key" : "json-str", str));
+        } else if (num) {
+          frag.appendChild(makeEl("span", "json-num", num));
+        } else if (boolNull) {
+          frag.appendChild(makeEl("span", "json-num", boolNull));
+        } else {
+          frag.appendChild(document.createTextNode(full));
+        }
+      }
+      return frag;
+    }
+
+    function dlFile(filename, content, mime) {
+      const url = URL.createObjectURL(new Blob([content], { type: mime }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 900);
+    }
+
+    root.classList.add("chl-sp-studio");
+    root.replaceChildren();
+
+    const frame = makeEl("div", "sp-app-frame");
+    const brandText = String(META.brand || "TM").trim();
+    const initials = brandText.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "TM";
+
+    // Left Deep Plum Icon Rail
+    const leftRail = makeEl("aside", "sp-left-rail");
+    const railTop = makeEl("div", "sp-rail-top");
+    const logoBtn = makeEl("div", "sp-brand-logo", initials);
+    logoBtn.title = `${brandText} · Social Plan Studio`;
+    logoBtn.addEventListener("click", () => switchView("calendar"));
+    railTop.appendChild(logoBtn);
+
+    const viewDefs = [
+      ["calendar", "📅", "Lịch đăng Calendar", CALENDAR.length],
+      ["sku", "🎬", "SKU & Định mức", SKUS.length],
+      ["channels", "📡", "Kênh & Waves", CHANNELS.length],
+      ["shoot", "🪝", "Shoot List & Hooks", HOOKS.length],
+      ["prompts", "🧩", "Prompt Assets", PROMPTS.length]
+    ];
+    const railBtns = new Map();
+    viewDefs.forEach(([id, icon, tip, badgeCount]) => {
+      const btn = makeEl("button", `sp-rail-btn${id === state.activeView ? " active" : ""}`);
+      btn.type = "button";
+      btn.dataset.tip = tip;
+      btn.setAttribute("aria-label", tip);
+      btn.textContent = icon;
+      if (badgeCount > 0) btn.appendChild(makeEl("span", "sp-rail-badge", String(badgeCount)));
+      btn.addEventListener("click", () => switchView(id));
+      railTop.appendChild(btn);
+      railBtns.set(id, btn);
+    });
+
+    const railBottom = makeEl("div", "sp-rail-bottom");
+    const railJsonBtn = makeEl("button", "sp-rail-btn", "💾");
+    railJsonBtn.type = "button";
+    railJsonBtn.dataset.tip = "Xuất JSON Social Plan";
+    const railCsvBtn = makeEl("button", "sp-rail-btn", "⬇");
+    railCsvBtn.type = "button";
+    railCsvBtn.dataset.tip = "Xuất CSV Lịch đăng";
+    railBottom.append(railJsonBtn, railCsvBtn, makeEl("div", "sp-avatar-pill", initials));
+    leftRail.append(railTop, railBottom);
+
+    // Center Workspace
+    const mainCol = makeEl("div", "sp-main-col");
+
+    // Hero Banner with Canvas 2D Sóng Sương wave motif (100% offline-safe)
+    const hero = makeEl("header", "sp-hero-banner");
+    const heroCanvas = makeEl("canvas", "sp-hero-canvas");
+    heroCanvas.setAttribute("aria-hidden", "true");
+    const heroLeft = makeEl("div", "sp-hero-left");
+    heroLeft.appendChild(makeEl("div", "sp-hero-eyebrow", `${brandText} · SKU ${META.sku || "SKU"} · SOCIAL PLAN STUDIO (OFFLINE)`));
+    heroLeft.appendChild(makeEl("h1", "sp-hero-title", `${brandText} — ${META.product || "Social Plan"}`));
+
+    const heroCta = makeEl("div", "sp-hero-cta-row");
+    const btnGoSku = makeEl("button", "sp-btn-pill plum", "🎬 Xem Định Mức SKU");
+    btnGoSku.type = "button";
+    btnGoSku.addEventListener("click", () => switchView("sku"));
+    const btnHeroCsv = makeEl("button", "sp-btn-pill", "⬇ Xuất CSV Lịch Đăng");
+    btnHeroCsv.type = "button";
+    heroCta.append(btnGoSku, btnHeroCsv);
+    heroLeft.appendChild(heroCta);
+
+    const heroSteps = makeEl("div", "sp-hero-steps");
+    [
+      ["01 · CHIẾN LƯỢC", META.keyMessage || "Chưa có key message"],
+      ["02 · ĐỐI CHỨNG", META.counterMessage || "Kiểm chứng thực tế từ nguồn thật"],
+      ["03 · TRUNG THỰC", META.provenanceNote || "Không giả lập số liệu ROAS/CTR"]
+    ].forEach(([num, txt]) => {
+      const s = makeEl("div", "sp-h-step");
+      s.append(makeEl("div", "num", num), makeEl("p", "", txt));
+      heroSteps.appendChild(s);
+    });
+    heroLeft.appendChild(heroSteps);
+
+    const heroStats = makeEl("div", "sp-hero-stats");
+    const statSku = makeEl("div", "sp-h-stat");
+    statSku.append(makeEl("div", "v", String(SKUS.length)), makeEl("div", "l", "SKU triển khai"));
+    const statCh = makeEl("div", "sp-h-stat");
+    statCh.append(makeEl("div", "v", String(CHANNELS.length)), makeEl("div", "l", "Kênh phân phối"));
+    const statHooks = makeEl("div", "sp-h-stat");
+    statHooks.append(makeEl("div", "v", String(HOOKS.length)), makeEl("div", "l", "Creative Hooks"));
+    const statCal = makeEl("div", "sp-h-stat");
+    statCal.append(makeEl("div", "v", String(CALENDAR.length)), makeEl("div", "l", "Lịch bài / Plans"));
+    const statProg = makeEl("div", "sp-h-stat full");
+    const progHead = document.createElement("div");
+    progHead.style.cssText = "display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--ink-soft);margin-bottom:4px;";
+    const progLbl = makeEl("span", "", "Đã đăng");
+    const progVal = makeEl("span", "", `0/${CALENDAR.length}`);
+    progHead.append(progLbl, progVal);
+    const progBar = makeEl("div", "sp-pillar-bar");
+    const progFill = makeEl("div", "sp-pillar-fill");
+    progBar.appendChild(progFill);
+    statProg.append(progHead, progBar);
+    heroStats.append(statSku, statCh, statHooks, statCal, statProg);
+    hero.append(heroCanvas, heroLeft, heroStats);
+
+    // Views
+    const viewPanels = {};
+    ["calendar", "sku", "channels", "shoot", "prompts"].forEach((id) => {
+      const sec = makeEl("section", `sp-view-panel${id === state.activeView ? " active" : ""}`);
+      sec.dataset.spPanel = id;
+      viewPanels[id] = sec;
+    });
+
+    // View 1: Calendar + Feed Grid
+    const calToolbar = makeEl("div", "sp-filter-toolbar");
+    const waveChipBar = makeEl("div", "sp-chip-bar");
+    ["ALL", ...WAVES.map((w) => w.id)].forEach((wId) => {
+      const c = makeEl("button", `sp-chip${wId === state.waveFilter ? " active" : ""}`, wId === "ALL" ? "Tất cả Waves" : wId);
+      c.type = "button";
+      c.dataset.spWave = wId;
+      waveChipBar.appendChild(c);
+    });
+    const filterRight = document.createElement("div");
+    filterRight.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+    const selChannel = makeEl("select", "sp-mini-select");
+    selChannel.add(new Option("📡 Tất cả kênh", "ALL"));
+    CHANNELS.forEach((ch) => selChannel.add(new Option(ch.name, ch.name)));
+    const selStatus = makeEl("select", "sp-mini-select");
+    [
+      ["ALL", "Tất cả trạng thái"],
+      ["planned", "Kế hoạch"],
+      ["filming", "Đang quay"],
+      ["approved", "Đã duyệt"],
+      ["published", "Đã đăng"]
+    ].forEach(([v, l]) => selStatus.add(new Option(l, v)));
+    filterRight.append(selChannel, selStatus);
+    calToolbar.append(waveChipBar, filterRight);
+
+    const calSplit = makeEl("div", "sp-cal-feed-split");
+    const calCard = makeEl("div", "sp-card");
+    const calKicker = makeEl("div", "sp-box-kicker");
+    const calCountBadge = makeEl("span", "sp-pill-tag", "0 bài");
+    calKicker.append(makeEl("span", "", "LỊCH TRIỂN KHAI THEO NGÀY (LƯU TRẠNG THÁI CỤC BỘ)"), calCountBadge);
+    const calWrap = document.createElement("div");
+    calWrap.style.overflowX = "auto";
+    const calTable = makeEl("table", "sp-tbl");
+    calTable.innerHTML = "<thead><tr><th>Ngày</th><th>Wave</th><th>Kênh</th><th>Asset / Variant</th><th>Hook</th><th>Trạng thái</th></tr></thead>";
+    const calTbody = document.createElement("tbody");
+    calTable.appendChild(calTbody);
+    calWrap.appendChild(calTable);
+    calCard.append(calKicker, calWrap);
+
+    const feedCard = makeEl("div", "sp-card");
+    const feedKicker = makeEl("div", "sp-box-kicker");
+    const feedCountLbl = makeEl("span", "", `${CALENDAR.length} posts`);
+    feedKicker.append(makeEl("span", "", "SOCIAL FEED GRID PREVIEW"), feedCountLbl);
+    const igProfile = makeEl("div", "sp-ig-profile");
+    const igHeader = makeEl("div", "sp-ig-header");
+    const igTop = makeEl("div", "sp-ig-top-row");
+    igTop.appendChild(makeEl("div", "sp-ig-avatar", initials));
+    const igStats = makeEl("div", "sp-ig-stats");
+    const s1 = document.createElement("div"); s1.append(makeEl("strong", "", String(CALENDAR.length)), document.createTextNode("Posts"));
+    const s2 = document.createElement("div"); s2.append(makeEl("strong", "", `${SKUS.length} SKU`), document.createTextNode("Focus"));
+    const s3 = document.createElement("div"); s3.append(makeEl("strong", "", `${CHANNELS.length} Kênh`), document.createTextNode("Channels"));
+    igStats.append(s1, s2, s3);
+    igTop.appendChild(igStats);
+    igHeader.append(igTop, makeEl("strong", "", `${brandText} · ${META.sku || ""}`));
+    const igGrid = makeEl("div", "sp-ig-grid");
+    igProfile.append(igHeader, igGrid);
+    feedCard.append(feedKicker, igProfile);
+    calSplit.append(calCard, feedCard);
+    viewPanels.calendar.append(calToolbar, calSplit);
+
+    // View 2: SKU & Định mức
+    const skuCard = makeEl("div", "sp-card");
+    skuCard.appendChild(makeEl("h2", "", `Định Mức Sản Xuất (${SKUS.length} SKU)`));
+    if (!SKUS.length) {
+      skuCard.appendChild(makeEl("p", "", "Chưa có dữ liệu SKU."));
+    } else {
+      SKUS.forEach((s) => {
+        const box = makeEl("div", "sp-item-box");
+        const head = document.createElement("div");
+        head.style.cssText = "display:flex;gap:12px;align-items:center;margin-bottom:8px;flex-wrap:wrap;";
+        const thumbSrc = (DATA.skuThumbs && DATA.skuThumbs[s.sku]) || "";
+        if (isSafeImg(thumbSrc)) {
+          const img = document.createElement("img");
+          img.src = thumbSrc;
+          img.alt = s.sku;
+          img.style.cssText = "width:54px;height:54px;border-radius:12px;object-fit:cover;border:1px solid var(--line);";
+          head.appendChild(img);
+        }
+        const meta = document.createElement("div");
+        meta.append(
+          makeEl("strong", "", `${s.sku} · ${s.name}`),
+          makeEl("div", "", `${s.wave} · Giá: ${s.priceText} · Video plans: ${s.videoMaster} · Ảnh S0: ${s.imageMaster}${s.aiGeneratedCount ? ` · Creative AI: ${s.aiGeneratedCount}` : ""}`)
+        );
+        head.appendChild(meta);
+        box.appendChild(head);
+        box.appendChild(makeEl("div", "", `Góc Video: ${(s.videoAngles || []).join(" | ") || "—"}`));
+        if ((s.imageAngles || []).length) {
+          box.appendChild(makeEl("div", "", `Selling Points: ${s.imageAngles.join(" · ")}`));
+        }
+        skuCard.appendChild(box);
+      });
+    }
+    viewPanels.sku.appendChild(skuCard);
+
+    // View 3: Channels & Waves
+    const chGrid = makeEl("div", "sp-grid-2");
+    const chBox = makeEl("div", "sp-card");
+    chBox.appendChild(makeEl("h2", "", `Kênh Triển Khai (${CHANNELS.length})`));
+    CHANNELS.forEach((c) => {
+      const item = makeEl("div", "sp-item-box");
+      item.append(makeEl("strong", "", `${c.name} (${c.group})`), makeEl("div", "", `${c.role} — ${c.status}`));
+      chBox.appendChild(item);
+    });
+    const waveBox = makeEl("div", "sp-card");
+    waveBox.appendChild(makeEl("h2", "", `Waves Chiến Dịch (${WAVES.length})`));
+    WAVES.forEach((w) => {
+      const item = makeEl("div", "sp-item-box");
+      item.append(makeEl("strong", "", w.name), makeEl("div", "", `${w.focus} (${w.hooksCount} hooks)`));
+      waveBox.appendChild(item);
+    });
+    chGrid.append(chBox, waveBox);
+    viewPanels.channels.appendChild(chGrid);
+
+    // View 4: Shoot List & Hooks
+    const shootGrid = makeEl("div", "sp-grid-2");
+    const shootBox = makeEl("div", "sp-card");
+    shootBox.appendChild(makeEl("h2", "", `Shoot List (${SHOOTS.length})`));
+    if (!SHOOTS.length) {
+      shootBox.appendChild(makeEl("p", "", "Chưa có shoot list."));
+    } else {
+      SHOOTS.forEach((s) => {
+        const item = makeEl("div", "sp-item-box");
+        item.append(
+          makeEl("strong", "", `${s.assetId} · ${s.variantId}`),
+          makeEl("div", "", `Bối cảnh: ${s.setting}`),
+          makeEl("div", "", `Action: ${s.action} (${s.scenesCount} cảnh)`)
+        );
+        if ((s.mustKeep || []).length) {
+          item.appendChild(makeEl("small", "", `Giữ nguyên: ${s.mustKeep.join(" · ")}`));
+        }
+        shootBox.appendChild(item);
+      });
+    }
+    const hookBox = makeEl("div", "sp-card");
+    const hookHead = document.createElement("div");
+    hookHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;";
+    hookHead.appendChild(makeEl("h2", "", `Hooks & Motivators (${HOOKS.length})`));
+    const hookSearch = makeEl("input", "sp-search-input");
+    hookSearch.type = "search";
+    hookSearch.placeholder = "Tìm hook...";
+    hookHead.appendChild(hookSearch);
+    const hookListEl = document.createElement("div");
+    hookBox.append(hookHead, hookListEl);
+    shootGrid.append(shootBox, hookBox);
+    viewPanels.shoot.appendChild(shootGrid);
+
+    // View 5: Prompt Assets
+    const promptCard = makeEl("div", "sp-card");
+    promptCard.appendChild(makeEl("h2", "", `Prompt Assets (${PROMPTS.length})`));
+    const promptSplit = makeEl("div", "sp-prompt-split");
+    const promptList = makeEl("div", "sp-prompt-list");
+    const promptDetail = makeEl("div", "");
+    promptSplit.append(promptList, promptDetail);
+    promptCard.appendChild(promptSplit);
+    viewPanels.prompts.appendChild(promptCard);
+
+    mainCol.append(hero, viewPanels.calendar, viewPanels.sku, viewPanels.channels, viewPanels.shoot, viewPanels.prompts);
+
+    // Right Persistent Rail
+    const rightRail = makeEl("aside", "sp-right-rail");
+    const sideSummary = makeEl("div", "sp-side-card");
+    sideSummary.append(
+      makeEl("div", "sp-side-kicker", "TỔNG QUAN CHIẾN DỊCH"),
+      makeEl("strong", "", `${brandText} · ${META.sku || "SKU"}`),
+      makeEl("p", "", `${META.priceText || ""} · ${META.packaging || ""}`)
+    );
+    const sideProgress = makeEl("div", "sp-side-card");
+    sideProgress.appendChild(makeEl("div", "sp-side-kicker", "TIẾN ĐỘ TRẠNG THÁI (CỤC BỘ)"));
+    const sideBars = document.createElement("div");
+    sideProgress.appendChild(sideBars);
+    rightRail.append(sideSummary, sideProgress);
+
+    frame.append(leftRail, mainCol, rightRail);
+    const toastEl = makeEl("div", "sp-toast");
+    root.append(frame, toastEl);
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      if (typeof opts.onToast === "function") opts.onToast(msg);
+    }
+
+    function copyText(text, label) {
+      const val = String(text ?? "");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(() => showToast(`✅ Đã copy ${label}`)).catch(() => {});
+      }
+    }
+
+    function switchView(nextView) {
+      state.activeView = nextView;
+      railBtns.forEach((btn, id) => btn.classList.toggle("active", id === nextView));
+      Object.entries(viewPanels).forEach(([id, sec]) => sec.classList.toggle("active", id === nextView));
+      if (nextView === "prompts") renderPrompts();
+    }
+
+    function renderSideStatusBars() {
+      const counts = { published: 0, approved: 0, filming: 0, planned: 0 };
+      CALENDAR.forEach((item) => {
+        const cur = statuses[item.variantId] || item.status || "planned";
+        counts[cur] = (counts[cur] || 0) + 1;
+      });
+      const total = Math.max(1, CALENDAR.length);
+      const pct = Math.round((counts.published / total) * 100);
+      progVal.textContent = `${counts.published}/${CALENDAR.length} (${pct}%)`;
+      progFill.style.width = `${pct}%`;
+
+      sideBars.replaceChildren();
+      [
+        ["Đã đăng", counts.published, "#1F7A5A"],
+        ["Đã duyệt", counts.approved, "#6C3D72"],
+        ["Đang quay", counts.filming, "#B4690E"],
+        ["Kế hoạch", counts.planned, "#8C6A5D"]
+      ].forEach(([lbl, n, color]) => {
+        const row = makeEl("div", "sp-pillar-row");
+        const head = makeEl("div", "sp-pillar-lbl");
+        head.append(makeEl("span", "", lbl), makeEl("strong", "", `${n}/${CALENDAR.length}`));
+        const bar = makeEl("div", "sp-pillar-bar");
+        const fill = makeEl("div", "sp-pillar-fill");
+        fill.style.width = `${Math.round((n / total) * 100)}%`;
+        fill.style.background = color;
+        bar.appendChild(fill);
+        row.append(head, bar);
+        sideBars.appendChild(row);
+      });
+    }
+
+    function renderCalendar() {
+      calTbody.replaceChildren();
+      igGrid.replaceChildren();
+      const filtered = CALENDAR.filter((item) => {
+        const cur = statuses[item.variantId] || item.status || "planned";
+        if (state.waveFilter !== "ALL" && item.wave !== state.waveFilter) return false;
+        if (state.channelFilter !== "ALL" && item.channel !== state.channelFilter) return false;
+        if (state.statusFilter !== "ALL" && cur !== state.statusFilter) return false;
+        return true;
+      });
+      calCountBadge.textContent = `${filtered.length}/${CALENDAR.length} bài`;
+      feedCountLbl.textContent = `${filtered.length} posts`;
+
+      if (!filtered.length) {
+        const tr = document.createElement("tr");
+        const td = makeEl("td", "", "Chưa có lịch bài khớp bộ lọc.");
+        td.colSpan = 6;
+        tr.appendChild(td);
+        calTbody.appendChild(tr);
+      } else {
+        filtered.forEach((item) => {
+          const cur = statuses[item.variantId] || item.status || "planned";
+          const tr = document.createElement("tr");
+          const tdDay = document.createElement("td"); tdDay.appendChild(makeEl("strong", "", `Ngày ${item.dayNum}`));
+          const tdWave = document.createElement("td"); tdWave.appendChild(makeEl("span", "sp-pill-tag", item.wave));
+          const tdCh = makeEl("td", "", item.channel);
+          const tdAsset = document.createElement("td");
+          tdAsset.append(makeEl("code", "", item.assetId), document.createElement("br"), makeEl("small", "", item.variantId));
+          const tdHook = makeEl("td", "", item.hookText);
+          const tdSt = document.createElement("td");
+          const sel = makeEl("select", "sp-status-sel");
+          [["planned", "Kế hoạch"], ["filming", "Đang quay"], ["approved", "Đã duyệt"], ["published", "Đã đăng"]].forEach(([v, l]) => sel.add(new Option(l, v, false, v === cur)));
+          sel.addEventListener("change", () => {
+            statuses[item.variantId] = sel.value;
+            saveStatuses();
+            renderCalendar();
+          });
+          tdSt.appendChild(sel);
+          tr.append(tdDay, tdWave, tdCh, tdAsset, tdHook, tdSt);
+          calTbody.appendChild(tr);
+
+          const tile = makeEl("div", "sp-ig-tile");
+          if (isSafeImg(item.thumbUrl)) {
+            const img = document.createElement("img");
+            img.src = item.thumbUrl;
+            img.alt = item.assetId;
+            tile.appendChild(img);
+          } else {
+            tile.appendChild(makeEl("small", "", item.assetId));
+          }
+          tile.append(
+            makeEl("span", "sp-ig-tile-ch", item.channel.slice(0, 8)),
+            makeEl("span", "sp-ig-tile-date", `D${item.dayNum} · ${item.wave}`)
+          );
+          igGrid.appendChild(tile);
+        });
+      }
+      renderSideStatusBars();
+    }
+
+    function renderHooks() {
+      hookListEl.replaceChildren();
+      const q = state.hookSearch.trim().toLowerCase();
+      const list = HOOKS.filter((h) => !q || `${h.id} ${h.awareness} ${h.text} ${h.concept}`.toLowerCase().includes(q));
+      if (!list.length) {
+        hookListEl.appendChild(makeEl("p", "", "Chưa có hook khớp bộ lọc."));
+        return;
+      }
+      list.slice(0, 25).forEach((h) => {
+        const item = makeEl("div", "sp-item-box");
+        item.append(
+          makeEl("code", "", `${h.id} · ${h.concept || "K1"}`),
+          document.createTextNode(` [${h.awareness || "Problem Aware"}] `),
+          makeEl("div", "", h.text)
+        );
+        hookListEl.appendChild(item);
+      });
+    }
+
+    function renderPrompts() {
+      promptList.replaceChildren();
+      promptDetail.replaceChildren();
+      if (!PROMPTS.length) {
+        promptDetail.appendChild(makeEl("p", "", "Chưa có Prompt Asset nào từ Video Plan."));
+        return;
+      }
+      if (state.selectedPromptIdx >= PROMPTS.length) state.selectedPromptIdx = 0;
+      PROMPTS.forEach((p, idx) => {
+        const b = makeEl("button", `sp-prompt-item${idx === state.selectedPromptIdx ? " active" : ""}`);
+        b.type = "button";
+        b.append(
+          makeEl("strong", "", `${p.asset_id || `PLAN_${idx + 1}`}`),
+          makeEl("div", "", `${p.variant_id || ""} · ${p.ratio || "9:16"} · ${p.duration_s || 15}s`)
+        );
+        b.addEventListener("click", () => {
+          state.selectedPromptIdx = idx;
+          renderPrompts();
+        });
+        promptList.appendChild(b);
+      });
+      const active = PROMPTS[state.selectedPromptIdx];
+      const shell = makeEl("div", "sp-code-shell");
+      const bar = makeEl("div", "sp-code-bar");
+      const label = `${active.asset_id || "asset"} · ${active.variant_id || "plan"}.json`;
+      const copyBtn = makeEl("button", "sp-btn-pill", "📋 Copy JSON");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", () => copyText(JSON.stringify(active, null, 2), label));
+      bar.append(makeEl("span", "sp-mono", label), copyBtn);
+      const pre = makeEl("pre", "sp-code-pre sp-mono");
+      const code = document.createElement("code");
+      code.appendChild(highlightJsonFrag(active));
+      pre.appendChild(code);
+      shell.append(bar, pre);
+      promptDetail.appendChild(shell);
+    }
+
+    waveChipBar.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-sp-wave]");
+      if (!btn) return;
+      state.waveFilter = btn.dataset.spWave;
+      waveChipBar.querySelectorAll(".sp-chip").forEach((b) => b.classList.toggle("active", b === btn));
+      renderCalendar();
+    });
+    selChannel.addEventListener("change", () => { state.channelFilter = selChannel.value; renderCalendar(); });
+    selStatus.addEventListener("change", () => { state.statusFilter = selStatus.value; renderCalendar(); });
+    hookSearch.addEventListener("input", (e) => { state.hookSearch = e.target.value || ""; renderHooks(); });
+
+    const exportJson = () => {
+      dlFile(`${META.sku || "SKU"}-social-plan.json`, JSON.stringify(DATA, null, 2), "application/json;charset=utf-8");
+      showToast(`⬇ Đã xuất ${META.sku || "SKU"}-social-plan.json`);
+    };
+    const exportCsv = () => {
+      const rows = [["Day", "Wave", "Channel", "SKU", "AssetID", "VariantID", "Hook", "Status"], ...CALENDAR.map((c) => [c.dayNum, c.wave, c.channel, c.sku, c.assetId, c.variantId, c.hookText, statuses[c.variantId] || c.status])];
+      dlFile(`${META.sku || "SKU"}-social-plan.csv`, `\uFEFF${rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, "\"\"")}"`).join(",")).join("\r\n")}\r\n`, "text/csv;charset=utf-8");
+      showToast(`⬇ Đã xuất ${META.sku || "SKU"}-social-plan.csv`);
+    };
+    railJsonBtn.addEventListener("click", exportJson);
+    railCsvBtn.addEventListener("click", exportCsv);
+    btnHeroCsv.addEventListener("click", exportCsv);
+
+    // Pure Canvas 2D Sóng Sương animated wave motif (zero external CDN)
+    (function initWaveMotif() {
+      const ctx2d = heroCanvas.getContext("2d");
+      if (!ctx2d) return;
+      const reduced = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let t = 0;
+      let rafId = 0;
+
+      function drawFrame() {
+        const w = heroCanvas.clientWidth || 600;
+        const h = heroCanvas.clientHeight || 220;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (heroCanvas.width !== w * dpr || heroCanvas.height !== h * dpr) {
+          heroCanvas.width = w * dpr;
+          heroCanvas.height = h * dpr;
+        }
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx2d.clearRect(0, 0, w, h);
+
+        const waves = [
+          { amp: 14, freq: 0.008, speed: 1.0, yBase: h * 0.52, color: "rgba(140, 106, 93, 0.14)" },
+          { amp: 10, freq: 0.011, speed: -0.7, yBase: h * 0.66, color: "rgba(108, 61, 114, 0.11)" },
+          { amp: 8, freq: 0.014, speed: 0.55, yBase: h * 0.78, color: "rgba(90, 118, 99, 0.10)" }
+        ];
+        waves.forEach((wv) => {
+          ctx2d.beginPath();
+          ctx2d.moveTo(0, h);
+          for (let x = 0; x <= w; x += 12) {
+            const y = wv.yBase + Math.sin(x * wv.freq + t * wv.speed) * wv.amp + Math.cos(x * wv.freq * 0.6 - t * 0.4) * (wv.amp * 0.45);
+            ctx2d.lineTo(x, y);
+          }
+          ctx2d.lineTo(w, h);
+          ctx2d.closePath();
+          ctx2d.fillStyle = wv.color;
+          ctx2d.fill();
+        });
+      }
+
+      drawFrame();
+      if (!reduced) {
+        const loop = () => {
+          if (!root.isConnected) return;
+          t += 0.018;
+          drawFrame();
+          rafId = requestAnimationFrame(loop);
+        };
+        rafId = requestAnimationFrame(loop);
+        root._spCancelAnim = () => cancelAnimationFrame(rafId);
+      }
+    })();
+
+    renderCalendar();
+    renderHooks();
+    renderPrompts();
+  }
+
   function compileConceptDetailHtml(data) {
     const jsonPayload = safeScriptJson(data);
     const title = escHtml(`${data.meta.brand} · ${data.meta.sku} — Concept Detail Studio`);
+    const runtimeSource = mountConceptStudio.toString().replace(/<\/script>/gi, "<\\/script>");
     return `<!doctype html>
 <html lang="vi">
 <head>
@@ -283,134 +2581,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title>
 <style>
-:root{--bg:#FAF6F1;--surface:#FFF;--soft:#F3ECE3;--line:#E5D9CA;--ink:#2C1E17;--muted:#7A6A5E;--accent:#184A33;--accent-soft:#E8F3EC;--amber:#FFF4D6;--amber-ink:#7C5310;--radius:14px}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.55 "Segoe UI",Inter,system-ui,sans-serif}
-.top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;background:rgba(250,246,241,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px}.mark{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:800}
-.tabs{display:flex;gap:6px;background:var(--soft);padding:4px;border-radius:999px;border:1px solid var(--line)}.tabs button{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-weight:700;cursor:pointer;color:var(--muted)}.tabs button.active{background:var(--ink);color:#fff}
-.actions{display:flex;gap:8px}.btn{padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:700;cursor:pointer;font-size:12px}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.wrap{max-width:1360px;margin:0 auto;padding:20px 22px 60px}.hero{padding:20px;border:1px solid var(--line);border-radius:var(--radius);background:#fff;margin-bottom:18px}.hero h1{margin:4px 0 8px;font-size:24px;letter-spacing:-.02em}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}.bar input,.bar select{min-height:38px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:#fff}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media(max-width:900px){.grid,.prompt-layout,.s0-grid{grid-template-columns:1fr!important}}
-.card{border:1px solid var(--line);border-radius:var(--radius);background:#fff;overflow:hidden;display:grid;gap:10px;padding:16px}.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:750;background:var(--accent-soft);color:var(--accent)}.pill.warn{background:var(--amber);color:var(--amber-ink)}
-.thumb{height:180px;border-radius:10px;background:#f2ede6;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line)}.thumb img{max-width:100%;max-height:100%;object-fit:contain}.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:var(--muted)}.meta-grid b{color:var(--ink)}
-.prompt-layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px}.list{display:grid;gap:6px;align-content:start}.list button{text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}.list button.active{border-color:var(--accent);background:var(--accent-soft)}
-.codebox{background:#1c231f;color:#e6ece7;padding:12px;border-radius:10px;font:11.5px/1.5 Consolas,monospace;overflow:auto;max-height:260px;white-space:pre-wrap;margin:6px 0 12px}
-.s0-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.panel[hidden]{display:none}
+  html, body { margin: 0; padding: 0; background: #FAF6F1; color: #2C1E17; }
+  ${CONCEPT_STUDIO_CSS}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="brand"><div class="mark">CH</div><div><strong>${escHtml(data.meta.brand)}</strong><div style="font-size:11px;color:var(--muted)">${escHtml(data.meta.sku)} · Concept Detail Studio (Offline)</div></div></div>
-  <nav class="tabs" role="tablist">
-    <button type="button" class="active" data-tab="board">1. Visual Board</button>
-    <button type="button" data-tab="prompts">2. Prompt Studio & JSON</button>
-    <button type="button" data-tab="s0">3. Kho Ref S0 & Luật</button>
-  </nav>
-  <div class="actions">
-    <button type="button" class="btn" id="btn-json">⬇ JSON</button>
-    <button type="button" class="btn primary" id="btn-csv">⬇ CSV Ads</button>
-  </div>
-</header>
-<main class="wrap">
-  <section class="hero">
-    <span class="eyebrow">Creative Hook Lab · Xuất bản Concept Detail Studio</span>
-    <h1>${escHtml(data.meta.product)} (${escHtml(data.meta.sku)})</h1>
-    <p style="margin:0;color:var(--muted)">Key message: <strong>${escHtml(data.meta.keyMessage)}</strong> · Giá: ${escHtml(data.meta.priceText)} · Bao bì: ${escHtml(data.meta.packaging)}</p>
-  </section>
-  <section class="panel" data-panel="board">
-    <div class="bar">
-      <input id="search" type="search" placeholder="Tìm theo hook, motivator, ID…">
-      <select id="stage"><option value="">Tất cả Awareness Stage</option><option>Unaware</option><option>Problem Aware</option><option>Solution Aware</option><option>Product Aware</option><option>Most Aware</option></select>
-    </div>
-    <div class="grid" id="board-grid"></div>
-  </section>
-  <section class="panel" data-panel="prompts" hidden>
-    <div class="prompt-layout">
-      <div class="list" id="prompt-list"></div>
-      <div class="card" id="prompt-detail"></div>
-    </div>
-  </section>
-  <section class="panel" data-panel="s0" hidden>
-    <div class="card" style="margin-bottom:14px">
-      <strong>Product Fidelity Lock & Compliance</strong>
-      <p style="margin:4px 0;color:var(--muted)">${escHtml(data.meta.complianceRule)}</p>
-      <ul style="margin:6px 0 0;padding-left:18px">${data.meta.productFidelityLock.map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul>
-    </div>
-    <div class="s0-grid" id="s0-grid"></div>
-  </section>
-</main>
+<div id="studio-root" class="chl-cd-studio"></div>
 <script id="concept-data" type="application/json">${jsonPayload}</script>
 <script>
-const DATA = JSON.parse(document.getElementById('concept-data').textContent);
-let activeIdx = 0;
-function dl(name, content, type){const b=new Blob([content],{type});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),800);}
-document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{
-  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===btn));
-  document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==btn.dataset.tab);
-}));
-function renderBoard(){
-  const q=document.getElementById('search').value.trim().toLowerCase(), st=document.getElementById('stage').value;
-  const root=document.getElementById('board-grid'); root.innerHTML='';
-  const list=DATA.concepts.filter(c=>(!st||c.awarenessStage===st)&&(!q||JSON.stringify(c).toLowerCase().includes(q)));
-  if(!list.length){root.innerHTML='<p style="color:var(--muted)">Chưa có concept khớp bộ lọc.</p>';return;}
-  list.forEach((c,i)=>{
-    const el=document.createElement('article'); el.className='card';
-    el.innerHTML='<div class="card-top"><strong>'+c.id+' · '+c.name+'</strong><div><span class="pill">'+c.awarenessStage+'</span>'+(c.selectedTaste?' <span class="pill warn">Taste ★</span>':'')+'</div></div>'
-      +'<div class="thumb">'+(c.imageUrl?'<img src="'+c.imageUrl+'" alt="Ảnh nguồn S0">':'<span style="color:var(--muted);font-size:12px">'+c.imageNote+'</span>')+'</div>'
-      +'<div><strong>Hook 3s:</strong> '+c.hook3s+'</div>'
-      +'<div class="meta-grid"><div><b>Motivator:</b> '+c.motivator+'</div><div><b>Barrier:</b> '+c.barrier+'</div><div><b>Benefit:</b> '+c.benefit+'</div><div><b>CTA:</b> '+c.cta5+'</div></div>'
-      +'<div style="font-size:11px;color:var(--muted)">Provenance: '+c.sourceProvenance+' · '+c.imageNote+'</div>';
-    root.append(el);
-  });
-}
-function renderPrompts(){
-  const list=document.getElementById('prompt-list'), detail=document.getElementById('prompt-detail');
-  list.innerHTML='';
-  DATA.concepts.forEach((c,i)=>{
-    const b=document.createElement('button'); b.type='button'; b.className=i===activeIdx?'active':'';
-    b.textContent=c.id+' · '+c.hookId+' ('+c.awarenessStage+')';
-    b.onclick=()=>{activeIdx=i;renderPrompts();};
-    list.append(b);
-  });
-  const c=DATA.concepts[activeIdx];
-  if(!c){detail.innerHTML='<p>Chưa có concept.</p>';return;}
-  const blocks=[
-    ['1. Mega Prompt JSON', JSON.stringify(c.megaPromptJson,null,2)],
-    ['2. Negative Prompt JSON', JSON.stringify(c.negativePromptJson,null,2)],
-    ['3. Video Prompt / Scene Plan', c.videoPrompt],
-    ['4. Image Prompt', c.imagePrompt],
-    ['5. Voiceover', c.voiceover15s]
-  ];
-  detail.innerHTML='<h2 style="margin:0">'+c.id+' · '+c.hook3s+'</h2>';
-  blocks.forEach(([label,text])=>{
-    const wrap=document.createElement('div');
-    const head=document.createElement('div'); head.className='card-top';
-    const strong=document.createElement('strong'); strong.textContent=label;
-    const copy=document.createElement('button'); copy.type='button'; copy.className='btn'; copy.textContent='Copy';
-    copy.onclick=()=>navigator.clipboard?.writeText(text).then(()=>{copy.textContent='Đã copy';setTimeout(()=>copy.textContent='Copy',1200);});
-    head.append(strong,copy);
-    const pre=document.createElement('pre'); pre.className='codebox'; pre.textContent=text;
-    wrap.append(head,pre); detail.append(wrap);
-  });
-}
-function renderS0(){
-  const grid=document.getElementById('s0-grid'); grid.innerHTML='';
-  if(!DATA.s0Refs.length){grid.innerHTML='<p style="color:var(--muted)">Chưa có ảnh nguồn S0 trong dự án.</p>';return;}
-  DATA.s0Refs.forEach(ref=>{
-    const card=document.createElement('article'); card.className='card';
-    card.innerHTML='<div class="thumb">'+(ref.dataUrl?'<img src="'+ref.dataUrl+'" alt="'+ref.kind+'">':'<span>Không có preview</span>')+'</div><strong>'+ref.kind+'</strong><small style="color:var(--muted)">'+ref.filename+'</small>';
-    grid.append(card);
-  });
-}
-document.getElementById('search').addEventListener('input',renderBoard);
-document.getElementById('stage').addEventListener('change',renderBoard);
-document.getElementById('btn-json').onclick=()=>dl(DATA.meta.sku+'-concepts-data.json',JSON.stringify(DATA,null,2),'application/json');
-document.getElementById('btn-csv').onclick=()=>{
-  const rows=[['ID','HookID','Awareness','Motivator','Hook3s','CTA'],...DATA.concepts.map(c=>[c.id,c.hookId,c.awarenessStage,c.motivator,c.hook3s,c.cta5])];
-  dl(DATA.meta.sku+'-concepts.csv','\\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n'),'text/csv;charset=utf-8');
-};
-renderBoard(); renderPrompts(); renderS0();
+(function(){
+  const DATA = JSON.parse(document.getElementById('concept-data').textContent);
+  const mount = ${runtimeSource};
+  mount(document.getElementById('studio-root'), DATA, { standalone: true });
+})();
 </script>
 </body>
 </html>`;
@@ -419,6 +2602,7 @@ renderBoard(); renderPrompts(); renderS0();
   function compileSocialPlanHtml(data) {
     const jsonPayload = safeScriptJson(data);
     const title = escHtml(`${data.brandMeta.brand} · ${data.brandMeta.sku} — Social Plan Studio`);
+    const runtimeSource = mountSocialPlanStudio.toString().replace(/<\/script>/gi, "<\\/script>");
     return `<!doctype html>
 <html lang="vi">
 <head>
@@ -426,100 +2610,19 @@ renderBoard(); renderPrompts(); renderS0();
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title>
 <style>
-:root{--bg:#FAF5EF;--card:#FFF;--rail:#233B2E;--ink:#1E2420;--muted:#68726B;--line:#E6DFD6;--accent:#184A33;--accent-soft:#E8F3EC;--amber:#FEF3E2;--amber-ink:#8A5710}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.5 "Segoe UI",Inter,system-ui,sans-serif}
-.shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}@media(max-width:900px){.shell{grid-template-columns:1fr}.rail{position:static!important;height:auto!important;flex-direction:row!important;overflow-x:auto}}
-.rail{position:sticky;top:0;height:100vh;padding:18px 12px;background:var(--rail);color:#fff;display:flex;flex-direction:column;gap:8px}
-.rail h2{margin:0 0 8px;font-size:16px}.rail button{text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:rgba(255,255,255,.78);font-weight:700;cursor:pointer}.rail button.active{background:#fff;color:var(--rail)}
-.main{padding:20px 24px 60px;min-width:0;display:grid;gap:16px;align-content:start}
-.hero{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--line);background:linear-gradient(135deg,#F3EDE4 0%,#E9F1EC 100%);padding:22px 24px}
-.hero h1{margin:4px 0 8px;font-size:26px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}@media(max-width:760px){.stats,.grid-2{grid-template-columns:1fr!important}}
-.stat,.card{padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff}.stat b{display:block;font-size:20px;color:var(--accent)}
-.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-size:11px;text-transform:uppercase}
-.pill{display:inline-block;padding:3px 8px;border-radius:999px;font-size:10.5px;font-weight:750;background:var(--accent-soft);color:var(--accent)}
-.status-sel{padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:11.5px;font-weight:700}
-.panel[hidden]{display:none}
-.btn{padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer;font-size:12px}
+  html, body { margin: 0; padding: 0; background: #FAF5EF; color: #221A1E; }
+  ${SOCIAL_PLAN_STUDIO_CSS}
 </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="rail">
-    <h2>Social Plan Studio</h2>
-    <small style="opacity:.75;margin-bottom:8px">${escHtml(data.brandMeta.sku)} · Offline HTML</small>
-    <button type="button" class="active" data-view="calendar">1. Lịch đăng (Calendar)</button>
-    <button type="button" data-view="sku">2. SKU & Định mức</button>
-    <button type="button" data-view="channels">3. Kênh & Waves</button>
-    <button type="button" data-view="shoot">4. Shoot List & Hooks</button>
-    <button type="button" data-view="prompts">5. Prompt Assets</button>
-    <div style="margin-top:auto;display:grid;gap:6px">
-      <button type="button" id="btn-export-json" style="background:rgba(255,255,255,.14);color:#fff">⬇ Xuất JSON</button>
-      <button type="button" id="btn-export-csv" style="background:rgba(255,255,255,.14);color:#fff">⬇ Xuất CSV Lịch</button>
-    </div>
-  </aside>
-  <main class="main">
-    <section class="hero">
-      <span class="eyebrow">Creative Hook Lab · Social Plan Studio (Planar + Offline Safe)</span>
-      <h1>${escHtml(data.brandMeta.brand)} — ${escHtml(data.brandMeta.product)}</h1>
-      <p style="margin:0;color:var(--muted)">${escHtml(data.brandMeta.keyMessage)} · ${escHtml(data.brandMeta.provenanceNote)}</p>
-      <div class="stats" id="hero-stats"></div>
-    </section>
-    <section class="panel card" data-panel="calendar">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><strong>Lịch triển khai theo ngày (lưu trạng thái cục bộ)</strong><span class="pill" id="done-count">0 hoàn tất</span></div>
-      <div style="overflow:auto"><table><thead><tr><th>Ngày</th><th>Wave</th><th>Kênh</th><th>Asset / Variant</th><th>Hook</th><th>Trạng thái</th></tr></thead><tbody id="cal-body"></tbody></table></div>
-    </section>
-    <section class="panel card" data-panel="sku" hidden><div id="sku-box"></div></section>
-    <section class="panel grid-2" data-panel="channels" hidden><div class="card" id="ch-box"></div><div class="card" id="wave-box"></div></section>
-    <section class="panel grid-2" data-panel="shoot" hidden><div class="card" id="shoot-box"></div><div class="card" id="hook-box"></div></section>
-    <section class="panel card" data-panel="prompts" hidden><div id="prompt-box"></div></section>
-  </main>
-</div>
+<div id="studio-root" class="chl-sp-studio"></div>
 <script id="social-plan-data" type="application/json">${jsonPayload}</script>
 <script>
-const DATA=JSON.parse(document.getElementById('social-plan-data').textContent);
-const STORE='social-plan-status:'+DATA.brandMeta.sku;
-let statuses={}; try{statuses=JSON.parse(localStorage.getItem(STORE)||'{}');}catch{}
-function saveStatuses(){try{localStorage.setItem(STORE,JSON.stringify(statuses));}catch{}}
-document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{
-  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b===btn));
-  document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==btn.dataset.view);
-}));
-document.getElementById('hero-stats').innerHTML=[
-  [DATA.skuAllocation.length,'SKU'],
-  [DATA.channels.length,'Kênh phân phối'],
-  [DATA.hooks.length,'Creative Hooks'],
-  [DATA.calendar.length,'Lịch bài / Video plans']
-].map(([n,l])=>'<div class="stat"><b>'+n+'</b><span>'+l+'</span></div>').join('');
-function renderCalendar(){
-  const tbody=document.getElementById('cal-body'); tbody.innerHTML='';
-  let done=0;
-  DATA.calendar.forEach(item=>{
-    const cur=statuses[item.variantId]||item.status||'planned';
-    if(cur==='published') done++;
-    const tr=document.createElement('tr');
-    tr.innerHTML='<td><strong>Ngày '+item.dayNum+'</strong></td><td><span class="pill">'+item.wave+'</span></td><td>'+item.channel+'</td><td><code>'+item.assetId+'</code><br><small>'+item.variantId+'</small></td><td>'+item.hookText+'</td><td></td>';
-    const sel=document.createElement('select'); sel.className='status-sel';
-    [['planned','Kế hoạch'],['filming','Đang quay'],['approved','Đã duyệt'],['published','Đã đăng']].forEach(([v,t])=>sel.add(new Option(t,v,false,v===cur)));
-    sel.onchange=()=>{statuses[item.variantId]=sel.value;saveStatuses();renderCalendar();};
-    tr.lastElementChild.append(sel); tbody.append(tr);
-  });
-  document.getElementById('done-count').textContent=done+'/'+DATA.calendar.length+' đã đăng';
-}
-document.getElementById('sku-box').innerHTML=DATA.skuAllocation.map(s=>'<h3>'+s.sku+' · '+s.name+'</h3><p>Giá: '+s.priceText+' · Video plans: '+s.videoMaster+' · Ảnh S0: '+s.imageMaster+'</p><p><strong>Góc Video:</strong> '+(s.videoAngles.join(' | ')||'—')+'</p>').join('');
-document.getElementById('ch-box').innerHTML='<h3>Kênh triển khai</h3>'+DATA.channels.map(c=>'<p><strong>'+c.name+'</strong> ('+c.group+') — '+c.role+'</p>').join('');
-document.getElementById('wave-box').innerHTML='<h3>Waves chiến dịch</h3>'+DATA.waves.map(w=>'<p><strong>'+w.name+'</strong> — '+w.focus+' ('+w.hooksCount+' hooks)</p>').join('');
-document.getElementById('shoot-box').innerHTML='<h3>Shoot List</h3>'+DATA.shootList.map(s=>'<p><strong>'+s.assetId+' · '+s.variantId+'</strong><br>Bối cảnh: '+s.setting+' · Action: '+s.action+' ('+s.scenesCount+' cảnh)</p>').join('');
-document.getElementById('hook-box').innerHTML='<h3>Hooks & Motivators</h3>'+DATA.hooks.slice(0,20).map(h=>'<p><code>'+h.id+'</code> ['+h.awareness+'] '+h.text+'</p>').join('');
-document.getElementById('prompt-box').innerHTML='<h3>Prompt Assets ('+DATA.promptAssets.length+')</h3><pre style="background:#1c231f;color:#e6ece7;padding:12px;border-radius:10px;overflow:auto;max-height:420px">'+JSON.stringify(DATA.promptAssets,null,2).replace(/</g,'&lt;')+'</pre>';
-function dl(name,content,type){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),800);}
-document.getElementById('btn-export-json').onclick=()=>dl(DATA.brandMeta.sku+'-social-plan.json',JSON.stringify(DATA,null,2),'application/json');
-document.getElementById('btn-export-csv').onclick=()=>{
-  const rows=[['Day','Wave','Channel','SKU','AssetID','VariantID','Hook','Status'],...DATA.calendar.map(c=>[c.dayNum,c.wave,c.channel,c.sku,c.assetId,c.variantId,c.hookText,statuses[c.variantId]||c.status])];
-  dl(DATA.brandMeta.sku+'-social-plan.csv','\\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n'),'text/csv;charset=utf-8');
-};
-renderCalendar();
+(function(){
+  const DATA = JSON.parse(document.getElementById('social-plan-data').textContent);
+  const mount = ${runtimeSource};
+  mount(document.getElementById('studio-root'), DATA, { standalone: true });
+})();
 </script>
 </body>
 </html>`;
@@ -540,6 +2643,9 @@ renderCalendar();
     buildConceptsCsv,
     compileConceptDetailHtml,
     compileSocialPlanHtml,
+    ensureStudioStyles,
+    mountConceptStudio,
+    mountSocialPlanStudio,
     downloadFile
   };
 })(globalThis);

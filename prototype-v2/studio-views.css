@@ -870,7 +870,110 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ================= VIEW 5: DELIVERABLES (SOCIAL PLAN + CONCEPT DETAIL) ================= */
+/* ================= VIEW 5: DELIVERABLES (COMPACT BAR + LIVE INTERACTIVE STUDIO) ================= */
+.sv-export-bar {
+  padding: 14px 18px;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.12));
+  border-radius: 16px;
+  background: var(--at-bg-surface, #FFFFFF);
+  box-shadow: var(--at-shadow-card, 0 1px 2px rgba(14, 23, 19, 0.04));
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.sv-export-bar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sv-live-switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--wc-surface-alt, #F7F6F1);
+  border: 1px solid var(--at-hairline-strong, rgba(18, 60, 45, 0.16));
+}
+.sv-live-switch button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--at-ink-secondary, #394740);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.sv-live-switch button:hover {
+  color: var(--at-ink-primary, #0E1713);
+}
+.sv-live-switch button.is-active {
+  background: var(--at-btn-forest-bg, #123C2D);
+  color: var(--at-btn-forest-ink, #FFFFFF);
+}
+.sv-export-gates-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  padding-top: 10px;
+  border-top: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.10));
+}
+.sv-gate-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sv-gate-label {
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--at-ink-muted, #627068);
+}
+.sv-live-studio-shell {
+  border-radius: 22px;
+  border: 1px solid var(--at-hairline-strong, rgba(18, 60, 45, 0.16));
+  box-shadow: var(--at-shadow-lift, 0 16px 36px -10px rgba(14, 23, 19, 0.16));
+  overflow: hidden;
+  background: #FAF6F1;
+  margin-bottom: 16px;
+}
+.sv-live-studio-shell.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  border-radius: 0;
+  overflow: auto;
+  margin-bottom: 0;
+}
+.sv-fullscreen-head {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  background: #2C1E17;
+  color: #FAF6F1;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.sv-fullscreen-head[hidden],
+.sv-live-studio-mount[hidden] {
+  display: none !important;
+}
+.sv-live-studio-mount {
+  min-width: 0;
+}
+
 .sv-export-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

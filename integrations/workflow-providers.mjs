@@ -128,8 +128,12 @@ async function openRouterGet(url, apiKey, maxBytes, options) {
 async function lookupOpenRouterGeneration(apiKey, providerRunId, options = {}) {
   if (!providerRunId || !/^[a-zA-Z0-9._:-]{4,160}$/u.test(providerRunId)) return null;
   const url = `${OPENROUTER_GENERATION_URL}?id=${encodeURIComponent(providerRunId)}`;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    if (attempt > 0) await backoff(1, options);
+  const delays = [0, 1_500, 2_000, 2_500];
+  for (let attempt = 0; attempt < delays.length; attempt += 1) {
+    if (delays[attempt] > 0) {
+      if (typeof options?.sleepImpl === 'function') await options.sleepImpl(delays[attempt]);
+      else await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+    }
     try {
       const { response, bytes } = await fetchAndReadWithTimeout(url, {
         method: 'GET',

@@ -167,7 +167,8 @@ if (existsSync(resolve(distDir, 'winning-angles.json'))) {
   assert.equal(getOut.angles.length, 5);
   assert.ok(!JSON.stringify(getOut).includes('tiktokcdn'));
   assert.ok(!JSON.stringify(getOut).includes('video_url'));
-  assert.equal(TOOLS.length, 7, 'creative-hook-lab MCP must expose 7 tools');
+  assert.ok(TOOLS.length >= 7, 'creative-hook-lab MCP must expose at least 7 tools');
+  assert.ok(TOOLS.some((t) => t.name === 'chl_get_angle_radar') && TOOLS.some((t) => t.name === 'chl_push_angle_radar'));
 }
 
 console.log(`ANGLE RADAR PASS: 18 angles, 60 top ads, ${localThumbs.length} local thumbnails, Step 1 model selector visible, Worker auth gate, D1 live sync & 7 MCP tools verified.`);

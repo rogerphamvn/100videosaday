@@ -3,6 +3,7 @@ import { handleWorkflow } from './workflow.mjs';
 import { handleMedia } from './media-runtime.mjs';
 import { handleEvgHandoff } from './evg-handoff.mjs';
 import { handleAngleRadarApi } from './angle-radar-api.mjs';
+import { handleAgentBridge } from './agent-bridge.mjs';
 import { advanceAutopilot, handleAutopilot } from './autopilot.mjs';
 import { preflightWorkflowProviders } from '../integrations/provider-preflight.mjs';
 import { ensureAiCachePolicy } from '../integrations/workflow-cache.mjs';
@@ -39,6 +40,7 @@ const PRIVATE_ASSETS = new Map([
   ['/workflow-canvas.css', '/workflow-canvas.css'],
   ['/rd-report-parser.js', '/rd-report-parser.js'],
   ['/evg-handoff-ui.js', '/evg-handoff-ui.js'],
+  ['/agent-bridge-ui.js', '/agent-bridge-ui.js'],
   ['/studio-views.css', '/studio-views.css'],
   ['/studio-views.js', '/studio-views.js'],
   ['/studio-atelier.css', '/studio-atelier.css'],
@@ -402,55 +404,48 @@ async function logout(request, env, session) {
   return json({ authenticated: false }, 200, { 'Set-Cookie': clearSessionCookie() });
 }
 
+async function authenticateIntegrationRequest(request, env) {
+  const authHeader = request.headers.get('Authorization') || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const expectedEvgToken = String(env.EVG_TOKEN || '').trim();
+    if (!expectedEvgToken) return { error: json({ error: 'evg_integration_not_configured' }, 503) };
+    const providedToken = authHeader.slice(7).trim();
+    if (!providedToken || !await constantTimeEqual(providedToken, expectedEvgToken)) {
+      return { error: json({ error: 'unauthorized' }, 401) };
+    }
+    return { authMode: 'api_token' };
+  }
+  if (request.method === 'POST' && !assertSameOrigin(request)) {
+    return { error: json({ error: 'origin_forbidden' }, 403) };
+  }
+  const integrationSession = await authenticate(request, env);
+  if (!integrationSession) return { error: json({ error: 'authentication_required' }, 401) };
+  return { authMode: 'session_ui' };
+}
+
+function applyBaseHeaders(response) {
+  const secured = new Response(response.body, response);
+  for (const [key, value] of Object.entries(BASE_HEADERS)) secured.headers.set(key, value);
+  return secured;
+}
+
 async function handleApi(request, env, pathname) {
   if (pathname === '/api/integrations/evg/handoff' || pathname.startsWith('/api/integrations/evg/handoff/')) {
-    const authHeader = request.headers.get('Authorization') || '';
-    let authMode = '';
-    if (authHeader.startsWith('Bearer ')) {
-      const expectedEvgToken = String(env.EVG_TOKEN || '').trim();
-      if (!expectedEvgToken) return json({ error: 'evg_integration_not_configured' }, 503);
-      const providedToken = authHeader.slice(7).trim();
-      if (!providedToken || !await constantTimeEqual(providedToken, expectedEvgToken)) {
-        return json({ error: 'unauthorized' }, 401);
-      }
-      authMode = 'api_token';
-    } else {
-      if (request.method === 'POST' && !assertSameOrigin(request)) {
-        return json({ error: 'origin_forbidden' }, 403);
-      }
-      const evgSession = await authenticate(request, env);
-      if (!evgSession) return json({ error: 'authentication_required' }, 401);
-      authMode = 'session_ui';
-    }
-    const response = await handleEvgHandoff(request, env, authMode);
-    const secured = new Response(response.body, response);
-    for (const [key, value] of Object.entries(BASE_HEADERS)) secured.headers.set(key, value);
-    return secured;
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleEvgHandoff(request, env, auth.authMode));
   }
 
   if (pathname === '/api/integrations/angle-radar') {
-    const authHeader = request.headers.get('Authorization') || '';
-    let authMode = '';
-    if (authHeader.startsWith('Bearer ')) {
-      const expectedEvgToken = String(env.EVG_TOKEN || '').trim();
-      if (!expectedEvgToken) return json({ error: 'evg_integration_not_configured' }, 503);
-      const providedToken = authHeader.slice(7).trim();
-      if (!providedToken || !await constantTimeEqual(providedToken, expectedEvgToken)) {
-        return json({ error: 'unauthorized' }, 401);
-      }
-      authMode = 'api_token';
-    } else {
-      if (request.method === 'POST' && !assertSameOrigin(request)) {
-        return json({ error: 'origin_forbidden' }, 403);
-      }
-      const radarSession = await authenticate(request, env);
-      if (!radarSession) return json({ error: 'authentication_required' }, 401);
-      authMode = 'session_ui';
-    }
-    const response = await handleAngleRadarApi(request, env, authMode);
-    const secured = new Response(response.body, response);
-    for (const [key, value] of Object.entries(BASE_HEADERS)) secured.headers.set(key, value);
-    return secured;
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleAngleRadarApi(request, env, auth.authMode));
+  }
+
+  if (pathname === '/api/integrations/agent-bridge' || pathname.startsWith('/api/integrations/agent-bridge/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleAgentBridge(request, env, auth.authMode, pathname));
   }
 
   if (request.method === 'POST' && !assertSameOrigin(request)) {

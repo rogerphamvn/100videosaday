@@ -8,8 +8,9 @@
  *   4. Offline Social Plan Studio HTML + Concept Detail Studio HTML compilation
  *
  * Env:
- *   HOOKLAB_BASE_URL  (default: https://100videosaday.happy-candlevn.workers.dev)
- *   EVG_TOKEN         (Cloudflare Worker Secret for server-to-server Bearer auth)
+ *   HOOKLAB_BASE_URL / CHL_BASE_URL  (default: https://100videosaday.happy-candlevn.workers.dev)
+ *   EVG_TOKEN / CHL_EVG_TOKEN        (Cloudflare Worker Secret for server-to-server Bearer auth)
+ *   CHL_AGENT_ID                     (optional default coding agent: antigravity | codex | claude)
  */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -18,9 +19,10 @@ import { parseRdReport, buildAntigravityMcpPrompt } from '../integrations/rd-rep
 import { evaluateHandoffGates } from '../integrations/evg-handoff.mjs';
 import '../prototype-v2/deliverables-export.js';
 
-const DEFAULT_BASE_URL = (process.env.HOOKLAB_BASE_URL || 'https://100videosaday.happy-candlevn.workers.dev').replace(/\/+$/, '');
-const SERVER_INFO = { name: 'creative-hook-lab', version: '0.21.0' };
+const DEFAULT_BASE_URL = (process.env.HOOKLAB_BASE_URL || process.env.CHL_BASE_URL || 'https://100videosaday.happy-candlevn.workers.dev').replace(/\/+$/, '');
+const SERVER_INFO = { name: 'creative-hook-lab', version: '0.22.0' };
 const PROTOCOL_VERSION = '2024-11-05';
+const VALID_AGENT_IDS = new Set(['antigravity', 'codex', 'claude']);
 
 export const TOOLS = [
   {
@@ -106,8 +108,112 @@ export const TOOLS = [
         baseUrl: { type: 'string', description: 'Optional override for HOOKLAB_BASE_URL.' }
       }
     }
+  },
+  {
+    name: 'chl_agent_heartbeat',
+    description: 'Send a live MCP heartbeat for a coding agent (antigravity, codex, or claude) to Creative Hook Lab so its quota node shows Online.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        agent_id: { type: 'string', enum: ['antigravity', 'codex', 'claude'], description: 'Coding agent ID (defaults to CHL_AGENT_ID env var).' },
+        capabilities: {
+          oneOf: [{ type: 'array', items: { type: 'string' } }, { type: 'object' }],
+          description: 'Optional list/map of available local quota capabilities.'
+        },
+        client_version: { type: 'string', description: 'Optional local client version.' },
+        baseUrl: { type: 'string', description: 'Optional override for HOOKLAB_BASE_URL.' }
+      }
+    }
+  },
+  {
+    name: 'chl_list_agent_jobs',
+    description: 'List queued or completed coding-agent quota jobs from Creative Hook Lab (/api/integrations/agent-bridge/jobs).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        agent_id: { type: 'string', enum: ['antigravity', 'codex', 'claude'], description: 'Optional filter by coding agent ID.' },
+        status: { type: 'string', enum: ['queued', 'claimed', 'complete', 'failed', 'cancelled'], description: 'Optional filter by job status.' },
+        project_id: { type: 'string', description: 'Optional filter by projectId.' },
+        limit: { type: 'integer', description: 'Optional max jobs to return (1-100).' },
+        baseUrl: { type: 'string', description: 'Optional override for HOOKLAB_BASE_URL.' }
+      }
+    }
+  },
+  {
+    name: 'chl_claim_agent_job',
+    description: 'Atomically claim a queued coding-agent job before executing it using the local agent quota.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        job_id: { type: 'string', description: 'Job ID to claim (e.g. agjob_...).' },
+        agent_id: { type: 'string', enum: ['antigravity', 'codex', 'claude'], description: 'Coding agent ID (defaults to CHL_AGENT_ID env var).' },
+        baseUrl: { type: 'string', description: 'Optional override for HOOKLAB_BASE_URL.' }
+      },
+      required: ['job_id']
+    }
+  },
+  {
+    name: 'chl_submit_agent_job',
+    description: 'Submit the real output (script, JSON, image/video asset URL, or failure reason) for a coding-agent job back to Creative Hook Lab.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        job_id: { type: 'string', description: 'Job ID to complete.' },
+        agent_id: { type: 'string', enum: ['antigravity', 'codex', 'claude'], description: 'Coding agent ID (defaults to CHL_AGENT_ID env var).' },
+        result: {
+          oneOf: [{ type: 'object' }, { type: 'string' }],
+          description: 'Generated output object or text produced by the coding agent.'
+        },
+        asset_url: { type: 'string', description: 'Optional generated media asset URL.' },
+        status: { type: 'string', enum: ['complete', 'failed'], description: 'Final job status (default: complete).' },
+        error_message: { type: 'string', description: 'Error message if status is failed.' },
+        baseUrl: { type: 'string', description: 'Optional override for HOOKLAB_BASE_URL.' }
+      },
+      required: ['job_id']
+    }
   }
 ];
+
+function resolveToken(env) {
+  const token = String(env.EVG_TOKEN || env.CHL_EVG_TOKEN || '').trim();
+  if (!token) throw new Error('EVG_TOKEN (or CHL_EVG_TOKEN) environment variable is required.');
+  return token;
+}
+
+function resolveBase(args, env) {
+  return String(args?.baseUrl || env.HOOKLAB_BASE_URL || env.CHL_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
+}
+
+function resolveAgentId(args, env, { required = true } = {}) {
+  const raw = String(args?.agent_id || args?.agentId || env.CHL_AGENT_ID || '').trim().toLowerCase();
+  if (!raw) {
+    if (required) throw new Error('agent_id is required (or set CHL_AGENT_ID environment variable).');
+    return '';
+  }
+  if (!VALID_AGENT_IDS.has(raw)) {
+    throw new Error(`Invalid agent_id "${raw}". Must be one of: antigravity, codex, claude.`);
+  }
+  return raw;
+}
+
+async function callHookLabApi(fetchImpl, base, pathUrl, { method = 'GET', token, body } = {}) {
+  const headers = {
+    Accept: 'application/json',
+    'User-Agent': `CreativeHookLab-MCP/${SERVER_INFO.version}`,
+    Authorization: `Bearer ${token}`
+  };
+  const init = { method, headers };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(body);
+  }
+  const res = await fetchImpl(`${base}${pathUrl}`, init);
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(`Hook Lab returned HTTP ${res.status}: ${payload.message || payload.error || 'unknown_error'}`);
+  }
+  return payload;
+}
 
 async function resolveHandoffArg(args) {
   if (args?.handoff && typeof args.handoff === 'object') return args.handoff;
@@ -228,27 +334,84 @@ export async function handleToolCall(name, args = {}, deps = {}) {
   }
 
   if (name === 'chl_push_angle_radar') {
-    const token = String(env.EVG_TOKEN || '').trim();
-    if (!token) throw new Error('EVG_TOKEN environment variable is required for remote push.');
+    const token = resolveToken(env);
     let report = args?.report && typeof args.report === 'object' ? args.report : null;
     if (!report && typeof args?.filePath === 'string' && args.filePath.trim()) {
       report = JSON.parse(await readFile(args.filePath.trim(), 'utf8'));
     }
     if (!report) throw new Error('Provide either report object or filePath.');
-    const base = String(args.baseUrl || env.HOOKLAB_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
-    const res = await fetchImpl(`${base}/api/integrations/angle-radar`, {
+    const base = resolveBase(args, env);
+    const payload = await callHookLabApi(fetchImpl, base, '/api/integrations/angle-radar', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'User-Agent': 'CreativeHookLab-MCP/0.21.0',
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify(report)
+      token,
+      body: report
     });
-    const payload = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(`Hook Lab returned HTTP ${res.status}: ${payload.message || payload.error || 'unknown_error'}`);
     return { ok: true, baseUrl: base, ...payload };
+  }
+
+  if (name === 'chl_agent_heartbeat') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const agentId = resolveAgentId(args, env, { required: true });
+    const payload = await callHookLabApi(fetchImpl, base, '/api/integrations/agent-bridge/heartbeat', {
+      method: 'POST',
+      token,
+      body: {
+        agentId,
+        capabilities: args?.capabilities ?? null,
+        clientVersion: args?.client_version || SERVER_INFO.version
+      }
+    });
+    return { ok: true, baseUrl: base, ...payload };
+  }
+
+  if (name === 'chl_list_agent_jobs') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const agentId = resolveAgentId(args, env, { required: false });
+    const qs = new URLSearchParams();
+    if (agentId) qs.set('agentId', agentId);
+    if (args?.status) qs.set('status', String(args.status));
+    if (args?.project_id) qs.set('projectId', String(args.project_id));
+    if (args?.limit) qs.set('limit', String(args.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const payload = await callHookLabApi(fetchImpl, base, `/api/integrations/agent-bridge/jobs${suffix}`, {
+      method: 'GET',
+      token
+    });
+    return { ...payload, identifiedAs: env.CHL_AGENT_ID || null };
+  }
+
+  if (name === 'chl_claim_agent_job') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const jobId = String(args?.job_id || '').trim();
+    if (!jobId) throw new Error('job_id is required.');
+    const agentId = resolveAgentId(args, env, { required: true });
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/agent-bridge/jobs/${encodeURIComponent(jobId)}/claim`, {
+      method: 'POST',
+      token,
+      body: { agentId, claimedBy: `${agentId}-mcp` }
+    });
+  }
+
+  if (name === 'chl_submit_agent_job') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const jobId = String(args?.job_id || '').trim();
+    if (!jobId) throw new Error('job_id is required.');
+    const agentId = resolveAgentId(args, env, { required: true });
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/agent-bridge/jobs/${encodeURIComponent(jobId)}/complete`, {
+      method: 'POST',
+      token,
+      body: {
+        agentId,
+        status: args?.status || 'complete',
+        result: args?.result ?? null,
+        assetUrl: args?.asset_url || null,
+        errorMessage: args?.error_message || null
+      }
+    });
   }
 
   throw new Error(`Unknown tool: ${name}`);
