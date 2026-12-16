@@ -1360,6 +1360,66 @@ code, pre, kbd, .sv-json-pre, .ar-bar-code, .sv-table td:first-child {
   }
 }
 
+/* ---------- Light-Surface Modals Contrast Guard (Thiết lập chạy + 3-Agent Hub) ---------- */
+.wc-provider-dialog,
+.wc-agent-bridge {
+  color: #18201b !important;
+}
+
+.wc-provider-dialog h2,
+.wc-provider-dialog h3,
+.wc-provider-dialog h4,
+.wc-provider-dialog strong,
+.wc-agent-bridge h2,
+.wc-agent-bridge h3,
+.wc-agent-bridge h4,
+.wc-agent-bridge strong,
+.wc-agent-bridge summary {
+  color: #142219 !important;
+}
+
+.wc-provider-dialog p,
+.wc-provider-dialog label,
+.wc-provider-dialog small,
+.wc-agent-bridge p,
+.wc-agent-bridge label,
+.wc-agent-bridge small {
+  color: #46544b !important;
+}
+
+.wc-provider-dialog .wc-button:not(.wc-button-dark):not(.wc-button-run),
+.wc-agent-bridge .wc-button:not(.wc-button-dark):not(.wc-button-run) {
+  background: #f5f7f5 !important;
+  color: #142219 !important;
+  border: 1px solid #cbd6cf !important;
+}
+
+.wc-provider-dialog .wc-button:not(.wc-button-dark):not(.wc-button-run):hover,
+.wc-agent-bridge .wc-button:not(.wc-button-dark):not(.wc-button-run):hover {
+  background: #e9f2ec !important;
+  border-color: #82a88f !important;
+}
+
+.wc-provider-dialog input,
+.wc-provider-dialog select,
+.wc-provider-dialog textarea,
+.wc-agent-bridge input,
+.wc-agent-bridge select,
+.wc-agent-bridge textarea {
+  background: #ffffff !important;
+  color: #142219 !important;
+  border: 1px solid #cbd6cf !important;
+}
+
+.wc-agent-bridge code,
+.wc-agent-bridge pre {
+  background: #141c17 !important;
+  color: #e6f4ea !important;
+  border: 1px solid #26382d !important;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
 /* ---------- Reduced Motion Enforcement ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

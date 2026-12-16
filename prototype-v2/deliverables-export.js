@@ -448,7 +448,7 @@
     .chl-cd-studio h1,
     .chl-cd-studio h2,
     .chl-cd-studio h3 {
-      font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      font-family: 'Playfair Display', 'Be Vietnam Pro', 'Times New Roman', serif;
       letter-spacing: -0.01em;
     }
     .chl-cd-studio .cd-mono,
@@ -480,11 +480,11 @@
       border: 1.5px solid var(--terracotta);
       display: grid; place-items: center;
       background: #FFFDFB; color: var(--terracotta);
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: 'Playfair Display', 'Be Vietnam Pro', serif;
       font-weight: 700; font-size: 15px; flex-shrink: 0;
     }
     .chl-cd-studio .cd-brand-title {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: 'Playfair Display', 'Be Vietnam Pro', serif;
       font-size: 18px; font-weight: 700; letter-spacing: 0.01em;
       color: var(--ink); line-height: 1.15;
     }
@@ -577,7 +577,7 @@
     .chl-cd-studio .cd-kpi-mini { text-align: center; }
     .chl-cd-studio .cd-kpi-mini strong {
       display: block; font-size: 18px;
-      font-family: 'Playfair Display', Georgia, serif; color: var(--ink);
+      font-family: 'Playfair Display', 'Be Vietnam Pro', serif; color: var(--ink);
     }
     .chl-cd-studio .cd-kpi-mini span {
       font-size: 10px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em;
@@ -920,7 +920,7 @@
     .chl-sp-studio h2,
     .chl-sp-studio h3,
     .chl-sp-studio .sp-serif {
-      font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      font-family: 'Playfair Display', 'Be Vietnam Pro', 'Times New Roman', serif;
       letter-spacing: -0.015em;
     }
     .chl-sp-studio pre,
@@ -960,7 +960,7 @@
       width: 44px; height: 44px; border-radius: 999px;
       background: #FFF; color: #3F1D38;
       display: flex; align-items: center; justify-content: center;
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: 'Playfair Display', 'Be Vietnam Pro', serif;
       font-weight: 700; font-size: 16px; letter-spacing: -0.04em;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
       cursor: pointer; border: 2px solid #EAD7D1;
@@ -1045,7 +1045,7 @@
       gap: 10px 12px; align-content: space-between;
     }
     .chl-sp-studio .sp-h-stat .v {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: 'Playfair Display', 'Be Vietnam Pro', serif;
       font-size: 22px; font-weight: 700; color: #2F1B30; line-height: 1.05;
     }
     .chl-sp-studio .sp-h-stat .l { font-size: 10.5px; color: var(--muted); margin-top: 2px; font-weight: 600; }
@@ -1122,7 +1122,7 @@
     .chl-sp-studio .sp-ig-avatar {
       width: 42px; height: 42px; border-radius: 999px;
       background: linear-gradient(135deg, #3F1D38, #8C6A5D); color: #FFF;
-      font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 15px;
+      font-family: 'Playfair Display', 'Be Vietnam Pro', serif; font-weight: 700; font-size: 15px;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 2px solid #EAD7D1;
     }
     .chl-sp-studio .sp-ig-stats { display: flex; gap: 12px; font-size: 11px; color: var(--ink-soft); }
