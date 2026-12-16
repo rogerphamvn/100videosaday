@@ -217,7 +217,10 @@ for (const [mediaType, modelId] of kieExpected) {
   const apimartFallback = await discoverMediaModels('apimart', 'video', {}, { allowFallback: true });
   assert.equal(apimartFallback.source, 'curated_fallback');
   assert.equal(apimartFallback.warning, 'media_provider_not_configured');
-  assert.equal(apimartFallback.models.length, 6);
+  assert.equal(apimartFallback.models.length, 7);
+  assert.ok(apimartFallback.models.some((m) => m.modelId === 'happywan-prime' && m.adapterImplemented));
+  const apimartImgFallback = await discoverMediaModels('apimart', 'image', {}, { allowFallback: true });
+  assert.ok(apimartImgFallback.models.some((m) => m.modelId === 'gpt-image-2.6-flare' && m.adapterImplemented));
 
   const kieLive = await discoverMediaModels('kie', 'image', env, {
     fetchImpl: async () => Response.json({ code: 200, data: 80 })
@@ -347,7 +350,7 @@ for (const [mediaType, modelId] of kieExpected) {
   assert.equal(catalogRes.status, 200);
   const catalogBody = await catalogRes.json();
   assert.equal(catalogBody.provider, 'apimart');
-  assert.equal(catalogBody.models.length, 4);
+  assert.equal(catalogBody.models.length, 5);
 
   let called = 0;
   const blockedSubmit = await handleMedia(new Request('https://studio.example/api/media/jobs', {
@@ -436,4 +439,4 @@ for (const [mediaType, modelId] of kieExpected) {
   assert.equal(blockedCalls, 0);
 }
 
-console.log('APIMART + KIE MEDIA & OPUS 5.5 ROUTER PASS: 10 APIMart + 7 KIE models, KIE Anthropic Messages Opus 5.5 routing, AES-GCM vault, free key check, submit/poll/extract, SSRF allowlist & execution-OFF guard.');
+console.log('APIMART + KIE MEDIA & OPUS 5.5 ROUTER PASS: 12 APIMart + 7 KIE models, KIE Anthropic Messages Opus 5.5 routing, AES-GCM vault, free key check, submit/poll/extract, SSRF allowlist & execution-OFF guard.');
