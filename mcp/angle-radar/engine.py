@@ -554,6 +554,7 @@ def push_remote(base_url, token, home=None, timeout=30):
         headers={
             "Content-Type": "application/json",
             "Accept": "application/json",
+            "User-Agent": "CreativeHookLab-AngleRadar-MCP/1.0",
             "Authorization": f"Bearer {token}",
         },
     )

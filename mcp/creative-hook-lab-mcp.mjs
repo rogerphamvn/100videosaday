@@ -153,6 +153,7 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        'User-Agent': 'CreativeHookLab-MCP/0.21.0',
         Authorization: `Bearer ${token}`
       },
       body: JSON.stringify(body)
@@ -171,7 +172,7 @@ export async function handleToolCall(name, args = {}, deps = {}) {
     if (args.sku) qs.set('sku', String(args.sku));
     const res = await fetchImpl(`${base}/api/integrations/evg/handoff?${qs.toString()}`, {
       method: 'GET',
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }
+      headers: { Accept: 'application/json', 'User-Agent': 'CreativeHookLab-MCP/0.21.0', Authorization: `Bearer ${token}` }
     });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`Hook Lab returned HTTP ${res.status}: ${payload.message || payload.error || 'unknown_error'}`);
@@ -206,7 +207,7 @@ export async function handleToolCall(name, args = {}, deps = {}) {
     const base = String(args.baseUrl || env.HOOKLAB_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
     const res = await fetchImpl(`${base}/api/integrations/angle-radar`, {
       method: 'GET',
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }
+      headers: { Accept: 'application/json', 'User-Agent': 'CreativeHookLab-MCP/0.21.0', Authorization: `Bearer ${token}` }
     });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`Hook Lab returned HTTP ${res.status}: ${payload.message || payload.error || 'unknown_error'}`);
@@ -240,6 +241,7 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        'User-Agent': 'CreativeHookLab-MCP/0.21.0',
         Authorization: `Bearer ${token}`
       },
       body: JSON.stringify(report)

@@ -404,9 +404,10 @@ async function handleApi(request, env, pathname) {
     const authHeader = request.headers.get('Authorization') || '';
     let authMode = '';
     if (authHeader.startsWith('Bearer ')) {
-      if (!env.EVG_TOKEN) return json({ error: 'evg_integration_not_configured' }, 503);
+      const expectedEvgToken = String(env.EVG_TOKEN || '').trim();
+      if (!expectedEvgToken) return json({ error: 'evg_integration_not_configured' }, 503);
       const providedToken = authHeader.slice(7).trim();
-      if (!providedToken || !await constantTimeEqual(providedToken, env.EVG_TOKEN)) {
+      if (!providedToken || !await constantTimeEqual(providedToken, expectedEvgToken)) {
         return json({ error: 'unauthorized' }, 401);
       }
       authMode = 'api_token';
@@ -428,9 +429,10 @@ async function handleApi(request, env, pathname) {
     const authHeader = request.headers.get('Authorization') || '';
     let authMode = '';
     if (authHeader.startsWith('Bearer ')) {
-      if (!env.EVG_TOKEN) return json({ error: 'evg_integration_not_configured' }, 503);
+      const expectedEvgToken = String(env.EVG_TOKEN || '').trim();
+      if (!expectedEvgToken) return json({ error: 'evg_integration_not_configured' }, 503);
       const providedToken = authHeader.slice(7).trim();
-      if (!providedToken || !await constantTimeEqual(providedToken, env.EVG_TOKEN)) {
+      if (!providedToken || !await constantTimeEqual(providedToken, expectedEvgToken)) {
         return json({ error: 'unauthorized' }, 401);
       }
       authMode = 'api_token';
