@@ -318,10 +318,15 @@ function extractCitations(payload) {
     try {
       const url = new URL(rawUrl);
       if (url.protocol !== 'https:' || url.username || url.password) continue;
+      const rawTitle = typeof citation?.title === 'string' ? citation.title.trim() : '';
+      const rawSnippet = typeof citation?.content === 'string' ? citation.content.trim()
+        : typeof citation?.snippet === 'string' ? citation.snippet.trim()
+        : typeof citation?.text === 'string' ? citation.text.trim()
+        : '';
       citations.push({
         url: url.href,
-        title: typeof citation?.title === 'string' ? citation.title.trim().slice(0, 500) : '',
-        snippet: typeof citation?.content === 'string' ? citation.content.trim().slice(0, 2_000) : ''
+        title: (rawTitle || url.hostname).slice(0, 500),
+        snippet: (rawSnippet || rawTitle || url.href).slice(0, 2_000)
       });
     } catch { /* ignore malformed provider citations */ }
   }
@@ -634,16 +639,22 @@ async function callOpenRouterJson({ modelId, stage, system, content, imageInput 
   }
   let responseIsByok = payload?.usage?.is_byok;
   let effectiveCost = reportedCost;
+  let genData = null;
   if (reservation && pilotBillingMode(env) === PILOT_BILLING_MODES.openrouterCredits && responseIsByok === undefined) {
-    const gen = await lookupOpenRouterGeneration(apiKey, providerRunId, options);
-    if (typeof gen?.is_byok === 'boolean') responseIsByok = gen.is_byok;
-    if (effectiveCost === null) effectiveCost = safeNumber(gen?.total_cost);
+    genData = await lookupOpenRouterGeneration(apiKey, providerRunId, options);
+    if (typeof genData?.is_byok === 'boolean') responseIsByok = genData.is_byok;
+    if (effectiveCost === null) effectiveCost = safeNumber(genData?.total_cost);
   }
   const settledKnown = { actualUsd: effectiveCost, providerRunId };
   if (reservation && pilotBillingMode(env) === PILOT_BILLING_MODES.openrouterCredits && responseIsByok !== false) {
     await throwBudgetReconciling(reservation, responseIsByok === true ? 'byok_route_used' : 'byok_route_unverified', env, settledKnown);
   }
-  if (webSearch && Number(payload?.usage?.server_tool_use?.web_search_requests) !== 1) {
+  const extractedCitations = extractCitations(payload);
+  const rawSearchReqs = payload?.usage?.server_tool_use?.web_search_requests;
+  const genSearchResults = safeNumber(genData?.num_search_results);
+  const webSearchVerified = Number(rawSearchReqs) === 1
+    || (rawSearchReqs === undefined && ((genSearchResults !== null && genSearchResults >= 1 && genSearchResults <= 5) || (extractedCitations.length >= 1 && extractedCitations.length <= 5)));
+  if (webSearch && !webSearchVerified) {
     if (reservation) await throwBudgetReconciling(reservation, 'web_search_usage_unverified', env, settledKnown);
     throw new WorkflowProviderError('web_search_usage_unverified', 'OpenRouter did not confirm exactly one bounded web-search request.', 502);
   }
