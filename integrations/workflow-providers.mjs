@@ -16,6 +16,7 @@ import negativePromptSchema from '../contracts/negative-prompt.schema.json' with
 const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
 const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_KEY_URL = 'https://openrouter.ai/api/v1/key';
+const OPENROUTER_GENERATION_URL = 'https://openrouter.ai/api/v1/generation';
 const KIE_ANTHROPIC_MESSAGES_URL = 'https://api.kie.ai/anthropic/v1/messages';
 const KIE_ANTHROPIC_VERSION = '2023-06-01';
 const MAX_PROVIDER_RESPONSE_BYTES = 1_048_576;
@@ -122,6 +123,24 @@ async function openRouterGet(url, apiKey, maxBytes, options) {
     await backoff(attempt, options);
   }
   throw new WorkflowProviderError('openrouter_get_unavailable', 'OpenRouter metadata GET failed.', 502);
+}
+
+async function lookupOpenRouterGeneration(apiKey, providerRunId, options = {}) {
+  if (!providerRunId || !/^[a-zA-Z0-9._:-]{4,160}$/u.test(providerRunId)) return null;
+  const url = `${OPENROUTER_GENERATION_URL}?id=${encodeURIComponent(providerRunId)}`;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt > 0) await backoff(1, options);
+    try {
+      const { response, bytes } = await fetchAndReadWithTimeout(url, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' }
+      }, 8_000, MAX_PROVIDER_RESPONSE_BYTES, fetchImpl(options));
+      if (!response.ok) continue;
+      const data = decodeJson(bytes, 'openrouter_generation_invalid')?.data;
+      if (data && typeof data === 'object') return data;
+    } catch { /* fall back to unverified if lookup is unavailable */ }
+  }
+  return null;
 }
 
 function decodeJson(bytes, code = 'provider_invalid_response') {
@@ -609,23 +628,30 @@ async function callOpenRouterJson({ modelId, stage, system, content, imageInput 
     if (reservation) await throwBudgetReconciling(reservation, 'provider_model_mismatch', env, knownSettlement);
     throw new WorkflowProviderError('prompt_author_model_mismatch', 'Actual prompt author is outside the approved model family.', 502, { requestedModelId: modelId, actualModelId });
   }
-  const responseIsByok = payload?.usage?.is_byok;
+  let responseIsByok = payload?.usage?.is_byok;
+  let effectiveCost = reportedCost;
+  if (reservation && pilotBillingMode(env) === PILOT_BILLING_MODES.openrouterCredits && responseIsByok === undefined) {
+    const gen = await lookupOpenRouterGeneration(apiKey, providerRunId, options);
+    if (typeof gen?.is_byok === 'boolean') responseIsByok = gen.is_byok;
+    if (effectiveCost === null) effectiveCost = safeNumber(gen?.total_cost);
+  }
+  const settledKnown = { actualUsd: effectiveCost, providerRunId };
   if (reservation && pilotBillingMode(env) === PILOT_BILLING_MODES.openrouterCredits && responseIsByok !== false) {
-    await throwBudgetReconciling(reservation, responseIsByok === true ? 'byok_route_used' : 'byok_route_unverified', env, knownSettlement);
+    await throwBudgetReconciling(reservation, responseIsByok === true ? 'byok_route_used' : 'byok_route_unverified', env, settledKnown);
   }
   if (webSearch && Number(payload?.usage?.server_tool_use?.web_search_requests) !== 1) {
-    if (reservation) await throwBudgetReconciling(reservation, 'web_search_usage_unverified', env, knownSettlement);
+    if (reservation) await throwBudgetReconciling(reservation, 'web_search_usage_unverified', env, settledKnown);
     throw new WorkflowProviderError('web_search_usage_unverified', 'OpenRouter did not confirm exactly one bounded web-search request.', 502);
   }
   if (reservation) {
-    if (reportedCost === null) {
-      await throwBudgetReconciling(reservation, 'provider_usage_missing', env, knownSettlement);
+    if (effectiveCost === null) {
+      await throwBudgetReconciling(reservation, 'provider_usage_missing', env, settledKnown);
     }
     try {
-      if(reservation.autopilotReservationId)await commitAutopilotBudget(reservation.autopilotReservationId,{actualUsd:reportedCost,providerRunId},env);
-      await commitPilotBudget(reservation.id, { actualUsd: reportedCost, providerRunId }, env);
+      if(reservation.autopilotReservationId)await commitAutopilotBudget(reservation.autopilotReservationId,{actualUsd:effectiveCost,providerRunId},env);
+      await commitPilotBudget(reservation.id, { actualUsd: effectiveCost, providerRunId }, env);
     } catch (error) {
-      await throwBudgetReconciling(reservation, 'settlement_failed', env, knownSettlement);
+      await throwBudgetReconciling(reservation, 'settlement_failed', env, settledKnown);
     }
   }
   let output;
