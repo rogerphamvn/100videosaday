@@ -173,6 +173,16 @@ export const TOOLS = [
     }
   },
   {
+    name: 'chl_list_projects',
+    description: 'List active projects on Creative Hook Lab (/api/integrations/mcp/projects) with projectId, S0 photo count, completed media count, and media budget so staff can command Anti without copying IDs from URLs.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        baseUrl: { type: 'string' }
+      }
+    }
+  },
+  {
     name: 'chl_list_media_jobs',
     description: 'List real project media jobs, active media budget, and locked S0 product source hashes from Creative Hook Lab (/api/integrations/mcp/media).',
     inputSchema: {
@@ -457,6 +467,15 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         assetUrl: args?.asset_url || null,
         errorMessage: args?.error_message || null
       }
+    });
+  }
+
+  if (name === 'chl_list_projects') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/projects', {
+      method: 'GET',
+      token
     });
   }
 

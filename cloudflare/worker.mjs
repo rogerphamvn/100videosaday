@@ -447,7 +447,7 @@ async function handleApi(request, env, pathname) {
     if (auth.error) return auth.error;
     return applyBaseHeaders(await handleAgentBridge(request, env, auth.authMode, pathname));
   }
-  if (pathname === '/api/integrations/mcp/media' || pathname.startsWith('/api/integrations/mcp/media/')) {
+  if (pathname === '/api/integrations/mcp/projects' || pathname === '/api/integrations/mcp/media' || pathname.startsWith('/api/integrations/mcp/media/')) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
     const runtimeEnv = { ...env, resolveMediaCredentials: (provider) => withProviderCredentials(env, [provider]) };

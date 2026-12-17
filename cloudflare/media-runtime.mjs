@@ -255,7 +255,7 @@ async function mcpSubmitMedia(input, env) {
 
   const fingerprint = await hash(stable({ draftId, provider, modelId, compiled }));
   const quoteId = makeId('mq');
-  const reserve = Number(budget.max_job_microusd);
+  const reserve = mediaType === 'image' ? Math.min(Number(budget.max_job_microusd), 500_000) : Number(budget.max_job_microusd);
   await env.AUTH_DB.prepare(`INSERT INTO media_quotes
     (id, project_id, node_id, draft_id, selection_revision, provider, media_type, model_id, input_hash, request_json, estimated_microusd, reserved_microusd, estimate_source, hard_provider_cap, status, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 'project_job_ceiling', 0, 'consumed', ?, ?)`)
@@ -294,6 +294,27 @@ async function mcpSubmitMedia(input, env) {
 export async function handleMcpMedia(request, env) {
   try {
     const url = new URL(request.url), path = url.pathname;
+    if (path === '/api/integrations/mcp/projects' && request.method === 'GET') {
+      const projectRows = await rows(env.AUTH_DB.prepare('SELECT id, name, product, market, updated_at FROM production_projects ORDER BY updated_at DESC LIMIT 30'));
+      const enriched = await Promise.all(projectRows.map(async (p) => {
+        const [budget, srcCount, jobCount] = await Promise.all([
+          budgetSnapshot(env, p.id).catch(() => null),
+          env.AUTH_DB.prepare('SELECT COUNT(*) AS count FROM workflow_sources WHERE project_id=?').bind(p.id).first().catch(() => ({ count: 0 })),
+          env.AUTH_DB.prepare("SELECT COUNT(*) AS count FROM media_runtime_jobs WHERE project_id=? AND status='complete'").bind(p.id).first().catch(() => ({ count: 0 }))
+        ]);
+        return {
+          projectId: p.id,
+          name: p.name,
+          product: p.product,
+          market: p.market,
+          s0SourceCount: Number(srcCount?.count || 0),
+          completedMediaCount: Number(jobCount?.count || 0),
+          mediaBudget: budget ? { totalUsd: budget.totalUsd, maxPerJobUsd: budget.maxPerJobUsd, usedUsd: budget.usedUsd, remainingUsd: budget.remainingUsd, state: budget.state } : null,
+          updatedAt: Number(p.updated_at)
+        };
+      }));
+      return json({ projects: enriched });
+    }
     if (path === '/api/integrations/mcp/media' && request.method === 'GET') {
       const projectId = requiredId(url.searchParams.get('projectId'), 'projectId');
       await project(env, projectId);

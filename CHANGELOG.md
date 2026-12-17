@@ -15,6 +15,17 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.25.1] — 2026-12-17
+
+- **Anti-First Staff MCP Operating Model (`docs/STAFF-ANTI-MCP-PLAYBOOK.md`, `cloudflare/media-runtime.mjs`, `cloudflare/worker.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `scripts/test-agent-bridge.mjs`)**:
+  - Added `GET /api/integrations/mcp/projects` and the 15th MCP tool **`chl_list_projects`** so any staff member on Antigravity can list active projects, S0 source counts, completed creatives, and remaining media budgets without copying IDs from URLs.
+  - Added smart per-job image reserve (`Math.min(maxPerJobUsd, $0.50)`) in `mcpSubmitMedia()` so `$0.05` Pass-E keyframe tests run smoothly alongside higher video per-job ceilings without requiring budget cap bumps.
+  - Added 1-page staff onboarding & 4-step workflow guide in `docs/STAFF-ANTI-MCP-PLAYBOOK.md`.
+- **Verified Pass E Product Fidelity Keyframe via MCP (`Sương Mềm Pro`, `C01_PASS_E`)**:
+  - Executed `chl_generate_media` + `chl_poll_media_job` (`apimart · gemini-nano-banana-3`, `mjob_d4ec3cb7-cb6e-496f-be21-0f2c97d4f48e`, task `task_01MA0W97A5PN9XATD1Z13B63BF`, `756×1344`, `600,392 bytes`, actual cost **`$0.04303`**) using all 7/7 S0 references (`图1..图7`) + full Pass E Functional Orientation constraints.
+  - Visual pixel audit confirmed **100% single-sided brush anatomy** (smooth carbonized bamboo wooden back on top with zero stray bristles, soft cream bristle fringe strictly on bottom touching the undamaged red tomato, authentic hemp-cord grip + hanging loop).
+  - Deployed Cloudflare Worker Version `51a8ac32-b4e5-48a3-a4d0-085b91998254`; all test suites (`test-agent-bridge.mjs` 15 tools, `test-apimart-kie.mjs`, `test-media-runtime.mjs`) pass.
+
 ## [0.25.0] — 2026-12-17
 
 - **EVG Handoff Modal Contrast Fix & Concept Creator / MCP Dispatch UX (`prototype-v2/studio-nightlab.css`, `prototype-v2/deliverables-export.js`, `prototype-v2/studio-views.js`)**:
