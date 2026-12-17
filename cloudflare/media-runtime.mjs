@@ -295,7 +295,11 @@ async function mcpSubmitMedia(input, env) {
 
   const fingerprint = await hash(stable({ draftId, provider, modelId, compiled }));
   const quoteId = makeId('mq');
-  const reserve = mediaType === 'image' ? Math.min(Number(budget.max_job_microusd), 500_000) : Number(budget.max_job_microusd);
+  const imageReserveCap = 150_000;
+  const videoReserveCap = /omni-1\.2-flash|omni-flash-1-2/i.test(modelId) ? 450_000 : Number(budget.max_job_microusd);
+  const reserve = mediaType === 'image'
+    ? Math.min(Number(budget.max_job_microusd), imageReserveCap)
+    : Math.min(Number(budget.max_job_microusd), videoReserveCap);
   await env.AUTH_DB.prepare(`INSERT INTO media_quotes
     (id, project_id, node_id, draft_id, selection_revision, provider, media_type, model_id, input_hash, request_json, estimated_microusd, reserved_microusd, estimate_source, hard_provider_cap, status, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 'project_job_ceiling', 0, 'consumed', ?, ?)`)
