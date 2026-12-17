@@ -351,6 +351,7 @@
       schemaVersion: "creative-hook-lab.concept-detail-export/1.0",
       generatedAt: new Date().toISOString(),
       meta: {
+        projectId: clean(ctx.project.id),
         brand: ctx.brandName,
         product: ctx.productName,
         sku: ctx.sku,
@@ -368,8 +369,9 @@
         gatesTotal: 4,
         ahmcGate: snapshot?.ahmcPack ? { pass: Boolean(snapshot.ahmcPack.gatePass), packId: clean(snapshot.ahmcPack.id), stats: safeObj(snapshot.ahmcPack.gate?.stats), errors: asArray(snapshot.ahmcPack.gate?.errors).slice(0, 6) } : null
       },
-      s0Refs: ctx.realSources.map((src) => ({
+      s0Refs: ctx.realSources.map((src, i) => ({
         id: src.id,
+        slot: Number(src.slot || src.source_slot || (i + 1)),
         kind: src.kind,
         filename: src.filename || src.id,
         dataUrl: src.dataUrl || src.previewUrl || src.url || ""
@@ -1711,10 +1713,162 @@
     const viewRefs = makeEl("section", "cd-view-section");
     const refsTopGrid = makeEl("div", "cd-ref-grid");
     const panelS0 = makeEl("div", "cd-panel");
-    panelS0.append(
-      makeEl("h2", "", `📸 Kho Ảnh Sản Phẩm Gốc S0 (${S0_REFS.length})`),
-      makeEl("p", "cd-lead", "Product Fidelity Lock trực tiếp từ ảnh nguồn S0 đã tải lên dự án. Bấm ảnh để phóng to kiểm tra chi tiết.")
-    );
+    const s0HeadRow = makeEl("div", "");
+    s0HeadRow.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;";
+    const s0TitleEl = makeEl("h2", "", `📸 Kho Ảnh Sản Phẩm Gốc S0 (${S0_REFS.length}/20)`);
+    s0TitleEl.style.margin = "0";
+    s0HeadRow.appendChild(s0TitleEl);
+
+    const activeProjectId = META.projectId || new URLSearchParams(location.search).get("projectId") || "";
+    const isLiveApp = Boolean(activeProjectId && location.protocol.startsWith("http"));
+    const s0UploadStatus = makeEl("p", "cd-lead", "Product Fidelity Lock trực tiếp từ ảnh nguồn S0 đã tải lên dự án. Bấm ảnh để phóng to kiểm tra chi tiết (hỗ trợ tối đa 20 ảnh nhiều góc để Agent quét kỹ sản phẩm).");
+
+    if (isLiveApp) {
+      const uploadBar = makeEl("div", "");
+      uploadBar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:8px;";
+      const kindSelect = document.createElement("select");
+      kindSelect.setAttribute("aria-label", "Loại ảnh S0");
+      kindSelect.style.cssText = "padding:6px 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);font:600 12px inherit;";
+      kindSelect.append(new Option("Sản phẩm (product)", "product"), new Option("Bao bì (packaging)", "packaging"));
+
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = "image/jpeg,image/png,image/webp";
+      fileInput.multiple = true;
+      fileInput.style.display = "none";
+      fileInput.setAttribute("data-cd-s0-file-input", "");
+
+      const btnImportS0 = makeEl("button", "cd-btn cd-btn-primary cd-btn-sm", "＋ Import thêm ảnh S0");
+      btnImportS0.type = "button";
+      btnImportS0.setAttribute("data-cd-s0-upload-btn", "");
+      btnImportS0.addEventListener("click", () => fileInput.click());
+
+      async function compressForS0(file) {
+        const limit = 256 * 1024;
+        const maxEdge = 1600;
+        const readAsDataUrl = (blob) => new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result || ""));
+          r.onerror = () => reject(new Error("Không đọc được tệp ảnh."));
+          r.readAsDataURL(blob);
+        });
+        const imgUrl = URL.createObjectURL(file);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const im = new Image();
+            im.onload = () => resolve(im);
+            im.onerror = () => reject(new Error(`Không giải mã được ảnh ${file.name}`));
+            im.src = imgUrl;
+          });
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (file.size <= limit && Math.max(w, h) <= maxEdge && ["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            return { filename: file.name, dataUrl: await readAsDataUrl(file) };
+          }
+          const canvas = document.createElement("canvas");
+          const ctx2d = canvas.getContext("2d");
+          let scale = Math.min(1, maxEdge / Math.max(w, h, 1));
+          let blob = null;
+          for (let pass = 0; pass < 5; pass += 1) {
+            const tw = Math.max(120, Math.round(w * scale));
+            const th = Math.max(120, Math.round(h * scale));
+            canvas.width = tw;
+            canvas.height = th;
+            ctx2d.fillStyle = "#FFFFFF";
+            ctx2d.fillRect(0, 0, tw, th);
+            ctx2d.drawImage(img, 0, 0, tw, th);
+            for (const q of [0.88, 0.78, 0.68, 0.56]) {
+              blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", q));
+              if (blob && blob.size <= limit) break;
+            }
+            if (blob && blob.size <= limit) break;
+            scale *= 0.8;
+          }
+          if (!blob || blob.size > limit) throw new Error(`Không thể nén ${file.name} dưới 256 KiB.`);
+          const cleanName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+          return { filename: cleanName, dataUrl: await readAsDataUrl(blob) };
+        } finally {
+          URL.revokeObjectURL(imgUrl);
+        }
+      }
+
+      async function handleS0Files(fileList) {
+        const files = [...(fileList || [])].filter((f) => /^image\/(jpeg|png|webp)$/i.test(f.type));
+        if (!files.length) return showToast("⚠️ Chọn ảnh định dạng JPG, PNG hoặc WEBP.");
+        const remaining = Math.max(0, 20 - S0_REFS.length);
+        if (remaining <= 0) return showToast("⚠️ Đã đạt tối đa 20 ảnh S0. Hãy xóa bớt ảnh nhiễu trước.");
+        const batch = files.slice(0, remaining);
+        btnImportS0.disabled = true;
+        let okCount = 0;
+        try {
+          for (let i = 0; i < batch.length; i += 1) {
+            const f = batch[i];
+            btnImportS0.textContent = `Đang tải ${i + 1}/${batch.length}…`;
+            s0UploadStatus.textContent = `Đang nén & tải lên (${i + 1}/${batch.length}): ${f.name}…`;
+            const prepared = await compressForS0(f);
+            const res = await fetch("/api/workflow", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "source.put",
+                projectId: activeProjectId,
+                kind: kindSelect.value || "product",
+                filename: prepared.filename,
+                dataUrl: prepared.dataUrl
+              })
+            });
+            const out = await res.json().catch(() => ({}));
+            if (res.ok && out.source) {
+              okCount += 1;
+              S0_REFS.push({
+                id: out.source.id,
+                slot: Number(out.source.slot || S0_REFS.length + 1),
+                kind: out.source.kind,
+                filename: out.source.filename || prepared.filename,
+                dataUrl: out.source.dataUrl || prepared.dataUrl
+              });
+            } else if (out.error !== "duplicate_source") {
+              throw new Error(out.message || out.error || `HTTP ${res.status}`);
+            }
+          }
+          s0TitleEl.textContent = `📸 Kho Ảnh Sản Phẩm Gốc S0 (${S0_REFS.length}/20)`;
+          s0UploadStatus.textContent = okCount > 0
+            ? `✅ Đã import thêm ${okCount} ảnh S0 mới (tổng ${S0_REFS.length}/20). Agent có thể quét ngay chi tiết sản phẩm!`
+            : "Các ảnh đã chọn đều đã tồn tại trong Kho S0.";
+          renderRefs();
+          showToast(okCount > 0 ? `✅ Đã import ${okCount} ảnh sản phẩm S0` : "Ảnh đã có sẵn trong Kho S0");
+          const snapRes = await fetch(`/api/workflow?projectId=${encodeURIComponent(activeProjectId)}`, { credentials: "same-origin" });
+          if (snapRes.ok) {
+            const snapPayload = await snapRes.json();
+            if (snapPayload?.snapshot) {
+              window.dispatchEvent(new CustomEvent("workflow:snapshot", { detail: { projectId: activeProjectId, snapshot: snapPayload.snapshot } }));
+            }
+          }
+        } catch (err) {
+          s0UploadStatus.textContent = `⛔ Lỗi tải ảnh S0: ${err?.message || "Không xác định"}`;
+          showToast(`⛔ ${err?.message || "Lỗi tải ảnh S0"}`);
+        } finally {
+          btnImportS0.disabled = false;
+          btnImportS0.textContent = "＋ Import thêm ảnh S0";
+          fileInput.value = "";
+        }
+      }
+
+      fileInput.addEventListener("change", () => handleS0Files(fileInput.files));
+      panelS0.addEventListener("dragover", (e) => { e.preventDefault(); panelS0.style.outline = "2px dashed var(--terracotta)"; });
+      panelS0.addEventListener("dragleave", () => { panelS0.style.outline = ""; });
+      panelS0.addEventListener("drop", (e) => {
+        e.preventDefault();
+        panelS0.style.outline = "";
+        handleS0Files(e.dataTransfer?.files);
+      });
+
+      uploadBar.append(kindSelect, btnImportS0, fileInput);
+      s0HeadRow.appendChild(uploadBar);
+    }
+
+    panelS0.append(s0HeadRow, s0UploadStatus);
     const s0Gallery = makeEl("div", "cd-s0-gallery");
     panelS0.appendChild(s0Gallery);
 
@@ -2296,14 +2450,45 @@
       if (!S0_REFS.length) {
         s0Gallery.appendChild(makeEl("p", "", "Chưa có ảnh nguồn S0 trong dự án."));
       } else {
-        S0_REFS.forEach((ref) => {
+        S0_REFS.forEach((ref, idx) => {
           const tile = makeEl("div", "cd-s0-tile");
+          tile.style.position = "relative";
           tile.appendChild(buildImgNode(ref.dataUrl, ref.filename, "", "Chưa có preview"));
           const cap = makeEl("div", "cd-s0-cap");
-          cap.append(makeEl("strong", "", ref.kind || "S0"), document.createTextNode(ref.filename || ref.id));
+          const slotLabel = ref.slot ? `S0 #${ref.slot} · ` : `S0 #${idx + 1} · `;
+          cap.append(makeEl("strong", "", `${slotLabel}${ref.kind || "product"}`), document.createTextNode(ref.filename || ref.id));
           tile.appendChild(cap);
+          if (isLiveApp && ref.id) {
+            const delBtn = makeEl("button", "", "×");
+            delBtn.type = "button";
+            delBtn.title = "Xóa ảnh S0 này khỏi dự án";
+            delBtn.style.cssText = "position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:999px;border:none;background:rgba(44,30,23,0.78);color:#fff;font-size:15px;line-height:1;cursor:pointer;";
+            delBtn.addEventListener("click", async (ev) => {
+              ev.stopPropagation();
+              if (!window.confirm(`Xóa ảnh ${ref.filename || ref.id} khỏi Kho S0?`)) return;
+              delBtn.disabled = true;
+              try {
+                const res = await fetch("/api/workflow", {
+                  method: "POST",
+                  credentials: "same-origin",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ action: "source.delete", projectId: activeProjectId, sourceId: ref.id })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const pos = S0_REFS.findIndex((x) => x.id === ref.id);
+                if (pos >= 0) S0_REFS.splice(pos, 1);
+                s0TitleEl.textContent = `📸 Kho Ảnh Sản Phẩm Gốc S0 (${S0_REFS.length}/20)`;
+                renderRefs();
+                showToast("🗑️ Đã xóa ảnh S0");
+              } catch (err) {
+                delBtn.disabled = false;
+                showToast(`⛔ Không xóa được: ${err?.message || "Lỗi"}`);
+              }
+            });
+            tile.appendChild(delBtn);
+          }
           if (isSafeImg(ref.dataUrl)) {
-            tile.addEventListener("click", () => openCustomLightbox(ref.dataUrl, `Ảnh nguồn S0 · ${ref.kind}: ${ref.filename || ref.id}`));
+            tile.addEventListener("click", () => openCustomLightbox(ref.dataUrl, `Ảnh nguồn ${slotLabel}${ref.kind}: ${ref.filename || ref.id}`));
           }
           s0Gallery.appendChild(tile);
         });

@@ -27,7 +27,7 @@ class D1Database {
     this.failBatchAtIndex = null;
     this.failStageCompleteOnce = false;
     this.sqlite.exec('PRAGMA foreign_keys = ON');
-    for (const file of ['0001_auth.sql', '0002_production.sql', '0003_workflow.sql', '0004_pilot_budget.sql', '0005_ai_stage_cache.sql', '0012_expand_source_slots.sql']) {
+    for (const file of ['0001_auth.sql', '0002_production.sql', '0003_workflow.sql', '0004_pilot_budget.sql', '0005_ai_stage_cache.sql', '0012_expand_source_slots.sql', '0017_expand_source_slots_20.sql']) {
       this.sqlite.exec(readFileSync(new URL(`../cloudflare/migrations/${file}`, import.meta.url), 'utf8'));
     }
   }
@@ -222,11 +222,11 @@ snapshot = (await call(env, undefined, '?projectId=project_alpha')).body;
 assert.equal(snapshot.drafts.find((draft) => draft.id === importedPrompt.id).stale, true, 'source changes invalidate downstream prompt snapshots');
 result = await call(env, { action: 'source.put', projectId: 'project_alpha', kind: 'packaging', dataUrl: png(4) });
 assert.equal(result.response.status, 201);
-for (let slot = 5; slot <= 12; slot += 1) {
+for (let slot = 5; slot <= 20; slot += 1) {
   result = await call(env, { action: 'source.put', projectId: 'project_alpha', kind: slot % 2 === 0 ? 'packaging' : 'product', dataUrl: png(slot) });
-  assert.equal(result.response.status, 201, `slot ${slot} must succeed under 12-source expansion`);
+  assert.equal(result.response.status, 201, `slot ${slot} must succeed under 20-source expansion`);
 }
-result = await call(env, { action: 'source.put', projectId: 'project_alpha', kind: 'product', dataUrl: png(13) });
+result = await call(env, { action: 'source.put', projectId: 'project_alpha', kind: 'product', dataUrl: png(21) });
 assert.equal(result.response.status, 409);
 assert.equal(result.body.error, 'source_limit_reached');
 

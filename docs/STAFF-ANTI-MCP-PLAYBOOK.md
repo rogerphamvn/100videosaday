@@ -14,15 +14,15 @@
    .\scripts\connect-coding-agents.ps1
    ```
    *(Script hỏi ẩn `EVG_TOKEN`, tự cấu hình `creative-hook-lab` MCP vào Antigravity — và tùy chọn Codex / Claude Code — rồi gửi nhịp tim kiểm tra kết nối.)*
-3. Trong Antigravity: vào **`...` → MCP Servers → Reload** để nạp đủ **21 tool** của `creative-hook-lab`.
+3. Trong Antigravity: vào **`...` → MCP Servers → Reload** để nạp đủ **22 tool** của `creative-hook-lab`.
 
 ---
 
-## 2. Danh sách 21 MCP Tool nhân viên đang có
+## 2. Danh sách 22 MCP Tool nhân viên đang có
 
 | Nhóm việc | Tool MCP | Tác dụng |
 |---|---|---|
-| **Xem dự án & trạng thái** | `chl_list_projects`, `chl_list_media_jobs`, `chl_get_project_handoff` | Xem danh sách dự án, số ảnh S0, creative đã tạo, ngân sách còn lại (không cần copy ID từ URL) |
+| **Xem dự án & nạp ảnh S0** | `chl_list_projects`, `chl_upload_source`, `chl_list_media_jobs`, `chl_get_project_handoff` | Xem dự án, đẩy hàng loạt ảnh S0 đa góc (tối đa **20 ảnh/dự án**), xem creative đã tạo & ngân sách còn lại |
 | **Phân tích R&D & đẩy Plan** | `chl_parse_rd_report`, `chl_validate_handoff`, `chl_push_handoff`, `chl_export_studios` | Nén báo cáo R&D HTML → kiểm cổng G-H1..G-H6 → đẩy bộ 50 Hooks + 10 Video Plan lên Web App |
 | **Cổng Skill AHMC bắt buộc** | `chl_push_concept_pack`, `chl_get_concept_pack` | Đẩy gói `chl-ahmc-concept-pack/1.0` (3 motivator khác nhau, 3–5 meat, 1–3 CTA 5/5, Pass A–E S0 truth, biến thể khác biệt) qua cổng JS AHMC Gate trước khi được tạo media |
 | **Radar Angle 4 nền tảng** | `chl_get_angle_radar`, `chl_push_angle_radar` | Đọc/cập nhật Winning Angles đa nền tảng (**TikTok VN · Douyin · Instagram Reels · Facebook Reels**) |

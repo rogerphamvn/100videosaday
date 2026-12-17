@@ -1,5 +1,5 @@
 import { handleProduction } from './production.mjs';
-import { handleWorkflow } from './workflow.mjs';
+import { handleWorkflow, putSource } from './workflow.mjs';
 import { handleMedia, handleMcpMedia } from './media-runtime.mjs';
 import { handleEvgHandoff } from './evg-handoff.mjs';
 import { handleAngleRadarApi } from './angle-radar-api.mjs';
@@ -447,6 +447,24 @@ async function handleApi(request, env, pathname) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
     return applyBaseHeaders(await handleAgentBridge(request, env, auth.authMode, pathname));
+  }
+  if (pathname === '/api/integrations/mcp/sources') {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+    const parsed = await readJson(request, 1_048_576);
+    if (parsed.error) return parsed.error;
+    try {
+      const source = await putSource({
+        projectId: parsed.value.projectId || parsed.value.project_id,
+        kind: parsed.value.kind || 'product',
+        filename: parsed.value.filename,
+        dataUrl: parsed.value.dataUrl || parsed.value.data_url
+      }, env);
+      return json({ ok: true, source }, 201);
+    } catch (error) {
+      return json({ error: error.code || 'source_upload_failed', message: error.message || 'Source upload failed.' }, error.status || 400);
+    }
   }
   if (pathname === '/api/integrations/mcp/clone-blueprints' || pathname.startsWith('/api/integrations/mcp/clone-blueprints/')) {
     const auth = await authenticateIntegrationRequest(request, env);

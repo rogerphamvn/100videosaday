@@ -1181,8 +1181,8 @@
     const imageJobs = [...productFiles.map((file) => ["product", file]), ...packagingFiles.map((file) => ["packaging", file])];
     if (!imageJobs.length && !videoFiles.length) return setStatus(status, "Hãy chọn ít nhất một ảnh hoặc video tham chiếu.", "error");
     const existingCount = asArray(state.snapshot?.sources).length;
-    const remainingSlots = Math.max(0, 12 - existingCount);
-    if (remainingSlots <= 0) return setStatus(status, "Dự án đã đạt tối đa 12 source. Hãy xóa bớt ảnh cũ nếu muốn thêm mới.", "error");
+    const remainingSlots = Math.max(0, 20 - existingCount);
+    if (remainingSlots <= 0) return setStatus(status, "Dự án đã đạt tối đa 20 source. Hãy xóa bớt ảnh cũ nếu muốn thêm mới.", "error");
     invalidatePilotPreflight("source_upload"); updateRunButton(); setBusy(form, true, "Đang xử lý…");
     let uploaded = 0;
     try {

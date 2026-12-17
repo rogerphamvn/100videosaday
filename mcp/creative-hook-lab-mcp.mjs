@@ -305,6 +305,21 @@ export const TOOLS = [
       },
       required: ['blueprint_id']
     }
+  },
+  {
+    name: 'chl_upload_source',
+    description: 'Upload a real S0 product or packaging reference image (base64 data_url <=256 KiB, <=1600px, up to 20 slots per project) directly to a Creative Hook Lab project via Bearer EVG_TOKEN.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' },
+        kind: { type: 'string', enum: ['product', 'packaging'], description: 'Source type (default: product).' },
+        filename: { type: 'string' },
+        data_url: { type: 'string', description: 'Base64 data:image/(jpeg|png|webp);base64,... URL <=256 KiB.' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id', 'data_url']
+    }
   }
 ];
 
@@ -666,6 +681,24 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       method: 'POST',
       token,
       body: {}
+    });
+  }
+
+  if (name === 'chl_upload_source') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    const dataUrl = String(args?.data_url || args?.dataUrl || '').trim();
+    if (!projectId || !dataUrl) throw new Error('project_id and data_url are required.');
+    return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/sources', {
+      method: 'POST',
+      token,
+      body: {
+        projectId,
+        kind: args?.kind === 'packaging' ? 'packaging' : 'product',
+        filename: args?.filename || 'source.jpg',
+        dataUrl
+      }
     });
   }
 

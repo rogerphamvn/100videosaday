@@ -15,6 +15,17 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.27.1] — 2026-12-17
+
+- **Expanded S0 Reference Capacity (12 → 20 Slots) & In-Gallery Bulk Importer (`cloudflare/migrations/0017_expand_source_slots_20.sql`, `cloudflare/workflow.mjs`, `cloudflare/worker.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/deliverables-export.js`, `prototype-v2/workflow.js`)**:
+  - Expanded D1 `workflow_sources.source_slot` ceiling from `12` to **`20`** (`0017_expand_source_slots_20.sql` applied on remote D1) so projects can hold rich multi-angle cutouts, side profiles, back-face shots, and packaging views.
+  - Added **`＋ Import thêm ảnh S0`** multi-file upload button, drag-and-drop support, `product`/`packaging` selector, client-side auto-compression (`<=1600px`, `<=256 KiB`), `S0 #N` slot labels, and per-tile delete (`×`) directly inside **`📸 Kho Ảnh Sản Phẩm Gốc S0`** (`10-Concept Demo Studio` → `Ảnh S0 & Khóa`).
+  - Added Bearer-authenticated `POST /api/integrations/mcp/sources` and MCP tool **`chl_upload_source`** (**22 total MCP tools**) so staff/agents can batch-import local product photo folders straight into any project.
+- **Sương Mềm Pro Multi-Angle S0 Import & Exact Round-Head Geometry Correction (`$0` paid media spend)**:
+  - Imported **7 new clean multi-angle S0 reference photos** from `D:\Brand 2 Tinh Mơ\hình sản phẩm\1_Cây chà lưng` into live slots **`S0 #8..#14`** (`14/20` total): straight-on & 3/4 transparent cutouts (`S0 #8`, `S0 #9`), crisp collar/jute/loop 3/4 detail (`S0 #10`), back-face & hand-scale shot (`S0 #11`), sunlit bathroom standing hero (`S0 #12`), and standing/side-profile retail box views (`S0 #13`, `S0 #14`).
+  - Corrected the head-shape description across all `14` AHMC pack variants (`ahmc_5e23b235-e685-4206-b217-57b00a654a0b`, Gate PASS) and both live Clone Blueprints (`C13`, `C14`) from `"slim oval head"` to **`"wide circular round brush head (~8.5 cm diameter circular disk with flared bamboo neck — NEVER narrow oval)"`**, re-anchoring `reference_slots` onto the crisp new cutouts (`[8, 9, 10, 11]` / `[8, 10, 13, 14]`).
+- Verification: `test-workflow.mjs` (20-slot expansion), `test-clone-blueprint.mjs` (22 tools), `test-agent-bridge.mjs`, `test-deliverables-export.cjs`, `build-cloudflare.mjs` pass; D1 migration `0017` applied; Worker Version `df966926-ceec-46f5-98de-bcec4f2eb7ed`.
+
 ## [0.27.0] — 2026-12-17
 
 - **4-Platform Real Winning Angle Radar (`TikTok VN · Douyin · Instagram Reels · Facebook Reels`) (`data/radar-real-batches/multiplatform-2026-12-17.json`, `scripts/build-4platform-radar.mjs`, `cloudflare/angle-radar-api.mjs`, `prototype-v2/winning-angles.json`)**:
