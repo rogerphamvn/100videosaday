@@ -39,15 +39,36 @@ function sanitizePlatforms(rawPlatforms) {
     if (!val || typeof val !== 'object' || Array.isArray(val)) continue;
     const id = String(val.id || key).trim().slice(0, 64);
     if (!id) continue;
+    const rawCount = Math.max(0, Number(val.raw_count ?? val.raw_ads ?? 0) || 0);
+    const classifiedCount = Math.max(0, Number(val.classified_count ?? val.labeled ?? 0) || 0);
+    const sanitizedAds = Array.isArray(val.ads) ? val.ads.map(sanitizeAd).filter(Boolean) : undefined;
+    const sanitizedAngles = Array.isArray(val.angles)
+      ? val.angles
+          .filter((a) => a && typeof a === 'object' && typeof a.id === 'string' && typeof a.name === 'string')
+          .map((a) => ({
+            ...a,
+            examples: Array.isArray(a.examples) ? a.examples.map(sanitizeAd).filter(Boolean) : []
+          }))
+      : undefined;
     out[id] = {
       id,
       label: String(val.label || id).trim().slice(0, 120),
-      status: val.status === 'active' ? 'active' : 'pending_ingest',
-      raw_count: Math.max(0, Number(val.raw_count ?? 0) || 0),
-      classified_count: Math.max(0, Number(val.classified_count ?? 0) || 0),
+      status: val.status === 'active' || rawCount > 0 || (sanitizedAds && sanitizedAds.length > 0) ? 'active' : 'pending_ingest',
+      raw_count: rawCount,
+      raw_ads: rawCount,
+      vi_ads: Math.max(0, Number(val.vi_ads ?? rawCount) || 0),
+      classified_count: classifiedCount,
+      labeled: classifiedCount,
+      beauty_ads: Math.max(0, Number(val.beauty_ads ?? 0) || 0),
       avg_win_index: Math.max(0, Math.min(100, Number(val.avg_win_index ?? 0) || 0)),
       top_angle_id: val.top_angle_id ? String(val.top_angle_id).trim().slice(0, 16) : null,
-      updated_at: val.updated_at ? String(val.updated_at).trim().slice(0, 64) : null
+      top_angle: val.top_angle ? String(val.top_angle).trim().slice(0, 160) : null,
+      top_angle_index: Math.max(0, Math.min(100, Number(val.top_angle_index ?? 0) || 0)),
+      updated_at: val.updated_at ? String(val.updated_at).trim().slice(0, 64) : null,
+      ...(sanitizedAngles ? { angles: sanitizedAngles } : {}),
+      ...(Array.isArray(val.beauty_top) ? { beauty_top: val.beauty_top.slice(0, 10) } : {}),
+      ...(Array.isArray(val.media_patterns) ? { media_patterns: val.media_patterns.slice(0, 10) } : {}),
+      ...(sanitizedAds ? { ads: sanitizedAds } : {})
     };
   }
   return Object.keys(out).length ? out : null;

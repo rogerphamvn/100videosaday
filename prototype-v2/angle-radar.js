@@ -368,7 +368,16 @@
     importFileName: "",
     importBusy: false,
     importStatus: "",
-    importStatusTone: "" // ok | err | ""
+    importStatusTone: "", // ok | err | ""
+    cloneLoading: false,
+    cloneError: "",
+    cloneRecommendations: null,
+    cloneBlueprints: [],
+    selectedCloneKey: "", // `${platform}:${ad_id}`
+    selectedCloneAd: null,
+    cloneActionBusy: false,
+    cloneActionMessage: "",
+    cloneActionTone: ""
   };
 
   function el(tag, cls, text) {
@@ -819,7 +828,10 @@
       return PLATFORM_ORDER.reduce((sum, p) => sum + getPlatformCount(data, p), 0);
     }
     const pBlock = data.platforms?.[pid];
-    if (pBlock && Number(pBlock.raw_ads) > 0) return Number(pBlock.raw_ads);
+    if (pBlock) {
+      const cnt = Number(pBlock.raw_ads ?? pBlock.raw_count ?? (Array.isArray(pBlock.ads) ? pBlock.ads.length : 0));
+      if (cnt > 0) return cnt;
+    }
     if (pid === "tiktok_vn") {
       const rootCount = Number(data.kpis?.raw_ads ?? data.meta?.raw_ads ?? 0);
       if (rootCount > 0) return rootCount;
@@ -1439,6 +1451,419 @@
     return backdrop;
   }
 
+  function buildAgentClonePrompt(ad, projectName, sku) {
+    const pid = adPlatform(ad);
+    const pMeta = getPlatformMeta(pid);
+    return [
+      `[AGENT TEAM CLONE REQUEST · Creative Director (Neo High) + @kongming + video-reverse-engineer]`,
+      `Dự án: ${projectName || "Dự án hiện tại"} (${sku || "SKU"}) · projectId=${state.projectId || "<projectId>"}`,
+      `Winning Ad nguồn: [${pMeta.label}] ID=${ad.ad_id || ad.id} · Angle=${asArray(ad.angles || ad.pos).join(",") || "A9"}`,
+      `Tiêu đề gốc: "${ad.title || ""}"`,
+      `URL gốc: ${ad.ad_url || ""}`,
+      `Yêu cầu bắt buộc:`,
+      `1. Đọc skill video-reverse-engineer (7 phase) + ad-hook-meat-cta-engine + product-fidelity-lock (Pass A-E) và toàn bộ ảnh S0 của dự án.`,
+      `2. Creative Director bóc tách từng frame & từng scene (Shot #1..#N: timestamp, shot_type, camera_move, lighting, color_grade, original_frame_action -> cloned_product_action khóa 100% S0, on_screen_text_vi, spoken_vi, keyframe_prompt, video_prompt, reference_slots sạch).`,
+      `3. @kongming red-team từng cảnh: cấm bịa claim không có ảnh S0, khóa tỷ lệ sản phẩm thật.`,
+      `4. Đẩy lên Web App bằng MCP chl_push_clone_blueprint rồi gọi chl_deploy_clone_concept để xuất Final Concept đạt AHMC Gate.`
+    ].join("\n");
+  }
+
+  async function loadCloneData(force = false) {
+    const projectId = state.projectId || new URLSearchParams(location.search).get("projectId") || "";
+    if (!projectId) return;
+    if (state.cloneLoading && !force) return;
+    state.cloneLoading = true;
+    state.cloneError = "";
+    try {
+      const res = await fetch(`/api/integrations/mcp/clone-blueprints?projectId=${encodeURIComponent(projectId)}`, {
+        credentials: "same-origin"
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const payload = await res.json();
+      if (payload?.ok) {
+        state.cloneRecommendations = payload.recommendations || null;
+        state.cloneBlueprints = asArray(payload.blueprints);
+        if (!state.selectedCloneKey) {
+          const firstBp = state.cloneBlueprints[0];
+          const firstRec = asArray(state.cloneRecommendations?.recommendedAds)[0];
+          if (firstBp) {
+            state.selectedCloneKey = `${firstBp.sourcePlatform}:${firstBp.sourceAdId}`;
+          } else if (firstRec) {
+            state.selectedCloneKey = `${firstRec.platform}:${firstRec.ad_id}`;
+            state.selectedCloneAd = firstRec;
+          }
+        }
+      }
+    } catch (err) {
+      state.cloneError = err?.message || "Chưa tải được dữ liệu đề xuất Clone.";
+    } finally {
+      state.cloneLoading = false;
+      if (state.data) render();
+    }
+  }
+
+  async function deployCloneBlueprint(bpId) {
+    if (!bpId || state.cloneActionBusy) return;
+    state.cloneActionBusy = true;
+    state.cloneActionMessage = "Đang kiểm AHMC Skill Gate & Deploy vào Concept Studio…";
+    state.cloneActionTone = "";
+    render();
+    try {
+      const res = await fetch(`/api/integrations/mcp/clone-blueprints/${encodeURIComponent(bpId)}/deploy`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) {
+        throw new Error(out.message || out.error || `HTTP ${res.status}`);
+      }
+      state.cloneActionMessage = `✅ Đã Deploy 100% Clone Blueprint thành Final Concept ${out.deployedConceptId} (AHMC Gate PASS · Pack ${out.packId}).`;
+      state.cloneActionTone = "ok";
+      await loadCloneData(true);
+      // Refresh active workflow snapshot so 10-Concept Studio & Social Plan show the new concept immediately
+      if (state.projectId) {
+        try {
+          const snapRes = await fetch(`/api/workflow?projectId=${encodeURIComponent(state.projectId)}`, { credentials: "same-origin" });
+          if (snapRes.ok) {
+            const snapPayload = await snapRes.json();
+            if (snapPayload?.snapshot) {
+              state.snapshot = snapPayload.snapshot;
+              window.dispatchEvent(new CustomEvent("workflow:snapshot", { detail: { projectId: state.projectId, snapshot: snapPayload.snapshot } }));
+            }
+          }
+        } catch { /* ignore */ }
+      }
+    } catch (err) {
+      state.cloneActionMessage = `⛔ Deploy thất bại: ${err?.message || "Lỗi không xác định"}`;
+      state.cloneActionTone = "err";
+    } finally {
+      state.cloneActionBusy = false;
+      render();
+    }
+  }
+
+  async function dispatchCloneToAgentTeam(ad) {
+    const projName = state.cloneRecommendations?.project?.name || state.snapshot?.project?.name || "Sản phẩm";
+    const sku = state.cloneRecommendations?.project?.sku || state.snapshot?.project?.product || "SKU";
+    const promptText = buildAgentClonePrompt(ad, projName, sku);
+    try { await navigator.clipboard?.writeText(promptText); } catch { /* ignore */ }
+    if (!state.projectId) {
+      state.cloneActionMessage = "📋 Đã copy brief bóc tách frame-by-frame cho Agent Team (CD + Kongming + video-reverse-engineer).";
+      state.cloneActionTone = "ok";
+      render();
+      return;
+    }
+    state.cloneActionBusy = true;
+    state.cloneActionMessage = "🤖 Đang gửi job bóc tách từng frame sang Agent Team (Antigravity MCP)…";
+    state.cloneActionTone = "";
+    render();
+    try {
+      const res = await fetch("/api/integrations/agent-bridge/jobs", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: state.projectId,
+          agentId: "antigravity",
+          taskType: "clone_blueprint_reverse_engineer",
+          title: `Clone 100% [${adPlatform(ad)}] ${clean(ad.title).slice(0, 68)}`,
+          payload: {
+            sourceAd: {
+              id: ad.ad_id || ad.id,
+              platform: adPlatform(ad),
+              angle_id: ad.primary_angle_id || asArray(ad.pos)[0] || "A9",
+              title: ad.title,
+              url: ad.ad_url
+            },
+            prompt: promptText
+          }
+        })
+      });
+      if (res.ok) {
+        const out = await res.json().catch(() => ({}));
+        state.cloneActionMessage = `✅ Đã tạo Agent Team Job (${out.job?.id || "queued"}) + copy brief CD/Kongming. Dán vào Antigravity để bóc tách từng frame và tự đẩy lên đây!`;
+        state.cloneActionTone = "ok";
+      } else {
+        state.cloneActionMessage = "📋 Đã copy brief bóc tách frame-by-frame cho Agent Team (dán trực tiếp vào Antigravity MCP).";
+        state.cloneActionTone = "ok";
+      }
+    } catch {
+      state.cloneActionMessage = "📋 Đã copy brief bóc tách frame-by-frame cho Agent Team (dán trực tiếp vào Antigravity MCP).";
+      state.cloneActionTone = "ok";
+    } finally {
+      state.cloneActionBusy = false;
+      render();
+    }
+  }
+
+  function renderCloneStudioSection() {
+    const card = el("section", "ar-card ar-clone-studio");
+    card.setAttribute("data-ar-clone-studio", "");
+
+    const projMeta = state.cloneRecommendations?.project || null;
+    const projName = projMeta?.name || state.snapshot?.project?.name || "Dự án đang mở";
+    const head = el("div", "ar-card-head");
+    const titleWrap = el("div");
+    titleWrap.append(
+      el("span", "ar-pill is-full", "Agent Team · Creative Director + Kongming + Video Reverse Engineer"),
+      el("h2", "", `Đề xuất Angle thắng & Bóc tách Clone 100% cho ${projName}`),
+      el("p", "", "Agent Team đọc dữ liệu 4 nền tảng (TikTok VN · Douyin · IG Reels · FB Reels) + ảnh nguồn thật S0 → chấm Fit Score → bóc tách từng frame/scene → khóa S0 & Deploy thành Final Concept đạt AHMC Gate.")
+    );
+    const headBtns = el("div", "ar-actions-row");
+    const refreshBtn = el("button", "ar-btn", state.cloneLoading ? "Đang phân tích…" : "↻ Chấm lại Fit Score");
+    refreshBtn.type = "button";
+    refreshBtn.disabled = state.cloneLoading;
+    refreshBtn.addEventListener("click", () => loadCloneData(true));
+    headBtns.append(refreshBtn);
+    head.append(titleWrap, headBtns);
+    card.append(head);
+
+    if (state.cloneActionMessage) {
+      card.append(el("div", `ar-import-status${state.cloneActionTone === "ok" ? " is-ok" : state.cloneActionTone === "err" ? " is-err" : ""}`, state.cloneActionMessage));
+    }
+
+    if (!state.projectId) {
+      card.append(el("p", "ar-muted", "Hãy chọn một dự án trong thanh tiêu đề phía trên để Agent Team tự động chấm Fit Score và bóc tách Clone Concept cho sản phẩm đó."));
+      return card;
+    }
+    if (state.cloneError) {
+      card.append(el("p", "ar-muted", state.cloneError));
+    }
+
+    const bpByKey = new Map(state.cloneBlueprints.map((b) => [`${b.sourcePlatform}:${b.sourceAdId}`, b]));
+    const topAngles = asArray(state.cloneRecommendations?.topAngles);
+    const recAds = asArray(state.cloneRecommendations?.recommendedAds);
+
+    // 1. Top Recommended Winning Angles strip
+    if (topAngles.length) {
+      const angStrip = el("div", "ar-clone-angles-strip");
+      topAngles.slice(0, 6).forEach((ang) => {
+        const chip = el("div", "ar-clone-angle-chip");
+        chip.append(
+          el("div", "ar-clone-angle-top", `${ang.angle_id} · Fit ${ang.product_fit_score}/100`),
+          el("strong", "", ang.name),
+          el("span", "ar-muted", `${ang.matched_ads_count} ad khớp · ${asArray(ang.platforms).map((p) => getPlatformMeta(p).shortLabel).join(" · ")}`)
+        );
+        angStrip.append(chip);
+      });
+      card.append(angStrip);
+    }
+
+    // 2. Cloneable Winning Ads Selector + Saved Blueprints
+    const split = el("div", "ar-clone-split");
+    const listCol = el("div", "ar-clone-list");
+    listCol.append(el("h3", "ar-clone-subhead", `Top Ad thắng nên Clone (${recAds.length} đề xuất · ${state.cloneBlueprints.length} bản đã bóc tách)`));
+
+    const combinedItems = [];
+    const seenKeys = new Set();
+    // Saved blueprints first so analyzed/deployed ones are front-and-center
+    state.cloneBlueprints.forEach((bp) => {
+      const key = `${bp.sourcePlatform}:${bp.sourceAdId}`;
+      seenKeys.add(key);
+      const recMatch = recAds.find((r) => `${r.platform}:${r.ad_id}` === key);
+      combinedItems.push({
+        key,
+        ad_id: bp.sourceAdId,
+        platform: bp.sourcePlatform,
+        title: bp.sourceAdTitle,
+        ad_url: bp.sourceAdUrl,
+        primary_angle_id: bp.sourceAngleId,
+        fit_score: bp.fitScore || recMatch?.fit_score || 90,
+        win_index: bp.blueprint?.source_ad?.win_index || recMatch?.win_index || 0,
+        why_it_fits: recMatch?.why_it_fits || [bp.blueprint?.product_fit?.why_cloneable].filter(Boolean),
+        s0_evidence_used: bp.blueprint?.product_fit?.s0_truth_mapping || recMatch?.s0_evidence_used || [],
+        blueprint: bp
+      });
+    });
+    recAds.forEach((r) => {
+      const key = `${r.platform}:${r.ad_id}`;
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+      combinedItems.push({ ...r, key, blueprint: bpByKey.get(key) || null });
+    });
+
+    if (state.selectedCloneAd && !seenKeys.has(state.selectedCloneKey)) {
+      const ad = state.selectedCloneAd;
+      combinedItems.unshift({
+        key: state.selectedCloneKey,
+        ad_id: ad.ad_id || ad.id,
+        platform: adPlatform(ad),
+        title: ad.title,
+        ad_url: ad.ad_url,
+        primary_angle_id: ad.primary_angle_id || asArray(ad.pos)[0] || "A9",
+        fit_score: ad.fit_score || 78,
+        win_index: ad.win_index || Math.round((ad.win || 0) * 100),
+        why_it_fits: ad.why_it_fits || ["Được chọn trực tiếp từ Thư viện Top Ads"],
+        s0_evidence_used: ad.s0_evidence_used || asArray(projMeta?.verifiedFeatures).slice(0, 2),
+        blueprint: bpByKey.get(state.selectedCloneKey) || null
+      });
+    }
+
+    combinedItems.slice(0, 8).forEach((item) => {
+      const pMeta = getPlatformMeta(item.platform);
+      const isSelected = state.selectedCloneKey === item.key;
+      const row = el("button", `ar-clone-item${isSelected ? " is-selected" : ""}`);
+      row.type = "button";
+      row.addEventListener("click", () => {
+        state.selectedCloneKey = item.key;
+        state.selectedCloneAd = item;
+        render();
+      });
+      const badges = el("div", "ar-clone-item-badges");
+      badges.append(
+        el("span", `ar-platform-pill ${pMeta.badgeClass}`, pMeta.shortLabel),
+        el("span", "ar-pill is-full", `Fit ${item.fit_score}/100`),
+        el("span", "ar-tag", item.primary_angle_id || "A9")
+      );
+      if (item.blueprint?.status === "deployed") {
+        badges.append(el("span", "ar-pill is-full", `✅ Deployed → ${item.blueprint.deployedConceptId}`));
+      } else if (item.blueprint) {
+        badges.append(el("span", "ar-pill is-partial", "🧬 Đã bóc tách Frame"));
+      }
+      row.append(
+        badges,
+        el("p", "ar-clone-item-title", item.title || `Ad #${item.ad_id}`),
+        el("span", "ar-muted", asArray(item.why_it_fits)[0] || "Phù hợp để clone cấu trúc 1:1")
+      );
+      listCol.append(row);
+    });
+
+    // 3. Frame-by-Frame Inspector Column
+    const inspector = el("div", "ar-clone-inspector");
+    const activeItem = combinedItems.find((x) => x.key === state.selectedCloneKey) || combinedItems[0] || null;
+    if (!activeItem) {
+      inspector.append(el("p", "ar-muted", "Chưa có dữ liệu đề xuất. Bấm 'Chấm lại Fit Score' để Agent Team quét 4 nền tảng."));
+    } else if (activeItem.blueprint) {
+      const bpWrap = activeItem.blueprint;
+      const bp = bpWrap.blueprint || {};
+      const pMeta = getPlatformMeta(bpWrap.sourcePlatform);
+      const insHead = el("div", "ar-clone-ins-head");
+      const insTitle = el("div");
+      insTitle.append(
+        el("div", "ar-clone-item-badges", ""),
+        el("h3", "", `Bản bóc tách 100% Frame-by-Frame · ${pMeta.label} #${bpWrap.sourceAdId}`),
+        el("p", "ar-muted", `Nguồn gốc: "${bpWrap.sourceAdTitle}" · ${bp.authored_by || "Creative Director + Kongming"}`)
+      );
+      const badgeHost = insTitle.firstChild;
+      badgeHost.append(
+        el("span", `ar-platform-pill ${pMeta.badgeClass}`, pMeta.label),
+        el("span", "ar-pill is-full", `Fit ${bpWrap.fitScore}/100`),
+        el("span", "ar-pill", `${asArray(bp.scenes).length} scenes · ${bp.source_ad?.duration_s || 22}s`),
+        el("span", `ar-pill ${bpWrap.status === "deployed" ? "is-full" : "is-partial"}`, bpWrap.status === "deployed" ? `✅ Đã Deploy → ${bpWrap.deployedConceptId}` : "🧪 Sẵn sàng Deploy AHMC")
+      );
+
+      const actBtns = el("div", "ar-actions-row");
+      const deployBtn = el("button", "ar-btn is-primary", state.cloneActionBusy ? "Đang Deploy…" : (bpWrap.status === "deployed" ? `↻ Cập nhật Concept ${bpWrap.deployedConceptId}` : "🚀 Deploy thành Final Concept (AHMC Gate)"));
+      deployBtn.type = "button";
+      deployBtn.disabled = state.cloneActionBusy;
+      deployBtn.dataset.arDeployClone = bpWrap.id;
+      deployBtn.addEventListener("click", () => deployCloneBlueprint(bpWrap.id));
+      actBtns.append(deployBtn);
+      if (bpWrap.status === "deployed") {
+        const jumpBtn = el("button", "ar-btn", `Mở Concept ${bpWrap.deployedConceptId} →`);
+        jumpBtn.type = "button";
+        jumpBtn.addEventListener("click", () => {
+          const btn = document.querySelector('[data-studio-view-btn="export"]');
+          if (btn) btn.click();
+        });
+        actBtns.append(jumpBtn);
+      }
+      if (isSafeExternalUrl(bpWrap.sourceAdUrl)) {
+        const srcLink = el("a", "ar-btn", `Mở ad gốc ${pMeta.shortLabel} ↗`);
+        srcLink.href = bpWrap.sourceAdUrl;
+        srcLink.target = "_blank";
+        srcLink.rel = "noopener noreferrer";
+        actBtns.append(srcLink);
+      }
+      insHead.append(insTitle, actBtns);
+      inspector.append(insHead);
+
+      // Cinematography DNA 8-field grid
+      const dna = bp.cinematography_dna || {};
+      const dnaGrid = el("div", "ar-clone-dna-grid");
+      [
+        ["Visual Style", dna.visual_style],
+        ["Color World", dna.color_world],
+        ["Camera Energy", dna.camera_energy],
+        ["Pacing", dna.pacing],
+        ["Lighting Key", dna.lighting_key],
+        ["Focal Depth", dna.focal_depth],
+        ["Audio Mood", dna.audio_mood],
+        ["Platform Fit", dna.platform_fit]
+      ].forEach(([lbl, val]) => {
+        const cell = el("div", "ar-stat-mini");
+        cell.append(el("span", "", lbl), el("strong", "ar-clone-dna-val", val || "—"));
+        dnaGrid.append(cell);
+      });
+      inspector.append(dnaGrid);
+
+      // S0 Product Truth Lock + Forbidden Claims Filtered
+      const fitBox = el("div", "ar-clone-truth-box");
+      fitBox.append(
+        el("strong", "", `🔒 Khóa sản phẩm thật S0 (${projName}): `),
+        document.createTextNode(asArray(bp.product_fit?.s0_truth_mapping).join(" · ") || "—")
+      );
+      if (asArray(bp.product_fit?.forbidden_claims_filtered).length) {
+        const warnLine = el("div", "ar-muted", `🛡️ Kongming lọc claim cấm: ${asArray(bp.product_fit.forbidden_claims_filtered).join(" · ")}`);
+        fitBox.append(warnLine);
+      }
+      inspector.append(fitBox);
+
+      // Scene-by-Scene Frame Breakdown Table
+      const scWrap = el("div", "ar-matrix-wrap");
+      const scTable = el("table", "ar-matrix-table ar-clone-scene-table");
+      const scHead = document.createElement("thead");
+      const scHeadTr = document.createElement("tr");
+      ["Shot", "Giây · Vai trò", "Camera · Ánh sáng", "Frame gốc Winning Ad", `Clone 1:1 cho ${projName} (khóa S0)`, "On-screen & VO"].forEach((h) => scHeadTr.append(el("th", "", h)));
+      scHead.append(scHeadTr);
+      const scBody = document.createElement("tbody");
+      asArray(bp.scenes).forEach((sc) => {
+        const tr = document.createElement("tr");
+        tr.append(
+          el("td", "", `#${sc.shot_no}`),
+          el("td", "", `${sc.t_start}–${sc.t_end}s · ${sc.role}`),
+          el("td", "", `${sc.shot_type} · ${sc.camera_move} · ${sc.lighting}`),
+          el("td", "", sc.original_frame_action),
+          el("td", "", `${sc.cloned_product_action}${asArray(sc.reference_slots).length ? ` [S0 #${sc.reference_slots.join(",")}]` : ""}`),
+          el("td", "", `📺 ${sc.on_screen_text_vi || "—"} | 🎙️ ${sc.spoken_vi || "—"}`)
+        );
+        scBody.append(tr);
+      });
+      scTable.append(scHead, scBody);
+      scWrap.append(scTable);
+      inspector.append(scWrap);
+    } else {
+      // Ad not yet deep-analyzed -> show Agent Team Dispatch card
+      const pMeta = getPlatformMeta(activeItem.platform);
+      inspector.append(
+        el("h3", "", `Chuẩn bị bóc tách Frame-by-Frame · ${pMeta.label} #${activeItem.ad_id}`),
+        el("p", "ar-detail-desc", `Ad nguồn: "${activeItem.title}" (Fit ${activeItem.fit_score}/100 · Góc ${activeItem.primary_angle_id})`),
+        el("p", "ar-muted", `Lý do phù hợp SP: ${asArray(activeItem.why_it_fits).join(" · ") || "—"}`),
+        el("p", "ar-muted", `Bằng chứng S0 sẽ khóa vào bản clone: ${asArray(activeItem.s0_evidence_used).join(" · ") || "—"}`)
+      );
+      const actRow = el("div", "ar-actions-row");
+      const dispatchBtn = el("button", "ar-btn is-primary", state.cloneActionBusy ? "Đang gửi Agent Team…" : "🤖 Giao Agent Team (CD + Kongming) bóc tách từng frame");
+      dispatchBtn.type = "button";
+      dispatchBtn.disabled = state.cloneActionBusy;
+      dispatchBtn.addEventListener("click", () => dispatchCloneToAgentTeam(activeItem));
+      actRow.append(dispatchBtn);
+      if (isSafeExternalUrl(activeItem.ad_url)) {
+        const link = el("a", "ar-btn", `Mở nguồn ${pMeta.shortLabel} ↗`);
+        link.href = activeItem.ad_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        actRow.append(link);
+      }
+      inspector.append(actRow);
+    }
+
+    split.append(listCol, inspector);
+    card.append(split);
+    return card;
+  }
+
   function render() {
     root.textContent = "";
     if (state.loading) {
@@ -1566,6 +1991,9 @@
         kpiGrid.append(card);
       });
       root.append(kpiGrid);
+
+      // 3.5 Agent Team Winning-Ad Fit Recommender & 100% Clone Blueprint Studio
+      root.append(renderCloneStudioSection());
 
       // 6. Interactive 18-Angle Chart + Clicked Angle Real Ads Inspector
       const chartCard = el("section", "ar-card");
@@ -1913,16 +2341,31 @@
 
         const foot = el("div", "ar-ad-foot");
         const metricLabel = ad.views > 0
-          ? `${formatNumber(ad.like)} like · ${formatNumber(ad.views)} view`
-          : `${formatNumber(ad.like)} like · CTR ${formatCtr(ad.ctr)}`;
+          ? `${formatNumber(ad.views)} view${ad.like > 0 ? ` · ${formatNumber(ad.like)} like` : ""}`
+          : ad.ctr > 0
+            ? `${formatNumber(ad.like)} like · CTR ${formatCtr(ad.ctr)}`
+            : ad.like > 0
+              ? `${formatNumber(ad.like)} like · thật`
+              : "Chỉ mục thật · chưa có CTR";
         foot.append(el("span", "", metricLabel));
+        const footActions = el("div", "ar-ad-foot-actions");
+        const cloneBtn = el("button", "ar-clone-mini-btn", "🧬 Clone 100%");
+        cloneBtn.type = "button";
+        cloneBtn.addEventListener("click", () => {
+          state.selectedCloneKey = `${pid}:${ad.id}`;
+          state.selectedCloneAd = ad;
+          render();
+          root.querySelector("[data-ar-clone-studio]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        footActions.append(cloneBtn);
         if (isSafeExternalUrl(ad.ad_url)) {
           const link = el("a", "ar-ex-link", "Xem ↗");
           link.href = ad.ad_url;
           link.target = "_blank";
           link.rel = "noopener noreferrer";
-          foot.append(link);
+          footActions.append(link);
         }
+        foot.append(footActions);
         body.append(topPart, foot);
         card.append(media, body);
         galGrid.append(card);
@@ -2188,11 +2631,20 @@
     }
   });
   window.addEventListener("studio:view-changed", (event) => {
-    if (event.detail?.view === "angles") loadData();
+    if (event.detail?.view === "angles") {
+      loadData();
+      loadCloneData();
+    }
   });
   window.addEventListener("workflow:snapshot", (event) => {
+    const prevId = state.projectId;
     state.projectId = event.detail?.projectId || "";
     state.snapshot = event.detail?.snapshot || null;
+    if (state.projectId && state.projectId !== prevId) {
+      state.selectedCloneKey = "";
+      state.selectedCloneAd = null;
+      loadCloneData(true);
+    }
     if (state.data) render();
   });
   window.addEventListener("workflow:evg-handoffs", (event) => {
@@ -2202,6 +2654,8 @@
   });
 
   if (new URLSearchParams(location.search).get("view") === "angles") {
+    state.projectId = new URLSearchParams(location.search).get("projectId") || "";
     loadData();
+    if (state.projectId) loadCloneData();
   }
 })();

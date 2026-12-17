@@ -138,7 +138,7 @@
       const k = safeObj(conceptById.get(v.concept));
       const meat = safeObj(meatById.get(v.meat_id));
       const cta = safeObj(ctaById.get(v.cta_id));
-      const packTime = Number(ahmc?.createdAt || 0);
+      const packTime = Number(ahmc?.firstCreatedAt || ahmc?.createdAt || 0);
       const fresh = (a) => a.conceptId === v.id && Number(a.createdAt || 0) >= packTime;
       const aiVideo = ctx.generatedAssets.find((a) => a.mediaType === "video" && fresh(a));
       const aiImage = ctx.generatedAssets.find((a) => a.mediaType === "image" && fresh(a));
@@ -183,8 +183,10 @@
         voiceover15s: [v.hook_text, ...asArray(meat.beats).slice(0, 2), cta.what].filter(Boolean).join(" "),
         imagePrompt: clean(v.image_prompt),
         videoPrompt: clean(v.video_prompt),
-        megaPromptJson: { variant: v, product_truth: truth },
-        negativePromptJson: { constraints: asArray(v.negative_constraints), forbidden_changes: asArray(truth.forbidden_changes) }
+        megaPromptJson: { variant: v, product_truth: truth, ...(v.clone_lineage ? { clone_lineage: v.clone_lineage, clone_scenes: asArray(v.clone_scenes) } : {}) },
+        negativePromptJson: { constraints: asArray(v.negative_constraints), forbidden_changes: asArray(truth.forbidden_changes) },
+        cloneLineage: v.clone_lineage || null,
+        cloneScenes: asArray(v.clone_scenes)
       };
     });
   }
@@ -380,6 +382,8 @@
 
   function buildSocialPlanData(snapshot, evgHandoff) {
     const ctx = collectDataSources(snapshot, evgHandoff);
+    const ahmc = snapshot?.ahmcPack && snapshot.ahmcPack.gatePass ? snapshot.ahmcPack : null;
+    const ahmcConcepts = ahmc ? buildAhmcConceptsFromPack(ctx, ahmc) : null;
     const s0Urls = ctx.realSources.map((s) => clean(s?.dataUrl || s?.previewUrl || s?.url)).filter(Boolean);
     const primaryThumb = s0Urls[0] || "";
     const completedImageAssets = ctx.generatedAssets.filter((a) => a.mediaType === "image");
@@ -394,77 +398,160 @@
       status: "Kế hoạch từ dữ liệu dự án"
     }));
 
+    const activeMotivators = ahmc && asArray(ahmc.pack?.concepts).length
+      ? asArray(ahmc.pack.concepts).map((c) => ({
+          id: clean(c.id, "K1"),
+          driver: clean(c.dong_co, "—"),
+          barrier: clean(c.rao_can, "—"),
+          benefit: clean(c.loi_ich, "—"),
+          mechanism: clean(c.co_che_moi || c.goc_mo, "—"),
+          anxiety_go: clean(c.anxiety_go, "—"),
+          awareness: clean(c.tang_chu_dao, "Problem Aware")
+        }))
+      : ctx.motivators;
+
     const skuAllocation = [{
       sku: ctx.sku,
       name: ctx.productName,
-      wave: "Wave 1 · Launch / Test",
+      wave: ahmc ? "Wave 1 · AHMC Gate PASS" : "Wave 1 · Launch / Test",
       priceVnd: ctx.s1.price_vnd ?? null,
       priceText: clean(ctx.s1.price_text, "Chưa có giá"),
-      videoMaster: ctx.plans.length,
+      videoMaster: ahmcConcepts ? ahmcConcepts.length : ctx.plans.length,
       imageMaster: ctx.realSources.length,
-      aiGeneratedCount: ctx.generatedAssets.length,
-      totalMaster: ctx.plans.length + ctx.realSources.length,
-      videoAngles: ctx.motivators.map((m) => `${m.id}: ${m.driver || "—"}`),
+      aiGeneratedCount: ahmcConcepts ? ahmcConcepts.filter((c) => c.isAiGenerated).length : ctx.generatedAssets.length,
+      totalMaster: (ahmcConcepts ? ahmcConcepts.length : ctx.plans.length) + ctx.realSources.length,
+      videoAngles: activeMotivators.map((m) => `${m.id}: ${m.driver || "—"}`),
       imageAngles: asArray(ctx.s1.selling_points).map((p) => p.point || "").filter(Boolean)
     }];
 
     const waves = [
-      { id: "W1", name: "Wave 1 · Hook Testing (Ngày 1–14)", focus: clean(ctx.s2.key_message, "Kiểm chứng 3 motivator chính"), hooksCount: Math.min(ctx.rawHooks.length, 15) },
-      { id: "W2", name: "Wave 2 · Proof & Demo (Ngày 15–30)", focus: clean(ctx.s2.counter_message, "Chứng minh công dụng từ nguồn thật"), hooksCount: Math.max(0, ctx.rawHooks.length - 15) }
+      { id: "W1", name: "Wave 1 · Hook Testing (Ngày 1–14)", focus: clean(ctx.s2.key_message, "Kiểm chứng 3 motivator chính"), hooksCount: Math.min(ahmcConcepts ? ahmcConcepts.length : ctx.rawHooks.length, 15) },
+      { id: "W2", name: "Wave 2 · Proof & Demo (Ngày 15–30)", focus: clean(ctx.s2.counter_message, "Chứng minh công dụng từ nguồn thật"), hooksCount: Math.max(0, (ahmcConcepts ? ahmcConcepts.length : ctx.rawHooks.length) - 6) }
     ];
 
     const calendarDays = [];
-    const usablePlans = ctx.plans.length ? ctx.plans : ctx.rawHooks.slice(0, 10).map((h, i) => ({
-      asset_id: `PLAN_${String(i + 1).padStart(2, "0")}`,
-      variant_id: `${ctx.sku}_${h.concept}_${h.id}`,
-      concept_id: h.concept,
-      hook_id: h.id,
-      ratio: "9:16",
-      duration_s: 52,
-      scenes: [{ role: "hook", t_start: 0, t_end: 3, duration_s: 3, spoken: h.text }]
-    }));
+    let shootList = [];
+    let promptAssets = ctx.plans;
+    let planHooks = ctx.rawHooks.slice(0, 50);
 
-    usablePlans.forEach((plan, idx) => {
-      const ch = channels[idx % channels.length];
-      const hook = ctx.rawHooks.find((h) => h.id === plan.hook_id) || ctx.rawHooks[idx] || {};
-      const matchedAiVideo = completedVideoAssets[idx] || null;
-      const matchedAiImage = completedImageAssets[idx] || null;
-      const s0SlotIdx = s0Urls.length ? (idx % s0Urls.length) : 0;
-      const s0Thumb = s0Urls[s0SlotIdx] || primaryThumb;
-      const matchedImg = matchedAiImage?.url || s0Thumb;
-      const matchedVideo = matchedAiVideo?.url || "";
-      const hasAiOutput = Boolean(matchedVideo || matchedAiImage?.url);
-      calendarDays.push({
-        dayNum: idx * 2 + 1,
-        wave: idx < 5 ? "W1" : "W2",
-        channel: ch.name,
-        sku: ctx.sku,
+    if (ahmcConcepts && ahmcConcepts.length) {
+      const truth = safeObj(ahmc.pack?.product_truth);
+      const half = Math.ceil(ahmcConcepts.length / 2);
+      ahmcConcepts.forEach((c, idx) => {
+        const ch = channels[idx % channels.length];
+        const clonePrefix = c.cloneLineage ? `🧬 [Clone ${String(c.cloneLineage.source_platform || "").toUpperCase()} · ${c.cloneLineage.source_angle_id}] ` : "";
+        const blockedPrefix = c.blockedClaim ? "⛔ [Chờ ảnh thật claim] " : "";
+        calendarDays.push({
+          dayNum: idx * 2 + 1,
+          wave: idx < half ? "W1" : "W2",
+          channel: ch.name,
+          sku: ctx.sku,
+          assetId: c.id,
+          variantId: `${ctx.sku}_${c.conceptRef}_${c.hookId}`,
+          conceptId: c.conceptRef,
+          hookId: c.hookId || c.id,
+          format: c.format || "9:16 · 10s",
+          hookText: `${blockedPrefix}${clonePrefix}${c.hook3s}`,
+          awareness: c.awarenessStage,
+          thumbUrl: c.imageUrl,
+          videoUrl: c.videoUrl,
+          s0Index: c.s0Index,
+          isAiGenerated: c.isAiGenerated,
+          aiMediaType: c.aiMediaType,
+          aiProvenance: c.imageNote,
+          blockedClaim: c.blockedClaim,
+          cloneLineage: c.cloneLineage,
+          status: c.blockedClaim ? "blocked" : (c.isAiGenerated ? "approved" : "planned")
+        });
+      });
+      shootList = ahmcConcepts.map((c) => ({
+        assetId: c.id,
+        variantId: `${ctx.sku}_${c.conceptRef}_${c.hookId}`,
+        setting: c.visualFamily || c.subtitle || "Bối cảnh sản phẩm thật khóa S0",
+        action: c.blockedClaim ? "⛔ Chờ ảnh S0 thật chứng minh claim mới được quay/render" : (c.meatScript || c.hook3s),
+        mustKeep: asArray(truth.must_keep),
+        forbidden: asArray(truth.forbidden_changes),
+        scenesCount: c.cloneScenes?.length || 4
+      }));
+      promptAssets = ahmcConcepts.map((c) => ({
+        asset_id: c.id,
+        variant_id: `${ctx.sku}_${c.conceptRef}_${c.hookId}`,
+        concept_id: c.conceptRef,
+        hook_id: c.hookId,
+        ratio: "9:16",
+        duration_s: 15,
+        visual_family: c.visualFamily,
+        blocked_claim: c.blockedClaim,
+        clone_lineage: c.cloneLineage,
+        image_prompt: c.imagePrompt,
+        video_prompt: c.videoPrompt,
+        product_truth: truth,
+        negative: c.negativePromptJson
+      }));
+      planHooks = ahmcConcepts.map((c) => ({
+        id: c.hookId || c.id,
+        concept: c.conceptRef,
+        awareness: c.awarenessStage,
+        text: c.hook3s,
+        verbal_style: c.verbalStyle || "Hook",
+        visual_style: c.visualFamily || c.visualHook || "Visual",
+        psychology: c.psychTriggers,
+        score_avg: c.scoreAvg,
+        source: c.sourceProvenance
+      }));
+    } else {
+      const usablePlans = ctx.plans.length ? ctx.plans : ctx.rawHooks.slice(0, 10).map((h, i) => ({
+        asset_id: `PLAN_${String(i + 1).padStart(2, "0")}`,
+        variant_id: `${ctx.sku}_${h.concept}_${h.id}`,
+        concept_id: h.concept,
+        hook_id: h.id,
+        ratio: "9:16",
+        duration_s: 52,
+        scenes: [{ role: "hook", t_start: 0, t_end: 3, duration_s: 3, spoken: h.text }]
+      }));
+
+      usablePlans.forEach((plan, idx) => {
+        const ch = channels[idx % channels.length];
+        const hook = ctx.rawHooks.find((h) => h.id === plan.hook_id) || ctx.rawHooks[idx] || {};
+        const matchedAiVideo = completedVideoAssets[idx] || null;
+        const matchedAiImage = completedImageAssets[idx] || null;
+        const s0SlotIdx = s0Urls.length ? (idx % s0Urls.length) : 0;
+        const s0Thumb = s0Urls[s0SlotIdx] || primaryThumb;
+        const matchedImg = matchedAiImage?.url || s0Thumb;
+        const matchedVideo = matchedAiVideo?.url || "";
+        const hasAiOutput = Boolean(matchedVideo || matchedAiImage?.url);
+        calendarDays.push({
+          dayNum: idx * 2 + 1,
+          wave: idx < 5 ? "W1" : "W2",
+          channel: ch.name,
+          sku: ctx.sku,
+          assetId: plan.asset_id,
+          variantId: plan.variant_id,
+          conceptId: plan.concept_id || hook.concept || "K1",
+          hookId: plan.hook_id || hook.id || "—",
+          format: `${plan.ratio || "9:16"} · ${plan.duration_s || 52}s`,
+          hookText: clean(hook.text || plan.scenes?.[0]?.spoken, "Chưa có hook"),
+          awareness: clean(hook.awareness, "Problem Aware"),
+          thumbUrl: matchedImg,
+          videoUrl: matchedVideo,
+          s0Index: s0Urls.length ? (s0SlotIdx + 1) : 0,
+          isAiGenerated: hasAiOutput,
+          aiMediaType: matchedVideo ? "video" : (matchedAiImage?.url ? "image" : ""),
+          aiProvenance: matchedAiVideo?.provenance || matchedAiImage?.provenance || (s0Thumb ? `Ảnh nguồn S0 #${s0SlotIdx + 1} (chưa render AI)` : "Chưa có ảnh nguồn S0"),
+          status: hasAiOutput ? "approved" : "planned"
+        });
+      });
+
+      shootList = usablePlans.map((plan) => ({
         assetId: plan.asset_id,
         variantId: plan.variant_id,
-        conceptId: plan.concept_id || hook.concept || "K1",
-        hookId: plan.hook_id || hook.id || "—",
-        format: `${plan.ratio || "9:16"} · ${plan.duration_s || 52}s`,
-        hookText: clean(hook.text || plan.scenes?.[0]?.spoken, "Chưa có hook"),
-        awareness: clean(hook.awareness, "Problem Aware"),
-        thumbUrl: matchedImg,
-        videoUrl: matchedVideo,
-        s0Index: s0Urls.length ? (s0SlotIdx + 1) : 0,
-        isAiGenerated: hasAiOutput,
-        aiMediaType: matchedVideo ? "video" : (matchedAiImage?.url ? "image" : ""),
-        aiProvenance: matchedAiVideo?.provenance || matchedAiImage?.provenance || (s0Thumb ? `Ảnh nguồn S0 #${s0SlotIdx + 1} (chưa render AI)` : "Chưa có ảnh nguồn S0"),
-        status: hasAiOutput ? "approved" : "planned"
-      });
-    });
-
-    const shootList = usablePlans.map((plan) => ({
-      assetId: plan.asset_id,
-      variantId: plan.variant_id,
-      setting: clean(plan.scene?.setting, "Bối cảnh thực tế theo sản phẩm"),
-      action: clean(plan.scene?.subject_action, "Demo trực tiếp sản phẩm thật"),
-      mustKeep: asArray(plan.product_truth?.must_keep),
-      forbidden: asArray(plan.product_truth?.forbidden_changes),
-      scenesCount: asArray(plan.scenes).length
-    }));
+        setting: clean(plan.scene?.setting, "Bối cảnh thực tế theo sản phẩm"),
+        action: clean(plan.scene?.subject_action, "Demo trực tiếp sản phẩm thật"),
+        mustKeep: asArray(plan.product_truth?.must_keep),
+        forbidden: asArray(plan.product_truth?.forbidden_changes),
+        scenesCount: asArray(plan.scenes).length
+      }));
+    }
 
     return {
       schemaVersion: "creative-hook-lab.social-plan-export/1.0",
@@ -477,7 +564,9 @@
         packaging: clean(ctx.s1.packaging, "Chưa mô tả bao bì"),
         keyMessage: clean(ctx.s2.key_message, "Chưa có key message"),
         counterMessage: clean(ctx.s2.counter_message, "Chưa có counter message"),
-        provenanceNote: "Biên dịch từ dữ liệu thật trong Creative Hook Lab (không có số liệu ROAS/CTR giả lập)."
+        provenanceNote: ahmc
+          ? `Đồng bộ trực tiếp từ AHMC Skill Pack (${ahmc.id} · Gate PASS · ${ahmcConcepts.length} variants) — chỉ hiển thị media hậu kiểm S0.`
+          : "Biên dịch từ dữ liệu thật trong Creative Hook Lab (không có số liệu ROAS/CTR giả lập)."
       },
       skuThumbs: Object.fromEntries(ctx.realSources.slice(0, 1).map((s) => [ctx.sku, s.dataUrl || s.previewUrl || s.url || ""])),
       generatedAssets: ctx.generatedAssets,
@@ -485,10 +574,10 @@
       channels,
       waves,
       painCards: asArray(ctx.s2.gaps),
-      motivators: ctx.motivators,
-      hooks: ctx.rawHooks.slice(0, 50),
+      motivators: activeMotivators,
+      hooks: planHooks,
       shootList,
-      promptAssets: ctx.plans,
+      promptAssets,
       calendar: calendarDays
     };
   }
@@ -1996,6 +2085,13 @@
         dot.style.background = colorDotBg(c.conceptRef);
         cTag.append(dot, document.createTextNode(`${c.conceptRef} · ${c.hookId}`));
         topMeta.append(cTag, makeEl("span", "cd-pain-tag", c.painTag));
+        if (c.cloneLineage) {
+          const clonePill = makeEl("span", "cd-pain-tag", `🧬 Clone 100% · ${String(c.cloneLineage.source_platform || "").toUpperCase()} · ${c.cloneLineage.source_angle_id || ""}`);
+          clonePill.style.background = "#E6F4EE";
+          clonePill.style.color = "#1F7A5A";
+          clonePill.style.borderColor = "rgba(31,122,90,0.35)";
+          topMeta.append(clonePill);
+        }
 
         const hookBox = makeEl("div", "cd-hook-box");
         hookBox.append(makeEl("strong", "", "⚡ Hook 3 giây đầu"), document.createTextNode(`“${c.hook3s}”`));
@@ -2019,6 +2115,7 @@
           ["Meat:", c.meatScript],
           ["Voiceover:", c.voiceover15s],
           ["AnxietyGo:", c.anxietyGo],
+          ...(c.cloneLineage ? [["Clone nguồn:", `${c.cloneLineage.source_platform} · #${c.cloneLineage.source_ad_id} · "${c.cloneLineage.source_ad_title}" (Fit ${c.cloneLineage.fit_score}/100 · ${c.cloneLineage.scenes_count} scenes)`]] : []),
           ["Provenance:", `${c.sourceProvenance} · ${c.imageNote}`]
         ].forEach(([k, v]) => {
           const row = document.createElement("div");

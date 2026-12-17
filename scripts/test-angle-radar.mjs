@@ -15,7 +15,12 @@ const data = JSON.parse(readFileSync(resolve(protoDir, 'winning-angles.json'), '
 assert.equal(data.angles.length, 18, 'Expected 18 VN winning angles');
 assert.equal(data.agents.length, 5, 'Expected 5 radar agents');
 assert.equal(data.media_patterns.length, 5, 'Expected 5 duration buckets');
-assert.equal(data.top_ads.length, 60, 'Expected 60 top ads');
+assert.ok(data.top_ads.length >= 60, `Expected >=60 top ads across platforms, got ${data.top_ads.length}`);
+const tiktokAds = data.top_ads.filter((ad) => !ad.platform || ad.platform === 'tiktok_vn');
+assert.equal(tiktokAds.length, 60, 'Expected 60 TikTok VN top ads');
+for (const pid of ['tiktok_vn', 'douyin', 'instagram_reels', 'facebook_reels']) {
+  assert.equal(data.platforms?.[pid]?.status, 'active', `Platform ${pid} must be active`);
+}
 assert.equal(data.framework.covered_full.length, 6);
 assert.equal(data.framework.covered_partial.length, 8);
 assert.equal(data.framework.gaps.length, 4);
@@ -30,8 +35,10 @@ const localThumbs = readdirSync(thumbDir).filter((f) => /^\d{10,25}\.jpg$/u.test
 assert.ok(localThumbs.length >= 60, `Expected >=60 local thumbnails, got ${localThumbs.length}`);
 
 for (const ad of data.top_ads) {
-  assert.match(ad.cover, /^\/angle-media\/\d{10,25}\.jpg$/u, `Top ad ${ad.id} must use local cover`);
-  assert.ok(existsSync(resolve(protoDir, ad.cover.slice(1))), `Missing local thumbnail ${ad.cover}`);
+  if (!ad.platform || ad.platform === 'tiktok_vn' || ad.cover) {
+    assert.match(ad.cover, /^\/angle-media\/\d{10,25}\.jpg$/u, `Top ad ${ad.id} must use local cover`);
+    assert.ok(existsSync(resolve(protoDir, ad.cover.slice(1))), `Missing local thumbnail ${ad.cover}`);
+  }
 }
 for (const angle of data.angles) {
   for (const ex of angle.examples || []) {
@@ -149,7 +156,7 @@ if (existsSync(resolve(distDir, 'winning-angles.json'))) {
   const pushOut = JSON.parse(pushRpc.result.content[0].text);
   assert.equal(pushOut.ok, true);
   assert.equal(pushOut.anglesCount, 18);
-  assert.equal(pushOut.topAdsCount, 60);
+  assert.equal(pushOut.topAdsCount, data.top_ads.length);
 
   // Read back via MCP tool chl_get_angle_radar and confirm d1_live + stripped video_url/tiktokcdn
   const getRpc = await handleJsonRpc({

@@ -205,7 +205,7 @@ async function mcpSubmitMedia(input, env) {
 
   // Owner-mandated skill gate: media may only be generated for a variant of the latest
   // AHMC concept pack that passed `ad-hook-meat-cta-engine` gate checks.
-  const packRow = await env.AUTH_DB.prepare('SELECT * FROM ahmc_concept_packs WHERE project_id=? ORDER BY created_at DESC LIMIT 1').bind(projectId).first().catch(() => null);
+  const packRow = await env.AUTH_DB.prepare('SELECT * FROM ahmc_concept_packs WHERE project_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1').bind(projectId).first().catch(() => null);
   if (!packRow) throw new MediaRuntimeError('ahmc_pack_required', 'Push an ad-hook-meat-cta-engine concept pack (chl_push_concept_pack) and pass the AHMC gate before generating media.', 409);
   if (Number(packRow.gate_pass) !== 1) throw new MediaRuntimeError('ahmc_gate_failed', 'The latest AHMC concept pack failed the skill gate. Fix the pack and push again.', 409, { packId: packRow.id, gate: parse(packRow.gate_json, {}) });
   const pack = parse(packRow.pack_json, {}) || {};
@@ -392,7 +392,7 @@ export async function handleMcpMedia(request, env) {
     if (path === '/api/integrations/mcp/concept-pack' && request.method === 'GET') {
       const projectId = requiredId(url.searchParams.get('projectId'), 'projectId');
       await project(env, projectId);
-      const row = await env.AUTH_DB.prepare('SELECT * FROM ahmc_concept_packs WHERE project_id=? ORDER BY created_at DESC LIMIT 1').bind(projectId).first();
+      const row = await env.AUTH_DB.prepare('SELECT * FROM ahmc_concept_packs WHERE project_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1').bind(projectId).first();
       if (!row) return json({ projectId, pack: null, gate: null });
       return json({ projectId, packId: row.id, createdAt: Number(row.created_at), gatePass: Number(row.gate_pass) === 1, gate: parse(row.gate_json, {}), pack: parse(row.pack_json, {}) });
     }

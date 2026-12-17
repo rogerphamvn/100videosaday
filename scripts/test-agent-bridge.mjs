@@ -260,7 +260,7 @@ const cancelCompletedRes = await worker.fetch(new Request(`https://studio.exampl
 assert.equal(cancelCompletedRes.status, 409);
 
 // 8. Verify MCP tool count, UI wiring, and zero hardcoded secrets
-assert.equal(TOOLS.length, 17, 'Expected 7 existing + 4 agent-bridge + 4 MCP project/media + 2 AHMC concept-pack tools = 17 tools');
+assert.equal(TOOLS.length, 21, 'Expected 7 existing + 4 agent-bridge + 4 MCP project/media + 2 AHMC concept-pack + 4 clone-blueprint tools = 21 tools');
 assert.ok(TOOLS.some((t) => t.name === 'chl_push_concept_pack'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_get_concept_pack'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_list_projects'));

@@ -20,7 +20,7 @@ import { evaluateHandoffGates } from '../integrations/evg-handoff.mjs';
 import '../prototype-v2/deliverables-export.js';
 
 const DEFAULT_BASE_URL = (process.env.HOOKLAB_BASE_URL || process.env.CHL_BASE_URL || 'https://100videosaday.happy-candlevn.workers.dev').replace(/\/+$/, '');
-const SERVER_INFO = { name: 'creative-hook-lab', version: '0.22.0' };
+const SERVER_INFO = { name: 'creative-hook-lab', version: '0.27.0' };
 const PROTOCOL_VERSION = '2024-11-05';
 const VALID_AGENT_IDS = new Set(['antigravity', 'codex', 'claude']);
 
@@ -253,6 +253,57 @@ export const TOOLS = [
         baseUrl: { type: 'string' }
       },
       required: ['job_id']
+    }
+  },
+  {
+    name: 'chl_recommend_clone_angles',
+    description: 'Read 4-platform Winning Angle Radar (TikTok VN, Douyin, IG Reels, FB Reels) + active project S0 truth and rank the highest-fit cloneable angles and winning ads for the product.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' },
+        limit: { type: 'integer', description: 'Optional max recommended ads (4-24, default 12).' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id']
+    }
+  },
+  {
+    name: 'chl_list_clone_blueprints',
+    description: 'List saved frame-by-frame Winning-Ad Clone Blueprints (video-reverse-engineer 7-phase) for a project on Creative Hook Lab.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id']
+    }
+  },
+  {
+    name: 'chl_push_clone_blueprint',
+    description: 'Push an Agent-Team-authored (Creative Director + Kongming + video-reverse-engineer) frame-by-frame Clone Blueprint (chl-clone-blueprint/1.0) to Creative Hook Lab D1.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' },
+        filePath: { type: 'string', description: 'Path to clone blueprint JSON file.' },
+        blueprint: { type: 'object', description: 'Inline chl-clone-blueprint/1.0 object.' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id']
+    }
+  },
+  {
+    name: 'chl_deploy_clone_concept',
+    description: 'Deploy an analyzed Winning-Ad Clone Blueprint into the project AHMC Concept Pack (passes deterministic ad-hook-meat-cta-engine gate) so it becomes a renderable final concept in 10-Concept Demo Studio & Social Plan.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        blueprint_id: { type: 'string', description: 'Saved clone blueprint ID (clbp_...).' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['blueprint_id']
     }
   }
 ];
@@ -571,6 +622,47 @@ export async function handleToolCall(name, args = {}, deps = {}) {
     const jobId = String(args?.job_id || args?.jobId || '').trim();
     if (!jobId) throw new Error('job_id is required.');
     return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/media/${encodeURIComponent(jobId)}/poll`, {
+      method: 'POST',
+      token,
+      body: {}
+    });
+  }
+
+  if (name === 'chl_recommend_clone_angles' || name === 'chl_list_clone_blueprints') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    const lim = args?.limit ? `&limit=${encodeURIComponent(args.limit)}` : '';
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/clone-blueprints?projectId=${encodeURIComponent(projectId)}${lim}`, {
+      method: 'GET',
+      token
+    });
+  }
+
+  if (name === 'chl_push_clone_blueprint') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    let blueprint = args?.blueprint;
+    if (!blueprint && args?.filePath) {
+      blueprint = JSON.parse(await readFile(path.resolve(args.filePath), 'utf8'));
+    }
+    if (!blueprint || typeof blueprint !== 'object') throw new Error('Provide blueprint object or filePath.');
+    return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/clone-blueprints', {
+      method: 'POST',
+      token,
+      body: { projectId, blueprint, authoredVia: 'mcp_agent_team' }
+    });
+  }
+
+  if (name === 'chl_deploy_clone_concept') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const blueprintId = String(args?.blueprint_id || args?.blueprintId || '').trim();
+    if (!blueprintId) throw new Error('blueprint_id is required.');
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/clone-blueprints/${encodeURIComponent(blueprintId)}/deploy`, {
       method: 'POST',
       token,
       body: {}

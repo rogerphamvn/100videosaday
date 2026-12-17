@@ -3,6 +3,7 @@ import { handleWorkflow } from './workflow.mjs';
 import { handleMedia, handleMcpMedia } from './media-runtime.mjs';
 import { handleEvgHandoff } from './evg-handoff.mjs';
 import { handleAngleRadarApi } from './angle-radar-api.mjs';
+import { handleCloneBlueprints } from './clone-blueprint-api.mjs';
 import { handleAgentBridge } from './agent-bridge.mjs';
 import { advanceAutopilot, handleAutopilot } from './autopilot.mjs';
 import { preflightWorkflowProviders } from '../integrations/provider-preflight.mjs';
@@ -446,6 +447,11 @@ async function handleApi(request, env, pathname) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
     return applyBaseHeaders(await handleAgentBridge(request, env, auth.authMode, pathname));
+  }
+  if (pathname === '/api/integrations/mcp/clone-blueprints' || pathname.startsWith('/api/integrations/mcp/clone-blueprints/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleCloneBlueprints(request, env, auth.authMode, pathname));
   }
   if (pathname === '/api/integrations/mcp/projects' || pathname === '/api/integrations/mcp/concept-pack' || pathname === '/api/integrations/mcp/media' || pathname.startsWith('/api/integrations/mcp/media/')) {
     const auth = await authenticateIntegrationRequest(request, env);

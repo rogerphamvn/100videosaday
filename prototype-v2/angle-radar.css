@@ -1292,8 +1292,190 @@ html[data-theme="studio"] .ar-muted {
   color: #9fb0a6;
 }
 
+/* Agent Team Winning-Ad Clone Studio */
+.ar-clone-studio {
+  border-color: rgba(163, 230, 53, 0.35);
+}
+
+.ar-clone-angles-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ar-clone-angle-chip {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.14));
+  background: var(--at-bg-well, #f7f6f1);
+}
+
+.ar-clone-angle-top {
+  font-size: 11px;
+  font-weight: 800;
+  color: #123c2d;
+}
+
+html[data-at-theme="dark"] .ar-clone-angle-top,
+html[data-theme="studio"] .ar-clone-angle-top {
+  color: #bef264;
+}
+
+.ar-clone-angle-chip strong {
+  font-size: 12.5px;
+  color: var(--at-ink-primary, #0e1713);
+}
+
+.ar-clone-split {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.65fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.ar-clone-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ar-clone-subhead {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 780;
+  color: var(--at-ink-primary, #0e1713);
+}
+
+.ar-clone-item {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.14));
+  background: var(--at-bg-well, #f7f6f1);
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.ar-clone-item:hover,
+.ar-clone-item.is-selected {
+  border-color: #a3e635;
+  box-shadow: 0 0 0 1px rgba(163, 230, 53, 0.35);
+}
+
+.ar-clone-item-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ar-clone-item-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--at-ink-primary, #0e1713);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ar-clone-inspector {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.14));
+  background: var(--at-bg-well, #f7f6f1);
+  min-width: 0;
+}
+
+.ar-clone-ins-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ar-clone-ins-head h3 {
+  margin: 6px 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--at-ink-primary, #0e1713);
+}
+
+.ar-clone-dna-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ar-clone-dna-val {
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.35;
+}
+
+.ar-clone-truth-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(163, 230, 53, 0.28);
+  background: rgba(163, 230, 53, 0.08);
+  font-size: 12px;
+  line-height: 1.45;
+  display: grid;
+  gap: 4px;
+}
+
+.ar-clone-scene-table td {
+  font-size: 11.5px;
+  vertical-align: top;
+  line-height: 1.42;
+}
+
+.ar-ad-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ar-clone-mini-btn {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(163, 230, 53, 0.45);
+  background: rgba(163, 230, 53, 0.14);
+  color: var(--at-ink-primary, #0e1713);
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+html[data-at-theme="dark"] .ar-clone-mini-btn,
+html[data-theme="studio"] .ar-clone-mini-btn {
+  color: #bef264;
+}
+
+html[data-at-theme="dark"] .ar-clone-angle-chip,
+html[data-at-theme="dark"] .ar-clone-item,
+html[data-at-theme="dark"] .ar-clone-inspector,
+html[data-theme="studio"] .ar-clone-angle-chip,
+html[data-theme="studio"] .ar-clone-item,
+html[data-theme="studio"] .ar-clone-inspector {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
 /* Responsive Breakpoints (Zero horizontal overflow at 390px) */
 @media (max-width: 1280px) {
+  .ar-clone-dna-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .ar-kpi-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1309,6 +1491,8 @@ html[data-theme="studio"] .ar-muted {
 }
 
 @media (max-width: 960px) {
+  .ar-clone-split,
+  .ar-clone-angles-strip,
   .ar-chart-split,
   .ar-bottom-split,
   .ar-g9-grid,
