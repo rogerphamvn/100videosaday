@@ -39,6 +39,7 @@
           jobId: clean(job.id),
           promptDraftId: clean(job.promptDraftId || job.draftId),
           conceptId: conceptTag,
+          createdAt: Number(job.createdAt || 0),
           mediaType: clean(job.mediaType, "image"),
           provider: clean(job.provider, "provider"),
           modelId: clean(job.modelId),
@@ -137,8 +138,10 @@
       const k = safeObj(conceptById.get(v.concept));
       const meat = safeObj(meatById.get(v.meat_id));
       const cta = safeObj(ctaById.get(v.cta_id));
-      const aiVideo = ctx.generatedAssets.find((a) => a.mediaType === "video" && a.conceptId === v.id);
-      const aiImage = ctx.generatedAssets.find((a) => a.mediaType === "image" && a.conceptId === v.id);
+      const packTime = Number(ahmc?.createdAt || 0);
+      const fresh = (a) => a.conceptId === v.id && Number(a.createdAt || 0) >= packTime;
+      const aiVideo = ctx.generatedAssets.find((a) => a.mediaType === "video" && fresh(a));
+      const aiImage = ctx.generatedAssets.find((a) => a.mediaType === "image" && fresh(a));
       const refSlot = Number(asArray(v.reference_slots)[0]);
       const s0Thumb = s0BySlot.get(refSlot) || s0Urls[idx % Math.max(1, s0Urls.length)] || "";
       const s0Index = s0BySlot.has(refSlot) ? refSlot : (s0Urls.length ? (idx % s0Urls.length) + 1 : 0);
