@@ -15,6 +15,30 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.30.1] — 2026-12-17
+
+- **Pass E++ Functional Contact Physics & Role-Specific S0 Routing (`integrations/ahmc-gate.mjs`, `integrations/workflow-providers.mjs`, `scripts/test-ahmc-gate.mjs`, `docs/STAFF-ANTI-MCP-PLAYBOOK.md`, `data/suong-mem-radar-ahmc-pack-v2.json`, Hub skill `product-fidelity-lock/SKILL.md`)**:
+  - Diagnosed root cause of inverted brush orientation on `C04` & `C11`: sending 3 front-bristle cutouts (`[8, 9, 10]`) into skin-contact shots biased multimodal models to copy the front bristle disk facing the camera while rubbing bare wood on skin.
+  - Added **Pass E failure mode #3 (Role-Specific S0 Reference Routing)** to `product-fidelity-lock/SKILL.md`, `integrations/workflow-providers.mjs`, and `STAFF-ANTI-MCP-PLAYBOOK.md`: skin/surface-contact in-use shots MUST route **back-face + side-profile S0 photos (`[11, 6, 9]`)** as primary references and state positively BOTH *(1) smooth bare wood back dominant facing camera* AND *(2) 3/4 oblique view showing 4mm white collar + visible bristle fringe pressing INWARD against skin*.
+  - Added deterministic code gate in `evaluateAhmcPack()` (`integrations/ahmc-gate.mjs` + `test-ahmc-gate.mjs` Test #8) rejecting any skin-contact prompt that omits camera-facing back face or inward contact-rim bristle fringe, and regenerated `C04` & `C11` with Pass E++ (`[11, 6, 9]`).
+- **Cloud Provider & Mobile Polish Fixes (`cloudflare/media-runtime.mjs`, `prototype-v2/studio-nightlab.css`, `prototype-v2/deliverables-export.js`)**:
+  - Fixed `GET /api/media/cloud-providers` returning HTTP `503` (replaced undefined `executionEnabled(env)` with `WORKFLOW_MEDIA_EXECUTION_ENABLED === 'true'`) so iPad/Phone Execution Sheet detects all configured Vault providers (`APIMart`, `KIE.ai`, `OpenRouter`) and enables direct cloud generation.
+  - Fixed `view=export` (`10-Concept Demo Studio`) `840px` horizontal overflow on `390px` iPhone and moved `.og-coach` (`? Hướng dẫn`) cleanly above `.nl-mobile-nav` at `≤1023px`.
+
+## [0.30.0] — 2026-12-17
+
+- **Dual-Mode Execution Engine: Automatic Cloud Provider Fallback for iPad / Phone when Laptop MCP Is Offline (`cloudflare/media-runtime.mjs`, `prototype-v2/workflow.html`, `prototype-v2/studio-views.js`, `prototype-v2/agent-bridge-ui.js`, `prototype-v2/deliverables-export.js`)**:
+  - Added session-authenticated Cloud Direct Media endpoints **`GET /api/media/cloud-providers`** (lists configured Vault providers without exposing keys) and **`POST /api/media/concept-generate`** (requires `explicitConfirmation: true`, enforces `evaluateAhmcPack` PASS, clean S0 `reference_slots`, and `$2.00` project budget cap using already-saved encrypted Cloudflare Vault keys for `APIMart` / `KIE.ai` / `OpenRouter` / `fal.ai`).
+  - Added live topbar execution mode pill **`[data-exec-mode-pill]`** (`⚡ MCP Laptop (N)` when local laptop MCP heartbeat is active, automatically switching to **`☁️ Cloud · APIMart+KIE`** when MCP is offline such as on iPad/Phone).
+  - Upgraded **`🚀 Tạo / Đẩy MCP`** on every concept card (`C01`–`C12`) to open a touch-friendly **Dual-Mode Execution Bottom Sheet / Modal** with live price comparison, remaining project budget, S0 reference lock, explicit cost confirmation, and live polling to attach outputs directly to Concept Studio & Social Plan.
+  - Added right-sized budget reserve caps (`$0.15` for image jobs, `$0.45` for `Omni Flash 1.2` 15s video) in `cloudflare/media-runtime.mjs` so remaining project balance is never stranded.
+- **Full iPhone (`390px`) & iPad (`768px` Portrait / `1024px` Landscape) Responsive Overhaul (`prototype-v2/studio-nightlab.css`, `prototype-v2/studio-nightlab.js`, `prototype-v2/deliverables-export.js`)**:
+  - Extended touch navigation drawer (`☰` topbar trigger + bottom 5-tab bar + `"Thêm"` sheet with Cloud/MCP switcher) across both **iPad Portrait (`≤1023px`)** and **iPhone (`≤767px`)**, with compact 208px rail on iPad Landscape (`1024–1180px`).
+  - Converted `10-Concept Demo Studio` Prompt Studio sidebar into a horizontal swipeable concept strip at `≤1180px`, stacked Step 1 price comparison rows cleanly on `≤767px` so model names never clip, turned Dual-Mode Execution Sheet into a full-width safe-area bottom sheet on mobile, and enforced `0px` horizontal overflow across all screens.
+- **Hybrid S0-Reuse + 6 New GPT Image 2.5 Keyframes (`proj_9c5ae97b`, `$0.1964` total spent, `~$0.386` remaining)**:
+  - Reused 6 exact real S0 warehouse photos (`C03 #1`, `C05 #11`, `C06 #12`, `C09 #13`, `C10 #6`, `C12 #14` at `$0`) and generated 6 new concept keyframes (`C01`, `C02`, `C04`, `C07`, `C08`, `C11`) on `apimart · gpt-image-2.5-flare` (`$0.0327/image`, anchored to round-head cutouts `S0 #8, #9, #10`).
+- Verification: Full 8-suite unit test pass + `build-cloudflare.mjs` + live Worker deploy + authenticated browser QA across Desktop (`1440×900`), iPad Portrait (`768×1024`), and iPhone (`390×844`) (`0` console errors, `0px` horizontal overflow).
+
 ## [0.29.0] — 2026-12-17
 
 - **Real Multi-Platform Radar Cover Thumbnails (TikTok VN · Douyin · Instagram Reels · Facebook Reels) (`scripts/fetch-radar-thumbnails.mjs`, `scripts/build-4platform-radar.mjs`, `scripts/build-cloudflare.mjs`, `cloudflare/worker.mjs`, `cloudflare/angle-radar-api.mjs`, `prototype-v2/angle-radar.js`, `prototype-v2/angle-media/*`, `prototype-v2/winning-angles.json`)**:

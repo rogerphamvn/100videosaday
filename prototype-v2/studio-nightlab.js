@@ -803,9 +803,9 @@
 
     const quickItems = [
       { view: "autopilot", label: "01 Sản phẩm", paths: [{ tag: "rect", x: "4", y: "4", width: "7", height: "7", rx: "1" }, { tag: "rect", x: "13", y: "4", width: "7", height: "7", rx: "1" }, { tag: "rect", x: "4", y: "13", width: "7", height: "7", rx: "1" }, { tag: "rect", x: "13", y: "13", width: "7", height: "7", rx: "1" }] },
-      { view: "insight", label: "02 Động cơ", paths: [{ tag: "circle", cx: "12", cy: "12", r: "8" }, { tag: "circle", cx: "12", cy: "12", r: "3" }] },
-      { view: "creative", label: "03 Hook", paths: [{ tag: "path", d: "M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" }] },
-      { view: "remix", label: "04 Dựng", paths: [{ tag: "path", d: "M4 19h16M7 15V9M12 15V5M17 15v-3" }] }
+      { view: "angles", label: "Radar", paths: [{ tag: "circle", cx: "12", cy: "12", r: "8" }, { tag: "circle", cx: "12", cy: "12", r: "3" }, { tag: "path", d: "M12 4v2m8 6h-2m-6 8v-2M4 12h2" }] },
+      { view: "export", label: "Concepts", paths: [{ tag: "path", d: "M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" }] },
+      { view: "creative", label: "Kịch bản", paths: [{ tag: "rect", x: "3", y: "4", width: "18", height: "16", rx: "2" }, { tag: "path", d: "M7 9h10M7 13h6" }] }
     ];
 
     const allTenItems = [
@@ -813,12 +813,13 @@
       { type: "view", id: "insight", label: "02 Động cơ mua" },
       { type: "view", id: "creative", label: "03 Kịch bản Opus 5.5" },
       { type: "view", id: "remix", label: "04 Dựng & Xuất bản" },
-      { type: "view", id: "angles", label: "Radar Angle VN" },
-      { type: "view", id: "export", label: "Social Plan HTML" },
+      { type: "view", id: "angles", label: "Radar Angle VN (4 kênh)" },
+      { type: "view", id: "export", label: "12 Concepts & Social Plan" },
+      { type: "action", id: "execmode", label: "☁️ Cloud / MCP Laptop", run: () => clickSelector("[data-exec-mode-pill]") },
       { type: "action", id: "evg", label: "Đấu nối EVG", run: () => clickSelector('[data-evg-open="import"]') || clickSelector("[data-evg-open]") },
       { type: "action", id: "projects", label: "Dự án & Nguồn", run: () => clickSelector('[data-studio-nav="projects"]') },
-      { type: "action", id: "account", label: "Tài khoản", run: navigateToAccount },
-      { type: "action", id: "settings", label: "Cài đặt", run: () => clickSelector('[data-studio-nav="settings"]') }
+      { type: "action", id: "settings", label: "Cài đặt API Key", run: () => clickSelector('[data-studio-nav="settings"]') },
+      { type: "action", id: "account", label: "Tài khoản", run: navigateToAccount }
     ];
 
     const nav = make("nav", "nl-mobile-nav");
@@ -936,6 +937,11 @@
 
     moreBtn.addEventListener("click", () => {
       if (sheetOpen) closeSheet(true);
+      else openSheet();
+    });
+
+    $("[data-mobile-drawer-toggle]")?.addEventListener("click", () => {
+      if (sheetOpen) closeSheet(false);
       else openSheet();
     });
 

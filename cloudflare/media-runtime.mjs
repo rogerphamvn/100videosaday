@@ -300,10 +300,11 @@ async function mcpSubmitMedia(input, env) {
   const reserve = mediaType === 'image'
     ? Math.min(Number(budget.max_job_microusd), imageReserveCap)
     : Math.min(Number(budget.max_job_microusd), videoReserveCap);
+  const authoredVia = input.authoredVia === 'cloud_provider_direct' ? 'cloud_provider_direct' : 'mcp_antigravity';
   await env.AUTH_DB.prepare(`INSERT INTO media_quotes
     (id, project_id, node_id, draft_id, selection_revision, provider, media_type, model_id, input_hash, request_json, estimated_microusd, reserved_microusd, estimate_source, hard_provider_cap, status, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 'project_job_ceiling', 0, 'consumed', ?, ?)`)
-    .bind(quoteId, projectId, mediaType, draftId, Number(setting.revision), provider, mediaType, modelId, fingerprint, JSON.stringify({ sourceSnapshotId: snapshot.id, conceptId, authoredVia: 'mcp_antigravity', productReferenceCount: snapshot.rows.length }), reserve, t + QUOTE_TTL, t).run();
+    .bind(quoteId, projectId, mediaType, draftId, Number(setting.revision), provider, mediaType, modelId, fingerprint, JSON.stringify({ sourceSnapshotId: snapshot.id, conceptId, authoredVia, productReferenceCount: snapshot.rows.length }), reserve, t + QUOTE_TTL, t).run();
 
   const jobId = makeId('mjob');
   try {
@@ -417,9 +418,47 @@ export async function handleMcpMedia(request, env) {
   }
 }
 
+async function cloudProvidersStatus(env) {
+  const providers = [];
+  for (const provider of mediaCredentialProviders()) {
+    let configured = false;
+    try {
+      const resolved = await credentialEnv(env, provider);
+      const envKeyMap = {
+        apimart: 'APIMART_API_KEY',
+        kie: 'KIE_API_KEY',
+        fal: 'FAL_API_KEY',
+        openrouter: 'OPENROUTER_API_KEY',
+        replicate: 'REPLICATE_API_TOKEN'
+      };
+      const k = envKeyMap[provider];
+      configured = Boolean(resolved && k && String(resolved[k] || '').trim());
+    } catch {
+      configured = false;
+    }
+    providers.push({ provider, configured });
+  }
+  return json({
+    ok: true,
+    mediaExecutionEnabled: String(env.WORKFLOW_MEDIA_EXECUTION_ENABLED || '').trim().toLowerCase() === 'true',
+    providers,
+    configuredProviders: providers.filter((p) => p.configured).map((p) => p.provider)
+  });
+}
+
 export function mediaCredentialProviders(){return ['openrouter','apimart','kie','fal','replicate'];}
 export async function handleMedia(request,env){
-  try{const url=new URL(request.url),path=url.pathname;if(path==='/api/media/pricing'&&request.method==='GET'){const mediaType=url.searchParams.get('mediaType')==='image'?'image':'video';const durationSeconds=Number(url.searchParams.get('duration')||15);return json({ok:true,...buildModelPriceComparison({mediaType,durationSeconds})});}if(path==='/api/media/catalog'&&request.method==='GET')return await catalog(request,env,url);if(path==='/api/media/settings'&&request.method==='GET')return await getSettings(env,url);if(path==='/api/media/settings'&&request.method==='POST')return await saveSetting(await boundedJson(request),env);if(path==='/api/media/budget'&&request.method==='GET')return await getBudget(env,url);if(path==='/api/media/budget'&&request.method==='POST')return await saveBudget(await boundedJson(request),env);if(path==='/api/media/quotes'&&request.method==='POST')return await createQuote(await boundedJson(request),env);if(path==='/api/media/jobs'&&request.method==='GET')return await listJobs(env,url);if(path==='/api/media/jobs'&&request.method==='POST')return await submitJob(await boundedJson(request),env);const job=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)$/u);if(job&&request.method==='GET')return json({job:resultDto(await loadJob(env,job[1]))});const poll=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)\/poll$/u);if(poll&&request.method==='POST')return await pollJob(env,poll[1]);const asset=path.match(/^\/api\/media\/assets\/([A-Za-z0-9._:-]+)\/(\d+)$/u);if(asset&&request.method==='GET')return await assetResponse(env,await loadJob(env,asset[1]),Number(asset[2]));return json({error:'media_route_not_found'},404);}catch(error){const known=error instanceof MediaRuntimeError||error instanceof MediaProviderError;return json({error:known?error.code:'media_runtime_unavailable',message:known?error.message:'Media runtime is unavailable.',...(known&&error.details?{details:error.details}:{})},known?error.status:503);}
+  try{
+    const url=new URL(request.url),path=url.pathname;
+    if(path==='/api/media/pricing'&&request.method==='GET'){const mediaType=url.searchParams.get('mediaType')==='image'?'image':'video';const durationSeconds=Number(url.searchParams.get('duration')||15);return json({ok:true,...buildModelPriceComparison({mediaType,durationSeconds})});}
+    if(path==='/api/media/cloud-providers'&&request.method==='GET')return await cloudProvidersStatus(env);
+    if(path==='/api/media/concept-generate'&&request.method==='POST'){
+      const body=await boundedJson(request);
+      if(body.explicitConfirmation!==true)throw new MediaRuntimeError('confirmation_required','Cần xác nhận chi phí rõ ràng trước khi chạy qua Cloud Provider.',400);
+      return await mcpSubmitMedia({...body,authoredVia:'cloud_provider_direct'},env);
+    }
+    if(path==='/api/media/catalog'&&request.method==='GET')return await catalog(request,env,url);if(path==='/api/media/settings'&&request.method==='GET')return await getSettings(env,url);if(path==='/api/media/settings'&&request.method==='POST')return await saveSetting(await boundedJson(request),env);if(path==='/api/media/budget'&&request.method==='GET')return await getBudget(env,url);if(path==='/api/media/budget'&&request.method==='POST')return await saveBudget(await boundedJson(request),env);if(path==='/api/media/quotes'&&request.method==='POST')return await createQuote(await boundedJson(request),env);if(path==='/api/media/jobs'&&request.method==='GET')return await listJobs(env,url);if(path==='/api/media/jobs'&&request.method==='POST')return await submitJob(await boundedJson(request),env);const job=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)$/u);if(job&&request.method==='GET')return json({job:resultDto(await loadJob(env,job[1]))});const poll=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)\/poll$/u);if(poll&&request.method==='POST')return await pollJob(env,poll[1]);const asset=path.match(/^\/api\/media\/assets\/([A-Za-z0-9._:-]+)\/(\d+)$/u);if(asset&&request.method==='GET')return await assetResponse(env,await loadJob(env,asset[1]),Number(asset[2]));return json({error:'media_route_not_found'},404);
+  }catch(error){const known=error instanceof MediaRuntimeError||error instanceof MediaProviderError;return json({error:known?error.code:'media_runtime_unavailable',message:known?error.message:'Media runtime is unavailable.',...(known&&error.details?{details:error.details}:{})},known?error.status:503);}
 }
 
 export const mediaRuntimeInternals={currentSources,verifiedDraft,normalizeParameters,budgetSnapshot,resultDto,credentialEnv,saveBudget,persistInlineChunks,proxyFetch};

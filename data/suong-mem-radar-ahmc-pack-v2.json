@@ -938,10 +938,9 @@
       "target_duration_s": 45,
       "preview_s0_slot": 9,
       "reference_slots": [
-        8,
-        9,
-        10,
-        11
+        11,
+        6,
+        9
       ],
       "requires_unverified_claim": false,
       "title": "Đừng Chải Ngang Làm Rát Da — Chuẩn Kỹ Thuật Đầu Cọ Tròn Rộng",
@@ -981,7 +980,7 @@
         "win_index": 87,
         "learned_pattern": "Mở bằng pattern-interrupt \"Đừng chải đại như thế — đa số làm sai lỗi này\" (A8 + A15) rồi chuyển ngay sang bài giảng trực quan 3 bước dễ nhớ."
       },
-      "image_prompt": "Sharp 9:16 editorial instructional studio frame anchored to S0 slot 9 and slots [8, 10, 11]. 3/4 oblique macro-to-medium view of the Sương Mềm brush resting slightly angled on warm travertine stone beside a sunlit glass partition: visibly emphasizing the wide circular 8.5cm round disk head, thick dense single-sided 0.08mm pale-cream bristles, crisp 4mm matte-white collar seal, smooth bare honey-bamboo back face, and full 40cm one-piece straight shaft ending in 6.5cm jute wrap and ivory cotton loop. Soft natural daylight 4800K, zero baked text.",
+      "image_prompt": "Pass E++ IN-USE SKIN-CONTACT SHOT anchored to Reference Image 1 (S0 #11 smooth bare bamboo back face), Reference Image 2 (S0 #6 side profile with 4mm white collar & single-sided cream bristles), and Reference Image 3 (S0 #9 3/4 wide circular round head). 9:16 vertical sunlit travertine bathroom editorial shot: a Vietnamese woman in a modest cream linen sleeveless top holds ONLY the far tail 6.5cm jute wrap of the full 40cm one-piece straight honey-gold bamboo brush, gently dry-brushing upward along her outer upper arm. CRITICAL PHYSICAL ORIENTATION (3/4 oblique camera angle): the COMPLETELY SMOOTH FLAT BARE HONEY-BAMBOO BACK FACE of the wide circular round head faces outward toward the camera (ZERO bristles on the side facing the camera!), while the soft pale-cream bristles press INWARD directly against her skin, showing a crisp 1.5cm side bristle fringe and 4mm matte-white collar ring tucked neatly along the contact rim where head meets arm. Full uncropped straight bamboo handle + tail jute wrap + off-white cotton loop. Natural 4800K daylight, zero text.",
       "video_prompt": "9:16 45s (3x15s) educational tutorial. Clip 1 (0–15s): Pattern-interrupt opening showing harsh rough scrubbing X-gesture contrasted immediately by calm 3/4 reveal of wide circular 8.5cm brush head and soft 0.08mm cream bristles. Clip 2 (15–30s): Continuous step-by-step instructional demo showing smooth upward strokes along arm, shoulder, and mid-back gripping tail jute wrap with gentle pressure. Clip 3 (30–45s): Post-shower water rinse check along the 4mm white collar seal, hanging brush dry by ivory cotton loop, and final clean hero shot for 139k cart CTA.",
       "mega_prompt_json": {
         "schema": "chl-mega-prompt/2.0",
@@ -1009,10 +1008,9 @@
           "tail": "6-7cm jute wrap + ivory cotton loop"
         },
         "reference_slots": [
-          8,
-          9,
-          10,
-          11
+          11,
+          6,
+          9
         ],
         "scene": {
           "setting": "Bright airy sunlit travertine bathroom with frosted glass shower wall and clean brass hook",
@@ -1140,7 +1138,11 @@
         "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
         "missing 4mm matte white collar ring between bamboo head and cream bristles",
         "hand gripping near brush neck instead of tail jute wrap",
-        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers",
+        "bristle face turned outward toward camera while brushing skin",
+        "rubbing wooden back against skin",
+        "double-sided bristles",
+        "flat wooden paddle with zero visible bristle fringe along contact rim"
       ],
       "video_segments": [
         {
@@ -2539,10 +2541,9 @@
       "target_duration_s": 30,
       "preview_s0_slot": 5,
       "reference_slots": [
-        8,
-        9,
-        10,
-        11
+        11,
+        6,
+        9
       ],
       "requires_unverified_claim": false,
       "title": "Hết Cảnh Gãi Lưng Như Tập Yoga — Có Cán Tre 40 cm Lo Trọn",
@@ -2579,7 +2580,7 @@
         "win_index": 54,
         "learned_pattern": "Khai thác khoảng trống Gap A17: giọng điệu bắt chuyện tự nhiên pha dí dỏm đời thường (\"như tập yoga / crush bị mê\") giúp tăng mạnh tỷ lệ giữ chân qua 3 giây."
       },
-      "image_prompt": "Bright crisp 9:16 studio hero shot inspired by S0 slot 5 and anchored to S0 slots [8, 9, 10, 11]. On a clean matte pastel mint background: the entire 40cm straight one-piece honey-gold bamboo Sương Mềm brush rests cleanly on a long diagonal showcasing the exact ~3.1x handle-to-head ratio — wide circular 8.5cm round disk head with flared neck, sharp 4mm matte white collar ring, dense single-sided cream bristles, long straight flat bamboo shaft, 6.5cm tail jute wrap, and knotted ivory cotton hanging loop. Crisp clean shadow, zero baked text.",
+      "image_prompt": "Pass E++ IN-USE BACK-REACH DEMO anchored to Reference Image 1 (S0 #11 smooth bare bamboo back face), Reference Image 2 (S0 #6 side profile with 4mm white collar & single-sided cream bristles), and Reference Image 3 (S0 #9 3/4 wide circular round head). 9:16 vertical warm sunlit minimalist bathroom editorial shot (modest 3/4 rear-side medium framing): a fully clothed Vietnamese woman with hair neatly tied in a bun wearing a modest full-coverage cream linen t-shirt stands relaxed beside a sunlit travertine wall, effortlessly demonstrating how easily one hand gripping ONLY the far tail 6.5cm jute wrap of the full 40cm straight one-piece honey-gold bamboo brush reaches the center of her upper back. CRITICAL PHYSICAL ORIENTATION (3/4 oblique angle): the COMPLETELY SMOOTH FLAT BARE HONEY-BAMBOO BACK FACE of the wide circular round head faces outward toward the camera (ZERO bristles on the outward face facing the camera!), while the soft pale-cream bristles press INWARD against the back of her cream linen shirt, revealing a crisp 1.5cm side bristle fringe and 4mm matte-white collar ring neatly along the contact edge. Full uncropped 40cm bamboo shaft + tail jute wrap + knotted ivory cotton hanging loop. Warm 4800K morning daylight, zero text.",
       "video_prompt": "9:16 30s (2x15s) relatable pattern-interrupt comedy-to-proof ad. Clip 1 (0–15s): Playful 3s cold-start of modest cream-linen person humorously straining one arm up and one arm down trying to reach mid-back dead spot, freeze-frame snap directly into clean crisp diagonal studio showcase of the full 40cm straight one-piece bamboo brush on soft mint backdrop proving 3.1x reach. Clip 2 (15–30s): Hand grabs tail jute wrap, effortlessly sweeps the circular 8.5cm head right across mid-back in one relaxed motion, hangs by cotton loop, and locks 139.000đ cart CTA.",
       "mega_prompt_json": {
         "schema": "chl-mega-prompt/2.0",
@@ -2603,10 +2604,9 @@
           "tail": "6-7cm sand jute wrap + ivory cotton loop"
         },
         "reference_slots": [
-          8,
-          9,
-          10,
-          11
+          11,
+          6,
+          9
         ],
         "scene": {
           "setting": "Clean sunlit studio bathroom transitioning from soft mint tabletop to warm stone wall",
@@ -2734,7 +2734,11 @@
         "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
         "missing 4mm matte white collar ring between bamboo head and cream bristles",
         "hand gripping near brush neck instead of tail jute wrap",
-        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers",
+        "bristle face turned outward toward camera on back",
+        "rubbing smooth wooden back against skin",
+        "double-sided bristles",
+        "flat wooden paddle with zero visible bristle fringe along contact rim"
       ],
       "video_segments": [
         {

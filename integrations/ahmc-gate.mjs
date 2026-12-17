@@ -191,6 +191,17 @@ export function evaluateAhmcPack(pack, intake = {}) {
     tierCounts.set(tier, tierCount + 1);
     conceptCounts.set(v.concept, (conceptCounts.get(v.concept) || 0) + 1);
     if (!str(v.image_prompt)) errors.push(`S7: ${vid} image_prompt missing`);
+    else {
+      const ip = normText(v.image_prompt);
+      const isSkinContactShot = /(brushing|scrubbing|reaching.*back|upper back|shoulder|forearm|upper arm|against.*skin|touching.*back|touching.*skin|dry-brushing)/i.test(ip);
+      if (isSkinContactShot) {
+        const hasBackFacingCamera = /(smooth.*back|bare.*back|wood.*back|bamboo back|back face.*facing camera|back facing.*camera)/i.test(ip);
+        const hasInwardBristles = /(pressed inward|bristles.*against|bristles.*into|bristle fringe|contact edge|contact rim|bristles facing inward)/i.test(ip);
+        if (!hasBackFacingCamera || !hasInwardBristles) {
+          errors.push(`S7/${vid}: Pass E++ skin-contact prompt MUST state BOTH smooth back face facing camera AND bristles pressed inward with visible contact-edge fringe (prevents inverted brush-on-skin bug)`);
+        }
+      }
+    }
     if (Number(v.target_duration_s) > 15) {
       const segCheck = validateVideoSegments(v.video_segments, Number(v.target_duration_s));
       if (!segCheck.valid) segCheck.errors.forEach((e) => errors.push(`S7/${vid}: ${e}`));

@@ -357,6 +357,16 @@
     const wrap = $("[data-agent-cards]", panel);
     if (!wrap) return;
     wrap.replaceChildren();
+    const onlineCount = state.agents.filter((a) => a.online).length;
+    const banner = el(
+      "div",
+      `wc-agent-cloud-banner ${onlineCount > 0 ? "is-mcp" : "is-cloud"}`,
+      onlineCount > 0
+        ? `⚡ Đang kết nối ${onlineCount} MCP Agent trên Laptop — khi dùng iPad/Điện thoại không mở laptop, hệ thống vẫn tự động cho phép chạy qua Cloud Provider đã lưu key trên web.`
+        : "☁️ Chế độ Cloud Provider (iPad / Điện thoại) đang bật sẵn: không cần kết nối MCP Laptop — bấm \"Tạo / Đẩy MCP\" trên từng Concept hoặc chạy ở Bước 1 để dùng trực tiếp APIMart / KIE.ai (Opus 5.5) đã lưu trong Vault."
+    );
+    banner.style.cssText = "grid-column:1/-1;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.45;font-weight:600;border:1px solid #9cc7ab;background:#edf7f0;color:#143822;";
+    wrap.append(banner);
     state.agents.forEach((agent) => {
       const card = el("article", `wc-agent-card ${agent.online ? "is-online" : "is-offline"}`);
       const top = el("div", "wc-agent-card-top");

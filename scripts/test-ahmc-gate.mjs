@@ -96,4 +96,16 @@ assert.equal(ok.pass, true, JSON.stringify(ok.errors));
   assert.equal(evaluateAhmcPack(p, intake).pass, false);
 }
 
-console.log('AHMC GATE PASS: valid pack, duplicate subtitle/visual-family, Unaware brand/price, invented numbers, unverified detachable claim, missing Pass E proportions, and skill-id enforcement.');
+// 8. Pass E++: Skin-contact prompt omitting smooth back facing camera & inward bristle fringe fails
+{
+  const p = basePack();
+  p.variants[0].image_prompt = 'Woman brushing her upper back with the bamboo bath brush in sunlight.';
+  const bad = evaluateAhmcPack(p, intake);
+  assert.equal(bad.pass, false);
+  assert.ok(bad.errors.some((e) => e.includes('Pass E++ skin-contact prompt')));
+  p.variants[0].image_prompt = '3/4 oblique shot of woman brushing her upper back: smooth bare bamboo back face facing camera while cream bristles press inward against skin showing a crisp bristle fringe along the contact rim.';
+  const good = evaluateAhmcPack(p, intake);
+  assert.equal(good.pass, true, JSON.stringify(good.errors));
+}
+
+console.log('AHMC GATE PASS: valid pack, duplicate subtitle/visual-family, Unaware brand/price, invented numbers, unverified detachable claim, missing Pass E proportions, Pass E++ skin-contact orientation, and skill-id enforcement.');

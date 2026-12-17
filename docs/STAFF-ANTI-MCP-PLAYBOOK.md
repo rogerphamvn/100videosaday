@@ -49,8 +49,12 @@ Gõ trong Antigravity:
 
 → Concept Clone 100% xuất hiện ngay trong **Radar Clone Studio**, **10-Concept Demo Studio** (gắn nhãn `🧬 Clone 100%`) và **Social Plan**.
 
-### Bước 4 — BẮT BUỘC test 1 ảnh Keyframe trên GPT Image 2.5 trước (`~$0.034`)
-> **Luật vàng chống đốt tiền:** Luôn render **1 ảnh keyframe (`apimart · gpt-image-2.5-flare`, `~$0.034`)** với `concept_id` đã PASS Gate và `reference_slots` sạch trước khi render video (`~$0.60–$1.30`).
+### Bước 4 — BẮT BUỘC test 1 ảnh Keyframe trên GPT Image 2.5 trước (`~$0.034`) & Luật Pass E++ chọn góc S0
+> **Luật vàng chống đốt tiền & chống ngược mặt sản phẩm (Pass E++):**
+> - **Cảnh tiếp xúc da / bề mặt (`In-Use`: chải lưng, chải vai/tay, test cà chua/lụa):** BẮT BUỘC chọn **ảnh mặt lưng gỗ (`S0 #11`) + ảnh góc ngang (`S0 #6`)** làm reference chính (`[11, 6, 9]`), KHÔNG gửi 3 ảnh cutout mặt lông thẳng! Prompt phải ghi rõ **2 vế**: *(1) mặt lưng gỗ tre nhẵn hướng ra camera* + *(2) chụp góc nghiêng 3/4 thấy viền vòng cổ trắng 4mm và mép sợi lông kem úp VÀO trong chạm da (tránh cả lỗi ngược mặt lông ra ngoài lẫn lỗi ẩn hết lông nhìn như mái chèo gỗ)*.
+> - **Cảnh trưng bày / so sánh trực diện (`Hero`):** dùng cutout mặt trước (`[8, 9, 10]`).
+> - **Cảnh bao bì / quà tặng (`Packaging`):** dùng ảnh hộp thật (`[8, 10, 13, 14]`).
+> - Luôn render **1 ảnh keyframe (`apimart · gpt-image-2.5-flare`, `~$0.033`)** đạt chuẩn 100% trước khi render video (`Omni Flash 1.2 ~$0.30/15s`).
 
 Gõ trong Antigravity:
 > *"Tạo 1 ảnh keyframe cho `C01` (hoặc `C13` bản Clone) trên `<Tên SP>` bằng `chl_generate_media` (`apimart · gpt-image-2.5-flare`, `9:16`). Kiểm tra ảnh xuất ra đúng 100% hình dáng, tỷ lệ và số mặt tác động so với S0."*

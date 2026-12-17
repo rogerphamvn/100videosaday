@@ -878,50 +878,493 @@
     if (reviewTab) reviewTab.click();
   });
 
-  window.addEventListener("studio:dispatch-concept-mcp", async (event) => {
+  const execBridgeState = {
+    mcpAgents: [],
+    mcpOnlineCount: 0,
+    cloudProviders: [],
+    mediaExecutionEnabled: false,
+    preferredMode: "auto"
+  };
+
+  function resolveExecMode() {
+    if (execBridgeState.preferredMode === "cloud" || execBridgeState.preferredMode === "mcp") {
+      return execBridgeState.preferredMode;
+    }
+    return execBridgeState.mcpOnlineCount > 0 ? "mcp" : "cloud";
+  }
+
+  function renderExecModePill() {
+    const pill = $("[data-exec-mode-pill]");
+    if (!pill) return;
+    const mode = resolveExecMode();
+    const online = execBridgeState.mcpOnlineCount;
+    const cloudList = execBridgeState.cloudProviders.map((p) => ({ apimart: "APIMart", kie: "KIE", fal: "fal", openrouter: "OR", replicate: "Rep" }[p] || p));
+    pill.dataset.mode = mode;
+    const span = pill.querySelector("span");
+    if (span) {
+      if (mode === "mcp" && online > 0) {
+        span.textContent = `⚡ MCP Laptop (${online})`;
+      } else {
+        span.textContent = cloudList.length ? `☁️ Cloud · ${cloudList.slice(0, 2).join("+")}` : "☁️ Cloud (iPad/Web)";
+      }
+    }
+    pill.title = online > 0
+      ? `MCP Laptop đang Online (${online} agent). Bấm để đổi giữa MCP Laptop và Cloud Provider (iPad/Mobile).`
+      : `Không có MCP Laptop — tự động dùng Cloud Provider đã lưu key trên web (${cloudList.join(", ") || "cần cấu hình"}). Bấm để xem/đổi.`;
+  }
+
+  async function refreshExecCapabilities() {
+    const pid = viewState.projectId || $("[data-wc-project]")?.value || "";
+    try {
+      const [bridgeRes, cloudRes] = await Promise.all([
+        fetch(`/api/integrations/agent-bridge/status${pid ? `?projectId=${encodeURIComponent(pid)}&limit=5` : "?limit=5"}`, { credentials: "same-origin", headers: { Accept: "application/json" } }).then((r) => r.ok ? r.json() : null).catch(() => null),
+        fetch("/api/media/cloud-providers", { credentials: "same-origin", headers: { Accept: "application/json" } }).then((r) => r.ok ? r.json() : null).catch(() => null)
+      ]);
+      if (bridgeRes?.ok && Array.isArray(bridgeRes.agents)) {
+        execBridgeState.mcpAgents = bridgeRes.agents;
+        execBridgeState.mcpOnlineCount = bridgeRes.agents.filter((a) => a.online).length;
+      }
+      if (cloudRes?.ok) {
+        execBridgeState.cloudProviders = asArray(cloudRes.configuredProviders);
+        execBridgeState.mediaExecutionEnabled = Boolean(cloudRes.mediaExecutionEnabled);
+      }
+    } catch {
+      // Keep safe defaults
+    }
+    renderExecModePill();
+  }
+
+  function ensureDualExecModal() {
+    let backdrop = $("[data-dual-exec-backdrop]");
+    if (backdrop) return backdrop;
+    backdrop = make("div", "nl-dual-backdrop");
+    backdrop.dataset.dualExecBackdrop = "1";
+    backdrop.hidden = true;
+
+    const modal = make("section", "nl-dual-sheet");
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", "nl-dual-title");
+    modal.dataset.dualExecSheet = "1";
+
+    backdrop.append(modal);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) backdrop.hidden = true;
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !backdrop.hidden) backdrop.hidden = true;
+    });
+    document.body.append(backdrop);
+    return backdrop;
+  }
+
+  async function openConceptExecutionSheet(concept, meta = {}) {
+    const backdrop = ensureDualExecModal();
+    const sheet = $("[data-dual-exec-sheet]", backdrop);
+    const projectId = viewState.projectId || $("[data-wc-project]")?.value || "";
+
+    sheet.replaceChildren(
+      make("div", "nl-dual-loading", "Đang kiểm tra trạng thái MCP Laptop & Cloud Provider đã lưu…")
+    );
+    backdrop.hidden = false;
+
+    await refreshExecCapabilities();
+
+    let budget = null;
+    if (projectId) {
+      try {
+        const bRes = await fetch(`/api/media/budget?projectId=${encodeURIComponent(projectId)}`, { credentials: "same-origin", headers: { Accept: "application/json" } });
+        if (bRes.ok) budget = (await bRes.json())?.budget || null;
+      } catch {}
+    }
+
+    const stateLocal = {
+      mode: resolveExecMode(),
+      mediaType: "image",
+      duration: 15,
+      pricing: null,
+      selectedProvider: execBridgeState.cloudProviders.includes("apimart") ? "apimart" : (execBridgeState.cloudProviders[0] || "apimart"),
+      selectedModelId: "",
+      mcpAgentId: "antigravity",
+      busy: false,
+      statusMsg: "",
+      statusKind: "",
+      resultAssetUrl: "",
+      resultMediaType: ""
+    };
+
+    const refSlots = asArray(concept?.megaPromptJson?.reference_slots).length
+      ? asArray(concept.megaPromptJson.reference_slots)
+      : [8, 9, 10];
+
+    async function loadSheetPricing() {
+      try {
+        const r = await fetch(`/api/media/pricing?mediaType=${encodeURIComponent(stateLocal.mediaType)}&duration=${stateLocal.duration}`, { credentials: "same-origin", headers: { Accept: "application/json" } });
+        if (r.ok) {
+          stateLocal.pricing = await r.json();
+          const models = asArray(stateLocal.pricing?.models);
+          const preferred = models.find((m) =>
+            execBridgeState.cloudProviders.includes(m.provider) &&
+            (stateLocal.mediaType === "image" ? /gpt-image-2\.5-flare/i.test(m.modelId) : /omni-1\.2-flash/i.test(m.modelId))
+          ) || models.find((m) => execBridgeState.cloudProviders.includes(m.provider)) || models[0];
+          if (preferred) {
+            stateLocal.selectedProvider = preferred.provider;
+            stateLocal.selectedModelId = preferred.modelId;
+          }
+        }
+      } catch {}
+    }
+
+    await loadSheetPricing();
+
+    function currentModelRow() {
+      return asArray(stateLocal.pricing?.models).find(
+        (m) => m.provider === stateLocal.selectedProvider && m.modelId === stateLocal.selectedModelId
+      ) || asArray(stateLocal.pricing?.models)[0] || null;
+    }
+
+    function renderSheet() {
+      sheet.replaceChildren();
+      const head = make("div", "nl-dual-head");
+      const titleBox = make("div");
+      titleBox.append(
+        make("span", "nl-dual-eyebrow", concept ? `${concept.id} · ${concept.awarenessStage || ""}` : "Chế độ chạy hệ thống"),
+        Object.assign(make("h2", "", concept ? (concept.name || `Tạo creative ${concept.id}`) : "Chế độ MCP Laptop vs Cloud Provider (iPad)"), { id: "nl-dual-title" })
+      );
+      const closeBtn = make("button", "nl-dual-close", "×");
+      closeBtn.type = "button";
+      closeBtn.setAttribute("aria-label", "Đóng");
+      closeBtn.addEventListener("click", () => { backdrop.hidden = true; });
+      head.append(titleBox, closeBtn);
+
+      const modeRow = make("div", "nl-dual-mode-switch");
+      const btnCloud = make("button", `nl-dual-mode-btn${stateLocal.mode === "cloud" ? " is-active" : ""}`);
+      btnCloud.type = "button";
+      btnCloud.dataset.dualModePick = "cloud";
+      btnCloud.append(
+        make("strong", "", "☁️ Cloud Provider trực tiếp"),
+        make("small", "", execBridgeState.cloudProviders.length ? `iPad / Mobile · Dùng key ${execBridgeState.cloudProviders.join(", ").toUpperCase()} đã lưu` : "Chưa có key provider trong Vault")
+      );
+      btnCloud.addEventListener("click", () => {
+        stateLocal.mode = "cloud";
+        execBridgeState.preferredMode = "cloud";
+        renderExecModePill();
+        renderSheet();
+      });
+
+      const btnMcp = make("button", `nl-dual-mode-btn${stateLocal.mode === "mcp" ? " is-active" : ""}`);
+      btnMcp.type = "button";
+      btnMcp.dataset.dualModePick = "mcp";
+      btnMcp.append(
+        make("strong", "", "⚡ MCP Laptop (Anti · Codex · Claude)"),
+        make("small", "", execBridgeState.mcpOnlineCount > 0 ? `Đang Online (${execBridgeState.mcpOnlineCount} agent)` : "Đang Offline · Bật laptop hoặc dùng Cloud")
+      );
+      btnMcp.addEventListener("click", () => {
+        stateLocal.mode = "mcp";
+        execBridgeState.preferredMode = "mcp";
+        renderExecModePill();
+        renderSheet();
+      });
+      modeRow.append(btnCloud, btnMcp);
+
+      const body = make("div", "nl-dual-body");
+
+      if (!concept) {
+        const info = make("div", "nl-dual-info-box");
+        info.append(
+          make("p", "", execBridgeState.mcpOnlineCount > 0
+            ? `Laptop MCP hiện đang Online (${execBridgeState.mcpOnlineCount} agent). Khi bạn rời laptop và mở web trên iPad/Điện thoại, chỉ cần chuyển sang "Cloud Provider trực tiếp" để tạo ảnh/video bằng key APIMart / KIE.ai đã lưu sẵn.`
+            : `Không phát hiện MCP Laptop Online (đang dùng iPad/Điện thoại hoặc đã đóng laptop). Hệ thống đã tự động chuyển sang "Cloud Provider trực tiếp" dùng key đã lưu trên server: ${execBridgeState.cloudProviders.join(", ").toUpperCase() || "chưa cấu hình"}.`
+          )
+        );
+        const actions = make("div", "nl-dual-actions");
+        const goConcepts = make("button", "nl-dual-primary", "Mở 12 Concept Studio để tạo ngay →");
+        goConcepts.type = "button";
+        goConcepts.addEventListener("click", () => {
+          backdrop.hidden = true;
+          $('[data-studio-view-btn="export"]')?.click();
+        });
+        const openKeys = make("button", "nl-dual-secondary", "Quản lý API Key Vault");
+        openKeys.type = "button";
+        openKeys.addEventListener("click", () => {
+          backdrop.hidden = true;
+          $("[data-wc-provider-open-top]")?.click();
+        });
+        actions.append(goConcepts, openKeys);
+        body.append(info, actions);
+        sheet.append(head, modeRow, body);
+        return;
+      }
+
+      if (stateLocal.mode === "cloud") {
+        const metaStrip = make("div", "nl-dual-meta-strip");
+        const budgetText = budget ? `Ngân sách còn: $${Number(budget.remainingUsd || 0).toFixed(3)} / $${Number(budget.totalUsd || 2).toFixed(2)}` : "Ngân sách: kiểm tra trên server";
+        metaStrip.append(
+          make("span", "nl-dual-chip", `🔑 Provider sẵn: ${execBridgeState.cloudProviders.length ? execBridgeState.cloudProviders.join(" · ").toUpperCase() : "Chưa có key"}`),
+          make("span", "nl-dual-chip", `💰 ${budgetText}`),
+          make("span", "nl-dual-chip", `📷 S0 lock: [${refSlots.join(", ")}]`)
+        );
+
+        const typeRow = make("div", "nl-dual-type-row");
+        [
+          ["image", "🖼️ Tạo ảnh Keyframe (~$0.033)"],
+          ["video", "🎬 Tạo Video (15s–60s)"]
+        ].forEach(([val, lbl]) => {
+          const b = make("button", `nl-dual-pill${stateLocal.mediaType === val ? " is-active" : ""}`, lbl);
+          b.type = "button";
+          b.addEventListener("click", async () => {
+            if (stateLocal.mediaType === val) return;
+            stateLocal.mediaType = val;
+            await loadSheetPricing();
+            renderSheet();
+          });
+          typeRow.append(b);
+        });
+
+        body.append(metaStrip, typeRow);
+
+        if (stateLocal.mediaType === "video") {
+          const durRow = make("div", "nl-dual-dur-row");
+          [15, 30, 45, 60].forEach((d) => {
+            const b = make("button", `nl-dual-pill${stateLocal.duration === d ? " is-active" : ""}`, d === 15 ? "15s (1 clip)" : `${d}s (${d / 15}×15s)`);
+            b.type = "button";
+            b.addEventListener("click", async () => {
+              stateLocal.duration = d;
+              await loadSheetPricing();
+              renderSheet();
+            });
+            durRow.append(b);
+          });
+          body.append(durRow);
+        }
+
+        const modelField = make("label", "nl-dual-field");
+        modelField.append(make("span", "", "Chọn Model & Giá ước tính trước khi tạo"));
+        const modelSel = document.createElement("select");
+        modelSel.dataset.dualModelSelect = "1";
+        const models = asArray(stateLocal.pricing?.models);
+        models.forEach((m) => {
+          const hasKey = execBridgeState.cloudProviders.includes(m.provider);
+          const priceStr = m.estimatedTotalUsd != null ? `~$${m.estimatedTotalUsd}` : "Quote";
+          const opt = new Option(`${m.name} (${m.providerLabel}) · ${priceStr}${hasKey ? " ✓" : " (chưa có key)"}`, `${m.provider}|${m.modelId}`);
+          opt.disabled = !hasKey;
+          modelSel.add(opt);
+        });
+        modelSel.value = `${stateLocal.selectedProvider}|${stateLocal.selectedModelId}`;
+        modelSel.addEventListener("change", () => {
+          const [prov, mid] = modelSel.value.split("|");
+          stateLocal.selectedProvider = prov;
+          stateLocal.selectedModelId = mid;
+          renderSheet();
+        });
+        modelField.append(modelSel);
+
+        const chosen = currentModelRow();
+        const promptField = make("label", "nl-dual-field");
+        promptField.append(make("span", "", `Prompt đã khóa S0 (${stateLocal.mediaType === "image" ? "Image Prompt" : "Clip 15s Prompt"})`));
+        const promptTa = document.createElement("textarea");
+        promptTa.rows = 4;
+        promptTa.value = stateLocal.mediaType === "image"
+          ? (concept.imagePrompt || "")
+          : (concept.videoPrompt || concept.imagePrompt || "");
+        promptField.append(promptTa);
+
+        const actions = make("div", "nl-dual-actions");
+        const estLabel = chosen?.estimatedTotalUsd != null
+          ? ` (~$${stateLocal.mediaType === "video" ? Number(chosen.estimatedPerClipUsd || chosen.estimated15sUsd || chosen.estimatedTotalUsd).toFixed(2) + "/clip 15s" : chosen.estimatedTotalUsd})`
+          : "";
+        const runBtn = make("button", "nl-dual-primary", stateLocal.busy ? "Đang tạo qua Cloud Provider…" : `✅ Xác nhận & Tạo qua Cloud${estLabel}`);
+        runBtn.type = "button";
+        runBtn.disabled = stateLocal.busy || !projectId || !execBridgeState.cloudProviders.includes(stateLocal.selectedProvider);
+        runBtn.addEventListener("click", async () => {
+          if (stateLocal.busy) return;
+          stateLocal.busy = true;
+          stateLocal.statusMsg = `Đang gửi yêu cầu sang ${stateLocal.selectedProvider.toUpperCase()} (${stateLocal.selectedModelId})…`;
+          stateLocal.statusKind = "";
+          renderSheet();
+          try {
+            const subRes = await fetch("/api/media/concept-generate", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({
+                projectId,
+                provider: stateLocal.selectedProvider,
+                mediaType: stateLocal.mediaType,
+                modelId: stateLocal.selectedModelId,
+                conceptId: concept.id,
+                referenceSlots: refSlots,
+                prompt: promptTa.value.trim(),
+                parameters: stateLocal.mediaType === "video"
+                  ? { aspectRatio: "9:16", duration: 15, segmentSeconds: 15 }
+                  : { aspectRatio: "9:16", size: "9:16" },
+                explicitConfirmation: true
+              })
+            });
+            const subData = await subRes.json().catch(() => ({}));
+            if (!subRes.ok) throw new Error(subData.message || subData.error || `HTTP ${subRes.status}`);
+            const jobId = subData.job?.id;
+            if (!jobId) throw new Error("Server không trả jobId.");
+            stateLocal.statusMsg = `Đã gửi job ${jobId}. Đang chờ provider trả kết quả thật…`;
+            renderSheet();
+            for (let i = 0; i < 45; i++) {
+              await new Promise((r) => setTimeout(r, 3500));
+              const pollRes = await fetch(`/api/media/jobs/${encodeURIComponent(jobId)}/poll`, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: "{}"
+              });
+              const pollData = await pollRes.json().catch(() => ({}));
+              const job = pollData.job || {};
+              if (job.status === "complete") {
+                stateLocal.busy = false;
+                stateLocal.statusMsg = `✅ Hoàn tất (${jobId}) · chi phí thật: ${job.actualUsd != null ? `$${Number(job.actualUsd).toFixed(4)}` : "đã ghi nhận"}. Đang cập nhật Concept Card…`;
+                stateLocal.statusKind = "ready";
+                stateLocal.resultAssetUrl = `/api/media/assets/${encodeURIComponent(jobId)}/0`;
+                stateLocal.resultMediaType = stateLocal.mediaType;
+                renderSheet();
+                window.dispatchEvent(new CustomEvent("workflow:evg-imported", { detail: { projectId } }));
+                return;
+              }
+              if (job.status === "failed" || job.status === "canceled") {
+                throw new Error(job.errorMessage || `Job ${job.status}`);
+              }
+            }
+            stateLocal.busy = false;
+            stateLocal.statusMsg = `Job ${jobId} vẫn đang xử lý ở provider; bấm F5 sau vài giây để xem kết quả.`;
+            renderSheet();
+          } catch (err) {
+            stateLocal.busy = false;
+            stateLocal.statusMsg = `Không tạo được: ${err.message}`;
+            stateLocal.statusKind = "error";
+            renderSheet();
+          }
+        });
+
+        const keyBtn = make("button", "nl-dual-secondary", "Cấu hình key");
+        keyBtn.type = "button";
+        keyBtn.addEventListener("click", () => {
+          backdrop.hidden = true;
+          $("[data-wc-provider-open-top]")?.click();
+        });
+        actions.append(runBtn, keyBtn);
+        body.append(modelField, promptField, actions);
+      } else {
+        const offlineWarn = execBridgeState.mcpOnlineCount === 0
+          ? make("div", "nl-dual-warn", "⚠️ Chưa phát hiện Laptop MCP Online (bạn đang dùng iPad/điện thoại?). Bạn có thể chuyển sang tab \"☁️ Cloud Provider trực tiếp\" ở trên để chạy ngay mà không cần mở laptop.")
+          : make("div", "nl-dual-ok", `⚡ Phát hiện ${execBridgeState.mcpOnlineCount} MCP agent đang Online trên Laptop.`);
+
+        const agentField = make("label", "nl-dual-field");
+        agentField.append(make("span", "", "Chọn Coding Agent trên Laptop"));
+        const agentSel = document.createElement("select");
+        [
+          ["antigravity", "Antigravity (Flow · Nano Banana 3 · Orchestrator)"],
+          ["codex", "Codex (GPT Image 2.5 Flare)"],
+          ["claude", "Claude Code (Opus 5.5 Kịch bản)"]
+        ].forEach(([id, lbl]) => agentSel.add(new Option(lbl, id)));
+        agentSel.value = stateLocal.mcpAgentId;
+        agentSel.addEventListener("change", () => { stateLocal.mcpAgentId = agentSel.value; });
+        agentField.append(agentSel);
+
+        const actions = make("div", "nl-dual-actions");
+        const pushBtn = make("button", "nl-dual-primary", stateLocal.busy ? "Đang đẩy hàng đợi…" : "⚡ Đẩy sang hàng đợi MCP Laptop");
+        pushBtn.type = "button";
+        pushBtn.disabled = stateLocal.busy || !projectId;
+        pushBtn.addEventListener("click", async () => {
+          stateLocal.busy = true;
+          stateLocal.statusMsg = `Đang đẩy ${concept.id} cho ${stateLocal.mcpAgentId}…`;
+          stateLocal.statusKind = "";
+          renderSheet();
+          try {
+            const promptText = [
+              `Concept ${concept.id} (${concept.hookId || ""} · ${concept.conceptRef || "K1"} · ${meta.sku || ""})`,
+              `Hook 3s: ${concept.hook3s || ""}`,
+              `Meat: ${concept.meatScript || ""}`,
+              `CTA: ${concept.cta5 || ""}`,
+              `Image Prompt: ${concept.imagePrompt || ""}`,
+              `Video Prompt: ${concept.videoPrompt || ""}`
+            ].join("\n");
+            const res = await fetch("/api/integrations/agent-bridge/jobs", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({
+                projectId,
+                agentId: stateLocal.mcpAgentId,
+                taskType: stateLocal.mcpAgentId === "claude" ? "opus_script" : stateLocal.mcpAgentId === "codex" ? "image_gpt25" : "video_flow",
+                modelHint: stateLocal.mcpAgentId === "claude" ? "anthropic/claude-opus-5.5" : stateLocal.mcpAgentId === "codex" ? "openai/gpt-image-2.5-flare" : "apimart/gpt-image-2.5-flare + omni-1.2-flash",
+                promptText
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+            stateLocal.busy = false;
+            stateLocal.statusMsg = `✅ Đã đẩy ${concept.id} vào hàng đợi MCP (${data.job?.id || "ok"}).`;
+            stateLocal.statusKind = "ready";
+            window.dispatchEvent(new CustomEvent("agent-bridge:refresh"));
+            renderSheet();
+          } catch (err) {
+            stateLocal.busy = false;
+            stateLocal.statusMsg = `Không đẩy được MCP: ${err.message}`;
+            stateLocal.statusKind = "error";
+            renderSheet();
+          }
+        });
+        const switchCloudBtn = make("button", "nl-dual-secondary", "Dùng Cloud Provider ngay →");
+        switchCloudBtn.type = "button";
+        switchCloudBtn.addEventListener("click", () => {
+          stateLocal.mode = "cloud";
+          execBridgeState.preferredMode = "cloud";
+          renderExecModePill();
+          renderSheet();
+        });
+        actions.append(pushBtn, switchCloudBtn);
+        body.append(offlineWarn, agentField, actions);
+      }
+
+      if (stateLocal.statusMsg) {
+        const st = make("p", `nl-dual-status${stateLocal.statusKind ? ` is-${stateLocal.statusKind}` : ""}`, stateLocal.statusMsg);
+        st.setAttribute("role", "status");
+        body.append(st);
+      }
+
+      if (stateLocal.resultAssetUrl) {
+        const prev = make("div", "nl-dual-result");
+        if (stateLocal.resultMediaType === "video") {
+          const v = document.createElement("video");
+          v.src = stateLocal.resultAssetUrl;
+          v.controls = true;
+          v.playsInline = true;
+          prev.append(v);
+        } else {
+          const img = new Image();
+          img.src = stateLocal.resultAssetUrl;
+          img.alt = concept.name || concept.id;
+          prev.append(img);
+        }
+        body.append(prev);
+      }
+
+      sheet.append(head, modeRow, body);
+    }
+
+    renderSheet();
+  }
+
+  $("[data-exec-mode-pill]")?.addEventListener("click", () => openConceptExecutionSheet(null, {}));
+
+  window.addEventListener("studio:dispatch-concept-mcp", (event) => {
     const concept = event.detail?.concept;
     const meta = event.detail?.meta || {};
     if (!concept) return;
-    const projectId = state.projectId || $("[data-wc-project]")?.value || "";
-    const promptText = [
-      `Concept ${concept.id} (${concept.hookId || ""} · ${concept.conceptRef || "K1"} · ${meta.sku || ""})`,
-      `Hook 3s: ${concept.hook3s || ""}`,
-      `Meat: ${concept.meatScript || ""}`,
-      `CTA: ${concept.cta5 || ""}`,
-      `Image Prompt: ${concept.imagePrompt || ""}`,
-      `Video Prompt: ${concept.videoPrompt || ""}`
-    ].join("\n");
-    try {
-      const res = await fetch("/api/integrations/agent-bridge/jobs", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          project_id: projectId || null,
-          agent_id: "antigravity",
-          task_type: "video_flow",
-          model_hint: "apimart/happywan-prime + gemini-nano-banana-3",
-          title: `${concept.id} · ${concept.name || "Concept Production"}`.slice(0, 120),
-          prompt_payload: {
-            concept_id: concept.id,
-            hook_id: concept.hookId,
-            sku: meta.sku || "",
-            prompt: promptText,
-            image_prompt: concept.imagePrompt,
-            video_prompt: concept.videoPrompt
-          }
-        })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
-      window.dispatchEvent(new CustomEvent("agent-bridge:refresh"));
-      const liveEl = $("[data-live-region]");
-      if (liveEl) liveEl.textContent = `Đã đẩy ${concept.id} sang hàng đợi Antigravity MCP (${data.job?.id || "ok"}).`;
-    } catch (err) {
-      const liveEl = $("[data-live-region]");
-      if (liveEl) liveEl.textContent = `Không đẩy được ${concept.id} sang MCP: ${err.message}`;
-    }
+    openConceptExecutionSheet(concept, meta);
   });
+
+  window.addEventListener("workflow:snapshot", () => {
+    refreshExecCapabilities();
+  });
+  refreshExecCapabilities();
 
   function syncFirstProjectButton() {
     const select = $("[data-wc-project]");

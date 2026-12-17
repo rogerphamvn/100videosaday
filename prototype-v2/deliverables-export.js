@@ -1135,15 +1135,39 @@
       .chl-cd-studio .cd-concept-grid { grid-template-columns: 1fr; }
       .chl-cd-studio .cd-hero { grid-template-columns: 1fr; }
       .chl-cd-studio .cd-studio-layout { grid-template-columns: 1fr; }
-      .chl-cd-studio .cd-studio-sidebar { position: static; max-height: 260px; }
+      .chl-cd-studio .cd-studio-sidebar {
+        position: static; max-height: none; display: flex; flex-direction: row;
+        overflow-x: auto; gap: 8px; padding: 10px; -webkit-overflow-scrolling: touch;
+      }
+      .chl-cd-studio .cd-studio-item {
+        width: auto; min-width: 210px; flex: 0 0 auto; margin-bottom: 0;
+      }
       .chl-cd-studio .cd-ref-grid { grid-template-columns: 1fr; }
     }
-    @media (max-width: 720px) {
-      .chl-cd-studio .cd-concept-card { grid-template-columns: 1fr; }
-      .chl-cd-studio .cd-card-media img { min-height: 260px; max-height: 380px; }
-      .chl-cd-studio .cd-studio-header { grid-template-columns: 1fr; }
-      .chl-cd-studio .cd-ahmc-grid { grid-template-columns: 1fr; }
-      .chl-cd-studio .cd-swatch-row { grid-template-columns: 1fr; }
+    @media (max-width: 767px) {
+      .chl-cd-studio,
+      .chl-cd-studio * { box-sizing: border-box; }
+      .chl-cd-studio { width: 100%; max-width: 100%; overflow-x: clip; }
+      .chl-cd-studio .cd-topbar-inner { padding: 10px 12px; gap: 8px; flex-wrap: wrap; max-width: 100%; }
+      .chl-cd-studio .cd-nav-tabs { width: 100%; max-width: 100%; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+      .chl-cd-studio .cd-nav-tab { white-space: nowrap; flex-shrink: 0; min-height: 38px; }
+      .chl-cd-studio .cd-top-actions { width: 100%; flex-wrap: wrap; }
+      .chl-cd-studio .cd-container { padding: 14px 10px 32px; max-width: 100%; }
+      .chl-cd-studio .cd-hero { padding: 14px; border-radius: 16px; grid-template-columns: minmax(0, 1fr); max-width: 100%; }
+      .chl-cd-studio .cd-hero > *, .chl-cd-studio .cd-concept-card > * { min-width: 0; max-width: 100%; }
+      .chl-cd-studio .cd-hero h1 { font-size: 20px; word-break: break-word; }
+      .chl-cd-studio .cd-search-box { min-width: 0; width: 100%; }
+      .chl-cd-studio .cd-concept-grid { grid-template-columns: minmax(0, 1fr); }
+      .chl-cd-studio .cd-concept-card { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
+      .chl-cd-studio .cd-card-media img { min-height: 220px; max-height: 340px; }
+      .chl-cd-studio .cd-studio-header { grid-template-columns: minmax(0, 1fr); }
+      .chl-cd-studio .cd-studio-main { padding: 12px; }
+      .chl-cd-studio .cd-ahmc-grid { grid-template-columns: minmax(0, 1fr); }
+      .chl-cd-studio .cd-swatch-row { grid-template-columns: minmax(0, 1fr); }
+      .chl-cd-studio .cd-btn { min-height: 38px; }
+      .chl-cd-studio .cd-filter-bar { padding: 10px 12px; max-width: 100%; }
+      .chl-cd-studio .cd-filter-group { overflow-x: auto; flex-wrap: nowrap; width: 100%; padding-bottom: 2px; }
+      .chl-cd-studio .cd-chip { white-space: nowrap; flex-shrink: 0; }
     }
   `;
 
@@ -1504,13 +1528,14 @@
       .chl-sp-studio .sp-prompt-split { grid-template-columns: 1fr; }
     }
     @media (max-width: 760px) {
-      .chl-sp-studio .sp-app-frame { grid-template-columns: 1fr; padding: 10px; }
+      .chl-sp-studio { width: 100%; max-width: 100%; overflow-x: clip; }
+      .chl-sp-studio .sp-app-frame { grid-template-columns: 1fr; padding: 10px; max-width: 100%; }
       .chl-sp-studio .sp-left-rail {
         flex-direction: row; min-height: auto; position: static;
-        justify-content: space-around; padding: 10px;
+        justify-content: space-around; padding: 10px; overflow-x: auto;
       }
       .chl-sp-studio .sp-rail-top,
-      .chl-sp-studio .sp-rail-bottom { flex-direction: row; }
+      .chl-sp-studio .sp-rail-bottom { flex-direction: row; gap: 6px; }
       .chl-sp-studio .sp-hero-banner,
       .chl-sp-studio .sp-hero-steps,
       .chl-sp-studio .sp-grid-2 { grid-template-columns: 1fr; }
@@ -2486,11 +2511,10 @@
           state.activePromptTab = "mega";
           switchTab("studio");
         });
-        const bMcp = makeEl("button", "cd-btn cd-btn-sm cd-btn-primary", "🚀 Đẩy MCP");
+        const bMcp = makeEl("button", "cd-btn cd-btn-sm cd-btn-primary", "🚀 Tạo / Đẩy MCP");
         bMcp.type = "button";
         bMcp.addEventListener("click", () => {
           window.dispatchEvent(new CustomEvent("studio:dispatch-concept-mcp", { detail: { concept: c, meta: META } }));
-          showToast(`🚀 Đang gửi ${c.id} sang Antigravity MCP...`);
         });
         actions.append(copyGroup, bMcp, bStudio);
 
