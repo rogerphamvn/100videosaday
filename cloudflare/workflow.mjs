@@ -204,6 +204,8 @@ export async function workflowSnapshot(env, projectId) {
   for (const row of mediaRows) mediaJobMap.set(row.id, mediaJobDto(row));
   for (const row of runtimeMediaRows) mediaJobMap.set(row.id, runtimeMediaJobDto(row));
   const mergedMediaJobs = [...mediaJobMap.values()].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+  const ahmcRow = await env.AUTH_DB.prepare('SELECT id, pack_json, gate_json, gate_pass, created_at FROM ahmc_concept_packs WHERE project_id = ? ORDER BY created_at DESC LIMIT 1').bind(projectId).first().catch(() => null);
+  const ahmcPack = ahmcRow ? { id: ahmcRow.id, createdAt: Number(ahmcRow.created_at), gatePass: Number(ahmcRow.gate_pass) === 1, gate: parseJson(ahmcRow.gate_json, {}), pack: parseJson(ahmcRow.pack_json, {}) } : null;
   return {
     project: projectDto(project),
     workflow: { status: workflow.status, sourceRevision: Number(workflow.source_revision), activeRunId: workflow.active_run_id },
@@ -213,6 +215,7 @@ export async function workflowSnapshot(env, projectId) {
     stages: stageRows.map(stageDto), drafts: draftRows.map(draftDto), mediaJobs: mergedMediaJobs,
     measurements: measurementRows.map(measurementDto), winners: winnerRows.map(winnerDto), clones: cloneRows.map(cloneDto),
     providerReadiness: workflowProviderReadiness(env),
+    ahmcPack,
     pilotBudget,
     aiCache,
     limits: { requestBytes: MAX_REQUEST_BYTES, sourceBytes: MAX_SOURCE_BYTES, sourceCount: MAX_SOURCE_COUNT, draftPayloadBytes: MAX_PAYLOAD_BYTES }

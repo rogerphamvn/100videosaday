@@ -173,6 +173,32 @@ export const TOOLS = [
     }
   },
   {
+    name: 'chl_push_concept_pack',
+    description: 'MANDATORY before any media generation: push an ad-hook-meat-cta-engine concept pack (chl-ahmc-concept-pack/1.0: product_truth Pass A-E, 3 concepts, 3-5 meats, 1-3 CTAs, distinct variants) to Creative Hook Lab. The Worker runs the AHMC skill gate (JS port of ahmc_gate.py) and stores the gate report; media generation is blocked unless the latest pack passes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' },
+        filePath: { type: 'string', description: 'Path to concept_pack.json' },
+        pack: { type: 'object', description: 'Inline concept pack object' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id']
+    }
+  },
+  {
+    name: 'chl_get_concept_pack',
+    description: 'Read the latest AHMC concept pack + gate report for a project from Creative Hook Lab.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id']
+    }
+  },
+  {
     name: 'chl_list_projects',
     description: 'List active projects on Creative Hook Lab (/api/integrations/mcp/projects) with projectId, S0 photo count, completed media count, and media budget so staff can command Anti without copying IDs from URLs.',
     inputSchema: {
@@ -206,14 +232,15 @@ export const TOOLS = [
         model_id: { type: 'string', description: 'e.g. happywan-prime, gemini-nano-banana-3, gpt-image-2.6-flare' },
         prompt: { type: 'string' },
         negative_prompt: { type: 'string' },
-        product_lock: { type: 'object', description: 'Optional detailed Pass A-E product lock: { identity, geometry[], materials[], distinctiveFeatures[], useOrientation: { contactFace, oppositeFace, cameraSees, grip, failCondition } }' },
-        negative_constraints: { type: 'array', items: { type: 'string' }, description: 'Hard geometry/anatomy forbidden rules (e.g. NO double-sided bristles).' },
-        concept_id: { type: 'string' },
+        product_lock: { type: 'object', description: 'Optional extra Pass A-E lock merged on top of the AHMC pack product_truth.' },
+        negative_constraints: { type: 'array', items: { type: 'string' }, description: 'Extra hard negatives (merged with the variant negatives).' },
+        reference_slots: { type: 'array', items: { type: 'integer' }, description: 'Optional ordered S0 slot numbers to send as references (defaults to variant.reference_slots).' },
+        concept_id: { type: 'string', description: 'REQUIRED: variant id from the latest gate-passed AHMC concept pack (e.g. C01). Prompt defaults to the variant image/video prompt.' },
         parameters: { type: 'object', description: 'e.g. { aspectRatio: "9:16", duration: 15, resolution: "720p", generateAudio: false }' },
         idempotency_key: { type: 'string' },
         baseUrl: { type: 'string' }
       },
-      required: ['project_id', 'provider', 'media_type', 'model_id', 'prompt']
+      required: ['project_id', 'provider', 'media_type', 'model_id', 'concept_id']
     }
   },
   {
@@ -470,6 +497,29 @@ export async function handleToolCall(name, args = {}, deps = {}) {
     });
   }
 
+  if (name === 'chl_push_concept_pack') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    let pack = args?.pack;
+    if (!pack && args?.filePath) pack = JSON.parse((await readFile(args.filePath, 'utf8')).replace(/^\uFEFF/, ''));
+    if (!pack || typeof pack !== 'object') throw new Error('pack or filePath is required.');
+    const headers = { Accept: 'application/json', 'User-Agent': `CreativeHookLab-MCP/${SERVER_INFO.version}`, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const res = await fetchImpl(`${base}/api/integrations/mcp/concept-pack`, { method: 'POST', headers, body: JSON.stringify({ projectId, pack }) });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok && res.status !== 422) throw new Error(`Hook Lab returned HTTP ${res.status}: ${payload.message || payload.error || 'unknown_error'}`);
+    return payload;
+  }
+
+  if (name === 'chl_get_concept_pack') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/concept-pack?projectId=${encodeURIComponent(projectId)}`, { method: 'GET', token });
+  }
+
   if (name === 'chl_list_projects') {
     const token = resolveToken(env);
     const base = resolveBase(args, env);
@@ -507,6 +557,7 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         negativePrompt: args?.negative_prompt || args?.negativePrompt,
         productLock: args?.product_lock || args?.productLock,
         negativeConstraints: args?.negative_constraints || args?.negativeConstraints,
+        referenceSlots: args?.reference_slots || args?.referenceSlots || undefined,
         conceptId: args?.concept_id || args?.conceptId || 'C01',
         parameters: args?.parameters || undefined,
         idempotencyKey: args?.idempotency_key || args?.idempotencyKey || undefined

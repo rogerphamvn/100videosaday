@@ -1,4 +1,5 @@
 import { validatePromptPair } from './prompt-validation.mjs';
+import { evaluateAhmcPack, AHMC_PACK_VERSION } from '../integrations/ahmc-gate.mjs';
 import {
   MediaProviderError, compileMediaInput, discoverMediaModels, estimateFalCost,
   extractMediaResult, pollMedia, submitMedia, validateProviderAssetUrl
@@ -16,7 +17,7 @@ const rows=async statement=>{const r=await statement.all();return r.results??r;}
 function requiredId(value,name='id'){if(typeof value!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/u.test(value))throw new MediaRuntimeError('validation_failed',`${name} is invalid.`,400,{field:name});return value;}
 function projectUsdCap(env){const configured=Number(env.WORKFLOW_MEDIA_PROJECT_USD_CAP);return Number.isFinite(configured)&&configured>0?Math.min(configured,OWNER_PROJECT_USD_CAP):DEFAULT_PROJECT_USD_CAP;}
 function money(value,name,maximum){if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>maximum)throw new MediaRuntimeError('validation_failed',`${name} must be from 0 to ${maximum} USD.`,400,{field:name});return Math.round(value*1_000_000);}
-async function boundedJson(request){if((request.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase()!=='application/json')throw new MediaRuntimeError('content_type_required','Content-Type application/json is required.',415);const declared=Number(request.headers.get('Content-Length')||0);if(declared>MAX_BODY)throw new MediaRuntimeError('request_too_large','Media request is too large.',413);const text=await request.text();if(encoder.encode(text).byteLength>MAX_BODY)throw new MediaRuntimeError('request_too_large','Media request is too large.',413);try{const data=JSON.parse(text);if(!data||typeof data!=='object'||Array.isArray(data))throw new Error();return data;}catch{throw new MediaRuntimeError('invalid_json','Request body must be a JSON object.',400);}}
+async function boundedJson(request, maxBytes = MAX_BODY){if((request.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase()!=='application/json')throw new MediaRuntimeError('content_type_required','Content-Type application/json is required.',415);const declared=Number(request.headers.get('Content-Length')||0);if(declared>maxBytes)throw new MediaRuntimeError('request_too_large','Media request is too large.',413);const text=await request.text();if(encoder.encode(text).byteLength>maxBytes)throw new MediaRuntimeError('request_too_large','Media request is too large.',413);try{const data=JSON.parse(text);if(!data||typeof data!=='object'||Array.isArray(data))throw new Error();return data;}catch{throw new MediaRuntimeError('invalid_json','Request body must be a JSON object.',400);}}
 function stable(value){if(Array.isArray(value))return `[${value.map(stable).join(',')}]`;if(value&&typeof value==='object')return `{${Object.keys(value).sort().filter(k=>value[k]!==undefined).map(k=>`${JSON.stringify(k)}:${stable(value[k])}`).join(',')}}`;return JSON.stringify(value);}
 async function hash(value){const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?encoder.encode(value):value));return [...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function project(env,projectId){if(!env.AUTH_DB)throw new MediaRuntimeError('database_not_configured','Media database is not configured.',503);const r=await env.AUTH_DB.prepare('SELECT id FROM production_projects WHERE id = ?').bind(projectId).first();if(!r)throw new MediaRuntimeError('project_not_found','Project was not found.',404);return r;}
@@ -190,12 +191,11 @@ async function mcpSubmitMedia(input, env) {
   const mediaType = String(input.mediaType || '').trim().toLowerCase();
   const modelId = String(input.modelId || '').trim();
   const conceptId = typeof input.conceptId === 'string' ? input.conceptId.trim().slice(0, 40) : 'C01';
-  const promptText = String(input.prompt || '').trim();
+  let promptText = String(input.prompt || '').trim();
   const idem = requiredId(input.idempotencyKey || `mcp-${projectId}-${mediaType}-${Date.now()}`, 'idempotencyKey');
   if (!mediaCredentialProviders().includes(provider) || !['image', 'video'].includes(mediaType) || !/^[a-zA-Z0-9._/-]{3,200}$/u.test(modelId)) {
     throw new MediaRuntimeError('validation_failed', 'provider, mediaType, and modelId are required.', 400);
   }
-  if (promptText.length < 10) throw new MediaRuntimeError('validation_failed', 'prompt must be at least 10 characters.', 400);
 
   const projRow = await env.AUTH_DB.prepare('SELECT id, name, product, market FROM production_projects WHERE id = ?').bind(projectId).first();
   if (!projRow) throw new MediaRuntimeError('project_not_found', 'Project was not found.', 404);
@@ -203,7 +203,30 @@ async function mcpSubmitMedia(input, env) {
   const existing = await env.AUTH_DB.prepare('SELECT * FROM media_runtime_jobs WHERE project_id=? AND idempotency_key=?').bind(projectId, idem).first();
   if (existing) return json({ idempotent: true, job: resultDto(existing) });
 
-  const snapshot = await currentSources(env, projectId);
+  // Owner-mandated skill gate: media may only be generated for a variant of the latest
+  // AHMC concept pack that passed `ad-hook-meat-cta-engine` gate checks.
+  const packRow = await env.AUTH_DB.prepare('SELECT * FROM ahmc_concept_packs WHERE project_id=? ORDER BY created_at DESC LIMIT 1').bind(projectId).first().catch(() => null);
+  if (!packRow) throw new MediaRuntimeError('ahmc_pack_required', 'Push an ad-hook-meat-cta-engine concept pack (chl_push_concept_pack) and pass the AHMC gate before generating media.', 409);
+  if (Number(packRow.gate_pass) !== 1) throw new MediaRuntimeError('ahmc_gate_failed', 'The latest AHMC concept pack failed the skill gate. Fix the pack and push again.', 409, { packId: packRow.id, gate: parse(packRow.gate_json, {}) });
+  const pack = parse(packRow.pack_json, {}) || {};
+  const variant = (Array.isArray(pack.variants) ? pack.variants : []).find((v) => v && v.id === conceptId);
+  if (!variant) throw new MediaRuntimeError('ahmc_variant_not_found', `concept_id ${conceptId} is not a variant of the latest AHMC concept pack.`, 409, { packId: packRow.id, variants: (pack.variants || []).map((v) => v.id) });
+  if (variant.requires_unverified_claim === true) {
+    throw new MediaRuntimeError('ahmc_claim_unverified', `Variant ${conceptId} depends on a product claim that no real S0 photo proves yet. Upload the real evidence photo first.`, 409, { blocked: pack.product_truth?.unverified_claims_blocked || [] });
+  }
+  if (promptText.length < 10) promptText = String((mediaType === 'video' ? variant.video_prompt : variant.image_prompt) || '').trim();
+  if (promptText.length < 10) throw new MediaRuntimeError('validation_failed', 'prompt must be at least 10 characters.', 400);
+
+  const fullSnapshot = await currentSources(env, projectId);
+  const truth = pack.product_truth || {};
+  const requestedSlotsRaw = Array.isArray(input.referenceSlots) ? input.referenceSlots : (Array.isArray(variant.reference_slots) ? variant.reference_slots : null);
+  const requestedSlots = requestedSlotsRaw ? requestedSlotsRaw.map(Number).filter(Number.isInteger) : null;
+  const excludedSlots = new Set((Array.isArray(truth.reference_slots) ? truth.reference_slots : []).filter((r) => String(r?.use || '').toLowerCase() === 'exclude').map((r) => Number(r.slot)));
+  let refRows = fullSnapshot.rows.filter((r) => !excludedSlots.has(Number(r.source_slot)));
+  if (requestedSlots && requestedSlots.length) {
+    refRows = requestedSlots.map((slot) => fullSnapshot.rows.find((r) => Number(r.source_slot) === slot)).filter(Boolean);
+  }
+  const snapshot = { ...fullSnapshot, rows: refRows };
   if (!snapshot.rows.some((r) => r.kind === 'product')) {
     throw new MediaRuntimeError('product_source_required', 'Upload at least one real product photo S0 first.', 409);
   }
@@ -227,11 +250,26 @@ async function mcpSubmitMedia(input, env) {
   const analyzeOut = parse(analyzeRow?.output_json, {}) || {};
   const evgPayload = parse(evgRow?.payload_json, {}) || {};
   const firstPlanTruth = evgPayload?.['04_video_plan']?.plans?.[0]?.product_truth || {};
+  const truthLock = {
+    identity: truth.identity,
+    geometry: [
+      ...(truth.dimensions ? [`EXACT PROPORTIONS: total length ${truth.dimensions.total_length_cm} cm; head ${truth.dimensions.head_length_cm} cm long${truth.dimensions.head_width_cm ? ` x ${truth.dimensions.head_width_cm} cm wide` : ''}; bristle pad ${truth.dimensions.pad_diameter_cm || '?'} cm; handle ≈ ${truth.dimensions.handle_to_head_ratio}x the head length; ${truth.dimensions.jute_wrap_position || ''}`] : []),
+      ...(Array.isArray(truth.geometry) ? truth.geometry : [])
+    ],
+    materials: truth.materials,
+    distinctiveFeatures: truth.distinctive_features,
+    useOrientation: truth.use_orientation
+  };
+  const userLock = input.productLock || input.product_lock || {};
+  const mergedLock = { ...truthLock, ...Object.fromEntries(Object.entries(userLock).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length))) };
   const pair = buildMcpPromptPair(projRow, snapshot, mediaType, parameters, promptText, input.negativePrompt, conceptId, {
-    productLock: input.productLock || input.product_lock,
-    negativeConstraints: input.negativeConstraints || input.negative_constraints,
-    mustKeep: firstPlanTruth.must_keep || [],
-    forbiddenChanges: firstPlanTruth.forbidden_changes || [],
+    productLock: mergedLock,
+    negativeConstraints: [
+      ...(Array.isArray(variant.negative_constraints) ? variant.negative_constraints : []),
+      ...(Array.isArray(input.negativeConstraints || input.negative_constraints) ? (input.negativeConstraints || input.negative_constraints) : [])
+    ],
+    mustKeep: [...(truth.must_keep || []), ...(firstPlanTruth.must_keep || [])],
+    forbiddenChanges: [...(truth.forbidden_changes || []), ...(firstPlanTruth.forbidden_changes || [])],
     observedFeatures: analyzeOut.observedFeatures || []
   });
   const selection = { provider, mediaType, modelId, parameters };
@@ -291,6 +329,21 @@ async function mcpSubmitMedia(input, env) {
   return json({ idempotent: false, draftId, conceptId, job: resultDto(row) }, 201);
 }
 
+const MAX_PACK_BODY = 786_432;
+async function pushConceptPack(input, env, origin) {
+  const projectId = requiredId(input.projectId, 'projectId');
+  await project(env, projectId);
+  const pack = input.pack && typeof input.pack === 'object' ? input.pack : input;
+  const evgRow = await env.AUTH_DB.prepare('SELECT payload_json FROM evg_handoffs WHERE project_id=? ORDER BY created_at DESC LIMIT 1').bind(projectId).first().catch(() => null);
+  const intake = (parse(evgRow?.payload_json, {}) || {})['01_nguon_that'] || {};
+  const gate = evaluateAhmcPack(pack, intake);
+  const id = makeId('ahmc'), t = now();
+  await env.AUTH_DB.prepare(`INSERT INTO ahmc_concept_packs (id, project_id, sku, pack_version, skill, author, pack_json, gate_json, gate_pass, origin, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, projectId, String(pack.sku || intake.sku || 'UNKNOWN').slice(0, 80), String(pack.pack_version || AHMC_PACK_VERSION).slice(0, 80), String(pack.skill || '').slice(0, 120), String(pack.author || '').slice(0, 120) || null, JSON.stringify(pack), JSON.stringify(gate), gate.pass ? 1 : 0, origin, t).run();
+  return json({ packId: id, projectId, gatePass: gate.pass, gate }, gate.pass ? 201 : 422);
+}
+
 export async function handleMcpMedia(request, env) {
   try {
     const url = new URL(request.url), path = url.pathname;
@@ -336,6 +389,16 @@ export async function handleMcpMedia(request, env) {
     }
     const poll = path.match(/^\/api\/integrations\/mcp\/media\/([A-Za-z0-9._:-]+)\/poll$/u);
     if (poll && request.method === 'POST') return await pollJob(env, poll[1]);
+    if (path === '/api/integrations/mcp/concept-pack' && request.method === 'GET') {
+      const projectId = requiredId(url.searchParams.get('projectId'), 'projectId');
+      await project(env, projectId);
+      const row = await env.AUTH_DB.prepare('SELECT * FROM ahmc_concept_packs WHERE project_id=? ORDER BY created_at DESC LIMIT 1').bind(projectId).first();
+      if (!row) return json({ projectId, pack: null, gate: null });
+      return json({ projectId, packId: row.id, createdAt: Number(row.created_at), gatePass: Number(row.gate_pass) === 1, gate: parse(row.gate_json, {}), pack: parse(row.pack_json, {}) });
+    }
+    if (path === '/api/integrations/mcp/concept-pack' && request.method === 'POST') {
+      return await pushConceptPack(await boundedJson(request, MAX_PACK_BODY), env, request.headers.get('Authorization') ? 'api_token' : 'session_ui');
+    }
     return json({ error: 'mcp_media_route_not_found' }, 404);
   } catch (error) {
     const known = error instanceof MediaRuntimeError || error instanceof MediaProviderError;

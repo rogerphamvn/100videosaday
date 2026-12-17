@@ -32,10 +32,13 @@
         if (!url) return;
         const modelLabel = clean(job.modelId || job.provider, "Media Job");
         const costTag = job.actualUsd != null && Number.isFinite(Number(job.actualUsd)) ? ` · $${Number(job.actualUsd).toFixed(4)}` : "";
+        const srcDraft = asArray(snapshot?.drafts).find((d) => d && d.id === job.draftId);
+        const conceptTag = clean(srcDraft?.payload?.megaPrompt?.provenance?.conceptId);
         out.push({
           id: clean(job.id, `job_${jIdx + 1}`) + `_${aIdx + 1}`,
           jobId: clean(job.id),
           promptDraftId: clean(job.promptDraftId || job.draftId),
+          conceptId: conceptTag,
           mediaType: clean(job.mediaType, "image"),
           provider: clean(job.provider, "provider"),
           modelId: clean(job.modelId),
@@ -120,8 +123,73 @@
     };
   }
 
+  function buildAhmcConceptsFromPack(ctx, ahmc) {
+    const pack = safeObj(ahmc?.pack);
+    const variants = asArray(pack.variants);
+    if (!variants.length) return null;
+    const conceptById = new Map(asArray(pack.concepts).map((c) => [c.id, c]));
+    const meatById = new Map(asArray(pack.meats).map((m) => [m.id, m]));
+    const ctaById = new Map(asArray(pack.ctas).map((c) => [c.id, c]));
+    const s0BySlot = new Map(ctx.realSources.map((s) => [Number(s.slot), clean(s.dataUrl || s.previewUrl || s.url)]));
+    const s0Urls = ctx.realSources.map((s) => clean(s.dataUrl || s.previewUrl || s.url)).filter(Boolean);
+    const truth = safeObj(pack.product_truth);
+    return variants.map((v, idx) => {
+      const k = safeObj(conceptById.get(v.concept));
+      const meat = safeObj(meatById.get(v.meat_id));
+      const cta = safeObj(ctaById.get(v.cta_id));
+      const aiVideo = ctx.generatedAssets.find((a) => a.mediaType === "video" && a.conceptId === v.id);
+      const aiImage = ctx.generatedAssets.find((a) => a.mediaType === "image" && a.conceptId === v.id);
+      const refSlot = Number(asArray(v.reference_slots)[0]);
+      const s0Thumb = s0BySlot.get(refSlot) || s0Urls[idx % Math.max(1, s0Urls.length)] || "";
+      const s0Index = s0BySlot.has(refSlot) ? refSlot : (s0Urls.length ? (idx % s0Urls.length) + 1 : 0);
+      const blocked = v.requires_unverified_claim === true;
+      const ctaText = [cta.what, cta.why, cta.when].filter(Boolean).join(" · ");
+      return {
+        id: clean(v.id, `C${String(idx + 1).padStart(2, "0")}`),
+        hookId: clean(v.hook_id),
+        conceptRef: clean(v.concept, "K1"),
+        name: `${clean(v.hook_id)} · ${clean(v.visual_family, "Visual")}`,
+        subtitle: clean(v.subtitle, ""),
+        awarenessStage: clean(v.awareness, "Problem Aware"),
+        channel: asArray(ctx.s1.channels).join(" · ") || "TikTok · Facebook Reels · Shopee",
+        format: "9:16 · 10s",
+        painTag: clean(v.visual_hook, clean(v.verbal_style, "Hook")),
+        visualFamily: clean(v.visual_family),
+        visualHook: clean(v.visual_hook),
+        verbalStyle: clean(v.verbal_style),
+        truc_doi: clean(v.truc_doi),
+        motivator: clean(k.dong_co, "—"),
+        barrier: clean(k.rao_can, "—"),
+        benefit: clean(k.loi_ich, "—"),
+        anxietyGo: clean(k.anxiety_go, "—"),
+        psychTriggers: asArray(v.psychology),
+        hook3s: clean(v.hook_text, "—"),
+        meatScript: asArray(meat.beats).join(" → ") || clean(meat.format, "—"),
+        cta5: ctaText || "—",
+        scoreAvg: (() => { const s = safeObj(v.score); const vals = ["S", "C", "O", "R", "E"].map((x) => Number(s[x])); return vals.every(Number.isFinite) ? Number((vals.reduce((a, b) => a + b, 0) / 5).toFixed(1)) : null; })(),
+        selectedTaste: true,
+        sourceProvenance: `AHMC pack ${clean(ahmc.id)} · ${clean(pack.skill)}`,
+        imageUrl: aiImage?.url || s0Thumb,
+        videoUrl: aiVideo?.url || "",
+        s0ImageUrl: s0Thumb,
+        s0Index,
+        isAiGenerated: Boolean(aiImage?.url || aiVideo?.url),
+        aiMediaType: aiVideo?.url ? "video" : (aiImage?.url ? "image" : ""),
+        blockedClaim: blocked,
+        imageNote: aiVideo?.url ? aiVideo.provenance : (aiImage?.url ? aiImage.provenance : (blocked ? "⛔ Chờ ảnh thật chứng minh claim — chưa được render" : (s0Thumb ? `Ảnh nguồn S0 #${s0Index} (chưa render AI)` : "Chưa có ảnh nguồn S0"))),
+        voiceover15s: [v.hook_text, ...asArray(meat.beats).slice(0, 2), cta.what].filter(Boolean).join(" "),
+        imagePrompt: clean(v.image_prompt),
+        videoPrompt: clean(v.video_prompt),
+        megaPromptJson: { variant: v, product_truth: truth },
+        negativePromptJson: { constraints: asArray(v.negative_constraints), forbidden_changes: asArray(truth.forbidden_changes) }
+      };
+    });
+  }
+
   function buildConceptDetailData(snapshot, evgHandoff) {
     const ctx = collectDataSources(snapshot, evgHandoff);
+    const ahmc = snapshot?.ahmcPack && snapshot.ahmcPack.gatePass ? snapshot.ahmcPack : null;
+    const ahmcConcepts = ahmc ? buildAhmcConceptsFromPack(ctx, ahmc) : null;
     const s0Urls = ctx.realSources.map((s) => clean(s?.dataUrl || s?.previewUrl || s?.url)).filter(Boolean);
     const primaryThumb = s0Urls[0] || "";
     const motById = new Map(ctx.motivators.map((m) => [m.id, m]));
@@ -140,7 +208,7 @@
       ? asArray(ctx.s1.channels).join(" · ")
       : "TikTok · Facebook Reels · Shopee";
 
-    const concepts = orderedHooks.map((hook, idx) => {
+    const concepts = ahmcConcepts || orderedHooks.map((hook, idx) => {
       const mot = motById.get(hook.concept) || ctx.motivators[0] || {};
       const plan = planByHook.get(hook.id) || ctx.plans[idx] || ctx.plans[0] || null;
       const scenes = asArray(plan?.scenes);
@@ -198,7 +266,7 @@
         hookId: hook.id,
         conceptRef: hook.concept || "K1",
         name: `${hook.id} · ${clean(hook.verbal_style || mot.driver || "Concept", "Concept")}`,
-        subtitle: clean(mot.benefit || hook.visual_style || mot.driver, "Chạm đúng insight sản phẩm thật"),
+        subtitle: clean([hook.visual_style, hook.verbal_style, hook.awareness].filter(Boolean).join(" · "), clean(mot.benefit, "Chạm đúng insight sản phẩm thật")),
         awarenessStage: clean(hook.awareness, "Problem Aware"),
         channel: defaultChannels,
         format: plan ? `${plan.ratio || "9:16"} · ${plan.duration_s || 15}s` : "9:16 · Kế hoạch",
@@ -292,7 +360,8 @@
         sellingPoints: asArray(ctx.s1.selling_points),
         swatches,
         gatesReadyCount,
-        gatesTotal: 4
+        gatesTotal: 4,
+        ahmcGate: snapshot?.ahmcPack ? { pass: Boolean(snapshot.ahmcPack.gatePass), packId: clean(snapshot.ahmcPack.id), stats: safeObj(snapshot.ahmcPack.gate?.stats), errors: asArray(snapshot.ahmcPack.gate?.errors).slice(0, 6) } : null
       },
       s0Refs: ctx.realSources.map((src) => ({
         id: src.id,
@@ -1462,6 +1531,14 @@
 
     const strip = makeEl("div", "cd-compliance-strip");
     strip.appendChild(makeEl("span", "cd-pill ok", `✅ Ảnh nguồn S0 thật (${S0_REFS.length})`));
+    if (META.ahmcGate) {
+      const g = META.ahmcGate;
+      strip.appendChild(makeEl("span", g.pass ? "cd-pill ok" : "cd-pill accent", g.pass
+        ? `🧪 AHMC GATE PASS · ${g.stats?.variants || 0} variants · ${g.stats?.uniqueVisualFamilies || 0} visual families · ${g.stats?.awarenessTiers || 0}/5 tầng`
+        : `⛔ AHMC GATE FAIL — ${g.errors?.[0] || "concept pack chưa đạt"}`));
+    } else {
+      strip.appendChild(makeEl("span", "cd-pill accent", "⛔ Chưa có AHMC concept pack — đang hiển thị hook EVG thô (không được render)"));
+    }
     if (AI_ASSETS.length) {
       strip.appendChild(makeEl("span", "cd-pill ok", `✨ Creative đã tạo bởi AI (${AI_ASSETS.length})`));
     }
@@ -1891,7 +1968,9 @@
         if (c.selectedTaste) rightBadges.appendChild(makeEl("span", "cd-taste-badge", "Taste ★"));
         badges.appendChild(rightBadges);
 
-        const provLabel = c.videoUrl && isSafeImg(c.videoUrl)
+        const provLabel = c.blockedClaim
+          ? "⛔ Chờ ảnh thật claim"
+          : c.videoUrl && isSafeImg(c.videoUrl)
           ? "🎬 Video AI thật"
           : (c.isAiGenerated ? "✨ Creative AI" : (c.s0ImageUrl ? `📷 Ảnh S0 #${c.s0Index || 1}` : "Chưa có ảnh"));
         const provPill = makeEl("span", `cd-media-prov${c.isAiGenerated ? " is-ai" : ""}`, provLabel);
