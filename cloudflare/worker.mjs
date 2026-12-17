@@ -702,7 +702,7 @@ async function handleRequest(request, env) {
     return assetResponse(request, env, publicAsset);
   }
 
-  const angleThumb = /^\/angle-media\/\d{10,25}\.jpg$/u.test(pathname) ? pathname : null;
+  const angleThumb = /^\/angle-media\/(?:\d{10,25}\.jpg|(?:dy|ig|fb)_[A-Za-z0-9_-]{4,48}\.(?:jpg|jpeg|webp|png|avif))$/u.test(pathname) ? pathname : null;
   const privateAsset = PRIVATE_ASSETS.get(pathname) || angleThumb;
   if (!privateAsset) return text('Not found', 404);
   const session = await authenticate(request, env);

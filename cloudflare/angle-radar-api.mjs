@@ -1,5 +1,5 @@
 const MAX_RADAR_BYTES = 2_097_152;
-const SAFE_THUMB_RE = /^\/angle-media\/\d{10,25}\.jpg$/u;
+const SAFE_THUMB_RE = /^\/angle-media\/[A-Za-z0-9_-]{4,60}\.(?:jpg|jpeg|webp|png|avif)$/u;
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {

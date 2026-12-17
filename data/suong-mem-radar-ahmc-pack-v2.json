@@ -1,0 +1,3027 @@
+{
+  "pack_version": "chl-ahmc-concept-pack/1.0",
+  "skill": "ad-hook-meat-cta-engine@1.1-hub",
+  "sku": "TM-SUONGMEM-PRO",
+  "authored_by": {
+    "creative_director": "Creative Director (Opus 5.5)",
+    "radar_driven": true,
+    "generated_at": "2026-12-17"
+  },
+  "blocked_tokens": [
+    "thao roi",
+    "refill",
+    "kraft",
+    "cong 15",
+    "tui luoi",
+    "tri mun",
+    "diet khuan",
+    "2 mat long",
+    "hai mat long",
+    "ranh ngon"
+  ],
+  "product_truth": {
+    "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+    "dimensions": {
+      "total_length_cm": 40,
+      "head_length_cm": 8.5,
+      "head_width_cm": 8.5,
+      "pad_diameter_cm": 7.5,
+      "collar_thickness_mm": 4,
+      "bristle_diameter_mm": 0.08,
+      "jute_wrap_cm": 6.5,
+      "handle_to_head_ratio": 3.1
+    },
+    "geometry": [
+      "Đầu cọ HÌNH TRÒN RỘNG (circular disk) đường kính ~8.5 cm với cổ tre loe tự nhiên nối liền cán (TUYỆT ĐỐI KHÔNG phải đầu cọ hình bầu dục thon dài / narrow oval)",
+      "Cán tre tự nhiên liền khối thẳng phẳng dài ~40 cm (tỷ lệ chiều dài cán xấp xỉ 3.1 lần đường kính đầu tròn), không khớp nối, không cong 15 độ, không rãnh khoét ngón",
+      "1 mặt đệm lông dày mịn màu kem vàng nhạt sợi mảnh 0.08 mm; mặt lưng đối diện bằng gỗ tre tự nhiên nhẵn trơn không có lông",
+      "Vòng cổ nhựa trắng mờ sắc nét dày ~4 mm ngăn nước và cố định cụm lông sát mép gỗ tre",
+      "Đoạn dây đay nâu cát quấn chặt 6–7 cm sát đuôi cán (để lộ đoạn thân tre trơn phía trước) + lỗ khoan luồn dây treo cotton trắng ngà có nút thắt"
+    ],
+    "materials": [
+      "Thân và đầu cọ: tre tự nhiên màu vàng mật ong sáng tự nhiên với vân sớ dọc mịn (không nhuộm nâu cacbon đậm)",
+      "Đệm lông cọ: sợi mảnh 0.08 mm màu kem vàng nhạt mật độ dày êm như nhung",
+      "Vòng cổ viền: nhựa mờ màu trắng dày ~4 mm ôm khít chân lông",
+      "Tay cầm đuôi cán: dây đay tự nhiên màu nâu cát quấn 6–7 cm và dây treo cotton trắng ngà có nút thắt",
+      "Bao bì chính thức (S0 #13/#14): hộp giấy trắng Tinh Mơ SƯƠNG MỀM in logo lá cam đất hình oval, sóng xanh xám + cam đất, chữ BÀN CHẢI TẮM SỢI MỀM TỪ TRE TỰ NHIÊN · 1 CHIẾC"
+    ],
+    "use_orientation": {
+      "contactFace": "Mặt đệm lông kem vàng nhạt sợi 0.08 mm mật độ dày đặt trong đầu cọ HÌNH TRÒN RỘNG ~8.5 cm có viền vòng cổ trắng mờ 4 mm — chỉ mặt lông này tiếp xúc với da lưng, vỏ cà chua chín hoặc tất da chân.",
+      "oppositeFace": "Mặt lưng gỗ tre vàng mật ong sáng phẳng nhẵn trơn hoàn toàn, tuyệt đối không có lông cọ ở mặt sau.",
+      "cameraSees": "Góc 3/4 hoặc góc ngang thấp cho thấy rõ ĐẦU CỌ HÌNH TRÒN RỘNG ~8.5 cm với cổ tre loe tự nhiên, vòng cổ trắng mờ 4 mm, 1 mặt lông kem dày, mặt lưng gỗ nhẵn và toàn bộ thân cán tre thẳng liền khối 40 cm (tỷ lệ ~3.1x đầu) với tay cầm ở dải dây đay đuôi cán.",
+      "failCondition": "REJECT nếu đầu cọ biến thành bầu dục thon dài (narrow oval), xuất hiện lông 2 mặt, mất vòng cổ trắng 4 mm, cán ngắn cụt dưới 2.5x đầu, tay nắm sát cổ cọ, xuất hiện khớp tháo rời, lõi refill, hộp nâu kraft, túi lưới, cán cong 15 độ hay chữ AI lỗi."
+    },
+    "must_keep": [
+      "Đầu cọ HÌNH TRÒN RỘNG (circular disk) đường kính ~8.5 cm với cổ tre loe tự nhiên (KHÔNG narrow oval)",
+      "Cán tre tự nhiên liền khối thẳng dài ~40 cm (tỷ lệ cán ≈ 3.1× đầu tròn)",
+      "1 mặt lông mềm mật độ dày màu kem vàng nhạt sợi 0.08 mm · mặt sau gỗ tre nhẵn trơn không lông",
+      "Vòng cổ nhựa trắng mờ ~4 mm ngăn nước & cố định cụm lông",
+      "Quấn dây đay chống trượt 6–7 cm sát đuôi cán + lỗ khoan dây treo cotton trắng ngà thắt nút",
+      "Hộp giấy trắng bán lẻ Tinh Mơ SƯƠNG MỀM (logo lá cam đất hình oval, sóng xanh xám + cam đất, BÀN CHẢI TẮM SỢI MỀM TỪ TRE TỰ NHIÊN · 1 CHIẾC)"
+    ],
+    "forbidden_changes": [
+      "CẤM bóp đầu cọ tròn 8.5 cm thành hình bầu dục thon dài (narrow oval)",
+      "CẤM vẽ khớp nối tháo rời đầu cọ, lõi refill thứ hai hay ngàm xoáy giữa cán và đầu",
+      "CẤM vẽ lông 2 mặt, mất vòng cổ trắng 4 mm, cán cong 15 độ hay rãnh khoét ngón",
+      "CẤM vẽ hộp giấy nâu kraft khắc laser hay túi lưới treo khô — bao bì thật là hộp trắng Tinh Mơ SƯƠNG MỀM (S0 #13/#14)",
+      "CẤM dùng ảnh S0 #2 (infographic text) làm ref AI hoặc để lọt chai mỹ phẩm/lược gỗ ngoại lai từ S0 #1",
+      "CẤM tuyên bố y khoa chưa kiểm chứng (trị mụn lưng, diệt khuẩn, bác sĩ khuyên dùng, thải độc)"
+    ],
+    "reference_slots_clean": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "packaging_slots_clean": [
+      13,
+      14
+    ],
+    "reference_slots": [
+      {
+        "slot": 8,
+        "use": "product_front_round_head",
+        "notes": "Cutout thẳng đứng thấy rõ đầu tròn rộng ~8.5cm, vòng trắng 4mm, cổ tre loe, dây đay + dây cotton"
+      },
+      {
+        "slot": 9,
+        "use": "product_34_bristle_thickness",
+        "notes": "Cutout 3/4 thấy độ dày 1 mặt lông kem & cán tre liền khối thẳng"
+      },
+      {
+        "slot": 10,
+        "use": "product_detail_collar_jute_loop",
+        "notes": "Góc 3/4 sắc nét thân tre, vòng trắng 4mm, dây đay đuôi & dây cotton"
+      },
+      {
+        "slot": 11,
+        "use": "product_backface_hand_scale",
+        "notes": "Mặt lưng gỗ tre nhẵn không lông + tỷ lệ bàn tay thật chứng minh dài ~40cm"
+      },
+      {
+        "slot": 13,
+        "use": "packaging_white_box_standing",
+        "notes": "Hộp giấy trắng Tinh Mơ SƯƠNG MỀM dựng đứng (logo lá cam đất, sóng xanh xám + cam đất)"
+      },
+      {
+        "slot": 14,
+        "use": "packaging_white_box_with_brush",
+        "notes": "Hộp trắng Tinh Mơ SƯƠNG MỀM đặt cạnh đầu cọ lông mịn góc nghiêng"
+      },
+      {
+        "slot": 2,
+        "use": "exclude",
+        "notes": "LOẠI BỎ: infographic nhiều chữ tiếng Việt gây rác text khi sinh AI"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "id": "K1",
+      "dong_co": "Bảo vệ làn da lưng nhạy cảm & trải nghiệm chà êm mịn không xước rát",
+      "rao_can": "Từng mua cọ lưng lông cứng làm đỏ rát da, rụng lông hoặc bông tắm bí bách gây khó chịu khi chạm da",
+      "loi_ich": "Lướt êm mịn trên da nhờ đầu cọ tròn rộng ~8.5 cm mật độ sợi mảnh 0.08 mm dày như nhung, hỗ trợ làm sạch dịu nhẹ mà da lưng vẫn êm mượt",
+      "anxiety_go": "Khách lo lông mềm chà không sạch hoặc nói êm nhưng thực tế vẫn rát → Chứng minh trực quan bằng phép thử chà vỏ cà chua chín, kéo trên tất da chân mỏng không xước rách và quay cận macro cụm sợi kem 0.08 mm",
+      "goc_mo": "demo_xuc_giac — Mở trực diện bằng bài test xúc giác vật lý (vỏ cà chua, tất da chân, macro mật độ sợi 0.08 mm)",
+      "tang_chu_dao": "Problem Aware"
+    },
+    {
+      "id": "K2",
+      "dong_co": "Giá trị tre tự nhiên liền khối 139.000đ dài 40 cm bền chắc, với trọn lưng & treo ráo sạch chống ẩm",
+      "rao_can": "E ngại cọ gỗ tre thị trường giá tới 245.000đ quá cao, hoặc cọ cán ngắn không với tới giữa lưng, tay dính bọt trơn tuột và dễ tích ẩm trong nhà tắm",
+      "loi_ich": "Cán tre liền khối thẳng 40 cm (tỷ lệ ~3.1× đầu tròn) giúp tự chà trọn điểm mù sau vai, tay cầm dây đay 6–7 cm chống trượt, vòng cổ trắng 4 mm ngăn nước và dây treo cotton ráo thoáng chỉ 139.000đ (tiết kiệm ~40% so với 245.000đ)",
+      "anxiety_go": "Sợ giá 139.000đ gia công sơ sài hay cán dài khó cầm khi ướt → Soi sát kết cấu thật từ S0: lưng tre liền mảnh nhẵn bóng, vòng cổ trắng 4 mm ôm khít, bọt xà phòng trên dải dây đay đuôi cán và bảng đối chiếu 139.000đ vs 245.000đ",
+      "goc_mo": "cau_tao_gia_tri — Mở bằng nỗi bực với tay ngắn/trơn bọt và đối chiếu giá trị thực tế 139.000đ vs 245.000đ",
+      "tang_chu_dao": "Problem Aware"
+    },
+    {
+      "id": "K3",
+      "dong_co": "Nghi thức chải khô & tự chăm sóc thư giãn chuẩn spa tại nhà hoặc hộp quà trắng Tinh Mơ tinh tế",
+      "rao_can": "Nghĩ dry brushing cầu kỳ tốn thời gian như đi spa hoặc ngại chọn quà chăm sóc cơ thể vì hộp sơ sài thiếu chỉn chu",
+      "loi_ich": "Biến 2 phút trước khi tắm thành nghi thức chải khô thư thái nâng niu cơ thể ngay tại nhà, kèm hộp giấy trắng Tinh Mơ SƯƠNG MỀM trang nhã sẵn sàng tự thưởng hay tặng người thương",
+      "anxiety_go": "Lo mua về chải khô sai cách gây rát hoặc hộp ngoài đời không đẹp → Hướng dẫn nhịp chải nhẹ đúng chiều từ tay chân hướng về tim và quay trực tiếp hộp trắng sóng xanh xám – cam đất thật 100%",
+      "goc_mo": "nghi_thuc_qua_tang — Mở bằng khoảnh khắc thư thái trước khi tắm, vibe spa tại nhà và unboxing hộp trắng Tinh Mơ SƯƠNG MỀM",
+      "tang_chu_dao": "Solution Aware"
+    }
+  ],
+  "meats": [
+    {
+      "id": "M1",
+      "format": "demonstration",
+      "chat_lieu": [
+        "problem",
+        "product"
+      ],
+      "bang_chung": [
+        "Cận cảnh macro đầu cọ tròn rộng ~8.5 cm mật độ dày sợi mảnh 0.08 mm lướt trên vỏ cà chua chín & tất da chân mỏng",
+        "Góc ngang lộ rõ vòng cổ trắng mờ 4 mm ngăn nước và mặt lưng gỗ tre nhẵn trơn chỉ 1 mặt lông"
+      ],
+      "beats": [
+        "Đưa đầu cọ tròn ~8.5 cm sợi 0.08 mm lướt thẳng lên vỏ cà chua chín hoặc tất da chân mỏng không trầy xước",
+        "Xoay góc ngang chứng minh 1 mặt lông kem dày mịn, vòng cổ nhựa trắng 4 mm ngăn nước và lưng gỗ tre nhẵn bóng",
+        "Khép lại bằng khung toàn thân cây cọ tre thẳng liền khối 40 cm đặt cạnh mặt đá phòng tắm ấm áp"
+      ]
+    },
+    {
+      "id": "M2",
+      "format": "educational",
+      "chat_lieu": [
+        "solution",
+        "product"
+      ],
+      "bang_chung": [
+        "Hướng dẫn kỹ thuật chải khô chuẩn nhẹ lực: nghiêng đầu tròn 8.5 cm vừa chạm da, lướt hướng lên về tim",
+        "Kiểm chứng thước đo thật cán tre thẳng 40 cm + dây treo cotton trắng ngà giữ cọ khô ráo sau khi tắm"
+      ],
+      "beats": [
+        "Chỉ ra thói quen sai lầm chà ngang quá mạnh khiến da lưng đỏ rát khi dùng cọ thô",
+        "Thị phạm cầm gọn đoạn dây đay đuôi cán 40 cm, chải khô nhẹ từng nhịp từ cánh tay, vai ra giữa lưng trước khi tắm",
+        "Sau khi tắm xong, treo cọ lên móc bằng vòng dây cotton trắng ngà nơi thoáng gió để thân tre khô ráo"
+      ]
+    },
+    {
+      "id": "M3",
+      "format": "story",
+      "chat_lieu": [
+        "problem",
+        "solution"
+      ],
+      "bang_chung": [
+        "Cảnh thực tế bàn tay dính bọt xà phòng nắm chắc đoạn dây đay quấn 6–7 cm sát đuôi cán không trơn tuột",
+        "Tầm với cán tre liền khối 40 cm chạm trọn vùng giữa lưng mà không cần vặn vai mỏi tay"
+      ],
+      "beats": [
+        "Gọi tên tình huống quen thuộc: vặn vai vẫn hụt vùng giữa lưng hoặc tay nhiều bọt làm rơi cọ nhựa trơn",
+        "Nắm chắc phần dây đay nâu cát sát đuôi cán tre dài 40 cm, đưa đầu tròn 8.5 cm ra sau lưng thao tác nhẹ 1 tay",
+        "Tận hưởng cảm giác lưng sạch thoáng nhẹ bẫng rồi đặt cọ đứng bên nắng cửa sổ phòng tắm"
+      ]
+    },
+    {
+      "id": "M4",
+      "format": "testimonial",
+      "chat_lieu": [
+        "product",
+        "offer"
+      ],
+      "bang_chung": [
+        "Mở hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM (logo lá cam đất, sóng xanh xám + cam đất, in 1 CHIẾC)",
+        "Đối chiếu giá thật: 139.000đ bản Chuẩn Sương Mềm so với cọ gỗ tre 245.000đ (tiết kiệm ~40%)"
+      ],
+      "beats": [
+        "Kéo nắp hộp giấy trắng Tinh Mơ SƯƠNG MỀM, rút ra cây cọ tre liền khối sáng mịn nguyên vẹn",
+        "Chạm tay thử độ đàn hồi mịn của hàng nghìn sợi kem 0.08 mm và kiểm tra vòng cổ trắng 4 mm gọn gàng",
+        "Chia sẻ mức giá 139.000đ dễ tiếp cận hơn hẳn cọ gỗ 245.000đ mà cầm nắm lẫn làm quà đều chỉn chu"
+      ]
+    },
+    {
+      "id": "M5",
+      "format": "faceless",
+      "chat_lieu": [
+        "offer",
+        "product"
+      ],
+      "bang_chung": [
+        "Bảng kiểm 5 chi tiết thật từ ảnh S0: đầu tròn 8.5 cm, cán thẳng 40 cm, sợi 0.08 mm, vòng cổ 4 mm, dây đay + hộp trắng 1 chiếc",
+        "So sánh trực diện 139.000đ vs 245.000đ (tiết kiệm ~40%)"
+      ],
+      "beats": [
+        "Cắt nhịp nhanh soi đủ 5 chi tiết thật S0: đầu tròn 8.5 cm → vòng trắng 4 mm → lưng gỗ nhẵn → dây đay đuôi → dây treo cotton",
+        "Hiện bảng đối chiếu trực diện 139.000đ bản Chuẩn Sương Mềm nhẹ ví hơn ~40% so với cọ gỗ tre 245.000đ",
+        "Đặt cây cọ cạnh hộp giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc sẵn sàng chốt đơn"
+      ]
+    }
+  ],
+  "ctas": [
+    {
+      "id": "C1",
+      "what": "Bấm giỏ hàng góc trái chọn ngay Cây chà lưng Sương Mềm Tinh Mơ (1 chiếc)",
+      "why": "Êm dịu cho da lưng nhờ sợi lông 0.08 mm trên đầu tròn 8.5 cm và cán tre liền khối 40 cm giá chỉ 139.000đ",
+      "when": "Mức giá ưu đãi 139.000đ (tiết kiệm ~40% so với 245.000đ) đang mở bán trong tuần này",
+      "easy": "Chạm giỏ hàng góc trái màn hình xem ảnh thật và đặt nhanh chưa tới 10 giây",
+      "next": "Nhận hộp giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc giao tận tay để trải nghiệm ngay tối nay"
+    },
+    {
+      "id": "C2",
+      "what": "Thêm ngay bản Chuẩn Sương Mềm Tinh Mơ 139.000đ vào giỏ hàng bên dưới",
+      "why": "Một cây tre liền khối 40 cm dùng trọn từ chải khô đến tắm ướt, có vòng cổ trắng 4 mm và dây treo cotton ráo sạch",
+      "when": "Đặt ngay hôm nay trong đợt hàng mới sẵn kho tại gian hàng chính hãng Tinh Mơ",
+      "easy": "Nhấn Mua ngay bên dưới giỏ hàng để áp dụng trực tiếp mức giá 139.000đ",
+      "next": "Giao nguyên hộp trắng Tinh Mơ SƯƠNG MỀM kèm sẵn dây đay và dây treo cotton dùng ngay"
+    },
+    {
+      "id": "C3",
+      "what": "Chốt ngay hộp quà Tinh Mơ SƯƠNG MỀM (1 chiếc) cho góc spa tại nhà của bạn",
+      "why": "Bao bì hộp trắng sóng xanh xám – cam đất trang nhã, giá 139.000đ nhẹ ví hơn 40% so với cọ gỗ tre 245.000đ",
+      "when": "Giữ ngay mức giá 139.000đ đang sẵn hàng chính hãng trong hôm nay",
+      "easy": "Một chạm vào giỏ hàng góc trái hoặc bình luận chữ SUONGMEM để nhận link đặt chuẩn",
+      "next": "Nhận hộp trắng Tinh Mơ SƯƠNG MỀM đóng gói chỉn chu sẵn sàng tự thưởng hoặc trao tặng"
+    }
+  ],
+  "variants": [
+    {
+      "id": "C01",
+      "hook_id": "H01",
+      "concept": "K1",
+      "meat_id": "M1",
+      "cta_id": "C1",
+      "awareness": "Unaware",
+      "truc_doi": "hook",
+      "target_duration_s": 15,
+      "preview_s0_slot": 7,
+      "reference_slots": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "requires_unverified_claim": false,
+      "title": "Test Vỏ Cà Chua Chín — Chứng Minh Độ Êm Sợi 0.08 mm",
+      "subtitle": "Mở trực diện 0–3s bằng phép thử chà nhẹ trên quả cà chua chín căng mọng không trầy xước vỏ",
+      "visual_family": "Ripe Tomato Bristle Resilience Test",
+      "visual_hook": "demonstration cut <=2s",
+      "verbal_style": "Exclamation",
+      "psychology": [
+        "to_mo",
+        "an_toan"
+      ],
+      "score": {
+        "S": 9.2,
+        "C": 9,
+        "O": 8.8,
+        "R": 9.1,
+        "E": 9
+      },
+      "hook_text": "Chà thẳng lên vỏ quả cà chua chín mà lớp vỏ vẫn nguyên vẹn căng bóng!",
+      "motivator_angle": "Gợi tò mò ngay giây đầu cho khách chưa có nhu cầu chủ động: muốn da lưng sạch mịn nhưng sợ dụng cụ chà làm xước rát như bàn chải thô.",
+      "barrier_angle": "Tin rằng mọi cây chà lưng lông dày đều cứng ráp gây đỏ rát vùng vai và lưng trên khi chạm trực tiếp.",
+      "benefit_angle": "Chứng minh bằng mắt thường mật độ hàng nghìn sợi lông kem 0.08 mm trên đầu tròn 8.5 cm lướt êm qua vỏ cà chua chín mà không hề hấn.",
+      "anxiety_go": "Khách nghi ngờ video dùng lực giả → quay góc macro sát mặt lông 0.08 mm ép nhẹ làm vỏ cà chua hơi lõm đàn hồi rồi bật lại nguyên vẹn.",
+      "meat_script": "Lướt đầu cọ tròn ~8.5 cm qua vỏ cà chua chín nguyên vẹn → xoay ngang khoe 1 mặt lông kem 0.08 mm + vòng cổ trắng 4 mm + lưng tre nhẵn → lấy trọn thân cán tre liền khối 40 cm đặt cạnh bồn đá.",
+      "voiceover_vi": "Chà thẳng lên vỏ quả cà chua chín mà lớp vỏ vẫn nguyên vẹn căng bóng! Nhìn kỹ hàng nghìn sợi mảnh không phẩy không tám mi-li-mét trên đầu tròn rộng tám phẩy năm xen-ti của Sương Mềm, lưng gỗ nhẵn một mặt lông và vòng trắng ngăn nước gọn gàng. Bấm giỏ hàng góc trái chọn một chiếc giá một trăm ba mươi chín nghìn ngay hôm nay.",
+      "cta_5_custom": "Bấm giỏ hàng góc trái rinh ngay 1 chiếc Sương Mềm Tinh Mơ giá 139.000đ để tối nay tự trải nghiệm độ êm mịn trên da lưng.",
+      "radar_inspiration": {
+        "platform": "douyin",
+        "source_ad_id": "7718500038913150271",
+        "source_title": "就这样直接看效果吧主打就是一个真实#洗澡刷背神器-#搓澡",
+        "source_brand": "沐言好物店",
+        "angle_id": "A9",
+        "angle_name": "Demo – cận cảnh – ASMR",
+        "win_index": 75,
+        "learned_pattern": "Không vòng vo giải thích: mở 0–2s trực tiếp bằng bài test xúc giác chân thực khiến người xem tự tin vào độ êm của đầu lông trước khi giới thiệu giá."
+      },
+      "image_prompt": "Hyper-clean 9:16 vertical macro editorial shot inspired by S0 slot 7 and anchored to S0 slots [8, 9, 10, 11]. Close-up on warm sunlit travertine stone bathroom vanity: a hand gripping ONLY the 6.5cm tail jute wrap gently glides the wide circular 8.5cm round brush head (flared honey-gold bamboo neck, sharp 4mm matte-white collar ring, single-sided dense 0.08mm pale-cream bristles, smooth bare wood back) softly across a glossy ripe red tomato resting in a shallow ceramic dish. Full 40cm straight one-piece bamboo handle extends diagonally into frame showing the knotted ivory cotton hanging loop. Soft 4800K morning window daylight, crisp bristle texture, no baked text.",
+      "video_prompt": "9:16 15s Omni Flash 1.2 fast-win clip. 0–3s: Extreme macro cold-start as wide circular 8.5cm cream bristle pad gently presses and glides across a ripe glossy red tomato skin without bruising or scratching, crisp ASMR brush whisper. 3–10s: Smooth camera pullback tilting low to reveal the sharp 4mm matte-white collar ring, single-sided pale-cream bristles, smooth honey-bamboo back face, and full 40cm one-piece straight bamboo shaft held strictly at the tail jute wrap. 10–15s: Brush rests cleanly on warm travertine stone beside subtle sunlight beams with clean bottom-left negative space for cart overlay.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C01",
+        "radar_source": {
+          "platform": "douyin",
+          "ad_id": "7718500038913150271",
+          "angle_id": "A9",
+          "win_index": 75
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 15,
+          "platform_target": "TikTok Shop / Reels"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "head_shape": "wide circular round disk ~8.5cm diameter with flared bamboo neck (NOT narrow oval)",
+          "handle": "40cm one-piece straight flat honey-gold bamboo handle (~3.1x head diameter)",
+          "bristles": "single-sided dense 0.08mm pale-cream bristles with 4mm matte white collar ring",
+          "tail": "6-7cm sand-brown jute wrap near knotted ivory cotton loop"
+        },
+        "reference_slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "scene": {
+          "setting": "Sunlit warm travertine bathroom stone ledge with shallow matte cream ceramic saucer holding one glossy ripe red tomato",
+          "subject_action": "Single female hand holding ONLY the tail jute wrap glides the circular cream bristles smoothly over the ripe tomato skin without breaking it, then rotates to show the smooth bare bamboo back face and full 40cm straight shaft"
+        },
+        "camera": {
+          "lens": "50mm macro f/2.8 transitioning to medium 35mm f/4",
+          "movement": "Smooth macro glide then gentle pull-back full-length reveal",
+          "framing": "Vertical 9:16 with clean lower-left overlay space"
+        },
+        "lighting": {
+          "key": "Soft warm 4800K side window morning daylight",
+          "fill": "Natural cream stone bounce",
+          "rim": "Subtle sunlight highlight across bristle tips"
+        },
+        "color_palette": [
+          "warm travertine cream",
+          "natural honey-gold bamboo",
+          "velvety pale cream bristles",
+          "deep glossy tomato red",
+          "sand jute brown"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 3,
+            "role": "hook",
+            "visual": "Macro bristle pad gliding softly over intact glossy red tomato",
+            "audio_foley": "Soft tactile bristle brush sound"
+          },
+          {
+            "t_start": 3,
+            "t_end": 10,
+            "role": "meat_proof",
+            "visual": "Side rotation showing 4mm white collar, single-sided bristles, bare wood back, and full 40cm handle",
+            "audio_foley": "Crisp wood tap and light room tone"
+          },
+          {
+            "t_start": 10,
+            "t_end": 15,
+            "role": "cta",
+            "visual": "Brush resting cleanly on travertine stone in warm sunlight with open bottom-left zone",
+            "audio_foley": "Gentle ambient fade"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Warm, confident, ASMR-friendly Vietnamese female voice",
+          "music": "Minimal calm marimba pluck low bed",
+          "sfx": [
+            "soft bristle sweep",
+            "subtle ceramic clink"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 3,
+            "text": "Vỏ cà chua chín vẫn nguyên vẹn"
+          },
+          {
+            "t_start": 4,
+            "t_end": 10,
+            "text": "Sợi 0.08mm · Đầu tròn 8.5cm · 1 mặt lông"
+          },
+          {
+            "t_start": 10,
+            "t_end": 15,
+            "text": "Bản Chuẩn 139.000đ · Bấm giỏ góc trái"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "oval elongated brush head",
+            "curved bamboo stick",
+            "bristles on both sides",
+            "no white collar ring",
+            "splintered or charred wood"
+          ],
+          "hands": [
+            "extra fingers",
+            "hand gripping upper bamboo shaft near brush head"
+          ],
+          "text": [
+            "baked Chinese or English text",
+            "overlay badges",
+            "price stickers rendered inside image"
+          ]
+        },
+        "forbidden_elements": [
+          "detachable joint",
+          "refill pack",
+          "kraft paper box",
+          "mesh bag",
+          "tomato bruised or sliced"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, bruised split tomato, extra fingers, baked text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_demo_cta",
+          "label": "Clip 1 · Test Cà Chua 0–3s + Giải Phẫu 1 Mặt Lông + CTA (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start directly on macro wide circular 8.5cm cream bristle pad touching glossy ripe red tomato skin.",
+          "end_frame_handoff": "Hold steady 1.5s clean sunlit product view on travertine stone with bottom-left space clear for cart badge.",
+          "transition_to_next": "Clean audio tail & static hold for platform CTA.",
+          "spoken_vi": "Chà thẳng lên vỏ quả cà chua chín mà lớp vỏ vẫn nguyên vẹn căng bóng! Đầu tròn rộng 8.5cm sợi 0.08mm êm mịn, bấm giỏ hàng góc trái chọn Sương Mềm 139k.",
+          "on_screen_text_vi": "Vỏ cà chua vẫn nguyên · 139k góc trái",
+          "segment_prompt": "[CLIP 1/1 · 0–15s · 9:16] PRODUCT LOCK slots [8,9,10,11]: wide circular 8.5cm round head, 4mm white collar, single-sided cream 0.08mm bristles, full 40cm straight honey bamboo handle gripped only at tail jute wrap. 0–3s macro bristle glide over ripe red tomato without skin damage; 3–10s tilt showing bare bamboo back and full 40cm proportions; 10–15s clean resting hold for CTA. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "hook_id": "H02",
+      "concept": "K2",
+      "meat_id": "M3",
+      "cta_id": "C2",
+      "awareness": "Problem Aware",
+      "truc_doi": "goc_hinh",
+      "target_duration_s": 30,
+      "preview_s0_slot": 8,
+      "reference_slots": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "requires_unverified_claim": false,
+      "title": "Đổi Cây Cán Ngắn Bí Ẩm Sang Tre Liền Khối 40 cm",
+      "subtitle": "Chia đôi khung hình so trực diện cọ nhựa cán ngắn mỏi vai với cây tre thẳng 40 cm đầu tròn 8.5 cm",
+      "visual_family": "Short Plastic Brush vs 40cm One-Piece Bamboo",
+      "visual_hook": "before/after split",
+      "verbal_style": "Question",
+      "psychology": [
+        "noi_dau",
+        "chiem_hoi"
+      ],
+      "score": {
+        "S": 8.9,
+        "C": 9.1,
+        "O": 8.7,
+        "R": 8.8,
+        "E": 8.9
+      },
+      "hook_text": "Cây chà lưng cán ngắn vừa mỏi vai vừa bí ẩm — sao chưa đổi sang cán tre liền khối 40 cm?",
+      "motivator_angle": "Khách bực mình vì cây chà cũ cán ngắn khó với giữa lưng, dùng vài tuần bị xộc xệch hoặc tích ẩm trong góc tắm.",
+      "barrier_angle": "Ngại mua cây tre dài vì thấy loại gỗ tre trên sàn tới 245.000đ mà lo tay cầm dài dễ vướng hoặc đắt tiền.",
+      "benefit_angle": "Chỉ 139.000đ (nhẹ ví hơn ~40% so với 245.000đ) đã có ngay cây tre liền khối thẳng 40 cm tầm với rộng, dây đay đuôi chống trượt và dây treo cotton ráo thoáng.",
+      "anxiety_go": "Khách sợ hàng 139.000đ ngắn hơn quảng cáo → Đặt thẳng Sương Mềm dựng mặt trước (S0 #8) cạnh thước tỷ lệ tự nhiên và đưa 1 tay chạm trọn vùng giữa lưng.",
+      "meat_script": "Chia khung so cọ cán ngắn bí nước với cây tre liền khối thẳng 40 cm → nắm dải dây đay đuôi đưa nhẹ ra trọn giữa lưng không mỏi vai → treo gọn dây cotton trắng ngà và đối chiếu giá 139.000đ vs 245.000đ.",
+      "voiceover_vi": "Cây chà lưng cán ngắn vừa mỏi vai vừa bí ẩm, sao bạn chưa đổi sang cán tre liền khối bốn mươi xen-ti? Với đầu tròn tám phẩy năm xen-ti và tỷ lệ cán dài gấp hơn ba lần đầu cọ, tay cầm dây đay chống trượt đưa một nhịp là tới trọn giữa lưng, xong việc treo gọn bằng dây cotton ráo nước. Bản Chuẩn Sương Mềm chỉ một trăm ba mươi chín nghìn, nhẹ ví hơn bốn mươi phần trăm so với bản hai trăm bốn mươi lăm nghìn.",
+      "cta_5_custom": "Thêm ngay bản Chuẩn Sương Mềm 139.000đ vào giỏ hàng bên dưới để thay thế cây cọ cán ngắn cũ ngay tuần này.",
+      "radar_inspiration": {
+        "platform": "douyin",
+        "source_ad_id": "7690541018457951538",
+        "source_title": "头痒？背痒？身上长痘？试试这款青花椒沐浴露！控油祛痘！洗发水沐浴露二合一！",
+        "source_brand": "麦西甄选",
+        "angle_id": "A7",
+        "angle_name": "So sánh – thay thế (us vs them)",
+        "win_index": 87,
+        "learned_pattern": "Gọi đúng điểm khó chịu lặp đi lặp lại trong câu hỏi 0–3s rồi đưa ngay giải pháp thay thế 2-trong-1 gọn gàng (với tới lưng + ráo nhanh)."
+      },
+      "image_prompt": "Clean 9:16 split editorial comparison frame anchored to S0 slot 8 and slots [9, 10, 11]. Left muted cool-grey side subtly shows a short stubby worn plastic brush resting on damp tiles; right warm sunlit travertine side prominently displays the full 40cm straight one-piece honey-gold bamboo Sương Mềm brush standing upright in crisp front view: wide circular 8.5cm disk head with flared neck, sharp 4mm matte white collar, dense single-sided pale-cream bristles, straight flat bamboo shaft, 6.5cm sand-brown jute tail wrap and knotted ivory cotton hanging loop. Clean 4800K editorial contrast, zero baked text.",
+      "video_prompt": "9:16 30s (2x15s) comparison ad. Clip 1 (0–15s): Split-screen opener contrasting awkward short-handle reach against crisp upright full 40cm straight bamboo brush reveal showing wide 8.5cm circular head and 3.1x shaft proportion. Clip 2 (15–30s): Seamless match-cut to bathroom back-reach demonstration gripping only the tail jute wrap with soapy hand, hanging by ivory cotton loop in window light, and clean product hero hold for 139.000đ vs 245.000đ overlay.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C02",
+        "radar_source": {
+          "platform": "douyin",
+          "ad_id": "7690541018457951538",
+          "angle_id": "A7",
+          "win_index": 87
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 30,
+          "clip_count": 2,
+          "platform_target": "TikTok Shop / FB Reels"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "head_shape": "wide circular round disk ~8.5cm diameter (NOT narrow oval)",
+          "handle": "40cm one-piece straight bamboo handle (~3.1x head diameter)",
+          "collar_and_bristles": "4mm matte white collar ring + single-sided 0.08mm cream bristles",
+          "tail": "6-7cm jute wrap + ivory cotton loop"
+        },
+        "reference_slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "scene": {
+          "setting": "Clean modern stone bathroom with soft morning cross-light and polished brass wall hook",
+          "subject_action": "Side-by-side comparison shifting into natural single-hand reach across upper and mid-back gripping tail jute wrap, finishing hung cleanly by cotton loop"
+        },
+        "camera": {
+          "lens": "35mm f/3.5 full-frame vertical",
+          "movement": "Static split hook transitioning into steady handheld over-shoulder pan",
+          "framing": "Full 40cm brush length kept uncropped"
+        },
+        "lighting": {
+          "key": "Cool overcast left vs warm sunlit 4800K right merging into bright bathroom daylight",
+          "fill": "Soft tile reflection",
+          "rim": "Warm edge glow along honey bamboo shaft"
+        },
+        "color_palette": [
+          "muted cool tile grey",
+          "warm honey-gold bamboo",
+          "pale cream bristles",
+          "sand jute brown",
+          "sunlit travertine"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 3,
+            "role": "hook",
+            "visual": "Split compare: short plastic brush struggling vs straight 40cm circular bamboo brush",
+            "audio_foley": "Sharp snap transition"
+          },
+          {
+            "t_start": 3,
+            "t_end": 15,
+            "role": "setup_reveal",
+            "visual": "Front full-body view showing 8.5cm circular head, 4mm collar, and 40cm shaft",
+            "audio_foley": "Smooth wood glide"
+          },
+          {
+            "t_start": 15,
+            "t_end": 24,
+            "role": "meat_reach",
+            "visual": "Hand grips tail jute wrap reaching mid-back easily, then hangs brush by cotton loop",
+            "audio_foley": "Soft water mist + cotton loop hang"
+          },
+          {
+            "t_start": 24,
+            "t_end": 30,
+            "role": "cta",
+            "visual": "Clean upright hero hold with open overlay space for 139.000đ vs 245.000đ compare",
+            "audio_foley": "Warm acoustic chime"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Crisp, practical Vietnamese female reviewer voice",
+          "music": "Upbeat clean minimal percussion bed",
+          "sfx": [
+            "whoosh split cut",
+            "gentle splash"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "text": "Cọ cán ngắn mỏi vai vs Cán tre 40 cm"
+          },
+          {
+            "t_start": 5,
+            "t_end": 15,
+            "text": "Đầu tròn 8.5 cm · Liền khối chắc tay"
+          },
+          {
+            "t_start": 15,
+            "t_end": 24,
+            "text": "Dây đay chống trượt · Treo ráo cotton"
+          },
+          {
+            "t_start": 24,
+            "t_end": 30,
+            "text": "139.000đ (tiết kiệm ~40% vs 245k)"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "short handle below 35cm",
+            "narrow oval brush head",
+            "plastic connector seam on handle",
+            "double-sided bristles"
+          ],
+          "hands": [
+            "six fingers",
+            "gripping middle of smooth bamboo shaft"
+          ],
+          "text": [
+            "baked Vietnamese overlay text",
+            "distorted digits",
+            "hex codes"
+          ]
+        },
+        "forbidden_elements": [
+          "detachable lock",
+          "refill pad",
+          "kraft box",
+          "mesh bag",
+          "15 degree bent handle"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, short plastic brush winning, bent shaft, baked text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_setup",
+          "label": "Clip 1 · So Sánh Cọ Ngắn vs Cán Tre Liền Khối 40cm (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start split frame: dull short plastic brush on left vs upright 40cm honey-gold Sương Mềm circular brush on right.",
+          "end_frame_handoff": "At t=15s wipe cleanly to full-frame 3/4 view of the 40cm bamboo brush held steady by the tail jute wrap at center-right against warm stone.",
+          "transition_to_next": "Match-cut on motion from Clip #1 End-Frame into Clip #2 Start-Frame + 0.2s VO bridge.",
+          "spoken_vi": "Cây chà lưng cán ngắn vừa mỏi vai vừa bí ẩm, sao bạn chưa đổi sang cán tre liền khối bốn mươi xen-ti với đầu tròn rộng tám phẩy năm xen-ti?",
+          "on_screen_text_vi": "Cán ngắn mỏi vai vs Tre 40cm",
+          "segment_prompt": "[CLIP 1/2 · 0–15s for 30s ad · 9:16] CONTINUITY LOCK: 4800K warm travertine bathroom, same hand in cream linen sleeve. PRODUCT LOCK slots [8,9,10,11]: wide 8.5cm circular head, 4mm white collar, single-sided cream bristles, full 40cm straight bamboo handle, 6.5cm jute wrap + cotton loop. 0–4s split compare short brush vs upright 40cm Sương Mềm; 4–15s clean rotation ending steady 3/4 pose held at tail jute wrap. No baked text."
+        },
+        {
+          "clip_index": 2,
+          "t_start": 15,
+          "t_end": 30,
+          "duration_s": 15,
+          "role": "proof_cta",
+          "label": "Clip 2 · Tầm Với Giữa Lưng + Treo Khô & Giá 139k (15–30s)",
+          "start_frame_anchor": "LOCK FIRST FRAME = exact final frame of Clip #1 (steady 3/4 view of full 40cm brush held by tail jute wrap against warm travertine stone).",
+          "end_frame_handoff": "Hold clean upright brush resting beside stone wall hook with lower-left space clear for cart overlay.",
+          "transition_to_next": "Clean audio tail & static hold for platform CTA.",
+          "spoken_vi": "Nắm dải dây đay chống trượt là với trọn giữa lưng nhẹ tênh, xong treo dây cotton ráo thoáng. Chỉ một trăm ba mươi chín nghìn, nhẹ ví hơn bốn mươi phần trăm so với hai trăm bốn mươi lăm nghìn.",
+          "on_screen_text_vi": "139.000đ · Tiết kiệm ~40% vs 245k",
+          "segment_prompt": "[CLIP 2/2 · 15–30s for 30s ad · 9:16] START ANCHOR: exact match to Clip #1 final frame. Same 4800K warm stone bathroom. 15–22s over-shoulder modest linen-top back-reach demonstration showing full 40cm bamboo handle effortlessly reaching mid-back; 22–26s hanging brush by ivory cotton loop in sunlit breeze; 26–30s clean hero hold for 139k CTA. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "hook_id": "H03",
+      "concept": "K3",
+      "meat_id": "M2",
+      "cta_id": "C3",
+      "awareness": "Unaware",
+      "truc_doi": "hook",
+      "target_duration_s": 15,
+      "preview_s0_slot": 1,
+      "reference_slots": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "requires_unverified_claim": false,
+      "title": "POV Hai Phút Tối Chải Khô Thư Giãn Như Đi Spa",
+      "subtitle": "Góc nhìn thứ nhất editorial trên nền đá kem ấm áp biến 2 phút trước khi tắm thành nghi thức thư thái",
+      "visual_family": "Sunlit Editorial Stone Pre-Shower POV",
+      "visual_hook": "hands-only POV",
+      "verbal_style": "Narrative",
+      "psychology": [
+        "tham_my",
+        "thu_gian"
+      ],
+      "score": {
+        "S": 9,
+        "C": 8.8,
+        "O": 8.9,
+        "R": 8.7,
+        "E": 8.8
+      },
+      "hook_text": "Hai phút buổi tối trước khi mở vòi sen mà cả tấm lưng nhẹ bẫng như vừa đi spa",
+      "motivator_angle": "Chạm vào gu sống tinh tế & mong muốn tự thưởng 2 phút tĩnh lặng giải tỏa mệt mỏi cuối ngày ngay trong phòng tắm nhà mình.",
+      "barrier_angle": "Nghĩ quy trình chải khô chuẩn spa rườm rà, tốn thời gian hoặc cần tới tiệm mới có cảm giác thư giãn nhẹ da.",
+      "benefit_angle": "Thao tác chải khô nhẹ bẫng trong 2 phút với lông kem 0.08 mm đầu tròn 8.5 cm giúp da thoáng mịn sẵn sàng đón nước ấm buổi tối.",
+      "anxiety_go": "Khách chưa từng chải khô sợ làm sai → Quay POV chậm rãi đúng nhịp hướng lên cánh tay và bả vai với lực tay nhẹ nhàng.",
+      "meat_script": "POV bàn tay nhấc cây cọ tre trên phiến đá kem ấm → lướt nhịp chải khô nhẹ từ cổ tay lên vai trước khi mở vòi sen → đặt cọ cạnh ánh nắng chiều dịu nhẹ chuẩn spa.",
+      "voiceover_vi": "Hai phút buổi tối trước khi mở vòi sen mà cả tấm lưng nhẹ bẫng như vừa đi spa. Chỉ cần cầm gọn phần dây đay, lướt nhẹ đầu cọ tròn Sương Mềm sợi mảnh không phẩy không tám mi-li-mét hướng về tim trước khi tắm nước ấm. Chốt ngay hộp trắng Tinh Mơ Sương Mềm một trăm ba mươi chín nghìn cho góc spa tại nhà.",
+      "cta_5_custom": "Chốt ngay hộp quà Tinh Mơ SƯƠNG MỀM (1 chiếc) giá 139.000đ ở giỏ hàng góc trái để tự thưởng góc spa buổi tối.",
+      "radar_inspiration": {
+        "platform": "instagram_reels",
+        "source_ad_id": "DgzRFPoA241",
+        "source_title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
+        "source_brand": "@coohe_dk",
+        "angle_id": "A10",
+        "angle_name": "Trend – vibe – POV / meme",
+        "win_index": 68,
+        "learned_pattern": "Định vị chiếc cọ như một \"body care ritual\" giàu tính thẩm mỹ (warm stone aesthetic + slow evening POV) để khách khao khát sở hữu mà không cần hù dọa."
+      },
+      "image_prompt": "Warm editorial 9:16 lifestyle flatlay-to-POV shot inspired by S0 slot 1 aesthetic while strictly isolating ONLY the verified product from S0 slots [8, 9, 10, 11] (NO foreign VELOURA oil bottle, NO wooden comb, NO eucalyptus clutter). Resting diagonally on warm honed cream limestone slab beside a folded beige waffle towel in soft golden-hour light: the full 40cm straight one-piece honey-gold bamboo Sương Mềm brush showing wide circular 8.5cm head, 4mm matte white collar, dense pale-cream 0.08mm bristles, 6.5cm tail jute wrap, and knotted ivory cotton hanging loop. Quiet Nordic-Japanese spa mood, zero baked text.",
+      "video_prompt": "9:16 15s calm aesthetic POV clip. 0–3s: Hands-only POV lifts the full 40cm straight bamboo brush off a warm cream limestone surface beside a beige waffle towel in golden window light. 3–10s: Graceful slow dry-brushing strokes upward along forearm and shoulder showing the wide circular 8.5cm head and soft 0.08mm cream bristles touching skin lightly. 10–15s: Brush gently rests back on sunlit stone with clean space for evening ritual CTA.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C03",
+        "radar_source": {
+          "platform": "instagram_reels",
+          "ad_id": "DgzRFPoA241",
+          "angle_id": "A10",
+          "win_index": 68
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 15,
+          "platform_target": "IG Reels / TikTok Lifestyle"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "head_shape": "wide circular round disk ~8.5cm diameter (NOT narrow oval)",
+          "handle": "40cm one-piece straight flat honey bamboo shaft",
+          "bristles_collar": "single-sided 0.08mm pale-cream bristles + 4mm white collar",
+          "tail": "6-7cm sand jute wrap + knotted ivory cotton loop"
+        },
+        "reference_slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "scene": {
+          "setting": "Sunlit minimalist stone bathroom counter with warm beige waffle cotton towel (strictly zero branded bottles or extra wooden combs)",
+          "subject_action": "Hands-only slow POV picking up brush by tail jute wrap and brushing softly upward along bare forearm and shoulder"
+        },
+        "camera": {
+          "lens": "35mm f/2.8 shallow editorial depth",
+          "movement": "Fluid first-person handheld drift",
+          "framing": "9:16 vertical golden-hour editorial composition"
+        },
+        "lighting": {
+          "key": "Warm golden afternoon sunbeam across cream stone",
+          "fill": "Soft ambient room bounce",
+          "rim": "Warm sunlit halo on cream bristles"
+        },
+        "color_palette": [
+          "warm honed limestone",
+          "soft beige waffle linen",
+          "natural honey-gold bamboo",
+          "velvety pale cream"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 3,
+            "role": "hook",
+            "visual": "First-person POV hand picks up brush from warm cream stone in golden light",
+            "audio_foley": "Soft fabric rustle + bamboo lift"
+          },
+          {
+            "t_start": 3,
+            "t_end": 10,
+            "role": "meat_ritual",
+            "visual": "Slow gentle upward dry-brushing strokes on arm/shoulder showing circular 8.5cm head",
+            "audio_foley": "Calming dry-brush ASMR rhythm"
+          },
+          {
+            "t_start": 10,
+            "t_end": 15,
+            "role": "cta",
+            "visual": "Resting hero brush on sunlit stone beside waffle towel",
+            "audio_foley": "Gentle warm chime"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Soft, soothing evening-ritual Vietnamese female voice",
+          "music": "Minimal ambient acoustic guitar loop",
+          "sfx": [
+            "soft dry brush sweep",
+            "warm linen touch"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 3,
+            "text": "POV: 2 phút trước khi tắm tối"
+          },
+          {
+            "t_start": 4,
+            "t_end": 10,
+            "text": "Chải khô nhẹ nhàng hướng về tim"
+          },
+          {
+            "t_start": 10,
+            "t_end": 15,
+            "text": "Sương Mềm Tinh Mơ · 139.000đ"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "foreign bottles like VELOURA",
+            "extra wooden hair comb",
+            "eucalyptus branch",
+            "narrow oval brush head"
+          ],
+          "hands": [
+            "manicured claws obstructing brush head",
+            "anatomical finger warp"
+          ],
+          "text": [
+            "baked English text",
+            "Instagram UI icons",
+            "hex codes"
+          ]
+        },
+        "forbidden_elements": [
+          "VELOURA body oil bottle",
+          "wooden comb",
+          "eucalyptus leaves",
+          "kraft box",
+          "refill pad"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, VELOURA bottle, wooden comb, eucalyptus, baked text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_demo_cta",
+          "label": "Clip 1 · POV Chải Khô Buổi Tối Thư Giãn Spa (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start hands-only POV lifting full 40cm bamboo brush from sunlit cream limestone.",
+          "end_frame_handoff": "Hold 1.5s resting hero shot on limestone beside beige waffle towel with clean bottom-left negative space.",
+          "transition_to_next": "Clean audio tail & static hold.",
+          "spoken_vi": "Hai phút buổi tối trước khi mở vòi sen mà cả tấm lưng nhẹ bẫng như vừa đi spa. Chải khô nhẹ với đầu tròn Sương Mềm 8.5cm sợi 0.08mm, chốt ngay bản 139k.",
+          "on_screen_text_vi": "POV 2 phút spa tại nhà · 139k",
+          "segment_prompt": "[CLIP 1/1 · 0–15s · 9:16] PRODUCT LOCK slots [8,9,10,11]: NO foreign bottles or combs, ONLY the Sương Mềm brush (8.5cm circular head, 4mm white collar, single-sided cream bristles, 40cm straight bamboo handle, jute wrap + cotton loop). Slow golden-hour POV lifting brush and gentle dry-brush strokes along arm/shoulder. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "hook_id": "H04",
+      "concept": "K1",
+      "meat_id": "M2",
+      "cta_id": "C1",
+      "awareness": "Solution Aware",
+      "truc_doi": "meat",
+      "target_duration_s": 45,
+      "preview_s0_slot": 9,
+      "reference_slots": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "requires_unverified_claim": false,
+      "title": "Đừng Chải Ngang Làm Rát Da — Chuẩn Kỹ Thuật Đầu Cọ Tròn Rộng",
+      "subtitle": "Phá vỡ thói quen kỳ mạnh làm tổn thương da: thị phạm góc nghiêng đầu tròn 8.5 cm & sợi 0.08 mm chuẩn xác",
+      "visual_family": "Right-Way Dry Brush Angle & Collar Seal",
+      "visual_hook": "pattern-interrupt frame-1",
+      "verbal_style": "Conditional",
+      "psychology": [
+        "so_hai",
+        "tin_tuong"
+      ],
+      "score": {
+        "S": 9.1,
+        "C": 9.2,
+        "O": 8.9,
+        "R": 9,
+        "E": 8.9
+      },
+      "hook_text": "Đừng chải ngang làm xước da: giữ đầu cọ tròn rộng nghiêng nhẹ và lướt sợi 0.08 mm hướng về tim!",
+      "motivator_angle": "Người đã biết tới chải khô / cọ lưng nhưng hay bị đỏ rát vì chưa nắm đúng kỹ thuật chải nhẹ và chưa chọn đúng mật độ lông êm.",
+      "barrier_angle": "Tưởng chà càng mạnh càng sạch hoặc lo cọ lông mềm bị bung rụng sợi khi chải đều đặn hằng tuần.",
+      "benefit_angle": "Học ngay 3 bước chải đúng lực với đầu tròn 8.5 cm viền vòng cổ trắng 4 mm giữ lông chặt khít, sạch nhẹ tế bào chết mà da vẫn êm mượt.",
+      "anxiety_go": "Sợ chải sai chiều hay nước ngấm vào chân lông → Soi góc 3/4 (S0 #9) thấy rõ vòng cổ nhựa trắng 4 mm khít chân lông và hướng dẫn từng bước chải nhẹ hướng lên.",
+      "meat_script": "Cảnh báo cách chà ngang mạnh làm đỏ da → xoay góc 3/4 khoe độ dày 1 mặt lông 0.08 mm và vòng cổ trắng 4 mm ngăn nước → thị phạm 3 nhịp chải đúng chiều từ tay, vai, lưng và treo dây cotton.",
+      "voiceover_vi": "Đừng chải ngang mạnh tay làm xước da! Nếu bạn đang muốn chải khô hoặc kỳ lưng êm mà không đỏ rát, hãy kiểm tra hai điểm này: lực tay vừa đủ và mật độ sợi mảnh không phẩy không tám mi-li-mét. Nhìn góc nghiêng đầu tròn tám phẩy năm xen-ti của Sương Mềm: cụm lông dày cố định bằng vòng cổ trắng bốn mi-li-mét ngăn nước, đi trên cán tre thẳng bốn mươi xen-ti. Chải từng đường dài hướng về tim rồi tắm nước ấm và treo dây cotton ráo thoáng. Bấm giỏ góc trái chọn ngay một chiếc giá một trăm ba mươi chín nghìn.",
+      "cta_5_custom": "Bấm giỏ hàng góc trái sở hữu cây Sương Mềm đầu tròn 8.5 cm chuẩn sợi 0.08 mm giá 139.000đ để chải đúng cách ngay tối nay.",
+      "radar_inspiration": {
+        "platform": "instagram_reels",
+        "source_ad_id": "DMmhUPgS9Kj",
+        "source_title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
+        "source_brand": "@vibhutiarora_",
+        "angle_id": "A8",
+        "angle_name": "Cảnh báo – sợ hãi – đừng sai",
+        "secondary_angles": [
+          "A15"
+        ],
+        "win_index": 87,
+        "learned_pattern": "Mở bằng pattern-interrupt \"Đừng chải đại như thế — đa số làm sai lỗi này\" (A8 + A15) rồi chuyển ngay sang bài giảng trực quan 3 bước dễ nhớ."
+      },
+      "image_prompt": "Sharp 9:16 editorial instructional studio frame anchored to S0 slot 9 and slots [8, 10, 11]. 3/4 oblique macro-to-medium view of the Sương Mềm brush resting slightly angled on warm travertine stone beside a sunlit glass partition: visibly emphasizing the wide circular 8.5cm round disk head, thick dense single-sided 0.08mm pale-cream bristles, crisp 4mm matte-white collar seal, smooth bare honey-bamboo back face, and full 40cm one-piece straight shaft ending in 6.5cm jute wrap and ivory cotton loop. Soft natural daylight 4800K, zero baked text.",
+      "video_prompt": "9:16 45s (3x15s) educational tutorial. Clip 1 (0–15s): Pattern-interrupt opening showing harsh rough scrubbing X-gesture contrasted immediately by calm 3/4 reveal of wide circular 8.5cm brush head and soft 0.08mm cream bristles. Clip 2 (15–30s): Continuous step-by-step instructional demo showing smooth upward strokes along arm, shoulder, and mid-back gripping tail jute wrap with gentle pressure. Clip 3 (30–45s): Post-shower water rinse check along the 4mm white collar seal, hanging brush dry by ivory cotton loop, and final clean hero shot for 139k cart CTA.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C04",
+        "radar_source": {
+          "platform": "instagram_reels",
+          "ad_id": "DMmhUPgS9Kj",
+          "angle_id": "A8",
+          "secondary_angles": [
+            "A15"
+          ],
+          "win_index": 87
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 45,
+          "clip_count": 3,
+          "platform_target": "IG Reels / TikTok Educational"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "head_shape": "wide circular round disk ~8.5cm diameter (NOT narrow oval)",
+          "handle": "40cm one-piece straight honey bamboo handle (~3.1x head diameter)",
+          "collar_and_bristles": "4mm matte white collar ring + single-sided dense 0.08mm cream bristles",
+          "tail": "6-7cm jute wrap + ivory cotton loop"
+        },
+        "reference_slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "scene": {
+          "setting": "Bright airy sunlit travertine bathroom with frosted glass shower wall and clean brass hook",
+          "subject_action": "3-clip continuous instructional demo correcting aggressive brushing into gentle upward strokes, showing collar seal and hang-dry habit"
+        },
+        "camera": {
+          "lens": "35mm f/3.2 consistent natural grade across 3 clips",
+          "movement": "Crisp frame-1 pause -> smooth tracking demo -> steady close hero hold",
+          "framing": "Full 40cm brush kept visible in action shots"
+        },
+        "lighting": {
+          "key": "Consistent 4800K soft side-window daylight across all 3 clips",
+          "fill": "Neutral stone fill",
+          "rim": "Soft glass highlight"
+        },
+        "color_palette": [
+          "warm travertine cream",
+          "natural honey-gold bamboo",
+          "velvety pale cream",
+          "matte collar white",
+          "sand jute brown"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "role": "hook_warning",
+            "visual": "Pattern-interrupt frame stopping rough scrub motion, revealing 3/4 circular 8.5cm brush",
+            "audio_foley": "Clean finger snap"
+          },
+          {
+            "t_start": 4,
+            "t_end": 15,
+            "role": "anatomy_setup",
+            "visual": "3/4 tilt highlighting 0.08mm bristle density and 4mm white collar seal",
+            "audio_foley": "Soft bristle brush sound"
+          },
+          {
+            "t_start": 15,
+            "t_end": 30,
+            "role": "meat_tutorial",
+            "visual": "3-step gentle upward dry-brush sequence on arm, shoulder, and mid-back",
+            "audio_foley": "Steady rhythmic stroke audio"
+          },
+          {
+            "t_start": 30,
+            "t_end": 45,
+            "role": "proof_cta",
+            "visual": "Rinse droplet check on 4mm white collar, hanging dry by cotton loop, resting hero frame",
+            "audio_foley": "Water droplet sound + calm close"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Clear, authoritative yet warm skincare educator Vietnamese voice",
+          "music": "Clean lo-fi pluck instrumental",
+          "sfx": [
+            "warning tap",
+            "gentle dry-brush sweep",
+            "light water rinse"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "text": "Đừng chải ngang làm xước da!"
+          },
+          {
+            "t_start": 5,
+            "t_end": 15,
+            "text": "Đầu tròn 8.5cm · Sợi 0.08mm · Cổ 4mm"
+          },
+          {
+            "t_start": 15,
+            "t_end": 30,
+            "text": "Bước 1–3: Lướt nhẹ hướng về tim"
+          },
+          {
+            "t_start": 31,
+            "t_end": 45,
+            "text": "Treo ráo dây cotton · Chuẩn 139.000đ"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "oval head",
+            "missing white collar",
+            "double-sided bristles",
+            "joint seam on bamboo shaft"
+          ],
+          "hands": [
+            "swapped nail polish or sleeve color between Clip 1/2/3",
+            "hand near brush head"
+          ],
+          "text": [
+            "baked overlay warning signs",
+            "English subtitles baked into video"
+          ]
+        },
+        "forbidden_elements": [
+          "red irritated skin exaggeration",
+          "medical acne diagram",
+          "kraft box",
+          "refill pad"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, wardrobe change across clips, irritated skin wounds, baked text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_setup",
+          "label": "Clip 1 · Cảnh Báo Chải Sai & Giải Phẫu Đầu Tròn 8.5cm (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start hand raising palm stop-gesture beside rough sponge, immediately revealing crisp 3/4 view of 40cm Sương Mềm brush.",
+          "end_frame_handoff": "End at t=15s holding the 40cm bamboo brush vertically by the tail jute wrap at center-frame, showing 8.5cm circular head and 4mm white collar cleanly.",
+          "transition_to_next": "Match-cut on motion from Clip #1 End-Frame into Clip #2 Start-Frame + 0.2s J-cut VO.",
+          "spoken_vi": "Đừng chải ngang mạnh tay làm xước da! Nhìn góc nghiêng đầu tròn tám phẩy năm xen-ti của Sương Mềm với cụm lông dày không phẩy không tám mi-li-mét và vòng cổ trắng ngăn nước.",
+          "on_screen_text_vi": "Đừng chải ngang sai cách!",
+          "segment_prompt": "[CLIP 1/3 · 0–15s for 45s ad · 9:16] CONTINUITY LOCK: warm sunlit travertine bathroom 4800K, natural bare nails, modest cream linen sleeve. PRODUCT LOCK slots [8,9,10,11]: wide circular 8.5cm head, 4mm white collar, single-sided cream bristles, straight 40cm honey bamboo handle. 0–4s stop-gesture warning; 4–15s 3/4 rotation ending in steady vertical tail-jute hold. No baked text."
+        },
+        {
+          "clip_index": 2,
+          "t_start": 15,
+          "t_end": 30,
+          "duration_s": 15,
+          "role": "meat_demo",
+          "label": "Clip 2 · Thị Phạm 3 Bước Chải Đúng Lực Hướng Về Tim (15–30s)",
+          "start_frame_anchor": "LOCK FIRST FRAME = exact final frame of Clip #1 (same vertical tail-jute hold of 40cm brush in 4800K sunlit bathroom).",
+          "end_frame_handoff": "End at t=30s lowering brush gracefully to shoulder height while keeping full 40cm shaft and 8.5cm round head clearly visible.",
+          "transition_to_next": "Match-cut on descending arm motion from Clip #2 End-Frame into Clip #3 Start-Frame.",
+          "spoken_vi": "Giữ cán tre dài bốn mươi xen-ti cầm ở dải dây đay đuôi, chải từng nhịp nhẹ từ cánh tay, bờ vai và đưa nhẹ ra giữa lưng hướng về tim trước khi mở nước ấm.",
+          "on_screen_text_vi": "Lướt nhẹ hướng về tim · Cán 40cm",
+          "segment_prompt": "[CLIP 2/3 · 15–30s for 45s ad · 9:16] START ANCHOR: exact match to Clip #1 final frame. Same cream linen sleeve, same 4800K stone bathroom. 15–22s gentle upward dry-brush strokes along forearm and shoulder; 22–30s smooth reach behind mid-back gripping ONLY the tail jute wrap, ending shoulder-height ready for rinse. No baked text."
+        },
+        {
+          "clip_index": 3,
+          "t_start": 30,
+          "t_end": 45,
+          "duration_s": 15,
+          "role": "proof_cta",
+          "label": "Clip 3 · Kiểm Chứng Vòng Cổ 4mm + Treo Cotton & CTA (30–45s)",
+          "start_frame_anchor": "LOCK FIRST FRAME = exact final frame of Clip #2 (shoulder-height 3/4 view of brush in 4800K bathroom).",
+          "end_frame_handoff": "Hold steady 1.5s shot of brush hanging cleanly from brass hook by ivory cotton loop with lower-left cart overlay clear.",
+          "transition_to_next": "Clean audio tail & static hold for platform CTA.",
+          "spoken_vi": "Tắm xong chỉ cần vẩy nhẹ nước qua vòng cổ trắng bốn mi-li-mét rồi treo bằng dây cotton ráo thoáng. Bấm giỏ góc trái chọn ngay một chiếc giá một trăm ba mươi chín nghìn.",
+          "on_screen_text_vi": "Treo ráo cotton · 139k góc trái",
+          "segment_prompt": "[CLIP 3/3 · 30–45s for 45s ad · 9:16] START ANCHOR: exact match to Clip #2 final frame. Same bathroom and hand. 30–36s gentle water rinse showing water beading cleanly off the 4mm matte white collar and smooth bare bamboo back; 36–45s hanging brush on brass hook by knotted ivory cotton loop with clean lower-left overlay space. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "hook_id": "H05",
+      "concept": "K2",
+      "meat_id": "M1",
+      "cta_id": "C2",
+      "awareness": "Solution Aware",
+      "truc_doi": "claim",
+      "target_duration_s": 15,
+      "preview_s0_slot": 11,
+      "reference_slots": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "requires_unverified_claim": false,
+      "title": "Tre Tự Nhiên Liền Khối 40 cm — Lưng Nhẵn Một Mặt Lông",
+      "subtitle": "Soi mặt lưng tre vàng mật ong trơn nhẵn trên bàn tay thật chứng minh độ liền lạc & tỷ lệ chuẩn 40 cm",
+      "visual_family": "Smooth Bare Bamboo Back & Hand Scale 40cm",
+      "visual_hook": "macro material reveal",
+      "verbal_style": "Statement",
+      "psychology": [
+        "an_toan",
+        "tin_tuong"
+      ],
+      "score": {
+        "S": 8.8,
+        "C": 9,
+        "O": 8.7,
+        "R": 8.9,
+        "E": 8.8
+      },
+      "hook_text": "Soi mặt lưng tre liền khối 40 cm của Sương Mềm — thân đặc nguyên mảnh, mặt sau gỗ nhẵn sạch!",
+      "motivator_angle": "Khách tìm dụng cụ phòng tắm từ chất liệu tre tự nhiên lành tính, ưu tiên thiết kế liền mảnh gọn sạch dễ lau ráo.",
+      "barrier_angle": "Sợ cây tre ghép mảnh dễ kẹt nước khe nối, bề mặt gỗ thô sần dễ xước tay hoặc lông bị gắn hở hai mặt.",
+      "benefit_angle": "Thân tre tự nhiên liền khối 40 cm đánh mịn từng cạnh bo tròn, mặt sau trơn hoàn toàn kết hợp vòng cổ trắng 4 mm gọn ghẽ.",
+      "anxiety_go": "Khách thắc mắc kích thước thật ngoài đời cầm tay ra sao → Dùng trực tiếp bố cục S0 #11 đặt toàn bộ cây cọ trên bàn tay thật để kiểm chứng độ dài 40 cm và lưng gỗ nhẵn.",
+      "meat_script": "Khoe mặt lưng gỗ tre vàng mật ong nhẵn mịn trên bàn tay thật chứng minh chiều dài 40 cm → lật nhẹ thấy 1 mặt lông kem 0.08 mm & vòng cổ trắng 4 mm → chốt giá bản Chuẩn 139.000đ.",
+      "voiceover_vi": "Soi mặt lưng tre liền khối bốn mươi xen-ti của Sương Mềm: thân đặc nguyên mảnh màu vàng mật ong tự nhiên, cạnh bo tròn nhẵn mịn không xước dăm và hoàn toàn chỉ có một mặt lông kem không phẩy không tám mi-li-mét. Cầm thử trên tay vừa vặn nhẹ nhàng mà bền chắc, giá bản Chuẩn một trăm ba mươi chín nghìn tại giỏ hàng bên dưới.",
+      "cta_5_custom": "Thêm ngay bản Chuẩn Sương Mềm tre liền khối 40 cm giá 139.000đ vào giỏ hàng để kiểm chứng độ hoàn thiện mộc mạc ngay tại nhà.",
+      "radar_inspiration": {
+        "platform": "tiktok_vn",
+        "source_ad_id": "7532671155058196496",
+        "source_title": "CERAVE XANH NGỌC, DẦU NHỜN ĐỪNG CHỌC !!! 💙 SỮA RỬA MẶT SẠCH SÂU KIỀM DẦU CERAVE FOAMING CLEANSER",
+        "source_brand": "CeraVe Vietnam",
+        "angle_id": "A11",
+        "angle_name": "Thành phần – an toàn – tự nhiên",
+        "win_index": 84,
+        "learned_pattern": "Đưa thẳng tên vật liệu/thành phần cốt lõi kết hợp tiết tấu nhấn nhịp dứt khoát và cam kết lành tính ngay 3 giây đầu."
+      },
+      "image_prompt": "Crisp real-hand scale 9:16 editorial photo inspired by S0 slot 11 and anchored to S0 slots [8, 9, 10, 11]. Natural female hand resting gracefully against a sunlit stone bathroom backdrop holds the Sương Mềm brush showing the full 40cm length and the smooth bare honey-gold natural bamboo back face of the wide circular 8.5cm head (zero bristles on back), subtle edge of the 4mm matte white collar and pale-cream 0.08mm bristles visible at side rim, 6.5cm sand-brown jute wrap near knotted ivory cotton loop. Warm natural daylight 4800K, authentic wood grain, zero baked text.",
+      "video_prompt": "9:16 15s material proof clip. 0–3s: Hand holds the full 40cm bamboo brush across open palm showing real human hand scale and smooth bare honey-gold bamboo back face with zero seams. 3–10s: Wrist gently rotates the brush 90 degrees into side profile revealing the sharp 4mm matte-white collar ring and thick single-sided 0.08mm pale-cream bristles. 10–15s: Fingers slide smoothly down to grip the tail jute wrap as brush stands clean in warm light.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C05",
+        "radar_source": {
+          "platform": "tiktok_vn",
+          "ad_id": "7532671155058196496",
+          "angle_id": "A11",
+          "win_index": 84
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 15,
+          "platform_target": "TikTok VN"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "head_shape": "wide circular round disk ~8.5cm diameter (NOT narrow oval)",
+          "handle": "40cm one-piece straight honey bamboo handle (~3.1x head diameter)",
+          "back_face": "smooth bare honey-gold natural bamboo wood, zero bristles",
+          "front_face": "4mm white collar + dense 0.08mm cream bristles"
+        },
+        "reference_slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "scene": {
+          "setting": "Sunlit minimalist cream plaster and travertine bathroom interior",
+          "subject_action": "Real human hand scale view rotating from bare smooth wood back face to side profile showing 4mm white collar and single-sided bristles"
+        },
+        "camera": {
+          "lens": "50mm f/3.5",
+          "movement": "Smooth close rotation tracking brush edge",
+          "framing": "9:16 vertical showing full 40cm proportion"
+        },
+        "lighting": {
+          "key": "Natural side window light catching longitudinal bamboo wood grain",
+          "fill": "Bright bathroom bounce",
+          "rim": "Soft sunlight on rounded bamboo edge"
+        },
+        "color_palette": [
+          "honey-gold natural bamboo",
+          "warm skin tone",
+          "matte white collar",
+          "pale cream bristles",
+          "stone beige"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "role": "hook",
+            "visual": "Open hand scale displaying full 40cm seamless bamboo handle and bare smooth back",
+            "audio_foley": "Clean wood finger tap"
+          },
+          {
+            "t_start": 4,
+            "t_end": 10,
+            "role": "meat_anatomy",
+            "visual": "Smooth wrist turn revealing 4mm white collar and single-sided 0.08mm cream bristle pad",
+            "audio_foley": "Subtle wood turn"
+          },
+          {
+            "t_start": 10,
+            "t_end": 15,
+            "role": "cta",
+            "visual": "Hand resting neatly on tail jute wrap, clean product profile",
+            "audio_foley": "Soft chime"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Crisp, honest Vietnamese narrator voice",
+          "music": "Minimal modern acoustic pulse",
+          "sfx": [
+            "clean bamboo tap",
+            "soft bristle brush"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "text": "Tre liền khối 40cm · Lưng gỗ nhẵn"
+          },
+          {
+            "t_start": 5,
+            "t_end": 10,
+            "text": "1 mặt lông 0.08mm · Cổ trắng 4mm"
+          },
+          {
+            "t_start": 11,
+            "t_end": 15,
+            "text": "Bản Chuẩn 139.000đ · Thêm giỏ ngay"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "bristles on the back side of head",
+            "dark stained carbonized bamboo",
+            "connector seam on handle",
+            "narrow oval head"
+          ],
+          "hands": [
+            "deformed thumb",
+            "extra joints"
+          ],
+          "text": [
+            "baked text labels",
+            "measurement rulers baked into image"
+          ]
+        },
+        "forbidden_elements": [
+          "infographic lines",
+          "magnifier circles",
+          "detachable neck",
+          "kraft box"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, double-sided bristles, infographic rulers, baked text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_demo_cta",
+          "label": "Clip 1 · Kiểm Chứng Lưng Tre Liền Khối 40cm Trên Tay Thật (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start real hand holding full 40cm Sương Mềm brush showing smooth bare bamboo back face.",
+          "end_frame_handoff": "Hold steady side-3/4 profile gripped by tail jute wrap with clean bottom-left space for cart CTA.",
+          "transition_to_next": "Clean audio tail & static hold.",
+          "spoken_vi": "Soi mặt lưng tre liền khối 40cm của Sương Mềm: thân đặc nhẵn mịn, 1 mặt lông kem 0.08mm vòng cổ 4mm. Bản Chuẩn 139k tại giỏ hàng bên dưới.",
+          "on_screen_text_vi": "Tre liền khối 40cm · Chuẩn 139k",
+          "segment_prompt": "[CLIP 1/1 · 0–15s · 9:16] PRODUCT LOCK slots [8,9,10,11]: wide circular 8.5cm head, smooth bare wood back face, 1-sided cream bristles, 4mm white collar, full 40cm straight bamboo handle. Hand scale reveal rotating from bare wood back to bristle side profile. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "hook_id": "H06",
+      "concept": "K3",
+      "meat_id": "M3",
+      "cta_id": "C3",
+      "awareness": "Solution Aware",
+      "truc_doi": "goc_hinh",
+      "target_duration_s": 45,
+      "preview_s0_slot": 12,
+      "reference_slots": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "requires_unverified_claim": false,
+      "title": "Trải Nghiệm Spa Tại Nhà Trong Phòng Tắm Nắng Ấm",
+      "subtitle": "Mang nhịp thư giãn chuẩn spa Đà Lạt về góc phòng tắm gia đình với cây tre Sương Mềm dựng nắng ban mai",
+      "visual_family": "Warm Sunlit Home Spa Sanctuary",
+      "visual_hook": "ambient spa silhouette",
+      "verbal_style": "Narrative",
+      "psychology": [
+        "thu_gian",
+        "tham_my"
+      ],
+      "score": {
+        "S": 9,
+        "C": 8.9,
+        "O": 9.1,
+        "R": 8.8,
+        "E": 8.9
+      },
+      "hook_text": "Không cần ra tiệm vẫn tự chải thư giãn trọn lưng với cây tre Sương Mềm dài 40 cm!",
+      "motivator_angle": "Khách yêu thích cảm giác chăm sóc cơ thể kiểu spa yên tĩnh tại nhà sau giờ làm, muốn phòng tắm vừa đẹp mộc mạc vừa tiện tự chăm da.",
+      "barrier_angle": "Ngại đi spa tốn kém thời gian hoặc nghĩ tự tắm ở nhà chỉ chà qua loa khó chạm đều lưng như kỹ thuật viên.",
+      "benefit_angle": "Chỉ với 1 cây tre Sương Mềm 40 cm giá 139.000đ, giữ gọn dải dây đay đuôi là tự chải thư giãn đều khắp vai lưng như buổi spa mini tại gia.",
+      "anxiety_go": "Sợ hình ảnh spa xa rời thực tế phòng tắm Việt → Mở ngay bối cảnh phòng tắm nắng tự nhiên thật (S0 #12) gần gũi, dễ áp dụng mỗi tối.",
+      "meat_script": "Mở khung nắng ấm phòng tắm với cây tre Sương Mềm dựng gọn → kể thói quen vội vàng quên chăm da lưng → cầm dây đay đuôi chải nhịp chậm rãi từ vai xuống giữa lưng → treo dây cotton đón nắng ban mai.",
+      "voiceover_vi": "Không cần ra tiệm vẫn tự chải thư giãn trọn lưng với cây tre Sương Mềm dài bốn mươi xen-ti! Chăm sóc cơ thể không phải dùng thật nhiều món đắt đỏ, mà là dành năm phút mỗi tối chậm lại. Nhờ thân tre liền khối bốn mươi xen-ti và dải dây đay quấn đuôi chống trượt, bạn cầm nhẹ bằng một tay vẫn chải êm trọn vùng vai lưng bằng đầu tròn tám phẩy năm xen-ti lông không phẩy không tám mi-li-mét. Chốt ngay hộp quà Tinh Mơ Sương Mềm giá một trăm ba mươi chín nghìn cho góc spa riêng của mình.",
+      "cta_5_custom": "Chốt ngay hộp quà Tinh Mơ SƯƠNG MỀM (1 chiếc) giá 139.000đ tại giỏ hàng góc trái để mang nhịp spa dịu êm về phòng tắm nhà bạn.",
+      "radar_inspiration": {
+        "platform": "facebook_reels",
+        "source_ad_id": "259512363299319",
+        "source_title": "Chăm sóc da không chỉ là dùng nhiều sản phẩm — Một buổi trải nghiệm spa chăm sóc da tại Đà Lạt",
+        "source_brand": "Thanh Thanh Spa",
+        "angle_id": "A16",
+        "angle_name": "Trải nghiệm – địa điểm – sự kiện",
+        "win_index": 77,
+        "learned_pattern": "Đánh vào triết lý tối giản \"không cần nhiều sản phẩm\" + kể chuyện nhịp trải nghiệm spa chậm rãi đầy cảm xúc để tạo khao khát sở hữu."
+      },
+      "image_prompt": "Serene home spa 9:16 editorial hero scene inspired by S0 slot 12 and anchored to S0 slots [8, 9, 10, 11]. The full 40cm straight one-piece honey-gold bamboo Sương Mềm brush stands upright leaning gently against a warm sunlit travertine and plaster bathroom corner beside soft morning window light rays: crisp wide circular 8.5cm round disk head, 4mm matte white collar ring, dense pale-cream 0.08mm bristles, 6.5cm sand-brown jute tail wrap, and knotted ivory cotton hanging loop. Calm Vietnamese boutique spa mood, no foreign branded bottles, no baked text.",
+      "video_prompt": "9:16 45s (3x15s) calm home-spa narrative. Clip 1 (0–15s): Sunlight streams across a serene stone bathroom where the 40cm straight Sương Mềm brush stands gracefully against travertine; hand gently lifts it by the tail jute wrap. Clip 2 (15–30s): Slow meditative shoulder and mid-back brushing silhouette in warm mist/steam showing full 40cm bamboo reach and wide circular 8.5cm brush head gliding smoothly. Clip 3 (30–45s): Gentle water mist rinse over smooth wood back and 4mm collar, hanging by ivory cotton loop beside morning sunlight for clean 139k CTA hold.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C06",
+        "radar_source": {
+          "platform": "facebook_reels",
+          "ad_id": "259512363299319",
+          "angle_id": "A16",
+          "win_index": 77
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 45,
+          "clip_count": 3,
+          "platform_target": "FB Reels / TikTok Lifestyle"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "head_shape": "wide circular round disk ~8.5cm diameter (NOT narrow oval)",
+          "handle": "40cm one-piece straight flat bamboo shaft (~3.1x head diameter)",
+          "bristles_collar": "single-sided 0.08mm cream bristles + 4mm white collar",
+          "tail": "6-7cm sand jute wrap + ivory cotton loop"
+        },
+        "reference_slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "scene": {
+          "setting": "Sunlit serene travertine & cream plaster Vietnamese home-spa bathroom with subtle steam haze and warm wooden shelf",
+          "subject_action": "Standing sunlit brush picked up smoothly, used for unhurried one-hand upper and mid-back relaxation sweeps, then hung to dry in morning sun"
+        },
+        "camera": {
+          "lens": "35mm f/2.8 editorial documentary consistent across all 3 clips",
+          "movement": "Slow cinematic push-in -> fluid over-shoulder arc -> tranquil static hang-dry",
+          "framing": "9:16 vertical uncropped full-length framing"
+        },
+        "lighting": {
+          "key": "Warm 4800K golden morning window rays through sheer curtain",
+          "fill": "Soft travertine wall reflection",
+          "rim": "Gentle sunlit steam halo"
+        },
+        "color_palette": [
+          "sunlit warm stone",
+          "honey-gold bamboo",
+          "velvety pale cream",
+          "soft linen beige",
+          "natural steam mist"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 5,
+            "role": "hook_sanctuary",
+            "visual": "Sunlit standing 40cm bamboo brush in quiet home spa corner",
+            "audio_foley": "Calm water chime + morning hush"
+          },
+          {
+            "t_start": 5,
+            "t_end": 15,
+            "role": "lift_setup",
+            "visual": "Hand grips tail jute wrap lifting brush smoothly into morning sunbeam",
+            "audio_foley": "Gentle bamboo lift"
+          },
+          {
+            "t_start": 15,
+            "t_end": 30,
+            "role": "meat_spa_routine",
+            "visual": "Slow unhurried over-shoulder back brushing rhythm showing full 40cm reach",
+            "audio_foley": "Soft rhythmic bristle sound"
+          },
+          {
+            "t_start": 30,
+            "t_end": 45,
+            "role": "hang_cta",
+            "visual": "Rinse droplet check, hanging neatly by cotton loop in sunlit breeze",
+            "audio_foley": "Tranquil acoustic resolve"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Serene, spa-storyteller Vietnamese female voice",
+          "music": "Soft acoustic piano & warm ambient pad",
+          "sfx": [
+            "morning water chime",
+            "soft steam hiss",
+            "gentle wood hang"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 5,
+            "text": "Không cần ra tiệm · Spa ngay tại nhà"
+          },
+          {
+            "t_start": 6,
+            "t_end": 15,
+            "text": "Tre liền khối 40cm · Đầu tròn 8.5cm"
+          },
+          {
+            "t_start": 16,
+            "t_end": 30,
+            "text": "Cầm dây đay · Tự chải trọn giữa lưng"
+          },
+          {
+            "t_start": 31,
+            "t_end": 45,
+            "text": "Sương Mềm Tinh Mơ · 139.000đ"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "narrow oval brush",
+            "short handle",
+            "plastic handle",
+            "double bristles",
+            "missing 4mm white collar"
+          ],
+          "hands": [
+            "gripping neck near brush head",
+            "wardrobe or lighting mismatch between clips"
+          ],
+          "text": [
+            "spa brand names",
+            "Dalat location text baked in",
+            "hex codes"
+          ]
+        },
+        "forbidden_elements": [
+          "candles dangerously close to wood",
+          "branded spa bottles",
+          "kraft box",
+          "refill pad"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, branded spa bottles, inconsistent lighting across clips, baked text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_setup",
+          "label": "Clip 1 · Góc Tắm Nắng Ấm Chuẩn Spa & Nhấc Cọ Tre 40cm (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start warm sunlit travertine bathroom showing full 40cm Sương Mềm brush standing gracefully in morning sun.",
+          "end_frame_handoff": "End at t=15s holding full 40cm brush horizontally at chest level by tail jute wrap, head tilted 3/4 toward camera.",
+          "transition_to_next": "Match-cut on motion from Clip #1 End-Frame into Clip #2 Start-Frame + 0.2s VO overlap.",
+          "spoken_vi": "Không cần ra tiệm vẫn tự chải thư giãn trọn lưng với cây tre Sương Mềm dài bốn mươi xen-ti. Dành năm phút mỗi tối chậm lại giữa góc phòng tắm nắng ấm.",
+          "on_screen_text_vi": "Góc spa tại nhà · Sương Mềm 40cm",
+          "segment_prompt": "[CLIP 1/3 · 0–15s for 45s ad · 9:16] CONTINUITY LOCK: warm sunlit travertine bathroom 4800K, modest cream linen top, same hand. PRODUCT LOCK slots [8,9,10,11]: wide circular 8.5cm head, 4mm white collar, single-sided cream bristles, straight 40cm honey bamboo handle. 0–8s serene standing brush reveal; 8–15s hand lifts by tail jute wrap into horizontal 3/4 hold. No baked text."
+        },
+        {
+          "clip_index": 2,
+          "t_start": 15,
+          "t_end": 30,
+          "duration_s": 15,
+          "role": "meat_demo",
+          "label": "Clip 2 · Nhịp Chải Thư Giãn Một Tay Trọn Giữa Lưng (15–30s)",
+          "start_frame_anchor": "LOCK FIRST FRAME = exact final frame of Clip #1 (horizontal 3/4 brush hold at chest level in sunlit 4800K bathroom).",
+          "end_frame_handoff": "End at t=30s bringing brush cleanly back forward in side-3/4 view near brass bathroom wall hook.",
+          "transition_to_next": "Match-cut on bringing brush toward wall hook into Clip #3.",
+          "spoken_vi": "Nhờ thân tre liền khối bốn mươi xen-ti và dải dây đay quấn đuôi, chỉ một tay cầm nhẹ vẫn lướt đầu tròn tám phẩy năm xen-ti êm dịu trọn vùng vai lưng.",
+          "on_screen_text_vi": "Êm dịu 0.08mm · Trọn điểm giữa lưng",
+          "segment_prompt": "[CLIP 2/3 · 15–30s for 45s ad · 9:16] START ANCHOR: exact match to Clip #1 final frame. Same cream linen sleeve and warm bathroom light. 15–25s calm over-shoulder sweeping brush motion across upper shoulder and mid-back gripping tail jute wrap; 25–30s bringing brush cleanly forward beside wall hook. No baked text."
+        },
+        {
+          "clip_index": 3,
+          "t_start": 30,
+          "t_end": 45,
+          "duration_s": 15,
+          "role": "proof_cta",
+          "label": "Clip 3 · Treo Dây Cotton Đón Nắng & Chốt Hộp Quà 139k (30–45s)",
+          "start_frame_anchor": "LOCK FIRST FRAME = exact final frame of Clip #2 (3/4 brush view beside brass wall hook in 4800K bathroom).",
+          "end_frame_handoff": "Hold steady 1.5s sunlit composition of brush hanging cleanly by ivory cotton loop with lower-left cart overlay clear.",
+          "transition_to_next": "Clean audio tail & static hold.",
+          "spoken_vi": "Tắm xong treo gọn bằng dây cotton ráo thoáng bên ô cửa nắng. Chốt ngay hộp quà Tinh Mơ Sương Mềm giá một trăm ba mươi chín nghìn tại giỏ góc trái.",
+          "on_screen_text_vi": "Hộp Tinh Mơ SƯƠNG MỀM · 139k",
+          "segment_prompt": "[CLIP 3/3 · 30–45s for 45s ad · 9:16] START ANCHOR: exact match to Clip #2 final frame. 30–36s hanging knotted ivory cotton loop onto polished brass hook; 36–45s peaceful sunlit breeze settle leaving clean lower-left overlay space. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "hook_id": "H07",
+      "concept": "K1",
+      "meat_id": "M1",
+      "cta_id": "C1",
+      "awareness": "Problem Aware",
+      "truc_doi": "hook",
+      "target_duration_s": 15,
+      "preview_s0_slot": 3,
+      "reference_slots": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "requires_unverified_claim": false,
+      "title": "Test Tất Da Chân Mỏng — Gọi Tên Nỗi Đau Da Lưng Rát Đỏ",
+      "subtitle": "Chạm đúng nỗi khổ cọ cứng làm rát lưng bằng bài test lướt sợi 0.08 mm trên tất da chân siêu mỏng không xước chỉ",
+      "visual_family": "Sheer Nylon Stocking Snag-Free Glide",
+      "visual_hook": "silk stocking snag test",
+      "verbal_style": "Label",
+      "psychology": [
+        "noi_dau",
+        "an_toan"
+      ],
+      "score": {
+        "S": 9.1,
+        "C": 9,
+        "O": 8.8,
+        "R": 9,
+        "E": 8.9
+      },
+      "hook_text": "Da lưng nhạy cảm dễ đỏ rát? Kéo thử cụm sợi 0.08 mm của Sương Mềm trên tất da chân mỏng xem thử!",
+      "motivator_angle": "Gọi đúng tệp người có da vùng vai lưng mỏng, dễ đỏ rát mỗi khi dùng bông tắm nhám hay cọ lưng cứng.",
+      "barrier_angle": "Nghi ngại bàn chải khô hay cọ tre đều cứng ráp, mới chạm qua đã mắc sợi gây xước đỏ da.",
+      "benefit_angle": "Sợi lông kem mảnh 0.08 mm xếp mật độ dày trên đầu tròn 8.5 cm lướt êm qua cả lớp tất da chân mỏng mà không kéo rách một sợi chỉ.",
+      "anxiety_go": "Khách cần bằng chứng trực diện thay vì lời khen → Đặt trực tiếp lớp tất da chân mỏng căng trên khung tay và lướt cụm lông 0.08 mm qua lại liên tục.",
+      "meat_script": "Chụp cận lớp tất da chân mỏng căng phẳng → lướt cụm lông kem 0.08 mm đầu tròn 8.5 cm qua lại không hề xước sợi → xoay góc chéo trên nền xanh mint dịu lộ toàn bộ thân tre 40 cm và dây đay.",
+      "voiceover_vi": "Da lưng nhạy cảm dễ đỏ rát? Kéo thử cụm sợi không phẩy không tám mi-li-mét của Sương Mềm trên tất da chân mỏng xem thử: lướt qua lại vẫn êm mượt không xước một sợi chỉ nào! Đầu tròn rộng tám phẩy năm xen-ti viền vòng cổ trắng bốn mi-li-mét và cán tre liền khối bốn mươi xen-ti. Bấm giỏ góc trái chọn ngay giá một trăm ba mươi chín nghìn.",
+      "cta_5_custom": "Bấm giỏ hàng góc trái chọn ngay Cây chà lưng Sương Mềm sợi 0.08 mm giá 139.000đ để tạm biệt cảm giác xước rát lưng.",
+      "radar_inspiration": {
+        "platform": "tiktok_vn",
+        "source_ad_id": "7629372879668133906",
+        "source_title": "MỚI! SERUM CHỐNG NẮNG ANTHELIOS UVAIR spf50+ MỎNG NHẸ NHƯ KHÍ",
+        "source_brand": "La Roche-Posay Vietnam",
+        "angle_id": "A1",
+        "angle_name": "Nỗi đau – gọi tên vấn đề",
+        "win_index": 87,
+        "learned_pattern": "Gọi đúng tệp người gặp tình trạng khó chịu trên da (bí rít / rát) bằng hình ảnh ẩn dụ \"mỏng nhẹ như khí\" — chuyển hóa thành test tất da chân không xước."
+      },
+      "image_prompt": "Crisp high-detail 9:16 demonstration shot inspired by S0 slot 3 and anchored to S0 slots [8, 9, 10, 11]. Over a soft sage-mint studio surface: one hand gently stretches sheer nude nylon stocking fabric smooth while the other hand gripping ONLY the 6.5cm tail jute wrap sweeps the wide circular 8.5cm round disk head of the Sương Mềm bamboo brush (sharp 4mm matte white collar, dense single-sided 0.08mm pale-cream bristles, smooth honey-bamboo back, full 40cm one-piece straight shaft with cotton hanging loop) lightly across the sheer nylon without snagging a single thread. Crisp soft studio daylight, zero baked text.",
+      "video_prompt": "9:16 15s snag-free visual proof. 0–3s: Cold-start tight shot sweeping the circular 8.5cm pale-cream bristle pad back and forth over taut sheer nude nylon stocking — zero snags or pulled threads. 3–10s: Pull-back over soft sage-mint tabletop showing the full 40cm straight one-piece bamboo handle, 4mm white collar ring, bare smooth wood back, and tail jute wrap. 10–15s: Brush settles at crisp overhead diagonal angle with clean space for 139k cart CTA.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C07",
+        "radar_source": {
+          "platform": "tiktok_vn",
+          "ad_id": "7629372879668133906",
+          "angle_id": "A1",
+          "win_index": 87
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 15,
+          "platform_target": "TikTok VN"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "head_shape": "wide circular round disk ~8.5cm diameter (NOT narrow oval)",
+          "handle": "40cm one-piece straight honey bamboo shaft",
+          "bristles_collar": "single-sided dense 0.08mm cream bristles + 4mm white collar",
+          "tail": "6-7cm jute wrap + ivory cotton loop"
+        },
+        "reference_slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "scene": {
+          "setting": "Clean soft sage-mint matte backdrop studio table matching S0 slot 3 mood",
+          "subject_action": "Stretching sheer nude stocking smoothly and gliding circular cream bristles across it without snags, followed by crisp diagonal full-brush reveal"
+        },
+        "camera": {
+          "lens": "50mm macro f/2.8 opening to 35mm overhead diagonal",
+          "movement": "Tactile close sweep then smooth pull-up to diagonal full-body frame",
+          "framing": "9:16 vertical"
+        },
+        "lighting": {
+          "key": "Soft clean editorial daylight 5000K",
+          "fill": "Mint surface bounce",
+          "rim": "Crisp catchlight on fine cream bristle tips"
+        },
+        "color_palette": [
+          "soft sage-mint background",
+          "sheer warm nude",
+          "honey-gold bamboo",
+          "velvety pale cream",
+          "sand jute brown"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "role": "hook_snag_test",
+            "visual": "Circular 8.5cm cream bristle pad sweeping smoothly across taut sheer nylon stocking",
+            "audio_foley": "Silky whisper glide"
+          },
+          {
+            "t_start": 4,
+            "t_end": 10,
+            "role": "meat_full_anatomy",
+            "visual": "Pull-up revealing full 40cm straight bamboo handle, 4mm white collar, and tail jute wrap",
+            "audio_foley": "Soft tabletop tap"
+          },
+          {
+            "t_start": 10,
+            "t_end": 15,
+            "role": "cta",
+            "visual": "Diagonal mint studio hero composition ready for cart overlay",
+            "audio_foley": "Clean chime"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Crisp, empathetic Vietnamese beauty advisor voice",
+          "music": "Light rhythmic minimal marimba beat",
+          "sfx": [
+            "silky fabric glide",
+            "gentle bamboo click"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "text": "Da lưng dễ đỏ rát? Thử trên tất mỏng"
+          },
+          {
+            "t_start": 5,
+            "t_end": 10,
+            "text": "Sợi 0.08mm êm mịn · Không xước sợi"
+          },
+          {
+            "t_start": 11,
+            "t_end": 15,
+            "text": "Sương Mềm 139.000đ · Giỏ góc trái"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "narrow oval head",
+            "coarse stiff bristles",
+            "double-sided bristles",
+            "curved bamboo handle"
+          ],
+          "hands": [
+            "long sharp nails tearing stocking",
+            "hand near brush neck"
+          ],
+          "text": [
+            "baked Vietnamese claims",
+            "medical acne promises"
+          ]
+        },
+        "forbidden_elements": [
+          "torn ripped stocking",
+          "medical red circles",
+          "acne bacteria graphics",
+          "kraft box"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, ripped torn stocking, skin lesion graphic, baked text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_demo_cta",
+          "label": "Clip 1 · Test Tất Da Chân Mỏng Không Xước Sợi 0.08mm (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start close-up sweeping circular 8.5cm cream bristles across taut sheer nude stocking.",
+          "end_frame_handoff": "Hold steady diagonal full-brush frame on soft sage-mint table leaving lower-left clear for cart overlay.",
+          "transition_to_next": "Clean audio tail & static hold.",
+          "spoken_vi": "Da lưng nhạy cảm dễ đỏ rát? Kéo thử cụm sợi 0.08mm của Sương Mềm trên tất da chân mỏng: êm mượt không xước một sợi chỉ! Bấm giỏ góc trái chỉ 139k.",
+          "on_screen_text_vi": "Không xước tất mỏng · 139k góc trái",
+          "segment_prompt": "[CLIP 1/1 · 0–15s · 9:16] PRODUCT LOCK slots [8,9,10,11]: wide circular 8.5cm head, 4mm white collar, single-sided cream 0.08mm bristles, 40cm straight honey bamboo handle gripped by tail jute wrap. Tactile sweep over sheer nylon stocking with zero snags, pulling back to diagonal sage-mint studio lay. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "hook_id": "H08",
+      "concept": "K2",
+      "meat_id": "M5",
+      "cta_id": "C2",
+      "awareness": "Most Aware",
+      "truc_doi": "cta",
+      "target_duration_s": 15,
+      "preview_s0_slot": 10,
+      "reference_slots": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "requires_unverified_claim": false,
+      "title": "Tay Đầy Bọt Vẫn Chắc Dây Đay — Chốt Thẳng Giá 139k",
+      "subtitle": "Bàn tay phủ bọt xà phòng nắm chặt dải dây đay 6–7 cm sát đuôi cán rồi chốt thẳng deal 139.000đ vs 245.000đ",
+      "visual_family": "Jute Grip Soap-Foam Hold & 139k Offer",
+      "visual_hook": "price reveal cuối",
+      "verbal_style": "Command",
+      "psychology": [
+        "chiem_hoi",
+        "hanh_dong"
+      ],
+      "score": {
+        "S": 8.9,
+        "C": 9,
+        "O": 9.2,
+        "R": 8.8,
+        "E": 8.9
+      },
+      "hook_text": "Test tay đầy bọt vẫn cầm chắc Sương Mềm — giá chỉ 139k, nhẹ ví hơn 40% so với bản 245k!",
+      "motivator_angle": "Khách đã biết Sương Mềm và đang cân nhắc giá/độ tiện dụng: cần một lý do thực tế cuối cùng để bấm mua ngay.",
+      "barrier_angle": "Còn chần chừ giữa việc đặt cây 139.000đ hay băn khoăn lúc tay dính sữa tắm cầm cán tre có bị trơn rơi không.",
+      "benefit_angle": "Cầm chắc tay dưới vòi sen nhờ dải dây đay quấn đuôi 6–7 cm kèm lỗ dây treo cotton và mức giá bản Chuẩn 139.000đ tiết kiệm ~40% so với cọ gỗ 245.000đ.",
+      "anxiety_go": "Khách sợ tay trơn xà phòng làm rơi gãy cán → Test trực tiếp bàn tay phủ bọt trắng nắm chặt đoạn dây đay đuôi cán (S0 #10) lắc nhẹ vẫn vững chắc.",
+      "meat_script": "Test bàn tay đầy bọt xà phòng nắm chặt dải dây đay 6–7 cm → zoom nét vòng cổ trắng 4 mm, đầu tròn 8.5 cm và dây cotton đuôi → chốt bảng giá 139.000đ vs 245.000đ (tiết kiệm ~40%).",
+      "voiceover_vi": "Test tay đầy bọt vẫn cầm chắc Sương Mềm: dải dây đay quấn sát đuôi cán tạo ma sát bám chắc ngay cả khi dính nhiều sữa tắm, không trơn tuột. Kiểm tra đủ vòng cổ trắng bốn mi-li-mét, đầu tròn tám phẩy năm xen-ti, cán tre bốn mươi xen-ti. Giá bản Chuẩn chỉ một trăm ba mươi chín nghìn, nhẹ ví hơn bốn mươi phần trăm so với cọ gỗ hai trăm bốn mươi lăm nghìn — thêm ngay vào giỏ hàng bên dưới!",
+      "cta_5_custom": "Thêm ngay bản Chuẩn Sương Mềm 139.000đ vào giỏ hàng bên dưới ngay hôm nay để giữ trọn ưu đãi tiết kiệm ~40%.",
+      "radar_inspiration": {
+        "platform": "facebook_reels",
+        "source_ad_id": "966028994731106",
+        "source_title": "Bàn chải làm sạch tiện lợi & khăn ướt lau giày nhà Gumi — test trực tiếp, mua ngay",
+        "source_brand": "Gumi VN Official",
+        "angle_id": "A18",
+        "angle_name": "Chốt đơn – CTA trực tiếp",
+        "win_index": 80,
+        "learned_pattern": "Đúng nhịp ad bàn chải VN chuyển đổi cao nhất: test công năng trực tiếp 3 giây đầu (tay bọt bám chắc dây đay) rồi chốt thẳng giá hời + nút mua ngay."
+      },
+      "image_prompt": "Sharp 9:16 3/4 product-in-hand studio shot inspired by S0 slot 10 and anchored to S0 slots [8, 9, 10, 11]. Close crisp 3/4 view against a bright warm stone shower backdrop: a wet hand lightly coated in natural white soap foam grips firmly onto ONLY the 6.5cm sand-brown jute wrap near the knotted ivory cotton hanging loop at the tail of the Sương Mềm brush, keeping the entire bare honey-gold 40cm straight bamboo shaft, sharp 4mm matte white collar ring, and wide circular 8.5cm disk head with single-sided cream bristles cleanly uncropped in frame. Clean 4800K water droplets, zero baked text.",
+      "video_prompt": "9:16 15s direct-response test & offer close. 0–4s: Wet soapy hand grips ONLY the 6.5cm tail jute wrap firmly and shakes brush gently under light shower mist — zero slipping. 4–10s: Crisp 3/4 tilt showcasing the 4mm white collar seal, wide circular 8.5cm head, dense single-sided cream bristles, and full 40cm straight bamboo length. 10–15s: Clean hero lock beside sunlit tiles with generous space for bold 139.000đ vs 245.000đ price reveal overlay.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C08",
+        "radar_source": {
+          "platform": "facebook_reels",
+          "ad_id": "966028994731106",
+          "angle_id": "A18",
+          "win_index": 80
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 15,
+          "platform_target": "FB Reels / TikTok Direct Offer"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "head_shape": "wide circular round disk ~8.5cm diameter (NOT narrow oval)",
+          "handle": "40cm one-piece straight honey bamboo handle",
+          "tail": "6-7cm textured sand-brown jute wrap + knotted ivory cotton hanging loop",
+          "collar_and_bristles": "4mm white collar + single-sided 0.08mm cream bristles"
+        },
+        "reference_slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "scene": {
+          "setting": "Bright modern limestone bathroom with subtle running shower droplets in soft background",
+          "subject_action": "Soapy wet hand demonstrating firm non-slip hold on tail jute wrap while tilting full 40cm brush into crisp 3/4 hero angle"
+        },
+        "camera": {
+          "lens": "35mm f/3.2",
+          "movement": "Energetic direct-response handheld lock-on",
+          "framing": "9:16 vertical showing full tail-to-head diagonal"
+        },
+        "lighting": {
+          "key": "Crisp natural 5000K bathroom daylight highlighting water beads and jute fiber texture",
+          "fill": "Neutral stone fill",
+          "rim": "Specular water gleam"
+        },
+        "color_palette": [
+          "crisp white soap foam",
+          "sand jute brown",
+          "honey-gold bamboo",
+          "matte white collar",
+          "warm stone grey"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "role": "hook_soap_test",
+            "visual": "Wet soapy hand gripping tail jute wrap steadily without slipping",
+            "audio_foley": "Water splash + firm grip"
+          },
+          {
+            "t_start": 4,
+            "t_end": 10,
+            "role": "meat_detail_check",
+            "visual": "3/4 tilt highlighting 4mm white collar, circular 8.5cm head, cotton loop",
+            "audio_foley": "Crisp checklist swooshes"
+          },
+          {
+            "t_start": 10,
+            "t_end": 15,
+            "role": "cta_price_reveal",
+            "visual": "Hero product angle with clear price reveal zone for 139.000đ vs 245.000đ",
+            "audio_foley": "Upbeat purchase chime"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Direct, punchy Vietnamese live-seller voice",
+          "music": "Crisp upbeat commerce beat",
+          "sfx": [
+            "splash mist",
+            "check pop"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "text": "Tay đầy bọt vẫn chắc dây đay!"
+          },
+          {
+            "t_start": 5,
+            "t_end": 10,
+            "text": "Đầu tròn 8.5cm · Cán tre 40cm · Cổ 4mm"
+          },
+          {
+            "t_start": 11,
+            "t_end": 15,
+            "text": "139.000đ (giảm ~40% vs 245k) · Mua ngay"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "hand holding mid-shaft instead of jute tail",
+            "missing jute wrap",
+            "narrow oval head",
+            "double-sided bristles"
+          ],
+          "hands": [
+            "extra fingers covered in bubbles",
+            "slipping dropped brush"
+          ],
+          "text": [
+            "baked price badges 139k",
+            "fake flash countdowns"
+          ]
+        },
+        "forbidden_elements": [
+          "kraft box",
+          "refill pad",
+          "mesh bag",
+          "detachable seam"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, hand gripping middle wood shaft, baked price text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_demo_cta",
+          "label": "Clip 1 · Test Tay Bọt Bám Chắc Dây Đay & Chốt Deal 139k (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start wet soapy hand gripping ONLY the 6.5cm tail jute wrap firmly.",
+          "end_frame_handoff": "Hold steady crisp 3/4 view leaving bottom-left and center-bottom clear for 139.000đ vs 245.000đ overlay.",
+          "transition_to_next": "Clean audio tail & static hold.",
+          "spoken_vi": "Test tay đầy bọt vẫn cầm chắc Sương Mềm nhờ dải dây đay đuôi cán! Đủ chuẩn tre liền khối 40cm, giá chỉ 139k nhẹ ví hơn 40% so với 245k — thêm giỏ ngay.",
+          "on_screen_text_vi": "Tay bọt chắc tay · Chốt 139.000đ",
+          "segment_prompt": "[CLIP 1/1 · 0–15s · 9:16] PRODUCT LOCK slots [8,9,10,11]: wide circular 8.5cm head, 4mm white collar, single-sided cream bristles, full 40cm straight bamboo handle, 6.5cm tail jute wrap + cotton loop. Wet soapy hand grips ONLY tail jute wrap firmly, rotates brush into 3/4 hero reveal for 139k price close. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C09",
+      "hook_id": "H09",
+      "concept": "K3",
+      "meat_id": "M4",
+      "cta_id": "C3",
+      "awareness": "Product Aware",
+      "truc_doi": "meat",
+      "target_duration_s": 30,
+      "preview_s0_slot": 13,
+      "reference_slots": [
+        8,
+        10,
+        13,
+        14
+      ],
+      "requires_unverified_claim": false,
+      "title": "Mở Hộp Trắng Tinh Mơ SƯƠNG MỀM — Món Quà Chỉn Chu 139k",
+      "subtitle": "Unboxing ASMR hộp giấy trắng Tinh Mơ SƯƠNG MỀM sóng xanh xám – cam đất thật 100% đúng chuẩn làm quà",
+      "visual_family": "White Retail Box Gift Reveal ASMR",
+      "visual_hook": "unboxing + ASMR",
+      "verbal_style": "Exclamation",
+      "psychology": [
+        "tham_my",
+        "ban_dong"
+      ],
+      "score": {
+        "S": 9.2,
+        "C": 9.1,
+        "O": 9,
+        "R": 8.9,
+        "E": 9
+      },
+      "hook_text": "Mở hộp giấy trắng Tinh Mơ Sương Mềm 1 chiếc: đầu cọ tròn rộng dày mịn cầm lên là muốn tặng ngay!",
+      "motivator_angle": "Khách tìm quà tặng nhỏ tinh tế dịp cuối tuần, sinh nhật, Tân gia hoặc tặng bản thân/mẹ/bạn gái với ngân sách dễ chịu mà hình thức vẫn sang sáng.",
+      "barrier_angle": "Lo đồ chăm sóc cá nhân giá 139.000đ chỉ đựng trong túi nilon sơ sài, không có hộp bán lẻ chỉn chu để mang đi tặng.",
+      "benefit_angle": "Đóng gói sẵn hộp giấy trắng Tinh Mơ SƯƠNG MỀM sắc nét (logo lá cam đất, họa tiết sóng xanh xám + cam đất, in chuẩn 1 CHIẾC) bảo vệ đầu cọ tròn 8.5 cm gọn đẹp.",
+      "anxiety_go": "Sợ ảnh mạng khác hộp giao thật → Quay thẳng bao bì thật (S0 #13/#14) từ lúc dựng đứng, mở nắp trượt ra cây cọ tre nguyên khối dài 40 cm và sờ thử mặt lông kem.",
+      "meat_script": "ASMR mở nắp hộp giấy trắng Tinh Mơ SƯƠNG MỀM dựng đứng → rút nhẹ cây cọ tre liền khối 40 cm với đầu tròn 8.5 cm → chạm tay kiểm tra sợi lông kem 0.08 mm và chốt mức giá 139.000đ xứng tầm quà tặng.",
+      "voiceover_vi": "Mở hộp giấy trắng Tinh Mơ Sương Mềm một chiếc: đầu tròn tám phẩy năm xen-ti dày mịn cầm lên là muốn tặng ngay! Nhìn bao bì trắng họa tiết sóng xanh xám – cam đất cực kỳ trang nhã, mở nắp là thấy ngay cây tre liền khối bốn mươi xen-ti kèm dây đay và dây treo cotton gọn gàng. Chỉ một trăm ba mươi chín nghìn — nhẹ ví hơn bốn mươi phần trăm so với cọ gỗ hai trăm bốn mươi lăm nghìn mà tự thưởng hay làm quà đều sang.",
+      "cta_5_custom": "Chốt ngay hộp quà trắng Tinh Mơ SƯƠNG MỀM (1 chiếc) giá 139.000đ tại giỏ hàng góc trái để sẵn sàng trao tặng người thương.",
+      "radar_inspiration": {
+        "platform": "tiktok_vn",
+        "source_ad_id": "7582938316497403912",
+        "source_title": "Tết đến là lịch hẹn dày đặc — Đánh thức giác quan ngay với Marvis Classic Strong Mint",
+        "source_brand": "Marvis Vietnam",
+        "angle_id": "A13",
+        "angle_name": "Quà tặng – cảm xúc – dịp",
+        "win_index": 84,
+        "learned_pattern": "Đưa bao bì chính hãng sáng sủa vào vai trò đạo cụ tôn vinh cảm xúc \"đánh thức giác quan & trao quà chỉn chu\" trong nhịp sống bận rộn."
+      },
+      "image_prompt": "Editorial 9:16 unboxing hero frame anchored strictly to S0 slots [8, 10, 13, 14]. On a clean sunlit warm cream linen & stone table: the crisp standing WHITE Tinh Mơ SƯƠNG MỀM retail box (exact terracotta oval leaf logo, slate-blue and terracotta wave bands, printed SƯƠNG MỀM and BÀN CHẢI TẮM SỢI MỀM TỪ TRE TỰ NHIÊN · 1 CHIẾC from S0 slot 13) sits neatly beside the open unboxed 40cm straight one-piece honey bamboo brush resting diagonally (wide circular 8.5cm head, 4mm matte white collar, dense pale-cream 0.08mm bristles, 6.5cm tail jute wrap, and knotted ivory cotton loop). Zero brown kraft box, zero baked AI text outside the real box print.",
+      "video_prompt": "9:16 30s (2x15s) tactile ASMR gift unboxing. Clip 1 (0–15s): Crisp ASMR finger tap on the standing WHITE Tinh Mơ SƯƠNG MỀM retail box (terracotta leaf logo + slate-blue & terracotta waves), gently sliding open the top flap and smoothly drawing out the 40cm straight one-piece honey bamboo brush. Clip 2 (15–30s): Hand glides fingertips across the dense 0.08mm pale-cream circular 8.5cm bristle pad beside the white box, showing smooth bare bamboo back, tail jute wrap, and finishing in clean gift-ready display for 139.000đ CTA.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C09",
+        "radar_source": {
+          "platform": "tiktok_vn",
+          "ad_id": "7582938316497403912",
+          "angle_id": "A13",
+          "win_index": 84
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 30,
+          "clip_count": 2,
+          "platform_target": "TikTok VN / Reels Unboxing"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "packaging_box": "WHITE Tinh Mơ SƯƠNG MỀM retail box with terracotta oval leaf logo, slate-blue and terracotta wave graphics, printed 1 CHIẾC (S0 #13/#14 — strictly NOT brown kraft)",
+          "head_shape": "wide circular round disk ~8.5cm diameter",
+          "handle": "40cm one-piece straight bamboo shaft",
+          "bristles_collar": "4mm matte white collar + single-sided 0.08mm cream bristles"
+        },
+        "reference_slots": [
+          8,
+          10,
+          13,
+          14
+        ],
+        "scene": {
+          "setting": "Clean sunlit cream travertine console beside soft ivory linen ribbon accent",
+          "subject_action": "Standing white Tinh Mơ SƯƠNG MỀM retail box unboxed smoothly to reveal the 40cm circular bamboo brush, tactile bristle touch test"
+        },
+        "camera": {
+          "lens": "35mm f/2.8",
+          "movement": "Close ASMR box reveal -> smooth diagonal pull-back",
+          "framing": "9:16 vertical showing full box print and full 40cm brush"
+        },
+        "lighting": {
+          "key": "Soft warm 4800K side window daylight",
+          "fill": "Clean white paper bounce",
+          "rim": "Soft sunlight highlight along crisp box edge"
+        },
+        "color_palette": [
+          "crisp retail box white",
+          "slate blue wave",
+          "terracotta leaf orange",
+          "honey-gold bamboo",
+          "velvety pale cream"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "role": "hook_box",
+            "visual": "ASMR tap on standing WHITE Tinh Mơ SƯƠNG MỀM box and smooth lid lift",
+            "audio_foley": "Crisp cardboard tap and slide"
+          },
+          {
+            "t_start": 4,
+            "t_end": 15,
+            "role": "unbox_pull",
+            "visual": "Drawing full 40cm bamboo brush out beside box, ending steady 3/4 view",
+            "audio_foley": "Clean paper slide sound"
+          },
+          {
+            "t_start": 15,
+            "t_end": 24,
+            "role": "meat_touch",
+            "visual": "Fingertips brushing across circular 8.5cm pale-cream 0.08mm bristles + showing jute tail",
+            "audio_foley": "Silky bristle whisper ASMR"
+          },
+          {
+            "t_start": 24,
+            "t_end": 30,
+            "role": "cta_gift",
+            "visual": "Box and brush side-by-side gift hero composition",
+            "audio_foley": "Warm soft chime"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Warm, appreciative Vietnamese gifting tone",
+          "music": "Minimal gentle piano & acoustic guitar",
+          "sfx": [
+            "crisp cardboard unbox",
+            "soft bristle sweep"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "text": "Mở hộp trắng Tinh Mơ SƯƠNG MỀM"
+          },
+          {
+            "t_start": 5,
+            "t_end": 15,
+            "text": "Cán tre 40cm · Đầu tròn 8.5cm · 1 chiếc"
+          },
+          {
+            "t_start": 16,
+            "t_end": 24,
+            "text": "Sợi kem 0.08mm dày mịn như nhung"
+          },
+          {
+            "t_start": 24,
+            "t_end": 30,
+            "text": "Quà tinh tế chỉ 139.000đ"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "brown kraft box",
+            "laser engraved brown cardboard",
+            "garbled box typography",
+            "missing terracotta wave graphic",
+            "narrow oval brush head"
+          ],
+          "hands": [
+            "wrinkled sleeve swapping between clips",
+            "extra fingers"
+          ],
+          "text": [
+            "fabricated promo stickers",
+            "refill text on box"
+          ]
+        },
+        "forbidden_elements": [
+          "brown kraft packaging",
+          "mesh bag",
+          "245k sticker on box",
+          "extra spare head inside box"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, brown kraft box, mesh pouch, extra head in box, garbled print"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_setup",
+          "label": "Clip 1 · ASMR Mở Hộp Trắng Tinh Mơ SƯƠNG MỀM & Rút Cây Cọ (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start crisp standing WHITE Tinh Mơ SƯƠNG MỀM retail box (slate-blue & terracotta waves, terracotta oval leaf logo) in sunlit cream studio.",
+          "end_frame_handoff": "End at t=15s laying full 40cm straight bamboo brush gently on stone directly beside the standing WHITE Tinh Mơ SƯƠNG MỀM box.",
+          "transition_to_next": "Match-cut on brush settle from Clip #1 End-Frame into Clip #2 Start-Frame + 0.2s VO bridge.",
+          "spoken_vi": "Mở hộp giấy trắng Tinh Mơ Sương Mềm một chiếc: nhìn bao bì sóng xanh xám cam đất cực kỳ trang nhã, mở nắp là thấy ngay cây tre liền khối bốn mươi xen-ti.",
+          "on_screen_text_vi": "Mở hộp trắng Tinh Mơ SƯƠNG MỀM",
+          "segment_prompt": "[CLIP 1/2 · 0–15s for 30s ad · 9:16] CONTINUITY LOCK: sunlit cream travertine console 4800K, natural bare hand. PACKAGING & PRODUCT LOCK slots [8,10,13,14]: WHITE Tinh Mơ SƯƠNG MỀM box (NO brown kraft), wide circular 8.5cm brush head, 4mm white collar, 40cm straight bamboo shaft. 0–5s ASMR lid open; 5–15s drawing brush out to rest beside box. No extra baked text."
+        },
+        {
+          "clip_index": 2,
+          "t_start": 15,
+          "t_end": 30,
+          "duration_s": 15,
+          "role": "proof_cta",
+          "label": "Clip 2 · Chạm Thử Lông 0.08mm & Chốt Quà Tặng 139k (15–30s)",
+          "start_frame_anchor": "LOCK FIRST FRAME = exact final frame of Clip #1 (full 40cm brush resting right beside standing WHITE Tinh Mơ SƯƠNG MỀM box on sunlit stone).",
+          "end_frame_handoff": "Hold steady 1.5s gift-ready angle of WHITE box + brush together with clean lower-left space for cart overlay.",
+          "transition_to_next": "Clean audio tail & static hold.",
+          "spoken_vi": "Chạm thử đầu tròn tám phẩy năm xen-ti lông không phẩy không tám mi-li-mét êm như nhung. Giá chỉ một trăm ba mươi chín nghìn, nhẹ ví hơn bốn mươi phần trăm so với cọ gỗ hai trăm bốn mươi lăm nghìn.",
+          "on_screen_text_vi": "139.000đ · Quà tặng chỉn chu",
+          "segment_prompt": "[CLIP 2/2 · 15–30s for 30s ad · 9:16] START ANCHOR: exact match to Clip #1 final frame. Same sunlit cream console and hand. 15–23s fingers softly sweeping across circular 8.5cm cream bristle pad + quick tilt showing jute wrap and cotton loop; 23–30s gift hero hold of WHITE box & brush together. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "hook_id": "H10",
+      "concept": "K1",
+      "meat_id": "M4",
+      "cta_id": "C1",
+      "awareness": "Product Aware",
+      "truc_doi": "claim",
+      "target_duration_s": 15,
+      "preview_s0_slot": 6,
+      "reference_slots": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "requires_unverified_claim": false,
+      "title": "Góc Ngang Kiểm Chứng 1 Mặt Lông Dày Mịn & Da Sáng Mướt",
+      "subtitle": "Soi sát profile cạnh ngang đầu cọ (S0 #6) để chốt niềm tin: 1 mặt lông đứng dày 0.08 mm cho làn da mịn mướt",
+      "visual_family": "Single-Sided Dense Cream Pad Profile Glow",
+      "visual_hook": "side-profile bristle bounce",
+      "verbal_style": "Statement",
+      "psychology": [
+        "to_mo",
+        "tin_tuong"
+      ],
+      "score": {
+        "S": 9.1,
+        "C": 8.9,
+        "O": 8.9,
+        "R": 9,
+        "E": 8.9
+      },
+      "hook_text": "Xoay góc ngang thấy rõ 1 mặt lông kem 0.08 mm của Sương Mềm dày đều hơn hẳn cọ thưa thường!",
+      "motivator_angle": "Khách đã cân nhắc mua cọ chà lưng để chăm da body mịn sáng như em bé, cần kiểm chứng độ dày thật của cụm lông trước khi xuống tiền.",
+      "barrier_angle": "Sợ hình chụp từ trên xuống che khuyết điểm lông mỏng thưa, dễ bẹp xẹp sau vài lần chà lên vai lưng.",
+      "benefit_angle": "Góc ngang sát mặt phẳng (S0 #6) lộ rõ từng lớp sợi kem 0.08 mm đứng thẳng đều tăm tắp, ôm gọn trong vòng cổ trắng 4 mm mang lại cảm giác da mịn mượt sau khi tắm.",
+      "anxiety_go": "Khách đòi xem ảnh góc nghiêng sát chân lông → Soi thẳng góc ngang sát mặt đá chứng minh chiều cao cụm lông kem, đường cắt phẳng đều và lưng gỗ nhẵn sạch.",
+      "meat_script": "Macro cạnh ngang đầu cọ nhấn tay thử độ đàn hồi cụm lông 0.08 mm → so ánh sáng lướt mượt trên cánh tay/bả vai sạch mịn → chốt 139.000đ tại giỏ góc trái.",
+      "voiceover_vi": "Xoay góc ngang thấy rõ một mặt lông kem không phẩy không tám mi-li-mét của Sương Mềm dày đều hơn hẳn cọ thưa thường! Vòng cổ trắng bốn mi-li-mét giữ chân lông đứng chắc, lướt đến đâu da tay vai mịn mướt nhẹ nhàng đến đó, còn mặt sau gỗ tre nhẵn trơn không tích bọt. Bấm giỏ góc trái chọn ngay giá một trăm ba mươi chín nghìn.",
+      "cta_5_custom": "Bấm giỏ hàng góc trái chọn ngay Sương Mềm cụm lông dày 0.08 mm giá 139.000đ để đón làn da body mịn thoáng tối nay.",
+      "radar_inspiration": {
+        "platform": "instagram_reels",
+        "source_ad_id": "DNdkhSKRazA",
+        "source_title": "Dry brushing: because who doesn't want baby dolphin skin and smoother body glow",
+        "source_brand": "@np.miranda",
+        "angle_id": "A2",
+        "angle_name": "Kết quả – Before/After",
+        "win_index": 90,
+        "learned_pattern": "Ad Win 90/100 cao nhất IG Reels: neo thẳng vào kết quả ước mơ (\"baby dolphin skin / da mịn mướt rạng rỡ\") bằng cảnh quay gần đầy sức sống."
+      },
+      "image_prompt": "Ultra-crisp 9:16 low side-profile studio macro shot inspired by S0 slot 6 and anchored to S0 slots [8, 9, 10, 11]. Resting horizontally on sunlit warm cream travertine stone: extreme side-profile clarity of the wide circular 8.5cm brush head highlighting the flat, dense, plush cushion of single-sided 0.08mm pale-cream bristles standing evenly above the sharp 4mm matte white collar ring, with the completely smooth bare honey-gold bamboo back on the opposite side and full 40cm straight bamboo handle stretching diagonally into warm morning window glow alongside the tail jute wrap and cotton loop. Zero baked text.",
+      "video_prompt": "9:16 15s high-craft side-profile glow clip. 0–4s: Low-angle side profile of brush head on sunlit cream travertine; fingertip lightly presses the dense single-sided 0.08mm cream bristle cushion showing silky rebound above the 4mm white collar. 4–10s: Smooth transition onto sunlit smooth shoulder and forearm skin glowing gently after brushing. 10–15s: Clean full-length diagonal brush rest pose for 139k CTA.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C10",
+        "radar_source": {
+          "platform": "instagram_reels",
+          "ad_id": "DNdkhSKRazA",
+          "angle_id": "A2",
+          "win_index": 90
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 15,
+          "platform_target": "IG Reels / TikTok Beauty"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "head_shape": "wide circular round disk ~8.5cm diameter",
+          "profile_anatomy": "single-sided dense 0.08mm pale-cream bristles + 4mm white collar + flat bare bamboo back",
+          "handle": "40cm one-piece straight bamboo shaft"
+        },
+        "reference_slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "scene": {
+          "setting": "Sunlit travertine stone counter in warm morning glow",
+          "subject_action": "Low side-profile bristle bounce test transitioning to smooth glowing shoulder skin post-brushing"
+        },
+        "camera": {
+          "lens": "50mm macro f/2.5 transitioning to soft 35mm",
+          "movement": "Smooth low table slider reveal",
+          "framing": "9:16 vertical"
+        },
+        "lighting": {
+          "key": "Warm golden 4800K raking light grazing bristle tips and healthy skin glow",
+          "fill": "Cream stone bounce",
+          "rim": "Soft sunlight edge highlight"
+        },
+        "color_palette": [
+          "velvety pale cream",
+          "matte white collar",
+          "honey-gold bamboo",
+          "sunlit healthy skin glow",
+          "warm travertine"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "role": "hook_profile",
+            "visual": "Low side-profile fingertip press showing dense 0.08mm bristle rebound and 4mm collar",
+            "audio_foley": "Soft plush compression sound"
+          },
+          {
+            "t_start": 4,
+            "t_end": 10,
+            "role": "meat_glow_result",
+            "visual": "Gentle upward sweep on sunlit arm/shoulder leaving radiant smooth skin texture",
+            "audio_foley": "Silky dry sweep"
+          },
+          {
+            "t_start": 10,
+            "t_end": 15,
+            "role": "cta",
+            "visual": "Clean full 40cm diagonal brush view with lower-left space open",
+            "audio_foley": "Soft glow chime"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Bright, inspiring beauty-lover Vietnamese female voice",
+          "music": "Uplifting minimal aesthetic beat",
+          "sfx": [
+            "plush brush bounce",
+            "soft skin sweep"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "text": "Góc ngang 1 mặt lông 0.08mm dày đều"
+          },
+          {
+            "t_start": 5,
+            "t_end": 10,
+            "text": "Lướt êm mịn · Da mướt rạng rỡ"
+          },
+          {
+            "t_start": 11,
+            "t_end": 15,
+            "text": "Sương Mềm 139.000đ · Bấm giỏ"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "bristles on both sides in profile",
+            "sparse uneven bristles",
+            "missing 4mm white collar",
+            "narrow oval head"
+          ],
+          "hands": [
+            "extra fingers pressing bristles"
+          ],
+          "text": [
+            "clinical before-after labels baked into image"
+          ]
+        },
+        "forbidden_elements": [
+          "before/after acne claim",
+          "skin whitening medical graphic",
+          "kraft box",
+          "refill pad"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, double-sided profile bristles, sparse bristles, baked before-after text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_demo_cta",
+          "label": "Clip 1 · Góc Ngang Đệm Lông Dày Mịn 0.08mm & Da Mướt (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start low side-profile on travertine pressing dense 1-sided cream bristle pad.",
+          "end_frame_handoff": "Hold 1.5s clean full 40cm brush angle with open lower-left overlay space.",
+          "transition_to_next": "Clean audio tail & static hold.",
+          "spoken_vi": "Xoay góc ngang thấy rõ 1 mặt lông kem 0.08mm của Sương Mềm dày đều hẳn! Lướt nhẹ là da mướt mịn, chỉ 139k tại giỏ hàng góc trái.",
+          "on_screen_text_vi": "1 mặt lông 0.08mm dày mịn · 139k",
+          "segment_prompt": "[CLIP 1/1 · 0–15s · 9:16] PRODUCT LOCK slots [8,9,10,11]: wide circular 8.5cm head, low side-profile proving 1-sided 0.08mm cream bristles + 4mm white collar + bare smooth wood back + full 40cm straight handle. Fingertip bounce check -> smooth shoulder glow sweep -> clean CTA hold. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C11",
+      "hook_id": "H11",
+      "concept": "K2",
+      "meat_id": "M3",
+      "cta_id": "C2",
+      "awareness": "Problem Aware",
+      "truc_doi": "hook",
+      "target_duration_s": 30,
+      "preview_s0_slot": 5,
+      "reference_slots": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "requires_unverified_claim": false,
+      "title": "Hết Cảnh Gãi Lưng Như Tập Yoga — Có Cán Tre 40 cm Lo Trọn",
+      "subtitle": "Mở đầu hài hước cảnh vặn tay gãi lưng bất lực rồi chuyển mượt sang cán tre thẳng 40 cm tỷ lệ 3.1x (S0 #5)",
+      "visual_family": "Full-Span 40cm Diagonal Mint Studio",
+      "visual_hook": "awkward reach comedy cut",
+      "verbal_style": "Question",
+      "psychology": [
+        "dong_cam",
+        "noi_dau"
+      ],
+      "score": {
+        "S": 9,
+        "C": 8.8,
+        "O": 8.8,
+        "R": 8.7,
+        "E": 8.9
+      },
+      "hook_text": "Khổ sở tự gãi giữa lưng như tập yoga? Đã có cán tre thẳng 40 cm lo trọn điểm mù sau vai!",
+      "motivator_angle": "Gãi trúng tâm lý hài hước mà ai cũng từng gặp khi tắm một mình: tay vặn lên vặn xuống vẫn hụt đúng điểm giữa hai bả vai.",
+      "barrier_angle": "Tưởng cánh tay mình linh hoạt vẫn với được hoặc ngại mua cây cán dài sợ cồng kềnh khó cất gọn.",
+      "benefit_angle": "Cán tre liền khối thẳng dài 40 cm (gấp 3.1× đường kính đầu tròn) đưa một tay chạm ngay giữa lưng nhẹ tênh, xong việc treo gọn trên móc bằng dây cotton.",
+      "anxiety_go": "Khách tò mò dài 40 cm thực tế trông thế nào → Đặt toàn thân cây cọ góc chéo trên nền xanh mint sạch sẽ (S0 #5) thấy rõ tỷ lệ cán dài gấp 3.1× đầu tròn.",
+      "meat_script": "Cảnh hài tự vặn vai với giữa lưng hụt hơi → rút cây tre thẳng 40 cm trên nền xanh mint sạch → nắm dây đay đuôi chải trọn điểm mù giữa lưng bằng 1 tay nhàn tênh → chốt 139.000đ.",
+      "voiceover_vi": "Khổ sở tự gãi giữa lưng như tập yoga mỗi tối? Đã có cán tre thẳng bốn mươi xen-ti lo trọn điểm mù sau vai! Nhìn toàn thân cây cọ Sương Mềm đặt chéo với tỷ lệ cán dài gấp hơn ba lần đầu tròn tám phẩy năm xen-ti, chỉ cần cầm gọn dải dây đay đuôi cán là chạm đúng giữa hai bả vai nhẹ tênh không mỏi tay. Thêm ngay bản Chuẩn một trăm ba mươi chín nghìn vào giỏ hàng bên dưới!",
+      "cta_5_custom": "Thêm ngay cây tre Sương Mềm cán thẳng 40 cm giá 139.000đ vào giỏ hàng bên dưới để chấm dứt màn tập yoga trong phòng tắm.",
+      "radar_inspiration": {
+        "platform": "douyin",
+        "source_ad_id": "7712092871415220392",
+        "source_title": "信我的！用一次就会爱上的木质调沐浴露！crush都被香迷糊的那种#宝玑米沐浴露#氛围感香氛沐浴",
+        "source_brand": "金不错",
+        "angle_id": "A17",
+        "angle_name": "Hài hước – giật gân – nhây",
+        "win_index": 54,
+        "learned_pattern": "Khai thác khoảng trống Gap A17: giọng điệu bắt chuyện tự nhiên pha dí dỏm đời thường (\"như tập yoga / crush bị mê\") giúp tăng mạnh tỷ lệ giữ chân qua 3 giây."
+      },
+      "image_prompt": "Bright crisp 9:16 studio hero shot inspired by S0 slot 5 and anchored to S0 slots [8, 9, 10, 11]. On a clean matte pastel mint background: the entire 40cm straight one-piece honey-gold bamboo Sương Mềm brush rests cleanly on a long diagonal showcasing the exact ~3.1x handle-to-head ratio — wide circular 8.5cm round disk head with flared neck, sharp 4mm matte white collar ring, dense single-sided cream bristles, long straight flat bamboo shaft, 6.5cm tail jute wrap, and knotted ivory cotton hanging loop. Crisp clean shadow, zero baked text.",
+      "video_prompt": "9:16 30s (2x15s) relatable pattern-interrupt comedy-to-proof ad. Clip 1 (0–15s): Playful 3s cold-start of modest cream-linen person humorously straining one arm up and one arm down trying to reach mid-back dead spot, freeze-frame snap directly into clean crisp diagonal studio showcase of the full 40cm straight one-piece bamboo brush on soft mint backdrop proving 3.1x reach. Clip 2 (15–30s): Hand grabs tail jute wrap, effortlessly sweeps the circular 8.5cm head right across mid-back in one relaxed motion, hangs by cotton loop, and locks 139.000đ cart CTA.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C11",
+        "radar_source": {
+          "platform": "douyin",
+          "ad_id": "7712092871415220392",
+          "angle_id": "A17",
+          "win_index": 54
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 30,
+          "clip_count": 2,
+          "platform_target": "TikTok VN / Reels Humor"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "head_shape": "wide circular round disk ~8.5cm diameter",
+          "handle": "40cm one-piece straight bamboo handle (~3.1x head diameter)",
+          "tail": "6-7cm sand jute wrap + ivory cotton loop"
+        },
+        "reference_slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "scene": {
+          "setting": "Clean sunlit studio bathroom transitioning from soft mint tabletop to warm stone wall",
+          "subject_action": "Funny hopeless mid-back arm strain cut immediately to effortless 40cm straight brush mid-back reach"
+        },
+        "camera": {
+          "lens": "35mm f/3.2",
+          "movement": "Snappy comedy cut -> crisp studio overhead -> relaxed back sweep",
+          "framing": "9:16 vertical full 40cm span"
+        },
+        "lighting": {
+          "key": "Bright clean 5000K studio daylight",
+          "fill": "Soft mint bounce",
+          "rim": "Crisp edge separation"
+        },
+        "color_palette": [
+          "clean pastel mint",
+          "honey-gold bamboo",
+          "velvety pale cream",
+          "sand jute brown",
+          "cream linen"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "role": "hook_comedy",
+            "visual": "Playful straining arms failing to touch mid-back dead spot",
+            "audio_foley": "Comedic record scratch"
+          },
+          {
+            "t_start": 4,
+            "t_end": 15,
+            "role": "full_span_reveal",
+            "visual": "Diagonal mint studio reveal of full 40cm straight bamboo brush (3.1x ratio)",
+            "audio_foley": "Snap whoosh reveal"
+          },
+          {
+            "t_start": 15,
+            "t_end": 24,
+            "role": "meat_effortless",
+            "visual": "One relaxed hand gripping tail jute wrap effortlessly reaches mid-back spot",
+            "audio_foley": "Happy relieved sigh + sweep"
+          },
+          {
+            "t_start": 24,
+            "t_end": 30,
+            "role": "cta",
+            "visual": "Brush hanging neatly by cotton loop beside mint corner, open CTA space",
+            "audio_foley": "Bright upbeat chime"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Witty, lively, relatable Gen-Z Vietnamese voice",
+          "music": "Playful quirky marimba & clap groove",
+          "sfx": [
+            "comedy scratch",
+            "snap transition",
+            "bright chime"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 4,
+            "text": "Tự gãi lưng như tập yoga?"
+          },
+          {
+            "t_start": 5,
+            "t_end": 15,
+            "text": "Cán tre liền khối 40 cm · Tỷ lệ 3.1x"
+          },
+          {
+            "t_start": 16,
+            "t_end": 24,
+            "text": "Một tay tới trọn giữa lưng nhẹ tênh"
+          },
+          {
+            "t_start": 25,
+            "t_end": 30,
+            "text": "Sương Mềm 139.000đ · Thêm giỏ"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "short handle",
+            "curved bent handle",
+            "narrow oval head",
+            "double-sided bristles"
+          ],
+          "hands": [
+            "distorted twisted shoulders",
+            "extra arms"
+          ],
+          "text": [
+            "baked comic bubbles",
+            "meme text baked in image"
+          ]
+        },
+        "forbidden_elements": [
+          "unflattering body fat shaming",
+          "medical spine diagram",
+          "kraft box",
+          "refill head"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, distorted shoulder anatomy, baked meme text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_setup",
+          "label": "Clip 1 · Cảnh Hài Với Lưng & Khoe Toàn Thân Cán 40cm (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start playful over-shoulder view of cream-linen person awkwardly straining both arms trying to reach mid-back spot.",
+          "end_frame_handoff": "End at t=15s holding full 40cm diagonal brush cleanly in front of sunlit mint bathroom wall gripped only at the 6.5cm tail jute wrap.",
+          "transition_to_next": "Match-cut on motion from Clip #1 End-Frame into Clip #2 Start-Frame + 0.2s VO overlap.",
+          "spoken_vi": "Khổ sở tự gãi giữa lưng như tập yoga mỗi tối? Đã có cán tre thẳng bốn mươi xen-ti lo trọn điểm mù sau vai với đầu tròn tám phẩy năm xen-ti.",
+          "on_screen_text_vi": "Hết cảnh tập yoga · Cán tre 40cm",
+          "segment_prompt": "[CLIP 1/2 · 0–15s for 30s ad · 9:16] CONTINUITY LOCK: bright sunlit clean bathroom 5000K, modest cream linen top, same person. PRODUCT LOCK slots [8,9,10,11]: wide circular 8.5cm head, 4mm white collar, single-sided cream bristles, 40cm straight bamboo handle. 0–4s playful awkward back-reach freeze; 4–15s crisp diagonal full-span studio reveal ending in steady tail-jute hold. No baked text."
+        },
+        {
+          "clip_index": 2,
+          "t_start": 15,
+          "t_end": 30,
+          "duration_s": 15,
+          "role": "proof_cta",
+          "label": "Clip 2 · Chạm Trọn Giữa Lưng Nhàn Tênh & Chốt 139k (15–30s)",
+          "start_frame_anchor": "LOCK FIRST FRAME = exact final frame of Clip #1 (full 40cm diagonal brush held by tail jute wrap in bright 5000K bathroom).",
+          "end_frame_handoff": "Hold steady 1.5s brush hanging neatly on brass hook by ivory cotton loop with lower-left cart overlay clear.",
+          "transition_to_next": "Clean audio tail & static hold.",
+          "spoken_vi": "Chỉ cần cầm gọn dải dây đay đuôi là đưa một tay tới đúng giữa lưng nhẹ tênh. Thêm ngay bản Chuẩn một trăm ba mươi chín nghìn vào giỏ hàng bên dưới!",
+          "on_screen_text_vi": "Nhàn tênh 1 tay · 139.000đ góc trái",
+          "segment_prompt": "[CLIP 2/2 · 15–30s for 30s ad · 9:16] START ANCHOR: exact match to Clip #1 final frame. Same cream linen top and bright bathroom. 15–23s relaxed one-hand over-shoulder sweep hitting mid-back easily without shoulder strain; 23–30s hang cleanly on brass hook by cotton loop for 139k CTA. No baked text."
+        }
+      ]
+    },
+    {
+      "id": "C12",
+      "hook_id": "H12",
+      "concept": "K3",
+      "meat_id": "M5",
+      "cta_id": "C3",
+      "awareness": "Most Aware",
+      "truc_doi": "cta",
+      "target_duration_s": 45,
+      "preview_s0_slot": 14,
+      "reference_slots": [
+        8,
+        10,
+        13,
+        14
+      ],
+      "requires_unverified_claim": false,
+      "title": "Lựa Chọn Cho Cả Nhà & Giá Hời 139k — Hộp Trắng Nguyên Bản",
+      "subtitle": "Từ câu chuyện chọn đồ lành dịu cho cả gia đình đến khoảnh khắc hộp trắng Sương Mềm đặt cạnh đầu cọ 139.000đ (S0 #14)",
+      "visual_family": "Box Side-Profile Value Bundle 139k Close",
+      "visual_hook": "box-to-brush family handoff",
+      "verbal_style": "Lists/Steps",
+      "psychology": [
+        "tin_tuong",
+        "chiem_hoi"
+      ],
+      "score": {
+        "S": 9.3,
+        "C": 9.2,
+        "O": 9.1,
+        "R": 9.1,
+        "E": 9.2
+      },
+      "hook_text": "Đủ tinh tế để tự thưởng hay mua cho cả nhà: Sương Mềm bản Chuẩn 139.000đ, tiết kiệm 40% so với cọ gỗ 245k!",
+      "motivator_angle": "Người mua kỹ tính (đã ưng ý sản phẩm) muốn chọn một món đồ chăm sóc cơ thể từ tre tự nhiên lành dịu, an tâm mua cho bản thân, vợ/chồng hoặc làm quà gia đình.",
+      "barrier_angle": "So sánh giá giữa bản gỗ tre cao cấp 245.000đ với bản Sương Mềm 139.000đ, cần xác nhận tận mắt đầy đủ hộp thật + 5 chi tiết thật mới bấm thanh toán.",
+      "benefit_angle": "Trọn vẹn cả chất liệu tre tự nhiên liền khối 40 cm, đầu tròn 8.5 cm sợi 0.08 mm êm dịu và hộp bán lẻ trắng Tinh Mơ SƯƠNG MỀM 1 chiếc chỉ 139.000đ — nhẹ ví hơn ~40% so với 245.000đ.",
+      "anxiety_go": "Khách trước khi đặt muốn nhìn rõ hộp thật đặt cạnh đầu cọ thật → Dùng trực tiếp bố cục S0 #14 hộp trắng Tinh Mơ SƯƠNG MỀM sát đầu lông tròn 8.5 cm và rà đủ 5 điểm kiểm thật.",
+      "meat_script": "Kể 3 tiêu chí chọn đồ phòng tắm lành cho gia đình → soi đủ 5 chi tiết thật từ S0 (đầu tròn 8.5 cm, lông 0.08 mm, vòng trắng 4 mm, cán 40 cm, dây đay + dây cotton) → đặt hộp trắng Tinh Mơ SƯƠNG MỀM cạnh đầu cọ chốt deal 139.000đ vs 245.000đ.",
+      "voiceover_vi": "Đủ tinh tế để tự thưởng hay mua cho cả nhà: Sương Mềm bản Chuẩn một trăm ba mươi chín nghìn, tiết kiệm bốn mươi phần trăm so với cọ gỗ hai trăm bốn mươi lăm nghìn! Ba lý do nhiều gia đình ưu tiên chọn: thứ nhất, tre tự nhiên liền khối bốn mươi xen-ti bền chắc; thứ hai, đầu tròn tám phẩy năm xen-ti lông không phẩy không tám mi-li-mét êm dịu kèm vòng cổ trắng bốn mi-li-mét ngăn nước; thứ ba, hộp giấy trắng Tinh Mơ Sương Mềm một chiếc chỉn chu. Chốt ngay trong giỏ hàng góc trái hôm nay!",
+      "cta_5_custom": "Chốt ngay hộp trắng Tinh Mơ SƯƠNG MỀM (1 chiếc) giá 139.000đ tại giỏ hàng góc trái — tiết kiệm ~40% so với 245.000đ để cả nhà dùng êm dịu tối nay.",
+      "radar_inspiration": {
+        "platform": "tiktok_vn",
+        "source_ad_id": "7536210063624142866",
+        "source_title": "KEM PHỤC HỒI ĐA NĂNG CICAPLAST B5+ | LỰA CHỌN CỦA GIA ĐÌNH HẠT NHÀI",
+        "source_brand": "La Roche-Posay Vietnam (Hạt Nhài)",
+        "angle_id": "A12",
+        "angle_name": "Câu chuyện – nhân vật – đồng cảm",
+        "win_index": 86,
+        "learned_pattern": "Angle số 1 toàn thị trường (Win Index 56): neo sản phẩm vào \"lựa chọn an tâm của gia đình\" với chất liệu lành dịu + 3 lý do minh bạch + bao bì chuẩn."
+      },
+      "image_prompt": "Warm editorial 9:16 retail hero composition inspired directly by S0 slot 14 and anchored strictly to S0 slots [8, 10, 13, 14]. On a sunlit cream travertine bathroom shelf: the WHITE Tinh Mơ SƯƠNG MỀM retail box (terracotta oval leaf logo, slate-blue and terracotta wave print, text BÀN CHẢI TẮM SỢI MỀM TỪ TRE TỰ NHIÊN · 1 CHIẾC) rests crisp beside the diagonal 40cm one-piece honey bamboo Sương Mềm brush whose wide circular 8.5cm head, sharp 4mm matte white collar, dense pale-cream 0.08mm bristles, 6.5cm sand-brown jute wrap, and ivory cotton hanging loop sit clearly visible in sharp focus. Warm family-home morning sunlight 4800K, NO kraft box, zero baked AI text outside the real box print.",
+      "video_prompt": "9:16 45s (3x15s) complete family trust & 139k value close. Clip 1 (0–15s): Warm morning home bathroom setup introducing the WHITE Tinh Mơ SƯƠNG MỀM box beside the 40cm bamboo brush as a gentle family bath choice. Clip 2 (15–30s): Smooth 3-point verified checklist inspection — 8.5cm circular head with soft 0.08mm bristles, 4mm white collar + smooth wood back, 40cm straight handle with tail jute wrap + cotton loop. Clip 3 (30–45s): Returning brush cleanly beside the upright WHITE box in S0 #14 side-profile framing, holding steady for 139.000đ vs 245.000đ CTA.",
+      "mega_prompt_json": {
+        "schema": "chl-mega-prompt/2.0",
+        "concept_id": "C12",
+        "radar_source": {
+          "platform": "tiktok_vn",
+          "ad_id": "7536210063624142866",
+          "angle_id": "A12",
+          "win_index": 86
+        },
+        "format": {
+          "ratio": "9:16",
+          "duration_s": 45,
+          "clip_count": 3,
+          "platform_target": "TikTok VN / FB Family Trust"
+        },
+        "product_truth": {
+          "identity": "Sương Mềm — Cây Chà Lưng & Chải Khô Tre Tự Nhiên Tinh Mơ (SKU TM-SUONGMEM-PRO · cán tre liền khối thẳng 40 cm, đầu cọ hình tròn rộng 8.5 cm, 1 mặt lông kem 0.08 mm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc)",
+          "packaging_box": "WHITE Tinh Mơ SƯƠNG MỀM box (terracotta leaf logo, slate-blue + terracotta waves, 1 CHIẾC — S0 #13/#14)",
+          "head_shape": "wide circular round disk ~8.5cm diameter",
+          "handle": "40cm one-piece straight bamboo handle",
+          "collar_and_bristles": "4mm white collar + single-sided 0.08mm cream bristles",
+          "tail": "6-7cm sand jute wrap + knotted ivory cotton loop"
+        },
+        "reference_slots": [
+          8,
+          10,
+          13,
+          14
+        ],
+        "scene": {
+          "setting": "Sunlit warm travertine bathroom vanity with folded cream linen family towels",
+          "subject_action": "Warm household presentation of white Tinh Mơ SƯƠNG MỀM box and 3-point physical detail check finishing in S0 #14 side-profile hero shot"
+        },
+        "camera": {
+          "lens": "35mm f/3.2 consistent across all 3 clips",
+          "movement": "Smooth handheld dolly-in -> close detail pan -> static box+brush hero lock",
+          "framing": "9:16 vertical"
+        },
+        "lighting": {
+          "key": "Warm consistent 4800K morning home sunlight across all 3 clips",
+          "fill": "Soft cream towel bounce",
+          "rim": "Warm bamboo sheen"
+        },
+        "color_palette": [
+          "crisp retail box white",
+          "slate blue wave",
+          "terracotta leaf orange",
+          "honey-gold bamboo",
+          "velvety pale cream"
+        ],
+        "beats": [
+          {
+            "t_start": 0,
+            "t_end": 5,
+            "role": "hook_value",
+            "visual": "Morning light across WHITE Tinh Mơ SƯƠNG MỀM box and diagonal 40cm bamboo brush",
+            "audio_foley": "Warm morning chime"
+          },
+          {
+            "t_start": 5,
+            "t_end": 15,
+            "role": "family_context",
+            "visual": "Gentle hand picks up brush beside cream bathroom towels",
+            "audio_foley": "Soft linen rustle"
+          },
+          {
+            "t_start": 15,
+            "t_end": 30,
+            "role": "meat_3checks",
+            "visual": "Smooth 3-point check: 0.08mm bristle press -> 4mm collar & smooth wood back -> tail jute & cotton loop",
+            "audio_foley": "Three soft check taps"
+          },
+          {
+            "t_start": 30,
+            "t_end": 45,
+            "role": "box_cta",
+            "visual": "Steady S0 #14 composition of white box next to circular cream bristles for 139k CTA",
+            "audio_foley": "Warm closing resolve"
+          }
+        ],
+        "audio": {
+          "vo_tone": "Warm, trustworthy Vietnamese family-oriented narrator",
+          "music": "Heartwarming calm acoustic loop",
+          "sfx": [
+            "soft towel touch",
+            "wood tap",
+            "warm chime"
+          ]
+        },
+        "text_overlay_vi": [
+          {
+            "t_start": 0,
+            "t_end": 5,
+            "text": "139.000đ · Tiết kiệm ~40% so với 245k"
+          },
+          {
+            "t_start": 6,
+            "t_end": 15,
+            "text": "Lựa chọn lành dịu cho cả gia đình"
+          },
+          {
+            "t_start": 16,
+            "t_end": 30,
+            "text": "1. Tre 40cm · 2. Sợi 0.08mm · 3. Hộp chuẩn 1 chiếc"
+          },
+          {
+            "t_start": 31,
+            "t_end": 45,
+            "text": "Chốt hộp trắng Tinh Mơ SƯƠNG MỀM ngay"
+          }
+        ]
+      },
+      "negative_prompt_json": {
+        "global": [
+          "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+          "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+          "double-sided bristles on both faces of head",
+          "refill head, second spare brush head, brown kraft box, mesh drying bag",
+          "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+          "missing 4mm matte white collar ring between bamboo head and cream bristles",
+          "hand gripping near brush neck instead of tail jute wrap",
+          "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+        ],
+        "by_subject": {
+          "product": [
+            "brown kraft box",
+            "narrow oval brush head",
+            "double-sided bristles",
+            "medical dermatology icons"
+          ],
+          "hands": [
+            "wardrobe color change across clips",
+            "extra fingers"
+          ],
+          "text": [
+            "fake doctor badges",
+            "baked text overlays",
+            "medical acne claims"
+          ]
+        },
+        "forbidden_elements": [
+          "brown kraft packaging",
+          "doctor white coat",
+          "trị mụn text",
+          "refill head"
+        ],
+        "flat_negative_prompt": "narrow elongated oval brush head instead of wide circular 8.5cm disk head, detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft, double-sided bristles on both faces of head, refill head, second spare brush head, brown kraft box, mesh drying bag, 15-degree curved handle, carved finger grooves, dark carbonized brown wood, missing 4mm matte white collar ring between bamboo head and cream bristles, hand gripping near brush neck instead of tail jute wrap, foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers, brown kraft box, doctor badge, medical claim, baked text"
+      },
+      "negative_constraints": [
+        "narrow elongated oval brush head instead of wide circular 8.5cm disk head",
+        "detachable head joint, twist-lock seam, plastic connector ring on bamboo shaft",
+        "double-sided bristles on both faces of head",
+        "refill head, second spare brush head, brown kraft box, mesh drying bag",
+        "15-degree curved handle, carved finger grooves, dark carbonized brown wood",
+        "missing 4mm matte white collar ring between bamboo head and cream bristles",
+        "hand gripping near brush neck instead of tail jute wrap",
+        "foreign bottles (VELOURA), wooden comb, eucalyptus leaves, infographic circles, baked AI text, hex codes, font labels, watermarks, distorted fingers"
+      ],
+      "video_segments": [
+        {
+          "clip_index": 1,
+          "t_start": 0,
+          "t_end": 15,
+          "duration_s": 15,
+          "role": "hook_setup",
+          "label": "Clip 1 · Hộp Trắng Tinh Mơ & Câu Chuyện Chăm Da Cả Nhà (0–15s)",
+          "start_frame_anchor": "Frame 0 cold-start warm sunlit travertine vanity showing WHITE Tinh Mơ SƯƠNG MỀM retail box beside full 40cm bamboo brush.",
+          "end_frame_handoff": "End at t=15s lifting the 40cm straight bamboo brush gently above the cream towel with head angled 3/4 toward camera.",
+          "transition_to_next": "Match-cut on motion from Clip #1 End-Frame into Clip #2 Start-Frame + 0.2s VO bridge.",
+          "spoken_vi": "Đủ tinh tế để tự thưởng hay mua cho cả nhà: Sương Mềm bản Chuẩn một trăm ba mươi chín nghìn, tiết kiệm bốn mươi phần trăm so với cọ gỗ hai trăm bốn mươi lăm nghìn.",
+          "on_screen_text_vi": "Bản Chuẩn 139k · Lựa chọn gia đình",
+          "segment_prompt": "[CLIP 1/3 · 0–15s for 45s ad · 9:16] CONTINUITY LOCK: warm sunlit travertine bathroom vanity 4800K, cream linen towels, natural bare hand. PACKAGING & PRODUCT LOCK slots [8,10,13,14]: WHITE Tinh Mơ SƯƠNG MỀM box (NO brown kraft), wide 8.5cm circular head, 4mm white collar, 40cm straight bamboo shaft. 0–8s vanity hero reveal; 8–15s lifting brush into steady 3/4 hold. No baked text."
+        },
+        {
+          "clip_index": 2,
+          "t_start": 15,
+          "t_end": 30,
+          "duration_s": 15,
+          "role": "meat_demo",
+          "label": "Clip 2 · Kiểm Tra 3 Điểm Thật: Tre 40cm · Sợi 0.08mm · Cổ 4mm (15–30s)",
+          "start_frame_anchor": "LOCK FIRST FRAME = exact final frame of Clip #1 (3/4 brush hold above cream towels in 4800K sunlit vanity).",
+          "end_frame_handoff": "End at t=30s lowering the brush gently onto the travertine ledge directly beside the standing WHITE Tinh Mơ SƯƠNG MỀM box.",
+          "transition_to_next": "Match-cut on brush resting beside box into Clip #3.",
+          "spoken_vi": "Ba lý do nhiều gia đình chọn: tre tự nhiên liền khối bốn mươi xen-ti bền chắc, đầu tròn tám phẩy năm xen-ti lông không phẩy không tám mi-li-mét êm dịu và vòng cổ trắng bốn mi-li-mét ngăn nước.",
+          "on_screen_text_vi": "Tre 40cm · Sợi 0.08mm · Cổ trắng 4mm",
+          "segment_prompt": "[CLIP 2/3 · 15–30s for 45s ad · 9:16] START ANCHOR: exact match to Clip #1 final frame. Same vanity lighting and hand. 15–20s fingertip soft press on 0.08mm cream bristle head; 20–25s smooth rotation showing 4mm white collar and bare bamboo back; 25–30s lowering brush next to standing WHITE box. No baked text."
+        },
+        {
+          "clip_index": 3,
+          "t_start": 30,
+          "t_end": 45,
+          "duration_s": 15,
+          "role": "proof_cta",
+          "label": "Clip 3 · Góc Ngang Hộp Trắng & Đầu Cọ S0 #14 Chốt 139k (30–45s)",
+          "start_frame_anchor": "LOCK FIRST FRAME = exact final frame of Clip #2 (brush lowered onto travertine beside WHITE Tinh Mơ SƯƠNG MỀM box).",
+          "end_frame_handoff": "Hold steady 1.5s S0 #14 side-profile composition of WHITE box beside circular cream bristles with clean lower-left overlay space.",
+          "transition_to_next": "Clean audio tail & static hold.",
+          "spoken_vi": "Hộp giấy trắng Tinh Mơ Sương Mềm một chiếc đóng gói chỉn chu. Chốt ngay trong giỏ hàng góc trái hôm nay để nhận đúng mức giá một trăm ba mươi chín nghìn!",
+          "on_screen_text_vi": "Chốt hộp trắng 139.000đ góc trái",
+          "segment_prompt": "[CLIP 3/3 · 30–45s for 45s ad · 9:16] START ANCHOR: exact match to Clip #2 final frame. 30–37s slow editorial orbit settling into exact S0 slot 14 angle showing WHITE Tinh Mơ SƯƠNG MỀM box next to wide circular 8.5cm cream bristle head; 37–45s calm sunlit hold with lower-left negative space open. No baked text."
+        }
+      ]
+    }
+  ]
+}

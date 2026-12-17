@@ -18,7 +18,7 @@ const NUM_RE = /(\d[\d.,]*)\s*(k|nghìn|nghin|đ|vnđ|vnd|%|★|sao|mm|cm)(?![\p
 const MIN_VARIANTS = 6;
 const MIN_VISUAL_HOOK_TYPES = 5;
 const MIN_TIERS = 4;
-const DEFAULT_BLOCKED_TOKENS = ['thao roi', 'refill', 'kraft', 'cong 15'];
+const DEFAULT_BLOCKED_TOKENS = ['thao roi', 'refill', 'kraft', 'tui luoi', 'cong 15'];
 const BRAND_TOKENS = ['suong mem', 'tinh mo'];
 
 export function normText(value) {
@@ -119,6 +119,8 @@ export function evaluateAhmcPack(pack, intake = {}) {
   const ids = new Set();
   const families = new Set();
   const subtitles = new Set();
+  const motivatorAngles = new Set();
+  const barrierAngles = new Set();
   const visualHooks = new Set();
   const tiers = new Set();
   const lookKeys = new Set();
@@ -149,6 +151,16 @@ export function evaluateAhmcPack(pack, intake = {}) {
     if (!sub) errors.push(`S6: ${vid} subtitle missing`);
     else if (subtitles.has(sub)) errors.push(`S6: ${vid} subtitle duplicates another card (no reused motivator text)`);
     subtitles.add(sub);
+    const motAngle = normText(v.motivator_angle);
+    if (motAngle) {
+      if (motivatorAngles.has(motAngle)) errors.push(`S6: ${vid} motivator_angle duplicates another card (each concept card must show a unique motivator angle)`);
+      motivatorAngles.add(motAngle);
+    }
+    const barAngle = normText(v.barrier_angle);
+    if (barAngle) {
+      if (barrierAngles.has(barAngle)) errors.push(`S6: ${vid} barrier_angle duplicates another card (each concept card must show a unique barrier)`);
+      barrierAngles.add(barAngle);
+    }
     if (str(v.visual_hook)) visualHooks.add(normText(v.visual_hook));
     else errors.push(`S3: ${vid} visual_hook missing`);
     const look = `${normText(v.hook_id)}|${fam}`;
@@ -171,7 +183,7 @@ export function evaluateAhmcPack(pack, intake = {}) {
     }
     if (v.requires_unverified_claim !== true) {
       const blockedTokens = [...DEFAULT_BLOCKED_TOKENS, ...arr(pack.blocked_tokens).map(normText)].filter(Boolean);
-      const visible = normText(`${v.hook_text || ''} ${v.subtitle || ''}`);
+      const visible = normText(`${v.hook_text || ''} ${v.subtitle || ''} ${v.motivator_angle || ''} ${v.barrier_angle || ''} ${v.benefit_angle || ''} ${v.cta_5_custom || ''}`);
       const hit = blockedTokens.find((tok) => visible.includes(tok));
       if (hit) errors.push(`S7: ${vid} mentions unverified claim "${hit}" but requires_unverified_claim is not true (rule 4c: real S0 photo is truth)`);
     }

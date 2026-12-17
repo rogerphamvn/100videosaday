@@ -17,7 +17,7 @@ for (const name of images) {
   await copyFile(new URL(`mockups/v2/${name}`, root), new URL(`dist/mockups/${name}`, root));
 }
 await mkdir(new URL('dist/angle-media/', root), { recursive: true });
-const angleThumbs = (await readdir(new URL('prototype-v2/angle-media/', root))).filter((name) => /^\d{10,25}\.jpg$/u.test(name));
+const angleThumbs = (await readdir(new URL('prototype-v2/angle-media/', root))).filter((name) => /^[A-Za-z0-9_-]{4,60}\.(?:jpg|jpeg|webp|png|avif)$/u.test(name));
 for (const name of await readdir(new URL('dist/angle-media/', root))) {
   if (!angleThumbs.includes(name)) throw new Error(`Unexpected angle thumbnail: ${name}`);
 }

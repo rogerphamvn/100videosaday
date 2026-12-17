@@ -404,7 +404,7 @@
   }
 
   function isSafeThumb(url) {
-    return typeof url === "string" && /^\/angle-media\/\d{10,25}\.jpg$/u.test(url);
+    return typeof url === "string" && /^\/angle-media\/[A-Za-z0-9_-]{4,60}\.(?:jpg|jpeg|webp|png|avif)$/u.test(url);
   }
 
   function isSafeExternalUrl(url) {
@@ -2319,9 +2319,15 @@
           media.append(img);
         } else {
           const placeholder = el("div", "ar-ad-placeholder");
+          placeholder.style.cssText = "padding:14px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;text-align:left;";
+          const excerpt = el("p", "", clean(ad.title, `Ad #${ad.id}`).slice(0, 90));
+          excerpt.style.cssText = "margin:0;font-size:0.82rem;line-height:1.4;font-weight:600;color:var(--ar-txt, #f3f6ef);";
+          const brandLine = el("small", "", `${clean(ad.brand, pMeta.shortLabel)} · ${asArray(ad.pos).join(" · ") || "Chưa gắn góc"}`);
+          brandLine.style.cssText = "font-size:0.72rem;color:var(--ar-muted, #9fb09a);";
           placeholder.append(
-            el("span", `ar-platform-pill ${pMeta.badgeClass}`, pMeta.shortLabel),
-            el("span", "ar-ad-placeholder-code", asArray(ad.pos).join(" · ") || "Chưa gắn góc")
+            el("span", `ar-platform-pill ${pMeta.badgeClass}`, `${pMeta.shortLabel} · Chỉ mục thật`),
+            excerpt,
+            brandLine
           );
           media.append(placeholder);
         }

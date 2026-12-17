@@ -90,13 +90,15 @@ function buildPlatformBlock(platformId, label, rawItems, baseAngles) {
       ctr,
       duration: Number(item.duration || 22),
       win,
-      cover: '',
+      cover: typeof item.cover === 'string' && /^\/angle-media\/[A-Za-z0-9_-]{4,60}\.(?:jpg|jpeg|webp|png|avif)$/u.test(item.cover) ? item.cover : '',
       ad_url: String(item.ad_url || '').trim(),
       pos,
       metric_status: metricStatus,
       source_note: String(item.source_note || `${label} public web index`)
     };
   });
+
+  ads.sort((a, b) => (b.cover ? 1 : 0) - (a.cover ? 1 : 0) || b.win - a.win || b.like - a.like);
 
   const beautyCount = ads.filter((a) => BEAUTY_RE.test(`${a.industry} ${a.title}`)).length;
   const angles = baseAngles.map((base) => {
@@ -160,7 +162,7 @@ function buildPlatformBlock(platformId, label, rawItems, baseAngles) {
     top_angle_id: topAngle?.id || null,
     top_angle: topAngle?.name || '—',
     top_angle_index: topAngle?.win_index || 0,
-    updated_at: '2026-12-17 10:02',
+    updated_at: new Date().toISOString().slice(0, 16).replace('T', ' '),
     angles,
     beauty_top: beautyTop,
     media_patterns: mediaPatterns,

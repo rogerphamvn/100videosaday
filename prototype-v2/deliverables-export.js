@@ -142,36 +142,60 @@
       const fresh = (a) => a.conceptId === v.id && Number(a.createdAt || 0) >= packTime;
       const aiVideo = ctx.generatedAssets.find((a) => a.mediaType === "video" && fresh(a));
       const aiImage = ctx.generatedAssets.find((a) => a.mediaType === "image" && fresh(a));
+      const previewSlot = Number(v.preview_s0_slot || 0);
       const refSlot = Number(asArray(v.reference_slots)[0]);
-      const s0Thumb = s0BySlot.get(refSlot) || s0Urls[idx % Math.max(1, s0Urls.length)] || "";
-      const s0Index = s0BySlot.has(refSlot) ? refSlot : (s0Urls.length ? (idx % s0Urls.length) + 1 : 0);
+      const chosenSlot = (previewSlot && s0BySlot.has(previewSlot)) ? previewSlot : (s0BySlot.has(refSlot) ? refSlot : 0);
+      const s0Thumb = chosenSlot ? s0BySlot.get(chosenSlot) : (s0Urls[idx % Math.max(1, s0Urls.length)] || "");
+      const s0Index = chosenSlot || (s0Urls.length ? (idx % s0Urls.length) + 1 : 0);
       const blocked = v.requires_unverified_claim === true;
-      const ctaText = [cta.what, cta.why, cta.when].filter(Boolean).join(" · ");
+      const ctaText = clean(v.cta_5_custom) || [cta.what, cta.why, cta.when].filter(Boolean).join(" · ");
+      const targetDur = Number(v.target_duration_s || 15);
+      const clipNote = targetDur > 15 ? ` (${Math.ceil(targetDur / 15)}×15s)` : "";
+      const structuredMega = v.mega_prompt_json && typeof v.mega_prompt_json === "object"
+        ? {
+            ...v.mega_prompt_json,
+            product_truth: v.mega_prompt_json.product_truth || truth,
+            reference_slots: asArray(v.reference_slots).length ? asArray(v.reference_slots) : asArray(v.mega_prompt_json.reference_slots),
+            ...(asArray(v.video_segments).length ? { video_segments: asArray(v.video_segments) } : {}),
+            ...(v.radar_inspiration ? { radar_inspiration: v.radar_inspiration } : {}),
+            ...(v.clone_lineage ? { clone_lineage: v.clone_lineage, clone_scenes: asArray(v.clone_scenes) } : {})
+          }
+        : {
+            variant: v,
+            product_truth: truth,
+            reference_slots: asArray(v.reference_slots),
+            ...(asArray(v.video_segments).length ? { video_segments: asArray(v.video_segments) } : {}),
+            ...(v.radar_inspiration ? { radar_inspiration: v.radar_inspiration } : {}),
+            ...(v.clone_lineage ? { clone_lineage: v.clone_lineage, clone_scenes: asArray(v.clone_scenes) } : {})
+          };
+      const structuredNeg = v.negative_prompt_json && typeof v.negative_prompt_json === "object"
+        ? v.negative_prompt_json
+        : { constraints: asArray(v.negative_constraints), forbidden_changes: asArray(truth.forbidden_changes) };
       return {
         id: clean(v.id, `C${String(idx + 1).padStart(2, "0")}`),
         hookId: clean(v.hook_id),
         conceptRef: clean(v.concept, "K1"),
-        name: `${clean(v.hook_id)} · ${clean(v.visual_family, "Visual")}`,
+        name: clean(v.title) || `${clean(v.hook_id)} · ${clean(v.visual_family, "Visual")}`,
         subtitle: clean(v.subtitle, ""),
         awarenessStage: clean(v.awareness, "Problem Aware"),
         channel: asArray(ctx.s1.channels).join(" · ") || "TikTok · Facebook Reels · Shopee",
-        format: "9:16 · 10s",
+        format: `9:16 · ${targetDur}s${clipNote}`,
         painTag: clean(v.visual_hook, clean(v.verbal_style, "Hook")),
         visualFamily: clean(v.visual_family),
         visualHook: clean(v.visual_hook),
         verbalStyle: clean(v.verbal_style),
         truc_doi: clean(v.truc_doi),
-        motivator: clean(k.dong_co, "—"),
-        barrier: clean(k.rao_can, "—"),
-        benefit: clean(k.loi_ich, "—"),
-        anxietyGo: clean(k.anxiety_go, "—"),
+        motivator: clean(v.motivator_angle) || clean(k.dong_co, "—"),
+        barrier: clean(v.barrier_angle) || clean(k.rao_can, "—"),
+        benefit: clean(v.benefit_angle) || clean(k.loi_ich, "—"),
+        anxietyGo: clean(v.anxiety_go) || clean(k.anxiety_go, "—"),
         psychTriggers: asArray(v.psychology),
         hook3s: clean(v.hook_text, "—"),
-        meatScript: asArray(meat.beats).join(" → ") || clean(meat.format, "—"),
+        meatScript: clean(v.meat_script) || asArray(meat.beats).join(" → ") || clean(meat.format, "—"),
         cta5: ctaText || "—",
         scoreAvg: (() => { const s = safeObj(v.score); const vals = ["S", "C", "O", "R", "E"].map((x) => Number(s[x])); return vals.every(Number.isFinite) ? Number((vals.reduce((a, b) => a + b, 0) / 5).toFixed(1)) : null; })(),
         selectedTaste: true,
-        sourceProvenance: `AHMC pack ${clean(ahmc.id)} · ${clean(pack.skill)}`,
+        sourceProvenance: `AHMC pack ${clean(ahmc.id)} · ${clean(pack.skill)}${pack.authored_by?.creative_director ? ` · ${pack.authored_by.creative_director}` : ""}`,
         imageUrl: aiImage?.url || s0Thumb,
         videoUrl: aiVideo?.url || "",
         s0ImageUrl: s0Thumb,
@@ -180,11 +204,12 @@
         aiMediaType: aiVideo?.url ? "video" : (aiImage?.url ? "image" : ""),
         blockedClaim: blocked,
         imageNote: aiVideo?.url ? aiVideo.provenance : (aiImage?.url ? aiImage.provenance : (blocked ? "⛔ Chờ ảnh thật chứng minh claim — chưa được render" : (s0Thumb ? `Ảnh nguồn S0 #${s0Index} (chưa render AI)` : "Chưa có ảnh nguồn S0"))),
-        voiceover15s: [v.hook_text, ...asArray(meat.beats).slice(0, 2), cta.what].filter(Boolean).join(" "),
+        voiceover15s: clean(v.voiceover_vi) || [v.hook_text, ...asArray(meat.beats).slice(0, 2), cta.what].filter(Boolean).join(" "),
         imagePrompt: clean(v.image_prompt),
         videoPrompt: clean(v.video_prompt),
-        megaPromptJson: { variant: v, product_truth: truth, ...(v.clone_lineage ? { clone_lineage: v.clone_lineage, clone_scenes: asArray(v.clone_scenes) } : {}) },
-        negativePromptJson: { constraints: asArray(v.negative_constraints), forbidden_changes: asArray(truth.forbidden_changes) },
+        megaPromptJson: structuredMega,
+        negativePromptJson: structuredNeg,
+        radarInspiration: v.radar_inspiration || null,
         cloneLineage: v.clone_lineage || null,
         cloneScenes: asArray(v.clone_scenes)
       };
@@ -316,12 +341,14 @@
       { swatch: "#C9D6C5", dot: "#6F856B" },
       { swatch: "#E5B8AF", dot: "#A67369" }
     ];
+    const ahmcTruth = safeObj(ahmc?.pack?.product_truth);
+    const ahmcConceptsMeta = asArray(ahmc?.pack?.concepts);
     const swatches = [0, 1, 2].map((i) => {
-      const m = ctx.motivators[i];
+      const m = ahmcConceptsMeta[i] || ctx.motivators[i];
       const pal = swatchPalette[i];
       return {
         name: m ? `${m.id || `K${i + 1}`} · Pillar` : `Pillar 0${i + 1}`,
-        mood: m ? clean(m.driver, "Chưa có dữ liệu motivator").slice(0, 68) : "Chờ bổ sung motivator từ Strategy / EVG",
+        mood: m ? clean(m.dong_co || m.driver, "Chưa có dữ liệu motivator").slice(0, 68) : "Chờ bổ sung motivator từ Strategy / EVG",
         swatch: pal.swatch,
         dot: pal.dot
       };
@@ -353,12 +380,12 @@
       meta: {
         projectId: clean(ctx.project.id),
         brand: ctx.brandName,
-        product: ctx.productName,
+        product: clean(ahmcTruth.product_display_name) || clean(ctx.productName).replace(/\s*Đầu Tháo Rời/gi, ""),
         sku: ctx.sku,
         category: clean(ctx.s1.category || ctx.stageAnalysis.category, "Chưa phân loại"),
-        priceText: clean(ctx.s1.price_text, "Chưa có giá"),
-        packaging: clean(ctx.s1.packaging, "Chưa mô tả bao bì"),
-        keyMessage: clean(ctx.s2.key_message, "Chưa có key message"),
+        priceText: clean(ahmcTruth.price_text) || clean(ctx.s1.price_text, "Chưa có giá"),
+        packaging: clean(ahmcTruth.packaging_verified) || (ahmcTruth.packaging_slots_clean?.length ? "Hộp giấy trắng Tinh Mơ SƯƠNG MỀM (1 chiếc · xác minh theo S0 #13–#14)" : clean(ctx.s1.packaging, "Chưa mô tả bao bì")),
+        keyMessage: clean(ahmcTruth.key_message_verified) || clean(ctx.s2.key_message, "Chưa có key message").replace(/tháo rời/gi, "liền khối"),
         counterMessage: clean(ctx.s2.counter_message, "Chưa có counter message"),
         complianceRule: clean(ctx.s1.legal, "Chỉ sử dụng claim có nguồn thật; không bịa số liệu hoặc công dụng y tế."),
         productFidelityLock: lockItems.length ? lockItems : ["Giữ đúng hình dáng, màu sắc và nhãn sản phẩm từ ảnh nguồn S0."],
@@ -2390,6 +2417,15 @@
         dot.style.background = colorDotBg(c.conceptRef);
         cTag.append(dot, document.createTextNode(`${c.conceptRef} · ${c.hookId}`));
         topMeta.append(cTag, makeEl("span", "cd-pain-tag", c.painTag));
+        if (c.radarInspiration) {
+          const ri = c.radarInspiration;
+          const platMap = { tiktok_vn: "TikTok VN", douyin: "Douyin", instagram_reels: "IG Reels", facebook_reels: "FB Reels" };
+          const radarPill = makeEl("span", "cd-pain-tag", `📡 Radar · ${platMap[ri.platform] || ri.platform || "4-kênh"} · ${ri.angle_id || ""}${ri.win_index ? ` (Win ${ri.win_index})` : ""}`);
+          radarPill.style.background = "#FDF2E6";
+          radarPill.style.color = "#8C4A1C";
+          radarPill.style.borderColor = "rgba(181,105,69,0.38)";
+          topMeta.append(radarPill);
+        }
         if (c.cloneLineage) {
           const clonePill = makeEl("span", "cd-pain-tag", `🧬 Clone 100% · ${String(c.cloneLineage.source_platform || "").toUpperCase()} · ${c.cloneLineage.source_angle_id || ""}`);
           clonePill.style.background = "#E6F4EE";
@@ -2420,6 +2456,7 @@
           ["Meat:", c.meatScript],
           ["Voiceover:", c.voiceover15s],
           ["AnxietyGo:", c.anxietyGo],
+          ...(c.radarInspiration ? [["Học từ Radar:", `${c.radarInspiration.platform} · #${c.radarInspiration.source_ad_id} (${c.radarInspiration.angle_id} ${c.radarInspiration.angle_name || ""}) · "${c.radarInspiration.source_title || ""}" → ${c.radarInspiration.learned_pattern || ""}`]] : []),
           ...(c.cloneLineage ? [["Clone nguồn:", `${c.cloneLineage.source_platform} · #${c.cloneLineage.source_ad_id} · "${c.cloneLineage.source_ad_title}" (Fit ${c.cloneLineage.fit_score}/100 · ${c.cloneLineage.scenes_count} scenes)`]] : []),
           ["Provenance:", `${c.sourceProvenance} · ${c.imageNote}`]
         ].forEach(([k, v]) => {

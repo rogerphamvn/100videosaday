@@ -30,20 +30,21 @@ const serialized = JSON.stringify(data);
 assert.ok(!serialized.includes('video_url'), 'Must strip expiring signed video_url tokens');
 assert.ok(!serialized.includes('tiktokcdn'), 'Must not hotlink external tiktokcdn URLs');
 
+const SAFE_LOCAL_THUMB_RE = /^\/angle-media\/[A-Za-z0-9_-]{4,60}\.(?:jpg|jpeg|webp|png|avif)$/u;
 const thumbDir = resolve(protoDir, 'angle-media');
-const localThumbs = readdirSync(thumbDir).filter((f) => /^\d{10,25}\.jpg$/u.test(f));
-assert.ok(localThumbs.length >= 60, `Expected >=60 local thumbnails, got ${localThumbs.length}`);
+const localThumbs = readdirSync(thumbDir).filter((f) => /^[A-Za-z0-9_-]{4,60}\.(?:jpg|jpeg|webp|png|avif)$/u.test(f));
+assert.ok(localThumbs.length >= 90, `Expected >=90 local multi-platform thumbnails, got ${localThumbs.length}`);
 
 for (const ad of data.top_ads) {
   if (!ad.platform || ad.platform === 'tiktok_vn' || ad.cover) {
-    assert.match(ad.cover, /^\/angle-media\/\d{10,25}\.jpg$/u, `Top ad ${ad.id} must use local cover`);
+    assert.match(ad.cover, SAFE_LOCAL_THUMB_RE, `Top ad ${ad.id} must use local cover`);
     assert.ok(existsSync(resolve(protoDir, ad.cover.slice(1))), `Missing local thumbnail ${ad.cover}`);
   }
 }
 for (const angle of data.angles) {
   for (const ex of angle.examples || []) {
     if (ex.cover) {
-      assert.match(ex.cover, /^\/angle-media\/\d{10,25}\.jpg$/u, `Example ${ex.id} must use local cover`);
+      assert.match(ex.cover, SAFE_LOCAL_THUMB_RE, `Example ${ex.id} must use local cover`);
       assert.ok(existsSync(resolve(protoDir, ex.cover.slice(1))), `Missing example thumbnail ${ex.cover}`);
     }
   }
@@ -91,8 +92,11 @@ assert.equal(unauthJson.status, 401, '/winning-angles.json must require auth');
 const unauthThumb = await worker.fetch(new Request(`https://studio.example/angle-media/${sampleThumb}`), mockEnv);
 assert.equal(unauthThumb.status, 401, '/angle-media/<id>.jpg must require auth');
 
+const unauthIgThumb = await worker.fetch(new Request('https://studio.example/angle-media/ig_DMmhUPgS9Kj.jpg'), mockEnv);
+assert.equal(unauthIgThumb.status, 401, '/angle-media/ig_<id>.jpg must require auth');
+
 const badThumb = await worker.fetch(new Request('https://studio.example/angle-media/not-valid.jpg'), mockEnv);
-assert.equal(badThumb.status, 404, 'Non-numeric /angle-media paths must return 404');
+assert.equal(badThumb.status, 404, 'Unprefixed non-numeric /angle-media paths must return 404');
 
 const traversalThumb = await worker.fetch(new Request('https://studio.example/angle-media/..%2Fsecrets.jpg'), mockEnv);
 assert.equal(traversalThumb.status, 404, 'Encoded traversal /angle-media paths must return 404');

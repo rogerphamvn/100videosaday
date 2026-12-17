@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Winning Angle Radar — Đa nền tảng (4 kênh)",
-    "captured_at": "2026-12-17 10:02",
+    "captured_at": "2026-12-17 04:00",
     "source": "TikTok Creative Center VN · Douyin · Instagram Reels · Facebook Reels",
     "source_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?period=30&countryCode=VN",
     "country": "VN",
@@ -3464,28 +3464,6 @@
       "platform": "tiktok_vn"
     },
     {
-      "id": "7718500038913150271",
-      "platform": "douyin",
-      "title": "就这样直接看效果吧主打就是一个真实#洗澡刷背神器-#搓澡",
-      "brand": "沐言好物店",
-      "industry": "Beauty & Personal Care",
-      "like": 3211,
-      "views": 0,
-      "ctr": 0,
-      "duration": 22,
-      "win": 0.75,
-      "cover": "",
-      "ad_url": "https://m.douyin.com/share/video/7718500038913150271",
-      "pos": [
-        "A2",
-        "A4",
-        "A9",
-        "A14"
-      ],
-      "metric_status": "public_likes_verified",
-      "source_note": "Douyin public index (2026-12-13) · 3,211 likes reported"
-    },
-    {
       "id": "7351697303952051508",
       "platform": "douyin",
       "title": "升级版更猛更温和！管你什么痘！有它超安心！#brlab小蓝瓶#祛痘#痘肌",
@@ -3496,7 +3474,7 @@
       "ctr": 0,
       "duration": 35,
       "win": 0.9,
-      "cover": "",
+      "cover": "/angle-media/dy_7351697303952051508.webp",
       "ad_url": "https://m.douyin.com/share/video/7351697303952051508",
       "pos": [
         "A11"
@@ -3515,7 +3493,7 @@
       "ctr": 0,
       "duration": 28,
       "win": 0.87,
-      "cover": "",
+      "cover": "/angle-media/dy_7690541018457951538.webp",
       "ad_url": "https://m.douyin.com/share/video/7690541018457951538",
       "pos": [
         "A1",
@@ -3536,7 +3514,7 @@
       "ctr": 0,
       "duration": 30,
       "win": 0.84,
-      "cover": "",
+      "cover": "/angle-media/dy_7710142240886115622.webp",
       "ad_url": "https://m.douyin.com/share/video/7710142240886115622",
       "pos": [
         "A2",
@@ -3548,6 +3526,49 @@
       ],
       "metric_status": "public_likes_verified",
       "source_note": "Douyin public index (2026-11-20) · 29,000 likes reported"
+    },
+    {
+      "id": "7628185595709230399",
+      "platform": "douyin",
+      "title": "经多人测试用后效果显著，特有的BPO祛痘成分赶紧用起来#panoxyl #祛痘",
+      "brand": "PanOxyl海外旗舰店",
+      "industry": "Skincare",
+      "like": 11000,
+      "views": 0,
+      "ctr": 0,
+      "duration": 24,
+      "win": 0.78,
+      "cover": "/angle-media/dy_7628185595709230399.webp",
+      "ad_url": "https://m.douyin.com/share/video/7628185595709230399",
+      "pos": [
+        "A2",
+        "A5",
+        "A18"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Douyin public index (2026-04-13) · 11,000 likes reported"
+    },
+    {
+      "id": "7718500038913150271",
+      "platform": "douyin",
+      "title": "就这样直接看效果吧主打就是一个真实#洗澡刷背神器-#搓澡",
+      "brand": "沐言好物店",
+      "industry": "Beauty & Personal Care",
+      "like": 3211,
+      "views": 0,
+      "ctr": 0,
+      "duration": 22,
+      "win": 0.75,
+      "cover": "/angle-media/dy_7718500038913150271.webp",
+      "ad_url": "https://m.douyin.com/share/video/7718500038913150271",
+      "pos": [
+        "A2",
+        "A4",
+        "A9",
+        "A14"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Douyin public index (2026-12-13) · 3,211 likes reported"
     },
     {
       "id": "7712133028239265060",
@@ -3569,27 +3590,6 @@
       ],
       "metric_status": "public_likes_verified",
       "source_note": "Douyin public index (2026-11-25) · 14,000 likes reported"
-    },
-    {
-      "id": "7628185595709230399",
-      "platform": "douyin",
-      "title": "经多人测试用后效果显著，特有的BPO祛痘成分赶紧用起来#panoxyl #祛痘",
-      "brand": "PanOxyl海外旗舰店",
-      "industry": "Skincare",
-      "like": 11000,
-      "views": 0,
-      "ctr": 0,
-      "duration": 24,
-      "win": 0.78,
-      "cover": "",
-      "ad_url": "https://m.douyin.com/share/video/7628185595709230399",
-      "pos": [
-        "A2",
-        "A5",
-        "A18"
-      ],
-      "metric_status": "public_likes_verified",
-      "source_note": "Douyin public index (2026-04-13) · 11,000 likes reported"
     },
     {
       "id": "7689023887799918309",
@@ -3782,20 +3782,242 @@
       "source_note": "Douyin public index (2026-12-07)"
     },
     {
+      "id": "DNdkhSKRazA",
+      "platform": "instagram_reels",
+      "title": "Dry brushing: because who doesn't want baby dolphin skin and smoother body glow",
+      "brand": "@np.miranda",
+      "industry": "Beauty & Personal Care",
+      "like": 22000,
+      "views": 0,
+      "ctr": 0,
+      "duration": 15,
+      "win": 0.9,
+      "cover": "/angle-media/ig_DNdkhSKRazA.jpg",
+      "ad_url": "https://www.instagram.com/reel/DNdkhSKRazA/",
+      "pos": [
+        "A2",
+        "A5",
+        "A9"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels public index"
+    },
+    {
+      "id": "DMmhUPgS9Kj",
+      "platform": "instagram_reels",
+      "title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
+      "brand": "@vibhutiarora_",
+      "industry": "Beauty & Personal Care",
+      "like": 12000,
+      "views": 0,
+      "ctr": 0,
+      "duration": 18,
+      "win": 0.8719,
+      "cover": "/angle-media/ig_DMmhUPgS9Kj.jpg",
+      "ad_url": "https://www.instagram.com/reel/DMmhUPgS9Kj/",
+      "pos": [
+        "A2",
+        "A8",
+        "A9",
+        "A15"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels public index"
+    },
+    {
+      "id": "DZz_cUztDU0",
+      "platform": "instagram_reels",
+      "title": "Full body dry brushing feels so good!! Honest review after doing this 3-4x a week",
+      "brand": "@thrivewithcandicee",
+      "industry": "Beauty & Personal Care",
+      "like": 1349,
+      "views": 0,
+      "ctr": 0,
+      "duration": 22,
+      "win": 0.8438,
+      "cover": "/angle-media/ig_DZz_cUztDU0.jpg",
+      "ad_url": "https://www.instagram.com/reel/DZz_cUztDU0/",
+      "pos": [
+        "A4",
+        "A9"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels public index"
+    },
+    {
+      "id": "Dg7UuIZx7OS",
+      "platform": "instagram_reels",
+      "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
+      "brand": "@joananlkr",
+      "industry": "Beauty & Personal Care",
+      "like": 288,
+      "views": 0,
+      "ctr": 0,
+      "duration": 28,
+      "win": 0.8156,
+      "cover": "/angle-media/ig_Dg7UuIZx7OS.jpg",
+      "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
+      "pos": [
+        "A9",
+        "A10",
+        "A11",
+        "A12",
+        "A14",
+        "A15",
+        "A18"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels public index"
+    },
+    {
+      "id": "DTyNcGFCB2B",
+      "platform": "instagram_reels",
+      "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
+      "brand": "@millies.ie",
+      "industry": "Beauty & Personal Care",
+      "like": 70,
+      "views": 0,
+      "ctr": 0,
+      "duration": 25,
+      "win": 0.7875,
+      "cover": "/angle-media/ig_DTyNcGFCB2B.jpg",
+      "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
+      "pos": [
+        "A3",
+        "A9",
+        "A10",
+        "A14",
+        "A15"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels public index"
+    },
+    {
+      "id": "Dg8GcXMPIUh",
+      "platform": "instagram_reels",
+      "title": "Your shins and elbows deserve skincare too — dry brush vs body scrub on exfoliation days, shop now",
+      "brand": "@saira.skin",
+      "industry": "Beauty & Personal Care",
+      "like": 28,
+      "views": 0,
+      "ctr": 0,
+      "duration": 20,
+      "win": 0.7594,
+      "cover": "/angle-media/ig_Dg8GcXMPIUh.jpg",
+      "ad_url": "https://www.instagram.com/reel/Dg8GcXMPIUh/",
+      "pos": [
+        "A1",
+        "A2",
+        "A7",
+        "A9",
+        "A10",
+        "A18"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels public index"
+    },
+    {
+      "id": "DgfFLIwoBiu",
+      "platform": "instagram_reels",
+      "title": "Lưng và vai dễ lên mụn ẩn, mụn viêm — da body khô ráp dày sừng cần chăm sóc đúng cách",
+      "brand": "IG Skincare VN",
+      "industry": "Skincare",
+      "like": 26,
+      "views": 0,
+      "ctr": 0,
+      "duration": 22,
+      "win": 0.7312,
+      "cover": "/angle-media/ig_DgfFLIwoBiu.jpg",
+      "ad_url": "https://www.instagram.com/reel/DgfFLIwoBiu/",
+      "pos": [
+        "A1",
+        "A15"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels VN public index"
+    },
+    {
+      "id": "DgBruETQ9Zm",
+      "platform": "instagram_reels",
+      "title": "MỒ HÔI, BỤI BẨN KHIẾN CƠ THỂ NỔI MỤN LƯNG, VIÊM NANG LÔNG? Giải pháp 2 trong 1 làm sạch sâu",
+      "brand": "SevenLab VN",
+      "industry": "Beauty & Personal Care",
+      "like": 17,
+      "views": 0,
+      "ctr": 0,
+      "duration": 18,
+      "win": 0.7031,
+      "cover": "/angle-media/ig_DgBruETQ9Zm.jpg",
+      "ad_url": "https://www.instagram.com/reel/DgBruETQ9Zm/",
+      "pos": [
+        "A1",
+        "A14"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels VN public index"
+    },
+    {
+      "id": "DgzRFPoA241",
+      "platform": "instagram_reels",
+      "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
+      "brand": "@coohe_dk",
+      "industry": "Beauty & Personal Care",
+      "like": 7,
+      "views": 0,
+      "ctr": 0,
+      "duration": 16,
+      "win": 0.675,
+      "cover": "/angle-media/ig_DgzRFPoA241.jpg",
+      "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
+      "pos": [
+        "A1",
+        "A2",
+        "A5",
+        "A9",
+        "A10",
+        "A13",
+        "A14"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels public index"
+    },
+    {
+      "id": "DXQpOvTDxRd",
+      "platform": "instagram_reels",
+      "title": "ĐỪNG ĐỂ NÓ Ở LÌ TRÊN DA — Mụn lưng phát triển mạnh khi da bị bí bách, chăm sóc đúng cách",
+      "brand": "pretty4u.clinic",
+      "industry": "Skincare",
+      "like": 3,
+      "views": 0,
+      "ctr": 0,
+      "duration": 26,
+      "win": 0.6469,
+      "cover": "/angle-media/ig_DXQpOvTDxRd.jpg",
+      "ad_url": "https://www.instagram.com/reel/DXQpOvTDxRd/",
+      "pos": [
+        "A1",
+        "A5",
+        "A8",
+        "A15"
+      ],
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels VN public index (2026-04-17)"
+    },
+    {
       "id": "DQhjuhvkb-K",
       "platform": "instagram_reels",
       "title": "The only dry brushing routine you'll ever need — simple pre-shower exfoliation ritual",
-      "brand": "IG Body Care Creator",
+      "brand": "@chelciemay",
       "industry": "Beauty & Personal Care",
       "like": 0,
       "views": 0,
       "ctr": 0,
       "duration": 24,
       "win": 0.62,
-      "cover": "",
+      "cover": "/angle-media/ig_DQhjuhvkb-K.jpg",
       "ad_url": "https://www.instagram.com/reel/DQhjuhvkb-K/",
       "pos": [
-        "A3",
+        "A2",
         "A9",
         "A10",
         "A14",
@@ -3805,174 +4027,67 @@
       "source_note": "Instagram Reels public index · no public CTR/like exposed"
     },
     {
-      "id": "DMmhUPgS9Kj",
+      "id": "DWS6hXYiUce",
       "platform": "instagram_reels",
-      "title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
-      "brand": "IG Body Care Creator",
-      "industry": "Beauty & Personal Care",
-      "like": 0,
+      "title": "Sẹo, thâm, mụn lưng lâu năm — vì sao chăm sóc da lưng định kỳ lại quan trọng #miaclinic",
+      "brand": "mia.clinicdermatology",
+      "industry": "Skincare",
+      "like": 1,
       "views": 0,
       "ctr": 0,
-      "duration": 18,
-      "win": 0.608,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/DMmhUPgS9Kj/",
+      "duration": 30,
+      "win": 0.6188,
+      "cover": "/angle-media/ig_DWS6hXYiUce.jpg",
+      "ad_url": "https://www.instagram.com/reel/DWS6hXYiUce/",
       "pos": [
-        "A8",
-        "A9",
-        "A11",
+        "A1",
+        "A3",
+        "A5",
         "A15"
       ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels public index"
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels VN public index (2026-03-24)"
     },
     {
-      "id": "DNdkhSKRazA",
+      "id": "DgwaYKPJgQt",
       "platform": "instagram_reels",
-      "title": "Dry brushing: because who doesn't want baby dolphin skin and smoother body glow",
-      "brand": "IG Body Care Creator",
+      "title": "Sữa tắm serum dưỡng da & tẩy tế bào chết body sáng mịn — review trải nghiệm thật",
+      "brand": "thuongp02",
       "industry": "Beauty & Personal Care",
-      "like": 0,
+      "like": 1,
       "views": 0,
       "ctr": 0,
-      "duration": 15,
-      "win": 0.596,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/DNdkhSKRazA/",
-      "pos": [
-        "A2",
-        "A9"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels public index"
-    },
-    {
-      "id": "DZz_cUztDU0",
-      "platform": "instagram_reels",
-      "title": "Full body dry brushing feels so good!! Honest review after doing this 3-4x a week",
-      "brand": "IG Body Care Creator",
-      "industry": "Beauty & Personal Care",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 22,
-      "win": 0.584,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/DZz_cUztDU0/",
+      "duration": 19,
+      "win": 0.6188,
+      "cover": "/angle-media/ig_DgwaYKPJgQt.jpg",
+      "ad_url": "https://www.instagram.com/reel/DgwaYKPJgQt/",
       "pos": [
         "A2",
         "A4",
-        "A9"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels public index"
-    },
-    {
-      "id": "Dg7UuIZx7OS",
-      "platform": "instagram_reels",
-      "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
-      "brand": "IG Wellness Creator",
-      "industry": "Beauty & Personal Care",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 28,
-      "win": 0.572,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
-      "pos": [
         "A9",
-        "A11",
-        "A12",
-        "A14",
-        "A15",
-        "A18"
+        "A16"
       ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels public index"
-    },
-    {
-      "id": "DgzRFPoA241",
-      "platform": "instagram_reels",
-      "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
-      "brand": "Body Brush Brand",
-      "industry": "Beauty & Personal Care",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 16,
-      "win": 0.56,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
-      "pos": [
-        "A2",
-        "A9",
-        "A10",
-        "A13"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels public index"
-    },
-    {
-      "id": "Dg8GcXMPIUh",
-      "platform": "instagram_reels",
-      "title": "Your shins and elbows deserve skincare too — dry brush vs body scrub on exfoliation days, shop now",
-      "brand": "IG Body Care Brand",
-      "industry": "Beauty & Personal Care",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 20,
-      "win": 0.548,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/Dg8GcXMPIUh/",
-      "pos": [
-        "A7",
-        "A9",
-        "A18"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels public index"
-    },
-    {
-      "id": "DTyNcGFCB2B",
-      "platform": "instagram_reels",
-      "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
-      "brand": "IG Wellness Creator",
-      "industry": "Beauty & Personal Care",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 25,
-      "win": 0.536,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
-      "pos": [
-        "A3",
-        "A9",
-        "A10",
-        "A15"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels public index"
+      "metric_status": "public_likes_verified",
+      "source_note": "Instagram Reels VN public index (2026-12-09)"
     },
     {
       "id": "DYNHOWexNXj",
       "platform": "instagram_reels",
       "title": "Dry brushing tutorial YOU NEED TO KNOW SIS — how to brush gentle for smooth glowing skin",
-      "brand": "IG Beauty Creator",
+      "brand": "@puretropix",
       "industry": "Beauty & Personal Care",
       "like": 0,
       "views": 0,
       "ctr": 0,
       "duration": 21,
       "win": 0.524,
-      "cover": "",
+      "cover": "/angle-media/ig_DYNHOWexNXj.jpg",
       "ad_url": "https://www.instagram.com/reel/DYNHOWexNXj/",
       "pos": [
         "A2",
         "A9",
         "A11",
+        "A14",
         "A15"
       ],
       "metric_status": "indexed_no_public_ctr",
@@ -3989,32 +4104,12 @@
       "ctr": 0,
       "duration": 24,
       "win": 0.512,
-      "cover": "",
+      "cover": "/angle-media/ig_Dgy7SHLIQfi.jpg",
       "ad_url": "https://www.instagram.com/reel/Dgy7SHLIQfi/",
       "pos": [
         "A2",
         "A8",
         "A9",
-        "A15"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels VN public index"
-    },
-    {
-      "id": "DgfFLIwoBiu",
-      "platform": "instagram_reels",
-      "title": "Lưng và vai dễ lên mụn ẩn, mụn viêm — da body khô ráp dày sừng cần chăm sóc đúng cách",
-      "brand": "IG Skincare VN",
-      "industry": "Skincare",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 22,
-      "win": 0.5,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/DgfFLIwoBiu/",
-      "pos": [
-        "A1",
         "A15"
       ],
       "metric_status": "indexed_no_public_ctr",
@@ -4031,146 +4126,16 @@
       "ctr": 0,
       "duration": 20,
       "win": 0.488,
-      "cover": "",
+      "cover": "/angle-media/ig_DgwMRa1ydHF.jpg",
       "ad_url": "https://www.instagram.com/reel/DgwMRa1ydHF/",
       "pos": [
         "A1",
-        "A2",
         "A5",
         "A6",
         "A11"
       ],
       "metric_status": "indexed_no_public_ctr",
       "source_note": "Instagram Reels VN public index"
-    },
-    {
-      "id": "DgBruETQ9Zm",
-      "platform": "instagram_reels",
-      "title": "MỒ HÔI, BỤI BẨN KHIẾN CƠ THỂ NỔI MỤN LƯNG, VIÊM NANG LÔNG? Giải pháp 2 trong 1 làm sạch sâu",
-      "brand": "SevenLab VN",
-      "industry": "Beauty & Personal Care",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 18,
-      "win": 0.476,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/DgBruETQ9Zm/",
-      "pos": [
-        "A1",
-        "A9",
-        "A14"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels VN public index"
-    },
-    {
-      "id": "DXQpOvTDxRd",
-      "platform": "instagram_reels",
-      "title": "ĐỪNG ĐỂ NÓ Ở LÌ TRÊN DA — Mụn lưng phát triển mạnh khi da bị bí bách, chăm sóc đúng cách",
-      "brand": "pretty4u.clinic",
-      "industry": "Skincare",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 26,
-      "win": 0.464,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/DXQpOvTDxRd/",
-      "pos": [
-        "A1",
-        "A2",
-        "A8",
-        "A15"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels VN public index (2026-04-17)"
-    },
-    {
-      "id": "DWS6hXYiUce",
-      "platform": "instagram_reels",
-      "title": "Sẹo, thâm, mụn lưng lâu năm — vì sao chăm sóc da lưng định kỳ lại quan trọng #miaclinic",
-      "brand": "mia.clinicdermatology",
-      "industry": "Skincare",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 30,
-      "win": 0.452,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/DWS6hXYiUce/",
-      "pos": [
-        "A1",
-        "A3",
-        "A5",
-        "A15"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels VN public index (2026-03-24)"
-    },
-    {
-      "id": "DgwaYKPJgQt",
-      "platform": "instagram_reels",
-      "title": "Sữa tắm serum dưỡng da & tẩy tế bào chết body sáng mịn — review trải nghiệm thật",
-      "brand": "thuongp02",
-      "industry": "Beauty & Personal Care",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 19,
-      "win": 0.44,
-      "cover": "",
-      "ad_url": "https://www.instagram.com/reel/DgwaYKPJgQt/",
-      "pos": [
-        "A2",
-        "A4",
-        "A9",
-        "A16"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Instagram Reels VN public index (2026-12-09)"
-    },
-    {
-      "id": "1698534094203665",
-      "platform": "facebook_reels",
-      "title": "Vì sao phụ nữ gần 40 tuổi mới vội vàng chăm sóc da — #SkincareTốiGiản câu chuyện phụ nữ hiện đại",
-      "brand": "hue.ptskincare",
-      "industry": "Skincare",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 34,
-      "win": 0.62,
-      "cover": "",
-      "ad_url": "https://www.facebook.com/hue.ptskincare/videos/v%C3%AC-sao-ph%E1%BB%A5-n%E1%BB%AF-g%E1%BA%A7n-40-tu%E1%BB%95i-m%E1%BB%9Bi-v%E1%BB%99i-v%C3%A0ng-ch%C4%83m-s%C3%B3c-da-skincaret%E1%BB%91igi%E1%BA%A3n-ph%E1%BB%A5n%E1%BB%AFhi%E1%BB%87n%C4%91%E1%BA%A1i-/1698534094203665/",
-      "pos": [
-        "A3",
-        "A12"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Facebook Video/Reels VN public index"
-    },
-    {
-      "id": "929877455263792",
-      "platform": "facebook_reels",
-      "title": "Tại sao khách hàng lại chọn nhà bác sĩ da liễu Ngọc Hà? Quy trình chăm sóc da chuyên sâu",
-      "brand": "Bác Sĩ Ngọc Hà",
-      "industry": "Skincare",
-      "like": 0,
-      "views": 0,
-      "ctr": 0,
-      "duration": 45,
-      "win": 0.608,
-      "cover": "",
-      "ad_url": "https://www.facebook.com/bacsidalieungocha/videos/t%E1%BA%A1i-sao-kh%C3%A1ch-h%C3%A0ng-l%E1%BA%A1i-ch%E1%BB%8Dn-nh%C3%A0-b%C3%A1c-s%C4%A9-h%C3%A0/929877455263792/",
-      "pos": [
-        "A3",
-        "A5",
-        "A12",
-        "A15"
-      ],
-      "metric_status": "indexed_no_public_ctr",
-      "source_note": "Facebook Video/Reels VN public index"
     },
     {
       "id": "966028994731106",
@@ -4183,7 +4148,7 @@
       "ctr": 0,
       "duration": 29,
       "win": 0.8,
-      "cover": "",
+      "cover": "/angle-media/fb_966028994731106.jpg",
       "ad_url": "https://www.facebook.com/gumivn.official/videos/kh%C4%83n-%C6%B0%E1%BB%9Bt-lau-gi%C3%A0y-nh%C3%A0-gumi-s%E1%BA%BD-gi%C3%BAp-b%E1%BA%A1n-d%E1%BB%85-d%C3%A0ng-v%E1%BB%87-sinh-gi%C3%A0y-%E1%BB%9F-b%E1%BA%A5t-c%E1%BB%A9-%C4%91%C3%A2u-gumi-kh/966028994731106/",
       "pos": [
         "A9",
@@ -4204,15 +4169,58 @@
       "ctr": 0,
       "duration": 38,
       "win": 0.7708,
-      "cover": "",
+      "cover": "/angle-media/fb_259512363299319.jpg",
       "ad_url": "https://www.facebook.com/thanhthanhspalo133pdp/videos/thanh-thanh-spa-%C4%91%E1%BB%8Ba-ch%E1%BB%89-l%C3%B4-133-kqh-phan-%C4%91%C3%ACnh-ph%C3%B9ng-ph%C6%B0%E1%BB%9Dng-2-tp-%C4%91%C3%A0-l%E1%BA%A1t-s%E1%BB%91-c%C5%A9-2872/259512363299319/",
       "pos": [
         "A1",
         "A4",
+        "A5",
         "A16"
       ],
       "metric_status": "public_views_verified",
       "source_note": "Facebook Video/Reels VN public index · 264 views reported"
+    },
+    {
+      "id": "1698534094203665",
+      "platform": "facebook_reels",
+      "title": "Vì sao phụ nữ gần 40 tuổi mới vội vàng chăm sóc da — #SkincareTốiGiản câu chuyện phụ nữ hiện đại",
+      "brand": "hue.ptskincare",
+      "industry": "Skincare",
+      "like": 0,
+      "views": 0,
+      "ctr": 0,
+      "duration": 34,
+      "win": 0.62,
+      "cover": "/angle-media/fb_1698534094203665.avif",
+      "ad_url": "https://www.facebook.com/hue.ptskincare/videos/v%C3%AC-sao-ph%E1%BB%A5-n%E1%BB%AF-g%E1%BA%A7n-40-tu%E1%BB%95i-m%E1%BB%9Bi-v%E1%BB%99i-v%C3%A0ng-ch%C4%83m-s%C3%B3c-da-skincaret%E1%BB%91igi%E1%BA%A3n-ph%E1%BB%A5n%E1%BB%AFhi%E1%BB%87n%C4%91%E1%BA%A1i-/1698534094203665/",
+      "pos": [
+        "A3",
+        "A12"
+      ],
+      "metric_status": "indexed_no_public_ctr",
+      "source_note": "Facebook Video/Reels VN public index"
+    },
+    {
+      "id": "929877455263792",
+      "platform": "facebook_reels",
+      "title": "Tại sao khách hàng lại chọn nhà bác sĩ da liễu Ngọc Hà? Quy trình chăm sóc da chuyên sâu",
+      "brand": "Bác Sĩ Ngọc Hà",
+      "industry": "Skincare",
+      "like": 0,
+      "views": 0,
+      "ctr": 0,
+      "duration": 45,
+      "win": 0.608,
+      "cover": "/angle-media/fb_929877455263792.avif",
+      "ad_url": "https://www.facebook.com/bacsidalieungocha/videos/t%E1%BA%A1i-sao-kh%C3%A1ch-h%C3%A0ng-l%E1%BA%A1i-ch%E1%BB%8Dn-nh%C3%A0-b%C3%A1c-s%C4%A9-h%C3%A0/929877455263792/",
+      "pos": [
+        "A3",
+        "A5",
+        "A12",
+        "A15"
+      ],
+      "metric_status": "indexed_no_public_ctr",
+      "source_note": "Facebook Video/Reels VN public index"
     },
     {
       "id": "1150559150245253",
@@ -4225,7 +4233,7 @@
       "ctr": 0,
       "duration": 26,
       "win": 0.572,
-      "cover": "",
+      "cover": "/angle-media/fb_1150559150245253.avif",
       "ad_url": "https://www.facebook.com/huong.giang.3720190/videos/c%C3%A1c-b%C3%A1c-%C6%A1i-nh%C3%A0-em-giang-c%C3%B3-th%C3%AAm-s%E1%BA%A3n-ph%E1%BA%A9m-choi-th%C6%B0%C6%A1ng-hi%E1%BB%87u-vi%E1%BB%87t-nam-%C4%91%C3%A2y-%E1%BA%A1-g%E1%BB%99i-x%E1%BA%A3/1150559150245253/",
       "pos": [
         "A3",
@@ -4245,7 +4253,7 @@
       "ctr": 0,
       "duration": 18,
       "win": 0.56,
-      "cover": "",
+      "cover": "/angle-media/fb_1772581000456427.jpg",
       "ad_url": "https://www.facebook.com/MKBeautyTipsTutorials/videos/watch-this-makeup-melt-away-taking-off-a-full-face-of-makeup-doesnt-have-to-be-a/1772581000456427/",
       "pos": [
         "A9",
@@ -4265,7 +4273,7 @@
       "ctr": 0,
       "duration": 25,
       "win": 0.548,
-      "cover": "",
+      "cover": "/angle-media/fb_955753707408665.jpg",
       "ad_url": "https://www.facebook.com/100064844256622/videos/my-go-to-for-a-glowy-fresh-night-out-enashaolivia-hygienetips/955753707408665/",
       "pos": [
         "A2",
@@ -4287,7 +4295,7 @@
       "ctr": 0,
       "duration": 15,
       "win": 0.536,
-      "cover": "",
+      "cover": "/angle-media/fb_1504928381218475.jpg",
       "ad_url": "https://www.facebook.com/AloetteCosmetics/videos/add-a-little-color-hydration-with-aloekiss-save-30-during-the-12-days-of-aloette/1504928381218475/",
       "pos": [
         "A6",
@@ -4307,7 +4315,7 @@
       "ctr": 0,
       "duration": 27,
       "win": 0.524,
-      "cover": "",
+      "cover": "/angle-media/fb_506464138259579.jpg",
       "ad_url": "https://www.facebook.com/junessarendonphotography/videos/part-3-the-icepop-eye-rf-wand-%EF%B8%8F%EF%B8%8Fthis-tiny-device-is-full-of-amazing-benefits-for/506464138259579/",
       "pos": [
         "A2",
@@ -4329,11 +4337,9 @@
       "ctr": 0,
       "duration": 15,
       "win": 0.512,
-      "cover": "",
+      "cover": "/angle-media/fb_372286008485102.jpg",
       "ad_url": "https://www.facebook.com/contourcube/videos/this-is-your-sign-to-take-the-leap-and-do-what-makes-you-happy-contour-cube-is-a/372286008485102/",
       "pos": [
-        "A6",
-        "A9",
         "A10",
         "A12",
         "A15"
@@ -4352,7 +4358,7 @@
       "ctr": 0,
       "duration": 22,
       "win": 0.5,
-      "cover": "",
+      "cover": "/angle-media/fb_164376653013743.jpg",
       "ad_url": "https://www.facebook.com/100087415759016/videos/the-goat-of-ingredients-tretinoin-skincare-retinol/164376653013743/",
       "pos": [
         "A5"
@@ -4371,10 +4377,11 @@
       "ctr": 0,
       "duration": 20,
       "win": 0.488,
-      "cover": "",
+      "cover": "/angle-media/fb_941178441134032.jpg",
       "ad_url": "https://www.facebook.com/btexointment1942/videos/endless-heatendless-sweatendless-itchingpolice-trafficpolice-railways-indianrail/941178441134032/",
       "pos": [
         "A1",
+        "A10",
         "A11"
       ],
       "metric_status": "indexed_no_public_ctr",
@@ -4438,7 +4445,7 @@
       "top_angle_id": "A12",
       "top_angle": "Câu chuyện – nhân vật – đồng cảm",
       "top_angle_index": 56,
-      "updated_at": "2026-12-16 03:22",
+      "updated_at": "2026-12-17 10:02",
       "angles": [
         {
           "id": "A12",
@@ -7795,7 +7802,7 @@
       "top_angle_id": "A18",
       "top_angle": "Chốt đơn – CTA trực tiếp",
       "top_angle_index": 78,
-      "updated_at": "2026-12-17 10:02",
+      "updated_at": "2026-12-17 04:02",
       "angles": [
         {
           "id": "A12",
@@ -7999,7 +8006,7 @@
               "ctr": 0,
               "duration": 35,
               "win": 0.9,
-              "cover": "",
+              "cover": "/angle-media/dy_7351697303952051508.webp",
               "ad_url": "https://m.douyin.com/share/video/7351697303952051508",
               "pos": [
                 "A11"
@@ -8018,7 +8025,7 @@
               "ctr": 0,
               "duration": 30,
               "win": 0.84,
-              "cover": "",
+              "cover": "/angle-media/dy_7710142240886115622.webp",
               "ad_url": "https://m.douyin.com/share/video/7710142240886115622",
               "pos": [
                 "A2",
@@ -8110,7 +8117,7 @@
               "ctr": 0,
               "duration": 24,
               "win": 0.78,
-              "cover": "",
+              "cover": "/angle-media/dy_7628185595709230399.webp",
               "ad_url": "https://m.douyin.com/share/video/7628185595709230399",
               "pos": [
                 "A2",
@@ -8160,7 +8167,7 @@
               "ctr": 0,
               "duration": 30,
               "win": 0.84,
-              "cover": "",
+              "cover": "/angle-media/dy_7710142240886115622.webp",
               "ad_url": "https://m.douyin.com/share/video/7710142240886115622",
               "pos": [
                 "A2",
@@ -8184,7 +8191,7 @@
               "ctr": 0,
               "duration": 24,
               "win": 0.78,
-              "cover": "",
+              "cover": "/angle-media/dy_7628185595709230399.webp",
               "ad_url": "https://m.douyin.com/share/video/7628185595709230399",
               "pos": [
                 "A2",
@@ -8205,7 +8212,7 @@
               "ctr": 0,
               "duration": 22,
               "win": 0.75,
-              "cover": "",
+              "cover": "/angle-media/dy_7718500038913150271.webp",
               "ad_url": "https://m.douyin.com/share/video/7718500038913150271",
               "pos": [
                 "A2",
@@ -8362,7 +8369,7 @@
               "ctr": 0,
               "duration": 30,
               "win": 0.84,
-              "cover": "",
+              "cover": "/angle-media/dy_7710142240886115622.webp",
               "ad_url": "https://m.douyin.com/share/video/7710142240886115622",
               "pos": [
                 "A2",
@@ -8574,7 +8581,7 @@
               "ctr": 0,
               "duration": 30,
               "win": 0.84,
-              "cover": "",
+              "cover": "/angle-media/dy_7710142240886115622.webp",
               "ad_url": "https://m.douyin.com/share/video/7710142240886115622",
               "pos": [
                 "A2",
@@ -8598,7 +8605,7 @@
               "ctr": 0,
               "duration": 24,
               "win": 0.78,
-              "cover": "",
+              "cover": "/angle-media/dy_7628185595709230399.webp",
               "ad_url": "https://m.douyin.com/share/video/7628185595709230399",
               "pos": [
                 "A2",
@@ -8668,7 +8675,7 @@
               "ctr": 0,
               "duration": 28,
               "win": 0.87,
-              "cover": "",
+              "cover": "/angle-media/dy_7690541018457951538.webp",
               "ad_url": "https://m.douyin.com/share/video/7690541018457951538",
               "pos": [
                 "A1",
@@ -8798,7 +8805,7 @@
               "ctr": 0,
               "duration": 22,
               "win": 0.75,
-              "cover": "",
+              "cover": "/angle-media/dy_7718500038913150271.webp",
               "ad_url": "https://m.douyin.com/share/video/7718500038913150271",
               "pos": [
                 "A2",
@@ -8884,7 +8891,7 @@
               "ctr": 0,
               "duration": 28,
               "win": 0.87,
-              "cover": "",
+              "cover": "/angle-media/dy_7690541018457951538.webp",
               "ad_url": "https://m.douyin.com/share/video/7690541018457951538",
               "pos": [
                 "A1",
@@ -8905,7 +8912,7 @@
               "ctr": 0,
               "duration": 30,
               "win": 0.84,
-              "cover": "",
+              "cover": "/angle-media/dy_7710142240886115622.webp",
               "ad_url": "https://m.douyin.com/share/video/7710142240886115622",
               "pos": [
                 "A2",
@@ -8929,7 +8936,7 @@
               "ctr": 0,
               "duration": 22,
               "win": 0.75,
-              "cover": "",
+              "cover": "/angle-media/dy_7718500038913150271.webp",
               "ad_url": "https://m.douyin.com/share/video/7718500038913150271",
               "pos": [
                 "A2",
@@ -9016,7 +9023,7 @@
               "ctr": 0,
               "duration": 28,
               "win": 0.87,
-              "cover": "",
+              "cover": "/angle-media/dy_7690541018457951538.webp",
               "ad_url": "https://m.douyin.com/share/video/7690541018457951538",
               "pos": [
                 "A1",
@@ -9037,7 +9044,7 @@
               "ctr": 0,
               "duration": 30,
               "win": 0.84,
-              "cover": "",
+              "cover": "/angle-media/dy_7710142240886115622.webp",
               "ad_url": "https://m.douyin.com/share/video/7710142240886115622",
               "pos": [
                 "A2",
@@ -9225,7 +9232,7 @@
               "ctr": 0,
               "duration": 22,
               "win": 0.75,
-              "cover": "",
+              "cover": "/angle-media/dy_7718500038913150271.webp",
               "ad_url": "https://m.douyin.com/share/video/7718500038913150271",
               "pos": [
                 "A2",
@@ -9350,28 +9357,6 @@
       ],
       "ads": [
         {
-          "id": "7718500038913150271",
-          "platform": "douyin",
-          "title": "就这样直接看效果吧主打就是一个真实#洗澡刷背神器-#搓澡",
-          "brand": "沐言好物店",
-          "industry": "Beauty & Personal Care",
-          "like": 3211,
-          "views": 0,
-          "ctr": 0,
-          "duration": 22,
-          "win": 0.75,
-          "cover": "",
-          "ad_url": "https://m.douyin.com/share/video/7718500038913150271",
-          "pos": [
-            "A2",
-            "A4",
-            "A9",
-            "A14"
-          ],
-          "metric_status": "public_likes_verified",
-          "source_note": "Douyin public index (2026-12-13) · 3,211 likes reported"
-        },
-        {
           "id": "7351697303952051508",
           "platform": "douyin",
           "title": "升级版更猛更温和！管你什么痘！有它超安心！#brlab小蓝瓶#祛痘#痘肌",
@@ -9382,7 +9367,7 @@
           "ctr": 0,
           "duration": 35,
           "win": 0.9,
-          "cover": "",
+          "cover": "/angle-media/dy_7351697303952051508.webp",
           "ad_url": "https://m.douyin.com/share/video/7351697303952051508",
           "pos": [
             "A11"
@@ -9401,7 +9386,7 @@
           "ctr": 0,
           "duration": 28,
           "win": 0.87,
-          "cover": "",
+          "cover": "/angle-media/dy_7690541018457951538.webp",
           "ad_url": "https://m.douyin.com/share/video/7690541018457951538",
           "pos": [
             "A1",
@@ -9422,7 +9407,7 @@
           "ctr": 0,
           "duration": 30,
           "win": 0.84,
-          "cover": "",
+          "cover": "/angle-media/dy_7710142240886115622.webp",
           "ad_url": "https://m.douyin.com/share/video/7710142240886115622",
           "pos": [
             "A2",
@@ -9434,6 +9419,49 @@
           ],
           "metric_status": "public_likes_verified",
           "source_note": "Douyin public index (2026-11-20) · 29,000 likes reported"
+        },
+        {
+          "id": "7628185595709230399",
+          "platform": "douyin",
+          "title": "经多人测试用后效果显著，特有的BPO祛痘成分赶紧用起来#panoxyl #祛痘",
+          "brand": "PanOxyl海外旗舰店",
+          "industry": "Skincare",
+          "like": 11000,
+          "views": 0,
+          "ctr": 0,
+          "duration": 24,
+          "win": 0.78,
+          "cover": "/angle-media/dy_7628185595709230399.webp",
+          "ad_url": "https://m.douyin.com/share/video/7628185595709230399",
+          "pos": [
+            "A2",
+            "A5",
+            "A18"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Douyin public index (2026-04-13) · 11,000 likes reported"
+        },
+        {
+          "id": "7718500038913150271",
+          "platform": "douyin",
+          "title": "就这样直接看效果吧主打就是一个真实#洗澡刷背神器-#搓澡",
+          "brand": "沐言好物店",
+          "industry": "Beauty & Personal Care",
+          "like": 3211,
+          "views": 0,
+          "ctr": 0,
+          "duration": 22,
+          "win": 0.75,
+          "cover": "/angle-media/dy_7718500038913150271.webp",
+          "ad_url": "https://m.douyin.com/share/video/7718500038913150271",
+          "pos": [
+            "A2",
+            "A4",
+            "A9",
+            "A14"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Douyin public index (2026-12-13) · 3,211 likes reported"
         },
         {
           "id": "7712133028239265060",
@@ -9455,27 +9483,6 @@
           ],
           "metric_status": "public_likes_verified",
           "source_note": "Douyin public index (2026-11-25) · 14,000 likes reported"
-        },
-        {
-          "id": "7628185595709230399",
-          "platform": "douyin",
-          "title": "经多人测试用后效果显著，特有的BPO祛痘成分赶紧用起来#panoxyl #祛痘",
-          "brand": "PanOxyl海外旗舰店",
-          "industry": "Skincare",
-          "like": 11000,
-          "views": 0,
-          "ctr": 0,
-          "duration": 24,
-          "win": 0.78,
-          "cover": "",
-          "ad_url": "https://m.douyin.com/share/video/7628185595709230399",
-          "pos": [
-            "A2",
-            "A5",
-            "A18"
-          ],
-          "metric_status": "public_likes_verified",
-          "source_note": "Douyin public index (2026-04-13) · 11,000 likes reported"
         },
         {
           "id": "7689023887799918309",
@@ -9679,11 +9686,11 @@
       "classified_count": 16,
       "labeled": 16,
       "beauty_ads": 16,
-      "avg_win_index": 53,
-      "top_angle_id": "A10",
-      "top_angle": "Trend – vibe – POV / meme",
-      "top_angle_index": 57,
-      "updated_at": "2026-12-17 10:02",
+      "avg_win_index": 69,
+      "top_angle_id": "A12",
+      "top_angle": "Câu chuyện – nhân vật – đồng cảm",
+      "top_angle_index": 82,
+      "updated_at": "2026-12-17 04:02",
       "angles": [
         {
           "id": "A12",
@@ -9692,11 +9699,11 @@
           "desc": "Kể chuyện một người: làm mẹ, sau sinh, tuổi 3x, gia đình, từng thiếu tự tin… để khán giả thấy mình trong đó.",
           "count": 1,
           "share": 0.063,
-          "avg_win": 0.572,
-          "win_index": 57,
+          "avg_win": 0.816,
+          "win_index": 82,
           "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
+          "median_like": 288,
+          "top10_rate": 1,
           "beauty_count": 1,
           "beauty_share": 0.063,
           "industry_mix": [
@@ -9712,24 +9719,25 @@
               "id": "Dg7UuIZx7OS",
               "platform": "instagram_reels",
               "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
-              "brand": "IG Wellness Creator",
+              "brand": "@joananlkr",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 288,
               "views": 0,
               "ctr": 0,
               "duration": 28,
-              "win": 0.572,
-              "cover": "",
+              "win": 0.8156,
+              "cover": "/angle-media/ig_Dg7UuIZx7OS.jpg",
               "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
               "pos": [
                 "A9",
+                "A10",
                 "A11",
                 "A12",
                 "A14",
                 "A15",
                 "A18"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             }
           ]
@@ -9758,87 +9766,67 @@
           "name": "Thành phần – an toàn – tự nhiên",
           "short": "Safety / natural",
           "desc": "Trấn an bằng thành phần: thiên nhiên, lành tính, dịu nhẹ, không cồn, thuần chay, an toàn cho bà bầu/trẻ nhỏ.",
-          "count": 4,
-          "share": 0.25,
-          "avg_win": 0.548,
-          "win_index": 55,
+          "count": 3,
+          "share": 0.188,
+          "avg_win": 0.609,
+          "win_index": 61,
           "avg_ctr": 0,
           "median_like": 0,
-          "top10_rate": 0,
-          "beauty_count": 4,
-          "beauty_share": 0.25,
+          "top10_rate": 0.33,
+          "beauty_count": 3,
+          "beauty_share": 0.188,
           "industry_mix": [
             {
               "name": "Beauty & Personal Care",
-              "count": 4
+              "count": 3
             }
           ],
           "coverage": "partial",
           "coverage_note": "Claim–Proof + RTB; thiếu angle \"an toàn/thành phần\" ở S1/S3",
           "examples": [
             {
-              "id": "DMmhUPgS9Kj",
-              "platform": "instagram_reels",
-              "title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
-              "brand": "IG Body Care Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 18,
-              "win": 0.608,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DMmhUPgS9Kj/",
-              "pos": [
-                "A8",
-                "A9",
-                "A11",
-                "A15"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index"
-            },
-            {
               "id": "Dg7UuIZx7OS",
               "platform": "instagram_reels",
               "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
-              "brand": "IG Wellness Creator",
+              "brand": "@joananlkr",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 288,
               "views": 0,
               "ctr": 0,
               "duration": 28,
-              "win": 0.572,
-              "cover": "",
+              "win": 0.8156,
+              "cover": "/angle-media/ig_Dg7UuIZx7OS.jpg",
               "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
               "pos": [
                 "A9",
+                "A10",
                 "A11",
                 "A12",
                 "A14",
                 "A15",
                 "A18"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             },
             {
               "id": "DYNHOWexNXj",
               "platform": "instagram_reels",
               "title": "Dry brushing tutorial YOU NEED TO KNOW SIS — how to brush gentle for smooth glowing skin",
-              "brand": "IG Beauty Creator",
+              "brand": "@puretropix",
               "industry": "Beauty & Personal Care",
               "like": 0,
               "views": 0,
               "ctr": 0,
               "duration": 21,
               "win": 0.524,
-              "cover": "",
+              "cover": "/angle-media/ig_DYNHOWexNXj.jpg",
               "ad_url": "https://www.instagram.com/reel/DYNHOWexNXj/",
               "pos": [
                 "A2",
                 "A9",
                 "A11",
+                "A14",
                 "A15"
               ],
               "metric_status": "indexed_no_public_ctr",
@@ -9855,11 +9843,10 @@
               "ctr": 0,
               "duration": 20,
               "win": 0.488,
-              "cover": "",
+              "cover": "/angle-media/ig_DgwMRa1ydHF.jpg",
               "ad_url": "https://www.instagram.com/reel/DgwMRa1ydHF/",
               "pos": [
                 "A1",
-                "A2",
                 "A5",
                 "A6",
                 "A11"
@@ -9876,11 +9863,11 @@
           "desc": "CTA thẳng vào đơn: nhắn tin, inbox, link giỏ hàng, nhấp, mua ngay, đặt hàng, shop, hotline.",
           "count": 2,
           "share": 0.125,
-          "avg_win": 0.56,
-          "win_index": 56,
+          "avg_win": 0.787,
+          "win_index": 79,
           "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
+          "median_like": 288,
+          "top10_rate": 0.5,
           "beauty_count": 2,
           "beauty_share": 0.125,
           "industry_mix": [
@@ -9896,45 +9883,49 @@
               "id": "Dg7UuIZx7OS",
               "platform": "instagram_reels",
               "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
-              "brand": "IG Wellness Creator",
+              "brand": "@joananlkr",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 288,
               "views": 0,
               "ctr": 0,
               "duration": 28,
-              "win": 0.572,
-              "cover": "",
+              "win": 0.8156,
+              "cover": "/angle-media/ig_Dg7UuIZx7OS.jpg",
               "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
               "pos": [
                 "A9",
+                "A10",
                 "A11",
                 "A12",
                 "A14",
                 "A15",
                 "A18"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             },
             {
               "id": "Dg8GcXMPIUh",
               "platform": "instagram_reels",
               "title": "Your shins and elbows deserve skincare too — dry brush vs body scrub on exfoliation days, shop now",
-              "brand": "IG Body Care Brand",
+              "brand": "@saira.skin",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 28,
               "views": 0,
               "ctr": 0,
               "duration": 20,
-              "win": 0.548,
-              "cover": "",
+              "win": 0.7594,
+              "cover": "/angle-media/ig_Dg8GcXMPIUh.jpg",
               "ad_url": "https://www.instagram.com/reel/Dg8GcXMPIUh/",
               "pos": [
+                "A1",
+                "A2",
                 "A7",
                 "A9",
+                "A10",
                 "A18"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             }
           ]
@@ -9946,21 +9937,17 @@
           "desc": "Cho thấy kết quả thật sau khi dùng (sau 7/28 ngày, trước–sau, lột xác) — bằng chứng thay vì lời hứa.",
           "count": 8,
           "share": 0.5,
-          "avg_win": 0.521,
-          "win_index": 52,
+          "avg_win": 0.685,
+          "win_index": 69,
           "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
+          "median_like": 7,
+          "top10_rate": 0.25,
           "beauty_count": 8,
           "beauty_share": 0.5,
           "industry_mix": [
             {
               "name": "Beauty & Personal Care",
-              "count": 7
-            },
-            {
-              "name": "Skincare",
-              "count": 1
+              "count": 8
             }
           ],
           "coverage": "full",
@@ -9970,108 +9957,116 @@
               "id": "DNdkhSKRazA",
               "platform": "instagram_reels",
               "title": "Dry brushing: because who doesn't want baby dolphin skin and smoother body glow",
-              "brand": "IG Body Care Creator",
+              "brand": "@np.miranda",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 22000,
               "views": 0,
               "ctr": 0,
               "duration": 15,
-              "win": 0.596,
-              "cover": "",
+              "win": 0.9,
+              "cover": "/angle-media/ig_DNdkhSKRazA.jpg",
               "ad_url": "https://www.instagram.com/reel/DNdkhSKRazA/",
               "pos": [
                 "A2",
+                "A5",
                 "A9"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             },
             {
-              "id": "DZz_cUztDU0",
+              "id": "DMmhUPgS9Kj",
               "platform": "instagram_reels",
-              "title": "Full body dry brushing feels so good!! Honest review after doing this 3-4x a week",
-              "brand": "IG Body Care Creator",
+              "title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
+              "brand": "@vibhutiarora_",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 12000,
               "views": 0,
               "ctr": 0,
-              "duration": 22,
-              "win": 0.584,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DZz_cUztDU0/",
-              "pos": [
-                "A2",
-                "A4",
-                "A9"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index"
-            },
-            {
-              "id": "DgzRFPoA241",
-              "platform": "instagram_reels",
-              "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
-              "brand": "Body Brush Brand",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 16,
-              "win": 0.56,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
-              "pos": [
-                "A2",
-                "A9",
-                "A10",
-                "A13"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index"
-            },
-            {
-              "id": "DYNHOWexNXj",
-              "platform": "instagram_reels",
-              "title": "Dry brushing tutorial YOU NEED TO KNOW SIS — how to brush gentle for smooth glowing skin",
-              "brand": "IG Beauty Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 21,
-              "win": 0.524,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DYNHOWexNXj/",
-              "pos": [
-                "A2",
-                "A9",
-                "A11",
-                "A15"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index"
-            },
-            {
-              "id": "Dgy7SHLIQfi",
-              "platform": "instagram_reels",
-              "title": "Chăm da body thì đừng bỏ qua bước tẩy tế bào chết nha các nàng — routine tắm trắng da mịn màng",
-              "brand": "IG Beauty VN",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 24,
-              "win": 0.512,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/Dgy7SHLIQfi/",
+              "duration": 18,
+              "win": 0.8719,
+              "cover": "/angle-media/ig_DMmhUPgS9Kj.jpg",
+              "ad_url": "https://www.instagram.com/reel/DMmhUPgS9Kj/",
               "pos": [
                 "A2",
                 "A8",
                 "A9",
                 "A15"
               ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "Dg8GcXMPIUh",
+              "platform": "instagram_reels",
+              "title": "Your shins and elbows deserve skincare too — dry brush vs body scrub on exfoliation days, shop now",
+              "brand": "@saira.skin",
+              "industry": "Beauty & Personal Care",
+              "like": 28,
+              "views": 0,
+              "ctr": 0,
+              "duration": 20,
+              "win": 0.7594,
+              "cover": "/angle-media/ig_Dg8GcXMPIUh.jpg",
+              "ad_url": "https://www.instagram.com/reel/Dg8GcXMPIUh/",
+              "pos": [
+                "A1",
+                "A2",
+                "A7",
+                "A9",
+                "A10",
+                "A18"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DgzRFPoA241",
+              "platform": "instagram_reels",
+              "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
+              "brand": "@coohe_dk",
+              "industry": "Beauty & Personal Care",
+              "like": 7,
+              "views": 0,
+              "ctr": 0,
+              "duration": 16,
+              "win": 0.675,
+              "cover": "/angle-media/ig_DgzRFPoA241.jpg",
+              "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
+              "pos": [
+                "A1",
+                "A2",
+                "A5",
+                "A9",
+                "A10",
+                "A13",
+                "A14"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DQhjuhvkb-K",
+              "platform": "instagram_reels",
+              "title": "The only dry brushing routine you'll ever need — simple pre-shower exfoliation ritual",
+              "brand": "@chelciemay",
+              "industry": "Beauty & Personal Care",
+              "like": 0,
+              "views": 0,
+              "ctr": 0,
+              "duration": 24,
+              "win": 0.62,
+              "cover": "/angle-media/ig_DQhjuhvkb-K.jpg",
+              "ad_url": "https://www.instagram.com/reel/DQhjuhvkb-K/",
+              "pos": [
+                "A2",
+                "A9",
+                "A10",
+                "A14",
+                "A15"
+              ],
               "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels VN public index"
+              "source_note": "Instagram Reels public index · no public CTR/like exposed"
             }
           ]
         },
@@ -10080,19 +10075,19 @@
           "name": "Tò mò – bí mật / bất ngờ",
           "short": "Curiosity gap",
           "desc": "Mở vòng tò mò: bí quyết, sự thật, không ai nói, tại sao, hoá ra, sốc, lần đầu…",
-          "count": 3,
-          "share": 0.188,
-          "avg_win": 0.536,
-          "win_index": 54,
+          "count": 2,
+          "share": 0.125,
+          "avg_win": 0.703,
+          "win_index": 70,
           "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
-          "beauty_count": 3,
-          "beauty_share": 0.188,
+          "median_like": 70,
+          "top10_rate": 0.5,
+          "beauty_count": 2,
+          "beauty_share": 0.125,
           "industry_mix": [
             {
               "name": "Beauty & Personal Care",
-              "count": 2
+              "count": 1
             },
             {
               "name": "Skincare",
@@ -10103,18 +10098,18 @@
           "coverage_note": "S.C.O.R.E chữ C (curiosity) + verbal Question; thiếu hook device riêng cho \"bí mật/sự thật/bất ngờ\"",
           "examples": [
             {
-              "id": "DQhjuhvkb-K",
+              "id": "DTyNcGFCB2B",
               "platform": "instagram_reels",
-              "title": "The only dry brushing routine you'll ever need — simple pre-shower exfoliation ritual",
-              "brand": "IG Body Care Creator",
+              "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
+              "brand": "@millies.ie",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 70,
               "views": 0,
               "ctr": 0,
-              "duration": 24,
-              "win": 0.62,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DQhjuhvkb-K/",
+              "duration": 25,
+              "win": 0.7875,
+              "cover": "/angle-media/ig_DTyNcGFCB2B.jpg",
+              "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
               "pos": [
                 "A3",
                 "A9",
@@ -10122,29 +10117,7 @@
                 "A14",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index · no public CTR/like exposed"
-            },
-            {
-              "id": "DTyNcGFCB2B",
-              "platform": "instagram_reels",
-              "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
-              "brand": "IG Wellness Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 25,
-              "win": 0.536,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
-              "pos": [
-                "A3",
-                "A9",
-                "A10",
-                "A15"
-              ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             },
             {
@@ -10153,12 +10126,12 @@
               "title": "Sẹo, thâm, mụn lưng lâu năm — vì sao chăm sóc da lưng định kỳ lại quan trọng #miaclinic",
               "brand": "mia.clinicdermatology",
               "industry": "Skincare",
-              "like": 0,
+              "like": 1,
               "views": 0,
               "ctr": 0,
               "duration": 30,
-              "win": 0.452,
-              "cover": "",
+              "win": 0.6188,
+              "cover": "/angle-media/ig_DWS6hXYiUce.jpg",
               "ad_url": "https://www.instagram.com/reel/DWS6hXYiUce/",
               "pos": [
                 "A1",
@@ -10166,7 +10139,7 @@
                 "A5",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels VN public index (2026-03-24)"
             }
           ]
@@ -10205,11 +10178,10 @@
               "ctr": 0,
               "duration": 20,
               "win": 0.488,
-              "cover": "",
+              "cover": "/angle-media/ig_DgwMRa1ydHF.jpg",
               "ad_url": "https://www.instagram.com/reel/DgwMRa1ydHF/",
               "pos": [
                 "A1",
-                "A2",
                 "A5",
                 "A6",
                 "A11"
@@ -10226,11 +10198,11 @@
           "desc": "Dạy cách dùng/kết hợp: routine sáng tối, các bước, dùng sao cho đúng, kết hợp với gì.",
           "count": 9,
           "share": 0.563,
-          "avg_win": 0.532,
-          "win_index": 53,
+          "avg_win": 0.681,
+          "win_index": 68,
           "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
+          "median_like": 3,
+          "top10_rate": 0.33,
           "beauty_count": 9,
           "beauty_share": 0.563,
           "industry_mix": [
@@ -10247,283 +10219,93 @@
           "coverage_note": "S3 List/Steps + S4 educational; thiếu routine template",
           "examples": [
             {
-              "id": "DQhjuhvkb-K",
-              "platform": "instagram_reels",
-              "title": "The only dry brushing routine you'll ever need — simple pre-shower exfoliation ritual",
-              "brand": "IG Body Care Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 24,
-              "win": 0.62,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DQhjuhvkb-K/",
-              "pos": [
-                "A3",
-                "A9",
-                "A10",
-                "A14",
-                "A15"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index · no public CTR/like exposed"
-            },
-            {
               "id": "DMmhUPgS9Kj",
               "platform": "instagram_reels",
               "title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
-              "brand": "IG Body Care Creator",
+              "brand": "@vibhutiarora_",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 12000,
               "views": 0,
               "ctr": 0,
               "duration": 18,
-              "win": 0.608,
-              "cover": "",
+              "win": 0.8719,
+              "cover": "/angle-media/ig_DMmhUPgS9Kj.jpg",
               "ad_url": "https://www.instagram.com/reel/DMmhUPgS9Kj/",
               "pos": [
+                "A2",
                 "A8",
                 "A9",
-                "A11",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             },
             {
               "id": "Dg7UuIZx7OS",
               "platform": "instagram_reels",
               "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
-              "brand": "IG Wellness Creator",
+              "brand": "@joananlkr",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 288,
               "views": 0,
               "ctr": 0,
               "duration": 28,
-              "win": 0.572,
-              "cover": "",
+              "win": 0.8156,
+              "cover": "/angle-media/ig_Dg7UuIZx7OS.jpg",
               "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
               "pos": [
                 "A9",
+                "A10",
                 "A11",
                 "A12",
                 "A14",
                 "A15",
                 "A18"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             },
             {
               "id": "DTyNcGFCB2B",
               "platform": "instagram_reels",
               "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
-              "brand": "IG Wellness Creator",
+              "brand": "@millies.ie",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 70,
               "views": 0,
               "ctr": 0,
               "duration": 25,
-              "win": 0.536,
-              "cover": "",
+              "win": 0.7875,
+              "cover": "/angle-media/ig_DTyNcGFCB2B.jpg",
               "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
               "pos": [
                 "A3",
                 "A9",
                 "A10",
+                "A14",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             },
-            {
-              "id": "DYNHOWexNXj",
-              "platform": "instagram_reels",
-              "title": "Dry brushing tutorial YOU NEED TO KNOW SIS — how to brush gentle for smooth glowing skin",
-              "brand": "IG Beauty Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 21,
-              "win": 0.524,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DYNHOWexNXj/",
-              "pos": [
-                "A2",
-                "A9",
-                "A11",
-                "A15"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index"
-            }
-          ]
-        },
-        {
-          "id": "A5",
-          "name": "Chuyên gia – thương hiệu – khoa học",
-          "short": "Authority / science",
-          "desc": "Mượn uy tín: bác sĩ da liễu, chuyên gia, thương hiệu lớn, số 1, nghiên cứu, thành phần – nồng độ.",
-          "count": 2,
-          "share": 0.125,
-          "avg_win": 0.47,
-          "win_index": 47,
-          "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
-          "beauty_count": 2,
-          "beauty_share": 0.125,
-          "industry_mix": [
-            {
-              "name": "Beauty & Personal Care",
-              "count": 1
-            },
-            {
-              "name": "Skincare",
-              "count": 1
-            }
-          ],
-          "coverage": "partial",
-          "coverage_note": "Claim–Proof (Tầng 2) + RTB; thiếu angle/visual device \"authority/explainer\"",
-          "examples": [
-            {
-              "id": "DgwMRa1ydHF",
-              "platform": "instagram_reels",
-              "title": "Tạm biệt cảm giác khô căng sau tắm với sữa tắm thảo mộc pH 5.5 dịu nhẹ ngừa mụn lưng",
-              "brand": "Five Grains VN",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 20,
-              "win": 0.488,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DgwMRa1ydHF/",
-              "pos": [
-                "A1",
-                "A2",
-                "A5",
-                "A6",
-                "A11"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels VN public index"
-            },
-            {
-              "id": "DWS6hXYiUce",
-              "platform": "instagram_reels",
-              "title": "Sẹo, thâm, mụn lưng lâu năm — vì sao chăm sóc da lưng định kỳ lại quan trọng #miaclinic",
-              "brand": "mia.clinicdermatology",
-              "industry": "Skincare",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 30,
-              "win": 0.452,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DWS6hXYiUce/",
-              "pos": [
-                "A1",
-                "A3",
-                "A5",
-                "A15"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels VN public index (2026-03-24)"
-            }
-          ]
-        },
-        {
-          "id": "A1",
-          "name": "Nỗi đau – gọi tên vấn đề",
-          "short": "Problem callout",
-          "desc": "Mở đầu bằng đúng nỗi đau khách đang chịu (mụn, thâm, mùi, mồ hôi, nhờn…) để khách thấy \"nói về tôi\".",
-          "count": 5,
-          "share": 0.313,
-          "avg_win": 0.476,
-          "win_index": 48,
-          "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
-          "beauty_count": 5,
-          "beauty_share": 0.313,
-          "industry_mix": [
-            {
-              "name": "Skincare",
-              "count": 3
-            },
-            {
-              "name": "Beauty & Personal Care",
-              "count": 2
-            }
-          ],
-          "coverage": "full",
-          "coverage_note": "S1 pain_cards + Problem Aware; verbal Question/Statement; visual demo cut",
-          "examples": [
             {
               "id": "DgfFLIwoBiu",
               "platform": "instagram_reels",
               "title": "Lưng và vai dễ lên mụn ẩn, mụn viêm — da body khô ráp dày sừng cần chăm sóc đúng cách",
               "brand": "IG Skincare VN",
               "industry": "Skincare",
-              "like": 0,
+              "like": 26,
               "views": 0,
               "ctr": 0,
               "duration": 22,
-              "win": 0.5,
-              "cover": "",
+              "win": 0.7312,
+              "cover": "/angle-media/ig_DgfFLIwoBiu.jpg",
               "ad_url": "https://www.instagram.com/reel/DgfFLIwoBiu/",
               "pos": [
                 "A1",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels VN public index"
-            },
-            {
-              "id": "DgwMRa1ydHF",
-              "platform": "instagram_reels",
-              "title": "Tạm biệt cảm giác khô căng sau tắm với sữa tắm thảo mộc pH 5.5 dịu nhẹ ngừa mụn lưng",
-              "brand": "Five Grains VN",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 20,
-              "win": 0.488,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DgwMRa1ydHF/",
-              "pos": [
-                "A1",
-                "A2",
-                "A5",
-                "A6",
-                "A11"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels VN public index"
-            },
-            {
-              "id": "DgBruETQ9Zm",
-              "platform": "instagram_reels",
-              "title": "MỒ HÔI, BỤI BẨN KHIẾN CƠ THỂ NỔI MỤN LƯNG, VIÊM NANG LÔNG? Giải pháp 2 trong 1 làm sạch sâu",
-              "brand": "SevenLab VN",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 18,
-              "win": 0.476,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DgBruETQ9Zm/",
-              "pos": [
-                "A1",
-                "A9",
-                "A14"
-              ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels VN public index"
             },
             {
@@ -10532,20 +10314,117 @@
               "title": "ĐỪNG ĐỂ NÓ Ở LÌ TRÊN DA — Mụn lưng phát triển mạnh khi da bị bí bách, chăm sóc đúng cách",
               "brand": "pretty4u.clinic",
               "industry": "Skincare",
-              "like": 0,
+              "like": 3,
               "views": 0,
               "ctr": 0,
               "duration": 26,
-              "win": 0.464,
-              "cover": "",
+              "win": 0.6469,
+              "cover": "/angle-media/ig_DXQpOvTDxRd.jpg",
               "ad_url": "https://www.instagram.com/reel/DXQpOvTDxRd/",
               "pos": [
                 "A1",
-                "A2",
+                "A5",
                 "A8",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels VN public index (2026-04-17)"
+            }
+          ]
+        },
+        {
+          "id": "A5",
+          "name": "Chuyên gia – thương hiệu – khoa học",
+          "short": "Authority / science",
+          "desc": "Mượn uy tín: bác sĩ da liễu, chuyên gia, thương hiệu lớn, số 1, nghiên cứu, thành phần – nồng độ.",
+          "count": 5,
+          "share": 0.313,
+          "avg_win": 0.666,
+          "win_index": 67,
+          "avg_ctr": 0,
+          "median_like": 3,
+          "top10_rate": 0.2,
+          "beauty_count": 5,
+          "beauty_share": 0.313,
+          "industry_mix": [
+            {
+              "name": "Beauty & Personal Care",
+              "count": 3
+            },
+            {
+              "name": "Skincare",
+              "count": 2
+            }
+          ],
+          "coverage": "partial",
+          "coverage_note": "Claim–Proof (Tầng 2) + RTB; thiếu angle/visual device \"authority/explainer\"",
+          "examples": [
+            {
+              "id": "DNdkhSKRazA",
+              "platform": "instagram_reels",
+              "title": "Dry brushing: because who doesn't want baby dolphin skin and smoother body glow",
+              "brand": "@np.miranda",
+              "industry": "Beauty & Personal Care",
+              "like": 22000,
+              "views": 0,
+              "ctr": 0,
+              "duration": 15,
+              "win": 0.9,
+              "cover": "/angle-media/ig_DNdkhSKRazA.jpg",
+              "ad_url": "https://www.instagram.com/reel/DNdkhSKRazA/",
+              "pos": [
+                "A2",
+                "A5",
+                "A9"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DgzRFPoA241",
+              "platform": "instagram_reels",
+              "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
+              "brand": "@coohe_dk",
+              "industry": "Beauty & Personal Care",
+              "like": 7,
+              "views": 0,
+              "ctr": 0,
+              "duration": 16,
+              "win": 0.675,
+              "cover": "/angle-media/ig_DgzRFPoA241.jpg",
+              "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
+              "pos": [
+                "A1",
+                "A2",
+                "A5",
+                "A9",
+                "A10",
+                "A13",
+                "A14"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DXQpOvTDxRd",
+              "platform": "instagram_reels",
+              "title": "ĐỪNG ĐỂ NÓ Ở LÌ TRÊN DA — Mụn lưng phát triển mạnh khi da bị bí bách, chăm sóc đúng cách",
+              "brand": "pretty4u.clinic",
+              "industry": "Skincare",
+              "like": 3,
+              "views": 0,
+              "ctr": 0,
+              "duration": 26,
+              "win": 0.6469,
+              "cover": "/angle-media/ig_DXQpOvTDxRd.jpg",
+              "ad_url": "https://www.instagram.com/reel/DXQpOvTDxRd/",
+              "pos": [
+                "A1",
+                "A5",
+                "A8",
+                "A15"
+              ],
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels VN public index (2026-04-17)"
             },
             {
@@ -10554,12 +10433,12 @@
               "title": "Sẹo, thâm, mụn lưng lâu năm — vì sao chăm sóc da lưng định kỳ lại quan trọng #miaclinic",
               "brand": "mia.clinicdermatology",
               "industry": "Skincare",
-              "like": 0,
+              "like": 1,
               "views": 0,
               "ctr": 0,
               "duration": 30,
-              "win": 0.452,
-              "cover": "",
+              "win": 0.6188,
+              "cover": "/angle-media/ig_DWS6hXYiUce.jpg",
               "ad_url": "https://www.instagram.com/reel/DWS6hXYiUce/",
               "pos": [
                 "A1",
@@ -10567,8 +10446,170 @@
                 "A5",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels VN public index (2026-03-24)"
+            },
+            {
+              "id": "DgwMRa1ydHF",
+              "platform": "instagram_reels",
+              "title": "Tạm biệt cảm giác khô căng sau tắm với sữa tắm thảo mộc pH 5.5 dịu nhẹ ngừa mụn lưng",
+              "brand": "Five Grains VN",
+              "industry": "Beauty & Personal Care",
+              "like": 0,
+              "views": 0,
+              "ctr": 0,
+              "duration": 20,
+              "win": 0.488,
+              "cover": "/angle-media/ig_DgwMRa1ydHF.jpg",
+              "ad_url": "https://www.instagram.com/reel/DgwMRa1ydHF/",
+              "pos": [
+                "A1",
+                "A5",
+                "A6",
+                "A11"
+              ],
+              "metric_status": "indexed_no_public_ctr",
+              "source_note": "Instagram Reels VN public index"
+            }
+          ]
+        },
+        {
+          "id": "A1",
+          "name": "Nỗi đau – gọi tên vấn đề",
+          "short": "Problem callout",
+          "desc": "Mở đầu bằng đúng nỗi đau khách đang chịu (mụn, thâm, mùi, mồ hôi, nhờn…) để khách thấy \"nói về tôi\".",
+          "count": 7,
+          "share": 0.438,
+          "avg_win": 0.66,
+          "win_index": 66,
+          "avg_ctr": 0,
+          "median_like": 7,
+          "top10_rate": 0,
+          "beauty_count": 7,
+          "beauty_share": 0.438,
+          "industry_mix": [
+            {
+              "name": "Beauty & Personal Care",
+              "count": 4
+            },
+            {
+              "name": "Skincare",
+              "count": 3
+            }
+          ],
+          "coverage": "full",
+          "coverage_note": "S1 pain_cards + Problem Aware; verbal Question/Statement; visual demo cut",
+          "examples": [
+            {
+              "id": "Dg8GcXMPIUh",
+              "platform": "instagram_reels",
+              "title": "Your shins and elbows deserve skincare too — dry brush vs body scrub on exfoliation days, shop now",
+              "brand": "@saira.skin",
+              "industry": "Beauty & Personal Care",
+              "like": 28,
+              "views": 0,
+              "ctr": 0,
+              "duration": 20,
+              "win": 0.7594,
+              "cover": "/angle-media/ig_Dg8GcXMPIUh.jpg",
+              "ad_url": "https://www.instagram.com/reel/Dg8GcXMPIUh/",
+              "pos": [
+                "A1",
+                "A2",
+                "A7",
+                "A9",
+                "A10",
+                "A18"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DgfFLIwoBiu",
+              "platform": "instagram_reels",
+              "title": "Lưng và vai dễ lên mụn ẩn, mụn viêm — da body khô ráp dày sừng cần chăm sóc đúng cách",
+              "brand": "IG Skincare VN",
+              "industry": "Skincare",
+              "like": 26,
+              "views": 0,
+              "ctr": 0,
+              "duration": 22,
+              "win": 0.7312,
+              "cover": "/angle-media/ig_DgfFLIwoBiu.jpg",
+              "ad_url": "https://www.instagram.com/reel/DgfFLIwoBiu/",
+              "pos": [
+                "A1",
+                "A15"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels VN public index"
+            },
+            {
+              "id": "DgBruETQ9Zm",
+              "platform": "instagram_reels",
+              "title": "MỒ HÔI, BỤI BẨN KHIẾN CƠ THỂ NỔI MỤN LƯNG, VIÊM NANG LÔNG? Giải pháp 2 trong 1 làm sạch sâu",
+              "brand": "SevenLab VN",
+              "industry": "Beauty & Personal Care",
+              "like": 17,
+              "views": 0,
+              "ctr": 0,
+              "duration": 18,
+              "win": 0.7031,
+              "cover": "/angle-media/ig_DgBruETQ9Zm.jpg",
+              "ad_url": "https://www.instagram.com/reel/DgBruETQ9Zm/",
+              "pos": [
+                "A1",
+                "A14"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels VN public index"
+            },
+            {
+              "id": "DgzRFPoA241",
+              "platform": "instagram_reels",
+              "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
+              "brand": "@coohe_dk",
+              "industry": "Beauty & Personal Care",
+              "like": 7,
+              "views": 0,
+              "ctr": 0,
+              "duration": 16,
+              "win": 0.675,
+              "cover": "/angle-media/ig_DgzRFPoA241.jpg",
+              "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
+              "pos": [
+                "A1",
+                "A2",
+                "A5",
+                "A9",
+                "A10",
+                "A13",
+                "A14"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DXQpOvTDxRd",
+              "platform": "instagram_reels",
+              "title": "ĐỪNG ĐỂ NÓ Ở LÌ TRÊN DA — Mụn lưng phát triển mạnh khi da bị bí bách, chăm sóc đúng cách",
+              "brand": "pretty4u.clinic",
+              "industry": "Skincare",
+              "like": 3,
+              "views": 0,
+              "ctr": 0,
+              "duration": 26,
+              "win": 0.6469,
+              "cover": "/angle-media/ig_DXQpOvTDxRd.jpg",
+              "ad_url": "https://www.instagram.com/reel/DXQpOvTDxRd/",
+              "pos": [
+                "A1",
+                "A5",
+                "A8",
+                "A15"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels VN public index (2026-04-17)"
             }
           ]
         },
@@ -10577,37 +10618,125 @@
           "name": "Demo – cận cảnh – ASMR",
           "short": "Demo / sensory",
           "desc": "Cận cảnh thao tác/ kết cấu: thoa, xịt, nặn mụn, bóc, lau, bọt, âm thanh, thử nghiệm tại chỗ.",
-          "count": 12,
-          "share": 0.75,
-          "avg_win": 0.548,
-          "win_index": 55,
+          "count": 11,
+          "share": 0.688,
+          "avg_win": 0.721,
+          "win_index": 72,
           "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
-          "beauty_count": 12,
-          "beauty_share": 0.75,
+          "median_like": 28,
+          "top10_rate": 0.45,
+          "beauty_count": 11,
+          "beauty_share": 0.688,
           "industry_mix": [
             {
               "name": "Beauty & Personal Care",
-              "count": 12
+              "count": 11
             }
           ],
           "coverage": "full",
           "coverage_note": "Visual demonstration cut / unboxing ASMR / hands-only POV",
           "examples": [
             {
-              "id": "DQhjuhvkb-K",
+              "id": "DNdkhSKRazA",
               "platform": "instagram_reels",
-              "title": "The only dry brushing routine you'll ever need — simple pre-shower exfoliation ritual",
-              "brand": "IG Body Care Creator",
+              "title": "Dry brushing: because who doesn't want baby dolphin skin and smoother body glow",
+              "brand": "@np.miranda",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 22000,
               "views": 0,
               "ctr": 0,
-              "duration": 24,
-              "win": 0.62,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DQhjuhvkb-K/",
+              "duration": 15,
+              "win": 0.9,
+              "cover": "/angle-media/ig_DNdkhSKRazA.jpg",
+              "ad_url": "https://www.instagram.com/reel/DNdkhSKRazA/",
+              "pos": [
+                "A2",
+                "A5",
+                "A9"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DMmhUPgS9Kj",
+              "platform": "instagram_reels",
+              "title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
+              "brand": "@vibhutiarora_",
+              "industry": "Beauty & Personal Care",
+              "like": 12000,
+              "views": 0,
+              "ctr": 0,
+              "duration": 18,
+              "win": 0.8719,
+              "cover": "/angle-media/ig_DMmhUPgS9Kj.jpg",
+              "ad_url": "https://www.instagram.com/reel/DMmhUPgS9Kj/",
+              "pos": [
+                "A2",
+                "A8",
+                "A9",
+                "A15"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DZz_cUztDU0",
+              "platform": "instagram_reels",
+              "title": "Full body dry brushing feels so good!! Honest review after doing this 3-4x a week",
+              "brand": "@thrivewithcandicee",
+              "industry": "Beauty & Personal Care",
+              "like": 1349,
+              "views": 0,
+              "ctr": 0,
+              "duration": 22,
+              "win": 0.8438,
+              "cover": "/angle-media/ig_DZz_cUztDU0.jpg",
+              "ad_url": "https://www.instagram.com/reel/DZz_cUztDU0/",
+              "pos": [
+                "A4",
+                "A9"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "Dg7UuIZx7OS",
+              "platform": "instagram_reels",
+              "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
+              "brand": "@joananlkr",
+              "industry": "Beauty & Personal Care",
+              "like": 288,
+              "views": 0,
+              "ctr": 0,
+              "duration": 28,
+              "win": 0.8156,
+              "cover": "/angle-media/ig_Dg7UuIZx7OS.jpg",
+              "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
+              "pos": [
+                "A9",
+                "A10",
+                "A11",
+                "A12",
+                "A14",
+                "A15",
+                "A18"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DTyNcGFCB2B",
+              "platform": "instagram_reels",
+              "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
+              "brand": "@millies.ie",
+              "industry": "Beauty & Personal Care",
+              "like": 70,
+              "views": 0,
+              "ctr": 0,
+              "duration": 25,
+              "win": 0.7875,
+              "cover": "/angle-media/ig_DTyNcGFCB2B.jpg",
+              "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
               "pos": [
                 "A3",
                 "A9",
@@ -10615,94 +10744,7 @@
                 "A14",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index · no public CTR/like exposed"
-            },
-            {
-              "id": "DMmhUPgS9Kj",
-              "platform": "instagram_reels",
-              "title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
-              "brand": "IG Body Care Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 18,
-              "win": 0.608,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DMmhUPgS9Kj/",
-              "pos": [
-                "A8",
-                "A9",
-                "A11",
-                "A15"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index"
-            },
-            {
-              "id": "DNdkhSKRazA",
-              "platform": "instagram_reels",
-              "title": "Dry brushing: because who doesn't want baby dolphin skin and smoother body glow",
-              "brand": "IG Body Care Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 15,
-              "win": 0.596,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DNdkhSKRazA/",
-              "pos": [
-                "A2",
-                "A9"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index"
-            },
-            {
-              "id": "DZz_cUztDU0",
-              "platform": "instagram_reels",
-              "title": "Full body dry brushing feels so good!! Honest review after doing this 3-4x a week",
-              "brand": "IG Body Care Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 22,
-              "win": 0.584,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DZz_cUztDU0/",
-              "pos": [
-                "A2",
-                "A4",
-                "A9"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index"
-            },
-            {
-              "id": "Dg7UuIZx7OS",
-              "platform": "instagram_reels",
-              "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
-              "brand": "IG Wellness Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 28,
-              "win": 0.572,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
-              "pos": [
-                "A9",
-                "A11",
-                "A12",
-                "A14",
-                "A15",
-                "A18"
-              ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             }
           ]
@@ -10714,11 +10756,11 @@
           "desc": "Đánh vào sợ mất / sợ hại: cảnh báo, đừng làm sai, tác hại, nguy hiểm, hối hận.",
           "count": 3,
           "share": 0.188,
-          "avg_win": 0.528,
-          "win_index": 53,
+          "avg_win": 0.677,
+          "win_index": 68,
           "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
+          "median_like": 3,
+          "top10_rate": 0.33,
           "beauty_count": 3,
           "beauty_share": 0.188,
           "industry_mix": [
@@ -10738,23 +10780,45 @@
               "id": "DMmhUPgS9Kj",
               "platform": "instagram_reels",
               "title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
-              "brand": "IG Body Care Creator",
+              "brand": "@vibhutiarora_",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 12000,
               "views": 0,
               "ctr": 0,
               "duration": 18,
-              "win": 0.608,
-              "cover": "",
+              "win": 0.8719,
+              "cover": "/angle-media/ig_DMmhUPgS9Kj.jpg",
               "ad_url": "https://www.instagram.com/reel/DMmhUPgS9Kj/",
               "pos": [
+                "A2",
                 "A8",
                 "A9",
-                "A11",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DXQpOvTDxRd",
+              "platform": "instagram_reels",
+              "title": "ĐỪNG ĐỂ NÓ Ở LÌ TRÊN DA — Mụn lưng phát triển mạnh khi da bị bí bách, chăm sóc đúng cách",
+              "brand": "pretty4u.clinic",
+              "industry": "Skincare",
+              "like": 3,
+              "views": 0,
+              "ctr": 0,
+              "duration": 26,
+              "win": 0.6469,
+              "cover": "/angle-media/ig_DXQpOvTDxRd.jpg",
+              "ad_url": "https://www.instagram.com/reel/DXQpOvTDxRd/",
+              "pos": [
+                "A1",
+                "A5",
+                "A8",
+                "A15"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels VN public index (2026-04-17)"
             },
             {
               "id": "Dgy7SHLIQfi",
@@ -10767,7 +10831,7 @@
               "ctr": 0,
               "duration": 24,
               "win": 0.512,
-              "cover": "",
+              "cover": "/angle-media/ig_Dgy7SHLIQfi.jpg",
               "ad_url": "https://www.instagram.com/reel/Dgy7SHLIQfi/",
               "pos": [
                 "A2",
@@ -10777,28 +10841,6 @@
               ],
               "metric_status": "indexed_no_public_ctr",
               "source_note": "Instagram Reels VN public index"
-            },
-            {
-              "id": "DXQpOvTDxRd",
-              "platform": "instagram_reels",
-              "title": "ĐỪNG ĐỂ NÓ Ở LÌ TRÊN DA — Mụn lưng phát triển mạnh khi da bị bí bách, chăm sóc đúng cách",
-              "brand": "pretty4u.clinic",
-              "industry": "Skincare",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 26,
-              "win": 0.464,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DXQpOvTDxRd/",
-              "pos": [
-                "A1",
-                "A2",
-                "A8",
-                "A15"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels VN public index (2026-04-17)"
             }
           ]
         },
@@ -10807,37 +10849,62 @@
           "name": "Tiện lợi – nhanh – tức thì",
           "short": "Convenience / speed",
           "desc": "Bán sự tiện: 1 phút, 10 giây, bỏ túi, 2 trong 1, dùng là thấy ngay, giải pháp tức thì.",
-          "count": 3,
-          "share": 0.188,
-          "avg_win": 0.556,
-          "win_index": 56,
+          "count": 6,
+          "share": 0.375,
+          "avg_win": 0.688,
+          "win_index": 69,
           "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
-          "beauty_count": 3,
-          "beauty_share": 0.188,
+          "median_like": 17,
+          "top10_rate": 0.33,
+          "beauty_count": 6,
+          "beauty_share": 0.375,
           "industry_mix": [
             {
               "name": "Beauty & Personal Care",
-              "count": 3
+              "count": 6
             }
           ],
           "coverage": "partial",
           "coverage_note": "S4 educational/convenience; thiếu device \"tức thì 1 bước\"",
           "examples": [
             {
-              "id": "DQhjuhvkb-K",
+              "id": "Dg7UuIZx7OS",
               "platform": "instagram_reels",
-              "title": "The only dry brushing routine you'll ever need — simple pre-shower exfoliation ritual",
-              "brand": "IG Body Care Creator",
+              "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
+              "brand": "@joananlkr",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 288,
               "views": 0,
               "ctr": 0,
-              "duration": 24,
-              "win": 0.62,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DQhjuhvkb-K/",
+              "duration": 28,
+              "win": 0.8156,
+              "cover": "/angle-media/ig_Dg7UuIZx7OS.jpg",
+              "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
+              "pos": [
+                "A9",
+                "A10",
+                "A11",
+                "A12",
+                "A14",
+                "A15",
+                "A18"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DTyNcGFCB2B",
+              "platform": "instagram_reels",
+              "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
+              "brand": "@millies.ie",
+              "industry": "Beauty & Personal Care",
+              "like": 70,
+              "views": 0,
+              "ctr": 0,
+              "duration": 25,
+              "win": 0.7875,
+              "cover": "/angle-media/ig_DTyNcGFCB2B.jpg",
+              "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
               "pos": [
                 "A3",
                 "A9",
@@ -10845,31 +10912,7 @@
                 "A14",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index · no public CTR/like exposed"
-            },
-            {
-              "id": "Dg7UuIZx7OS",
-              "platform": "instagram_reels",
-              "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
-              "brand": "IG Wellness Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 28,
-              "win": 0.572,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
-              "pos": [
-                "A9",
-                "A11",
-                "A12",
-                "A14",
-                "A15",
-                "A18"
-              ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             },
             {
@@ -10878,20 +10921,67 @@
               "title": "MỒ HÔI, BỤI BẨN KHIẾN CƠ THỂ NỔI MỤN LƯNG, VIÊM NANG LÔNG? Giải pháp 2 trong 1 làm sạch sâu",
               "brand": "SevenLab VN",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 17,
               "views": 0,
               "ctr": 0,
               "duration": 18,
-              "win": 0.476,
-              "cover": "",
+              "win": 0.7031,
+              "cover": "/angle-media/ig_DgBruETQ9Zm.jpg",
               "ad_url": "https://www.instagram.com/reel/DgBruETQ9Zm/",
               "pos": [
                 "A1",
-                "A9",
                 "A14"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels VN public index"
+            },
+            {
+              "id": "DgzRFPoA241",
+              "platform": "instagram_reels",
+              "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
+              "brand": "@coohe_dk",
+              "industry": "Beauty & Personal Care",
+              "like": 7,
+              "views": 0,
+              "ctr": 0,
+              "duration": 16,
+              "win": 0.675,
+              "cover": "/angle-media/ig_DgzRFPoA241.jpg",
+              "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
+              "pos": [
+                "A1",
+                "A2",
+                "A5",
+                "A9",
+                "A10",
+                "A13",
+                "A14"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DQhjuhvkb-K",
+              "platform": "instagram_reels",
+              "title": "The only dry brushing routine you'll ever need — simple pre-shower exfoliation ritual",
+              "brand": "@chelciemay",
+              "industry": "Beauty & Personal Care",
+              "like": 0,
+              "views": 0,
+              "ctr": 0,
+              "duration": 24,
+              "win": 0.62,
+              "cover": "/angle-media/ig_DQhjuhvkb-K.jpg",
+              "ad_url": "https://www.instagram.com/reel/DQhjuhvkb-K/",
+              "pos": [
+                "A2",
+                "A9",
+                "A10",
+                "A14",
+                "A15"
+              ],
+              "metric_status": "indexed_no_public_ctr",
+              "source_note": "Instagram Reels public index · no public CTR/like exposed"
             }
           ]
         },
@@ -10902,10 +10992,10 @@
           "desc": "Bán bằng cảm xúc và dịp: tặng người yêu, vợ, mẹ, 8/3, 20/10, Valentine, Tết, Giáng sinh, sinh nhật.",
           "count": 1,
           "share": 0.063,
-          "avg_win": 0.56,
-          "win_index": 56,
+          "avg_win": 0.675,
+          "win_index": 68,
           "avg_ctr": 0,
-          "median_like": 0,
+          "median_like": 7,
           "top10_rate": 0,
           "beauty_count": 1,
           "beauty_share": 0.063,
@@ -10922,22 +11012,25 @@
               "id": "DgzRFPoA241",
               "platform": "instagram_reels",
               "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
-              "brand": "Body Brush Brand",
+              "brand": "@coohe_dk",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 7,
               "views": 0,
               "ctr": 0,
               "duration": 16,
-              "win": 0.56,
-              "cover": "",
+              "win": 0.675,
+              "cover": "/angle-media/ig_DgzRFPoA241.jpg",
               "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
               "pos": [
+                "A1",
                 "A2",
+                "A5",
                 "A9",
                 "A10",
-                "A13"
+                "A13",
+                "A14"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             }
           ]
@@ -10949,10 +11042,10 @@
           "desc": "Đặt cạnh đối thủ / cách cũ: so với, thay vì, tốt hơn, rẻ hơn, không cần… để chốt lợi thế.",
           "count": 1,
           "share": 0.063,
-          "avg_win": 0.548,
-          "win_index": 55,
+          "avg_win": 0.759,
+          "win_index": 76,
           "avg_ctr": 0,
-          "median_like": 0,
+          "median_like": 28,
           "top10_rate": 0,
           "beauty_count": 1,
           "beauty_share": 0.063,
@@ -10969,21 +11062,24 @@
               "id": "Dg8GcXMPIUh",
               "platform": "instagram_reels",
               "title": "Your shins and elbows deserve skincare too — dry brush vs body scrub on exfoliation days, shop now",
-              "brand": "IG Body Care Brand",
+              "brand": "@saira.skin",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 28,
               "views": 0,
               "ctr": 0,
               "duration": 20,
-              "win": 0.548,
-              "cover": "",
+              "win": 0.7594,
+              "cover": "/angle-media/ig_Dg8GcXMPIUh.jpg",
               "ad_url": "https://www.instagram.com/reel/Dg8GcXMPIUh/",
               "pos": [
+                "A1",
+                "A2",
                 "A7",
                 "A9",
+                "A10",
                 "A18"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             }
           ]
@@ -10993,37 +11089,62 @@
           "name": "Trend – vibe – POV / meme",
           "short": "Trend / culture",
           "desc": "Bắt trend âm thanh, POV, biến hình, nhảy, meme — mua bằng văn hoá giải trí chứ không bằng công dụng.",
-          "count": 3,
-          "share": 0.188,
-          "avg_win": 0.572,
-          "win_index": 57,
+          "count": 5,
+          "share": 0.313,
+          "avg_win": 0.731,
+          "win_index": 73,
           "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
-          "beauty_count": 3,
-          "beauty_share": 0.188,
+          "median_like": 28,
+          "top10_rate": 0.4,
+          "beauty_count": 5,
+          "beauty_share": 0.313,
           "industry_mix": [
             {
               "name": "Beauty & Personal Care",
-              "count": 3
+              "count": 5
             }
           ],
           "coverage": "gap",
           "coverage_note": "Không có nhóm trend/audio-native/POV/meme trong 9 visual hook; dù đây là angle đông nhất dữ liệu VN",
           "examples": [
             {
-              "id": "DQhjuhvkb-K",
+              "id": "Dg7UuIZx7OS",
               "platform": "instagram_reels",
-              "title": "The only dry brushing routine you'll ever need — simple pre-shower exfoliation ritual",
-              "brand": "IG Body Care Creator",
+              "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
+              "brand": "@joananlkr",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 288,
               "views": 0,
               "ctr": 0,
-              "duration": 24,
-              "win": 0.62,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DQhjuhvkb-K/",
+              "duration": 28,
+              "win": 0.8156,
+              "cover": "/angle-media/ig_Dg7UuIZx7OS.jpg",
+              "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
+              "pos": [
+                "A9",
+                "A10",
+                "A11",
+                "A12",
+                "A14",
+                "A15",
+                "A18"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DTyNcGFCB2B",
+              "platform": "instagram_reels",
+              "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
+              "brand": "@millies.ie",
+              "industry": "Beauty & Personal Care",
+              "like": 70,
+              "views": 0,
+              "ctr": 0,
+              "duration": 25,
+              "win": 0.7875,
+              "cover": "/angle-media/ig_DTyNcGFCB2B.jpg",
+              "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
               "pos": [
                 "A3",
                 "A9",
@@ -11031,52 +11152,80 @@
                 "A14",
                 "A15"
               ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index · no public CTR/like exposed"
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "Dg8GcXMPIUh",
+              "platform": "instagram_reels",
+              "title": "Your shins and elbows deserve skincare too — dry brush vs body scrub on exfoliation days, shop now",
+              "brand": "@saira.skin",
+              "industry": "Beauty & Personal Care",
+              "like": 28,
+              "views": 0,
+              "ctr": 0,
+              "duration": 20,
+              "win": 0.7594,
+              "cover": "/angle-media/ig_Dg8GcXMPIUh.jpg",
+              "ad_url": "https://www.instagram.com/reel/Dg8GcXMPIUh/",
+              "pos": [
+                "A1",
+                "A2",
+                "A7",
+                "A9",
+                "A10",
+                "A18"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
             },
             {
               "id": "DgzRFPoA241",
               "platform": "instagram_reels",
               "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
-              "brand": "Body Brush Brand",
+              "brand": "@coohe_dk",
+              "industry": "Beauty & Personal Care",
+              "like": 7,
+              "views": 0,
+              "ctr": 0,
+              "duration": 16,
+              "win": 0.675,
+              "cover": "/angle-media/ig_DgzRFPoA241.jpg",
+              "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
+              "pos": [
+                "A1",
+                "A2",
+                "A5",
+                "A9",
+                "A10",
+                "A13",
+                "A14"
+              ],
+              "metric_status": "public_likes_verified",
+              "source_note": "Instagram Reels public index"
+            },
+            {
+              "id": "DQhjuhvkb-K",
+              "platform": "instagram_reels",
+              "title": "The only dry brushing routine you'll ever need — simple pre-shower exfoliation ritual",
+              "brand": "@chelciemay",
               "industry": "Beauty & Personal Care",
               "like": 0,
               "views": 0,
               "ctr": 0,
-              "duration": 16,
-              "win": 0.56,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
+              "duration": 24,
+              "win": 0.62,
+              "cover": "/angle-media/ig_DQhjuhvkb-K.jpg",
+              "ad_url": "https://www.instagram.com/reel/DQhjuhvkb-K/",
               "pos": [
                 "A2",
                 "A9",
                 "A10",
-                "A13"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index"
-            },
-            {
-              "id": "DTyNcGFCB2B",
-              "platform": "instagram_reels",
-              "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
-              "brand": "IG Wellness Creator",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 25,
-              "win": 0.536,
-              "cover": "",
-              "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
-              "pos": [
-                "A3",
-                "A9",
-                "A10",
+                "A14",
                 "A15"
               ],
               "metric_status": "indexed_no_public_ctr",
-              "source_note": "Instagram Reels public index"
+              "source_note": "Instagram Reels public index · no public CTR/like exposed"
             }
           ]
         },
@@ -11087,10 +11236,10 @@
           "desc": "Bán trải nghiệm: địa điểm, du lịch, quán, không khí lễ, show, phim, sự kiện.",
           "count": 1,
           "share": 0.063,
-          "avg_win": 0.44,
-          "win_index": 44,
+          "avg_win": 0.619,
+          "win_index": 62,
           "avg_ctr": 0,
-          "median_like": 0,
+          "median_like": 1,
           "top10_rate": 0,
           "beauty_count": 1,
           "beauty_share": 0.063,
@@ -11109,12 +11258,12 @@
               "title": "Sữa tắm serum dưỡng da & tẩy tế bào chết body sáng mịn — review trải nghiệm thật",
               "brand": "thuongp02",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 1,
               "views": 0,
               "ctr": 0,
               "duration": 19,
-              "win": 0.44,
-              "cover": "",
+              "win": 0.6188,
+              "cover": "/angle-media/ig_DgwaYKPJgQt.jpg",
               "ad_url": "https://www.instagram.com/reel/DgwaYKPJgQt/",
               "pos": [
                 "A2",
@@ -11122,7 +11271,7 @@
                 "A9",
                 "A16"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels VN public index (2026-12-09)"
             }
           ]
@@ -11134,11 +11283,11 @@
           "desc": "Người dùng thật tự nói: mình đã dùng, review thật, cảm nhận, có đáng mua, mua lần 2, chân ái.",
           "count": 2,
           "share": 0.125,
-          "avg_win": 0.512,
-          "win_index": 51,
+          "avg_win": 0.731,
+          "win_index": 73,
           "avg_ctr": 0,
-          "median_like": 0,
-          "top10_rate": 0,
+          "median_like": 1349,
+          "top10_rate": 0.5,
           "beauty_count": 2,
           "beauty_share": 0.125,
           "industry_mix": [
@@ -11154,21 +11303,20 @@
               "id": "DZz_cUztDU0",
               "platform": "instagram_reels",
               "title": "Full body dry brushing feels so good!! Honest review after doing this 3-4x a week",
-              "brand": "IG Body Care Creator",
+              "brand": "@thrivewithcandicee",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 1349,
               "views": 0,
               "ctr": 0,
               "duration": 22,
-              "win": 0.584,
-              "cover": "",
+              "win": 0.8438,
+              "cover": "/angle-media/ig_DZz_cUztDU0.jpg",
               "ad_url": "https://www.instagram.com/reel/DZz_cUztDU0/",
               "pos": [
-                "A2",
                 "A4",
                 "A9"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels public index"
             },
             {
@@ -11177,12 +11325,12 @@
               "title": "Sữa tắm serum dưỡng da & tẩy tế bào chết body sáng mịn — review trải nghiệm thật",
               "brand": "thuongp02",
               "industry": "Beauty & Personal Care",
-              "like": 0,
+              "like": 1,
               "views": 0,
               "ctr": 0,
               "duration": 19,
-              "win": 0.44,
-              "cover": "",
+              "win": 0.6188,
+              "cover": "/angle-media/ig_DgwaYKPJgQt.jpg",
               "ad_url": "https://www.instagram.com/reel/DgwaYKPJgQt/",
               "pos": [
                 "A2",
@@ -11190,7 +11338,7 @@
                 "A9",
                 "A16"
               ],
-              "metric_status": "indexed_no_public_ctr",
+              "metric_status": "public_likes_verified",
               "source_note": "Instagram Reels VN public index (2026-12-09)"
             }
           ]
@@ -11200,7 +11348,7 @@
         {
           "id": "A9",
           "name": "Demo – cận cảnh – ASMR",
-          "count": 12
+          "count": 11
         },
         {
           "id": "A15",
@@ -11215,17 +11363,17 @@
         {
           "id": "A1",
           "name": "Nỗi đau – gọi tên vấn đề",
+          "count": 7
+        },
+        {
+          "id": "A14",
+          "name": "Tiện lợi – nhanh – tức thì",
+          "count": 6
+        },
+        {
+          "id": "A5",
+          "name": "Chuyên gia – thương hiệu – khoa học",
           "count": 5
-        },
-        {
-          "id": "A11",
-          "name": "Thành phần – an toàn – tự nhiên",
-          "count": 4
-        },
-        {
-          "id": "A3",
-          "name": "Tò mò – bí mật / bất ngờ",
-          "count": 3
         }
       ],
       "media_patterns": [
@@ -11233,31 +11381,253 @@
           "bucket": "≤15s",
           "count": 1,
           "share": 0.063,
-          "avg_win": 0.596
+          "avg_win": 0.9
         },
         {
           "bucket": "16–30s",
           "count": 15,
           "share": 0.938,
-          "avg_win": 0.526
+          "avg_win": 0.681
         }
       ],
       "ads": [
         {
+          "id": "DNdkhSKRazA",
+          "platform": "instagram_reels",
+          "title": "Dry brushing: because who doesn't want baby dolphin skin and smoother body glow",
+          "brand": "@np.miranda",
+          "industry": "Beauty & Personal Care",
+          "like": 22000,
+          "views": 0,
+          "ctr": 0,
+          "duration": 15,
+          "win": 0.9,
+          "cover": "/angle-media/ig_DNdkhSKRazA.jpg",
+          "ad_url": "https://www.instagram.com/reel/DNdkhSKRazA/",
+          "pos": [
+            "A2",
+            "A5",
+            "A9"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels public index"
+        },
+        {
+          "id": "DMmhUPgS9Kj",
+          "platform": "instagram_reels",
+          "title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
+          "brand": "@vibhutiarora_",
+          "industry": "Beauty & Personal Care",
+          "like": 12000,
+          "views": 0,
+          "ctr": 0,
+          "duration": 18,
+          "win": 0.8719,
+          "cover": "/angle-media/ig_DMmhUPgS9Kj.jpg",
+          "ad_url": "https://www.instagram.com/reel/DMmhUPgS9Kj/",
+          "pos": [
+            "A2",
+            "A8",
+            "A9",
+            "A15"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels public index"
+        },
+        {
+          "id": "DZz_cUztDU0",
+          "platform": "instagram_reels",
+          "title": "Full body dry brushing feels so good!! Honest review after doing this 3-4x a week",
+          "brand": "@thrivewithcandicee",
+          "industry": "Beauty & Personal Care",
+          "like": 1349,
+          "views": 0,
+          "ctr": 0,
+          "duration": 22,
+          "win": 0.8438,
+          "cover": "/angle-media/ig_DZz_cUztDU0.jpg",
+          "ad_url": "https://www.instagram.com/reel/DZz_cUztDU0/",
+          "pos": [
+            "A4",
+            "A9"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels public index"
+        },
+        {
+          "id": "Dg7UuIZx7OS",
+          "platform": "instagram_reels",
+          "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
+          "brand": "@joananlkr",
+          "industry": "Beauty & Personal Care",
+          "like": 288,
+          "views": 0,
+          "ctr": 0,
+          "duration": 28,
+          "win": 0.8156,
+          "cover": "/angle-media/ig_Dg7UuIZx7OS.jpg",
+          "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
+          "pos": [
+            "A9",
+            "A10",
+            "A11",
+            "A12",
+            "A14",
+            "A15",
+            "A18"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels public index"
+        },
+        {
+          "id": "DTyNcGFCB2B",
+          "platform": "instagram_reels",
+          "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
+          "brand": "@millies.ie",
+          "industry": "Beauty & Personal Care",
+          "like": 70,
+          "views": 0,
+          "ctr": 0,
+          "duration": 25,
+          "win": 0.7875,
+          "cover": "/angle-media/ig_DTyNcGFCB2B.jpg",
+          "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
+          "pos": [
+            "A3",
+            "A9",
+            "A10",
+            "A14",
+            "A15"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels public index"
+        },
+        {
+          "id": "Dg8GcXMPIUh",
+          "platform": "instagram_reels",
+          "title": "Your shins and elbows deserve skincare too — dry brush vs body scrub on exfoliation days, shop now",
+          "brand": "@saira.skin",
+          "industry": "Beauty & Personal Care",
+          "like": 28,
+          "views": 0,
+          "ctr": 0,
+          "duration": 20,
+          "win": 0.7594,
+          "cover": "/angle-media/ig_Dg8GcXMPIUh.jpg",
+          "ad_url": "https://www.instagram.com/reel/Dg8GcXMPIUh/",
+          "pos": [
+            "A1",
+            "A2",
+            "A7",
+            "A9",
+            "A10",
+            "A18"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels public index"
+        },
+        {
+          "id": "DgfFLIwoBiu",
+          "platform": "instagram_reels",
+          "title": "Lưng và vai dễ lên mụn ẩn, mụn viêm — da body khô ráp dày sừng cần chăm sóc đúng cách",
+          "brand": "IG Skincare VN",
+          "industry": "Skincare",
+          "like": 26,
+          "views": 0,
+          "ctr": 0,
+          "duration": 22,
+          "win": 0.7312,
+          "cover": "/angle-media/ig_DgfFLIwoBiu.jpg",
+          "ad_url": "https://www.instagram.com/reel/DgfFLIwoBiu/",
+          "pos": [
+            "A1",
+            "A15"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels VN public index"
+        },
+        {
+          "id": "DgBruETQ9Zm",
+          "platform": "instagram_reels",
+          "title": "MỒ HÔI, BỤI BẨN KHIẾN CƠ THỂ NỔI MỤN LƯNG, VIÊM NANG LÔNG? Giải pháp 2 trong 1 làm sạch sâu",
+          "brand": "SevenLab VN",
+          "industry": "Beauty & Personal Care",
+          "like": 17,
+          "views": 0,
+          "ctr": 0,
+          "duration": 18,
+          "win": 0.7031,
+          "cover": "/angle-media/ig_DgBruETQ9Zm.jpg",
+          "ad_url": "https://www.instagram.com/reel/DgBruETQ9Zm/",
+          "pos": [
+            "A1",
+            "A14"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels VN public index"
+        },
+        {
+          "id": "DgzRFPoA241",
+          "platform": "instagram_reels",
+          "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
+          "brand": "@coohe_dk",
+          "industry": "Beauty & Personal Care",
+          "like": 7,
+          "views": 0,
+          "ctr": 0,
+          "duration": 16,
+          "win": 0.675,
+          "cover": "/angle-media/ig_DgzRFPoA241.jpg",
+          "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
+          "pos": [
+            "A1",
+            "A2",
+            "A5",
+            "A9",
+            "A10",
+            "A13",
+            "A14"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels public index"
+        },
+        {
+          "id": "DXQpOvTDxRd",
+          "platform": "instagram_reels",
+          "title": "ĐỪNG ĐỂ NÓ Ở LÌ TRÊN DA — Mụn lưng phát triển mạnh khi da bị bí bách, chăm sóc đúng cách",
+          "brand": "pretty4u.clinic",
+          "industry": "Skincare",
+          "like": 3,
+          "views": 0,
+          "ctr": 0,
+          "duration": 26,
+          "win": 0.6469,
+          "cover": "/angle-media/ig_DXQpOvTDxRd.jpg",
+          "ad_url": "https://www.instagram.com/reel/DXQpOvTDxRd/",
+          "pos": [
+            "A1",
+            "A5",
+            "A8",
+            "A15"
+          ],
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels VN public index (2026-04-17)"
+        },
+        {
           "id": "DQhjuhvkb-K",
           "platform": "instagram_reels",
           "title": "The only dry brushing routine you'll ever need — simple pre-shower exfoliation ritual",
-          "brand": "IG Body Care Creator",
+          "brand": "@chelciemay",
           "industry": "Beauty & Personal Care",
           "like": 0,
           "views": 0,
           "ctr": 0,
           "duration": 24,
           "win": 0.62,
-          "cover": "",
+          "cover": "/angle-media/ig_DQhjuhvkb-K.jpg",
           "ad_url": "https://www.instagram.com/reel/DQhjuhvkb-K/",
           "pos": [
-            "A3",
+            "A2",
             "A9",
             "A10",
             "A14",
@@ -11267,174 +11637,67 @@
           "source_note": "Instagram Reels public index · no public CTR/like exposed"
         },
         {
-          "id": "DMmhUPgS9Kj",
+          "id": "DWS6hXYiUce",
           "platform": "instagram_reels",
-          "title": "Dry brushing? Don't just swipe—do it right. Most people make this brushing mistake",
-          "brand": "IG Body Care Creator",
-          "industry": "Beauty & Personal Care",
-          "like": 0,
+          "title": "Sẹo, thâm, mụn lưng lâu năm — vì sao chăm sóc da lưng định kỳ lại quan trọng #miaclinic",
+          "brand": "mia.clinicdermatology",
+          "industry": "Skincare",
+          "like": 1,
           "views": 0,
           "ctr": 0,
-          "duration": 18,
-          "win": 0.608,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/DMmhUPgS9Kj/",
+          "duration": 30,
+          "win": 0.6188,
+          "cover": "/angle-media/ig_DWS6hXYiUce.jpg",
+          "ad_url": "https://www.instagram.com/reel/DWS6hXYiUce/",
           "pos": [
-            "A8",
-            "A9",
-            "A11",
+            "A1",
+            "A3",
+            "A5",
             "A15"
           ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels public index"
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels VN public index (2026-03-24)"
         },
         {
-          "id": "DNdkhSKRazA",
+          "id": "DgwaYKPJgQt",
           "platform": "instagram_reels",
-          "title": "Dry brushing: because who doesn't want baby dolphin skin and smoother body glow",
-          "brand": "IG Body Care Creator",
+          "title": "Sữa tắm serum dưỡng da & tẩy tế bào chết body sáng mịn — review trải nghiệm thật",
+          "brand": "thuongp02",
           "industry": "Beauty & Personal Care",
-          "like": 0,
+          "like": 1,
           "views": 0,
           "ctr": 0,
-          "duration": 15,
-          "win": 0.596,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/DNdkhSKRazA/",
-          "pos": [
-            "A2",
-            "A9"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels public index"
-        },
-        {
-          "id": "DZz_cUztDU0",
-          "platform": "instagram_reels",
-          "title": "Full body dry brushing feels so good!! Honest review after doing this 3-4x a week",
-          "brand": "IG Body Care Creator",
-          "industry": "Beauty & Personal Care",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 22,
-          "win": 0.584,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/DZz_cUztDU0/",
+          "duration": 19,
+          "win": 0.6188,
+          "cover": "/angle-media/ig_DgwaYKPJgQt.jpg",
+          "ad_url": "https://www.instagram.com/reel/DgwaYKPJgQt/",
           "pos": [
             "A2",
             "A4",
-            "A9"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels public index"
-        },
-        {
-          "id": "Dg7UuIZx7OS",
-          "platform": "instagram_reels",
-          "title": "Save this!! Dry brushing, nourishing body oil, hands-on massage & simple self-care routine",
-          "brand": "IG Wellness Creator",
-          "industry": "Beauty & Personal Care",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 28,
-          "win": 0.572,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/Dg7UuIZx7OS/",
-          "pos": [
             "A9",
-            "A11",
-            "A12",
-            "A14",
-            "A15",
-            "A18"
+            "A16"
           ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels public index"
-        },
-        {
-          "id": "DgzRFPoA241",
-          "platform": "instagram_reels",
-          "title": "Our new Body Dry Brush is designed for your body care ritual — exfoliating, smoother skin, gift idea",
-          "brand": "Body Brush Brand",
-          "industry": "Beauty & Personal Care",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 16,
-          "win": 0.56,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/DgzRFPoA241/",
-          "pos": [
-            "A2",
-            "A9",
-            "A10",
-            "A13"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels public index"
-        },
-        {
-          "id": "Dg8GcXMPIUh",
-          "platform": "instagram_reels",
-          "title": "Your shins and elbows deserve skincare too — dry brush vs body scrub on exfoliation days, shop now",
-          "brand": "IG Body Care Brand",
-          "industry": "Beauty & Personal Care",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 20,
-          "win": 0.548,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/Dg8GcXMPIUh/",
-          "pos": [
-            "A7",
-            "A9",
-            "A18"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels public index"
-        },
-        {
-          "id": "DTyNcGFCB2B",
-          "platform": "instagram_reels",
-          "title": "This is your sign to start dry brushing in 2026... Here's how & why step 1 tutorial",
-          "brand": "IG Wellness Creator",
-          "industry": "Beauty & Personal Care",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 25,
-          "win": 0.536,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/DTyNcGFCB2B/",
-          "pos": [
-            "A3",
-            "A9",
-            "A10",
-            "A15"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels public index"
+          "metric_status": "public_likes_verified",
+          "source_note": "Instagram Reels VN public index (2026-12-09)"
         },
         {
           "id": "DYNHOWexNXj",
           "platform": "instagram_reels",
           "title": "Dry brushing tutorial YOU NEED TO KNOW SIS — how to brush gentle for smooth glowing skin",
-          "brand": "IG Beauty Creator",
+          "brand": "@puretropix",
           "industry": "Beauty & Personal Care",
           "like": 0,
           "views": 0,
           "ctr": 0,
           "duration": 21,
           "win": 0.524,
-          "cover": "",
+          "cover": "/angle-media/ig_DYNHOWexNXj.jpg",
           "ad_url": "https://www.instagram.com/reel/DYNHOWexNXj/",
           "pos": [
             "A2",
             "A9",
             "A11",
+            "A14",
             "A15"
           ],
           "metric_status": "indexed_no_public_ctr",
@@ -11451,32 +11714,12 @@
           "ctr": 0,
           "duration": 24,
           "win": 0.512,
-          "cover": "",
+          "cover": "/angle-media/ig_Dgy7SHLIQfi.jpg",
           "ad_url": "https://www.instagram.com/reel/Dgy7SHLIQfi/",
           "pos": [
             "A2",
             "A8",
             "A9",
-            "A15"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels VN public index"
-        },
-        {
-          "id": "DgfFLIwoBiu",
-          "platform": "instagram_reels",
-          "title": "Lưng và vai dễ lên mụn ẩn, mụn viêm — da body khô ráp dày sừng cần chăm sóc đúng cách",
-          "brand": "IG Skincare VN",
-          "industry": "Skincare",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 22,
-          "win": 0.5,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/DgfFLIwoBiu/",
-          "pos": [
-            "A1",
             "A15"
           ],
           "metric_status": "indexed_no_public_ctr",
@@ -11493,104 +11736,16 @@
           "ctr": 0,
           "duration": 20,
           "win": 0.488,
-          "cover": "",
+          "cover": "/angle-media/ig_DgwMRa1ydHF.jpg",
           "ad_url": "https://www.instagram.com/reel/DgwMRa1ydHF/",
           "pos": [
             "A1",
-            "A2",
             "A5",
             "A6",
             "A11"
           ],
           "metric_status": "indexed_no_public_ctr",
           "source_note": "Instagram Reels VN public index"
-        },
-        {
-          "id": "DgBruETQ9Zm",
-          "platform": "instagram_reels",
-          "title": "MỒ HÔI, BỤI BẨN KHIẾN CƠ THỂ NỔI MỤN LƯNG, VIÊM NANG LÔNG? Giải pháp 2 trong 1 làm sạch sâu",
-          "brand": "SevenLab VN",
-          "industry": "Beauty & Personal Care",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 18,
-          "win": 0.476,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/DgBruETQ9Zm/",
-          "pos": [
-            "A1",
-            "A9",
-            "A14"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels VN public index"
-        },
-        {
-          "id": "DXQpOvTDxRd",
-          "platform": "instagram_reels",
-          "title": "ĐỪNG ĐỂ NÓ Ở LÌ TRÊN DA — Mụn lưng phát triển mạnh khi da bị bí bách, chăm sóc đúng cách",
-          "brand": "pretty4u.clinic",
-          "industry": "Skincare",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 26,
-          "win": 0.464,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/DXQpOvTDxRd/",
-          "pos": [
-            "A1",
-            "A2",
-            "A8",
-            "A15"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels VN public index (2026-04-17)"
-        },
-        {
-          "id": "DWS6hXYiUce",
-          "platform": "instagram_reels",
-          "title": "Sẹo, thâm, mụn lưng lâu năm — vì sao chăm sóc da lưng định kỳ lại quan trọng #miaclinic",
-          "brand": "mia.clinicdermatology",
-          "industry": "Skincare",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 30,
-          "win": 0.452,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/DWS6hXYiUce/",
-          "pos": [
-            "A1",
-            "A3",
-            "A5",
-            "A15"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels VN public index (2026-03-24)"
-        },
-        {
-          "id": "DgwaYKPJgQt",
-          "platform": "instagram_reels",
-          "title": "Sữa tắm serum dưỡng da & tẩy tế bào chết body sáng mịn — review trải nghiệm thật",
-          "brand": "thuongp02",
-          "industry": "Beauty & Personal Care",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 19,
-          "win": 0.44,
-          "cover": "",
-          "ad_url": "https://www.instagram.com/reel/DgwaYKPJgQt/",
-          "pos": [
-            "A2",
-            "A4",
-            "A9",
-            "A16"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Instagram Reels VN public index (2026-12-09)"
         }
       ]
     },
@@ -11608,7 +11763,7 @@
       "top_angle_id": "A18",
       "top_angle": "Chốt đơn – CTA trực tiếp",
       "top_angle_index": 80,
-      "updated_at": "2026-12-17 10:02",
+      "updated_at": "2026-12-17 04:02",
       "angles": [
         {
           "id": "A12",
@@ -11648,7 +11803,7 @@
               "ctr": 0,
               "duration": 34,
               "win": 0.62,
-              "cover": "",
+              "cover": "/angle-media/fb_1698534094203665.avif",
               "ad_url": "https://www.facebook.com/hue.ptskincare/videos/v%C3%AC-sao-ph%E1%BB%A5-n%E1%BB%AF-g%E1%BA%A7n-40-tu%E1%BB%95i-m%E1%BB%9Bi-v%E1%BB%99i-v%C3%A0ng-ch%C4%83m-s%C3%B3c-da-skincaret%E1%BB%91igi%E1%BA%A3n-ph%E1%BB%A5n%E1%BB%AFhi%E1%BB%87n%C4%91%E1%BA%A1i-/1698534094203665/",
               "pos": [
                 "A3",
@@ -11668,7 +11823,7 @@
               "ctr": 0,
               "duration": 45,
               "win": 0.608,
-              "cover": "",
+              "cover": "/angle-media/fb_929877455263792.avif",
               "ad_url": "https://www.facebook.com/bacsidalieungocha/videos/t%E1%BA%A1i-sao-kh%C3%A1ch-h%C3%A0ng-l%E1%BA%A1i-ch%E1%BB%8Dn-nh%C3%A0-b%C3%A1c-s%C4%A9-h%C3%A0/929877455263792/",
               "pos": [
                 "A3",
@@ -11690,11 +11845,9 @@
               "ctr": 0,
               "duration": 15,
               "win": 0.512,
-              "cover": "",
+              "cover": "/angle-media/fb_372286008485102.jpg",
               "ad_url": "https://www.facebook.com/contourcube/videos/this-is-your-sign-to-take-the-leap-and-do-what-makes-you-happy-contour-cube-is-a/372286008485102/",
               "pos": [
-                "A6",
-                "A9",
                 "A10",
                 "A12",
                 "A15"
@@ -11757,7 +11910,7 @@
               "ctr": 0,
               "duration": 26,
               "win": 0.572,
-              "cover": "",
+              "cover": "/angle-media/fb_1150559150245253.avif",
               "ad_url": "https://www.facebook.com/huong.giang.3720190/videos/c%C3%A1c-b%C3%A1c-%C6%A1i-nh%C3%A0-em-giang-c%C3%B3-th%C3%AAm-s%E1%BA%A3n-ph%E1%BA%A9m-choi-th%C6%B0%C6%A1ng-hi%E1%BB%87u-vi%E1%BB%87t-nam-%C4%91%C3%A2y-%E1%BA%A1-g%E1%BB%99i-x%E1%BA%A3/1150559150245253/",
               "pos": [
                 "A3",
@@ -11777,10 +11930,11 @@
               "ctr": 0,
               "duration": 20,
               "win": 0.488,
-              "cover": "",
+              "cover": "/angle-media/fb_941178441134032.jpg",
               "ad_url": "https://www.facebook.com/btexointment1942/videos/endless-heatendless-sweatendless-itchingpolice-trafficpolice-railways-indianrail/941178441134032/",
               "pos": [
                 "A1",
+                "A10",
                 "A11"
               ],
               "metric_status": "indexed_no_public_ctr",
@@ -11822,7 +11976,7 @@
               "ctr": 0,
               "duration": 29,
               "win": 0.8,
-              "cover": "",
+              "cover": "/angle-media/fb_966028994731106.jpg",
               "ad_url": "https://www.facebook.com/gumivn.official/videos/kh%C4%83n-%C6%B0%E1%BB%9Bt-lau-gi%C3%A0y-nh%C3%A0-gumi-s%E1%BA%BD-gi%C3%BAp-b%E1%BA%A1n-d%E1%BB%85-d%C3%A0ng-v%E1%BB%87-sinh-gi%C3%A0y-%E1%BB%9F-b%E1%BA%A5t-c%E1%BB%A9-%C4%91%C3%A2u-gumi-kh/966028994731106/",
               "pos": [
                 "A9",
@@ -11872,7 +12026,7 @@
               "ctr": 0,
               "duration": 25,
               "win": 0.548,
-              "cover": "",
+              "cover": "/angle-media/fb_955753707408665.jpg",
               "ad_url": "https://www.facebook.com/100064844256622/videos/my-go-to-for-a-glowy-fresh-night-out-enashaolivia-hygienetips/955753707408665/",
               "pos": [
                 "A2",
@@ -11894,7 +12048,7 @@
               "ctr": 0,
               "duration": 27,
               "win": 0.524,
-              "cover": "",
+              "cover": "/angle-media/fb_506464138259579.jpg",
               "ad_url": "https://www.facebook.com/junessarendonphotography/videos/part-3-the-icepop-eye-rf-wand-%EF%B8%8F%EF%B8%8Fthis-tiny-device-is-full-of-amazing-benefits-for/506464138259579/",
               "pos": [
                 "A2",
@@ -11945,7 +12099,7 @@
               "ctr": 0,
               "duration": 34,
               "win": 0.62,
-              "cover": "",
+              "cover": "/angle-media/fb_1698534094203665.avif",
               "ad_url": "https://www.facebook.com/hue.ptskincare/videos/v%C3%AC-sao-ph%E1%BB%A5-n%E1%BB%AF-g%E1%BA%A7n-40-tu%E1%BB%95i-m%E1%BB%9Bi-v%E1%BB%99i-v%C3%A0ng-ch%C4%83m-s%C3%B3c-da-skincaret%E1%BB%91igi%E1%BA%A3n-ph%E1%BB%A5n%E1%BB%AFhi%E1%BB%87n%C4%91%E1%BA%A1i-/1698534094203665/",
               "pos": [
                 "A3",
@@ -11965,7 +12119,7 @@
               "ctr": 0,
               "duration": 45,
               "win": 0.608,
-              "cover": "",
+              "cover": "/angle-media/fb_929877455263792.avif",
               "ad_url": "https://www.facebook.com/bacsidalieungocha/videos/t%E1%BA%A1i-sao-kh%C3%A1ch-h%C3%A0ng-l%E1%BA%A1i-ch%E1%BB%8Dn-nh%C3%A0-b%C3%A1c-s%C4%A9-h%C3%A0/929877455263792/",
               "pos": [
                 "A3",
@@ -11987,7 +12141,7 @@
               "ctr": 0,
               "duration": 26,
               "win": 0.572,
-              "cover": "",
+              "cover": "/angle-media/fb_1150559150245253.avif",
               "ad_url": "https://www.facebook.com/huong.giang.3720190/videos/c%C3%A1c-b%C3%A1c-%C6%A1i-nh%C3%A0-em-giang-c%C3%B3-th%C3%AAm-s%E1%BA%A3n-ph%E1%BA%A9m-choi-th%C6%B0%C6%A1ng-hi%E1%BB%87u-vi%E1%BB%87t-nam-%C4%91%C3%A2y-%E1%BA%A1-g%E1%BB%99i-x%E1%BA%A3/1150559150245253/",
               "pos": [
                 "A3",
@@ -12003,22 +12157,18 @@
           "name": "Giá – ưu đãi – offer",
           "short": "Offer / price",
           "desc": "Đẩy mạnh giá và ưu đãi: giảm %, mua 1 tặng 1, freeship, voucher, combo, hạn sale.",
-          "count": 2,
-          "share": 0.167,
-          "avg_win": 0.524,
-          "win_index": 52,
+          "count": 1,
+          "share": 0.083,
+          "avg_win": 0.536,
+          "win_index": 54,
           "avg_ctr": 0,
           "median_like": 0,
           "top10_rate": 0,
-          "beauty_count": 2,
-          "beauty_share": 0.182,
+          "beauty_count": 1,
+          "beauty_share": 0.091,
           "industry_mix": [
             {
               "name": "Cosmetics",
-              "count": 1
-            },
-            {
-              "name": "Beauty & Personal Care",
               "count": 1
             }
           ],
@@ -12036,34 +12186,11 @@
               "ctr": 0,
               "duration": 15,
               "win": 0.536,
-              "cover": "",
+              "cover": "/angle-media/fb_1504928381218475.jpg",
               "ad_url": "https://www.facebook.com/AloetteCosmetics/videos/add-a-little-color-hydration-with-aloekiss-save-30-during-the-12-days-of-aloette/1504928381218475/",
               "pos": [
                 "A6",
                 "A13"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Facebook Video/Reels public index"
-            },
-            {
-              "id": "372286008485102",
-              "platform": "facebook_reels",
-              "title": "Morning skincare routine with Contour Cube — refreshing 15s self-care ritual",
-              "brand": "Contour Cube",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 15,
-              "win": 0.512,
-              "cover": "",
-              "ad_url": "https://www.facebook.com/contourcube/videos/this-is-your-sign-to-take-the-leap-and-do-what-makes-you-happy-contour-cube-is-a/372286008485102/",
-              "pos": [
-                "A6",
-                "A9",
-                "A10",
-                "A12",
-                "A15"
               ],
               "metric_status": "indexed_no_public_ctr",
               "source_note": "Facebook Video/Reels public index"
@@ -12112,7 +12239,7 @@
               "ctr": 0,
               "duration": 45,
               "win": 0.608,
-              "cover": "",
+              "cover": "/angle-media/fb_929877455263792.avif",
               "ad_url": "https://www.facebook.com/bacsidalieungocha/videos/t%E1%BA%A1i-sao-kh%C3%A1ch-h%C3%A0ng-l%E1%BA%A1i-ch%E1%BB%8Dn-nh%C3%A0-b%C3%A1c-s%C4%A9-h%C3%A0/929877455263792/",
               "pos": [
                 "A3",
@@ -12134,7 +12261,7 @@
               "ctr": 0,
               "duration": 25,
               "win": 0.548,
-              "cover": "",
+              "cover": "/angle-media/fb_955753707408665.jpg",
               "ad_url": "https://www.facebook.com/100064844256622/videos/my-go-to-for-a-glowy-fresh-night-out-enashaolivia-hygienetips/955753707408665/",
               "pos": [
                 "A2",
@@ -12156,7 +12283,7 @@
               "ctr": 0,
               "duration": 27,
               "win": 0.524,
-              "cover": "",
+              "cover": "/angle-media/fb_506464138259579.jpg",
               "ad_url": "https://www.facebook.com/junessarendonphotography/videos/part-3-the-icepop-eye-rf-wand-%EF%B8%8F%EF%B8%8Fthis-tiny-device-is-full-of-amazing-benefits-for/506464138259579/",
               "pos": [
                 "A2",
@@ -12178,11 +12305,9 @@
               "ctr": 0,
               "duration": 15,
               "win": 0.512,
-              "cover": "",
+              "cover": "/angle-media/fb_372286008485102.jpg",
               "ad_url": "https://www.facebook.com/contourcube/videos/this-is-your-sign-to-take-the-leap-and-do-what-makes-you-happy-contour-cube-is-a/372286008485102/",
               "pos": [
-                "A6",
-                "A9",
                 "A10",
                 "A12",
                 "A15"
@@ -12197,24 +12322,50 @@
           "name": "Chuyên gia – thương hiệu – khoa học",
           "short": "Authority / science",
           "desc": "Mượn uy tín: bác sĩ da liễu, chuyên gia, thương hiệu lớn, số 1, nghiên cứu, thành phần – nồng độ.",
-          "count": 2,
-          "share": 0.167,
-          "avg_win": 0.554,
-          "win_index": 55,
+          "count": 3,
+          "share": 0.25,
+          "avg_win": 0.626,
+          "win_index": 63,
           "avg_ctr": 0,
           "median_like": 0,
           "top10_rate": 0,
-          "beauty_count": 2,
-          "beauty_share": 0.182,
+          "beauty_count": 3,
+          "beauty_share": 0.273,
           "industry_mix": [
             {
               "name": "Skincare",
               "count": 2
+            },
+            {
+              "name": "Beauty & Personal Care",
+              "count": 1
             }
           ],
           "coverage": "partial",
           "coverage_note": "Claim–Proof (Tầng 2) + RTB; thiếu angle/visual device \"authority/explainer\"",
           "examples": [
+            {
+              "id": "259512363299319",
+              "platform": "facebook_reels",
+              "title": "Chăm sóc da không chỉ là dùng nhiều sản phẩm — Một buổi trải nghiệm spa chăm sóc da tại Đà Lạt",
+              "brand": "Thanh Thanh Spa",
+              "industry": "Beauty & Personal Care",
+              "like": 0,
+              "views": 264,
+              "ctr": 0,
+              "duration": 38,
+              "win": 0.7708,
+              "cover": "/angle-media/fb_259512363299319.jpg",
+              "ad_url": "https://www.facebook.com/thanhthanhspalo133pdp/videos/thanh-thanh-spa-%C4%91%E1%BB%8Ba-ch%E1%BB%89-l%C3%B4-133-kqh-phan-%C4%91%C3%ACnh-ph%C3%B9ng-ph%C6%B0%E1%BB%9Dng-2-tp-%C4%91%C3%A0-l%E1%BA%A1t-s%E1%BB%91-c%C5%A9-2872/259512363299319/",
+              "pos": [
+                "A1",
+                "A4",
+                "A5",
+                "A16"
+              ],
+              "metric_status": "public_views_verified",
+              "source_note": "Facebook Video/Reels VN public index · 264 views reported"
+            },
             {
               "id": "929877455263792",
               "platform": "facebook_reels",
@@ -12226,7 +12377,7 @@
               "ctr": 0,
               "duration": 45,
               "win": 0.608,
-              "cover": "",
+              "cover": "/angle-media/fb_929877455263792.avif",
               "ad_url": "https://www.facebook.com/bacsidalieungocha/videos/t%E1%BA%A1i-sao-kh%C3%A1ch-h%C3%A0ng-l%E1%BA%A1i-ch%E1%BB%8Dn-nh%C3%A0-b%C3%A1c-s%C4%A9-h%C3%A0/929877455263792/",
               "pos": [
                 "A3",
@@ -12248,7 +12399,7 @@
               "ctr": 0,
               "duration": 22,
               "win": 0.5,
-              "cover": "",
+              "cover": "/angle-media/fb_164376653013743.jpg",
               "ad_url": "https://www.facebook.com/100087415759016/videos/the-goat-of-ingredients-tretinoin-skincare-retinol/164376653013743/",
               "pos": [
                 "A5"
@@ -12292,11 +12443,12 @@
               "ctr": 0,
               "duration": 38,
               "win": 0.7708,
-              "cover": "",
+              "cover": "/angle-media/fb_259512363299319.jpg",
               "ad_url": "https://www.facebook.com/thanhthanhspalo133pdp/videos/thanh-thanh-spa-%C4%91%E1%BB%8Ba-ch%E1%BB%89-l%C3%B4-133-kqh-phan-%C4%91%C3%ACnh-ph%C3%B9ng-ph%C6%B0%E1%BB%9Dng-2-tp-%C4%91%C3%A0-l%E1%BA%A1t-s%E1%BB%91-c%C5%A9-2872/259512363299319/",
               "pos": [
                 "A1",
                 "A4",
+                "A5",
                 "A16"
               ],
               "metric_status": "public_views_verified",
@@ -12313,10 +12465,11 @@
               "ctr": 0,
               "duration": 20,
               "win": 0.488,
-              "cover": "",
+              "cover": "/angle-media/fb_941178441134032.jpg",
               "ad_url": "https://www.facebook.com/btexointment1942/videos/endless-heatendless-sweatendless-itchingpolice-trafficpolice-railways-indianrail/941178441134032/",
               "pos": [
                 "A1",
+                "A10",
                 "A11"
               ],
               "metric_status": "indexed_no_public_ctr",
@@ -12329,26 +12482,26 @@
           "name": "Demo – cận cảnh – ASMR",
           "short": "Demo / sensory",
           "desc": "Cận cảnh thao tác/ kết cấu: thoa, xịt, nặn mụn, bóc, lau, bọt, âm thanh, thử nghiệm tại chỗ.",
-          "count": 5,
-          "share": 0.417,
-          "avg_win": 0.589,
-          "win_index": 59,
+          "count": 4,
+          "share": 0.333,
+          "avg_win": 0.608,
+          "win_index": 61,
           "avg_ctr": 0,
           "median_like": 0,
-          "top10_rate": 0.2,
-          "beauty_count": 4,
-          "beauty_share": 0.364,
+          "top10_rate": 0.25,
+          "beauty_count": 3,
+          "beauty_share": 0.273,
           "industry_mix": [
-            {
-              "name": "Beauty & Personal Care",
-              "count": 2
-            },
             {
               "name": "Daily Essentials",
               "count": 1
             },
             {
               "name": "Skincare",
+              "count": 1
+            },
+            {
+              "name": "Beauty & Personal Care",
               "count": 1
             }
           ],
@@ -12366,7 +12519,7 @@
               "ctr": 0,
               "duration": 29,
               "win": 0.8,
-              "cover": "",
+              "cover": "/angle-media/fb_966028994731106.jpg",
               "ad_url": "https://www.facebook.com/gumivn.official/videos/kh%C4%83n-%C6%B0%E1%BB%9Bt-lau-gi%C3%A0y-nh%C3%A0-gumi-s%E1%BA%BD-gi%C3%BAp-b%E1%BA%A1n-d%E1%BB%85-d%C3%A0ng-v%E1%BB%87-sinh-gi%C3%A0y-%E1%BB%9F-b%E1%BA%A5t-c%E1%BB%A9-%C4%91%C3%A2u-gumi-kh/966028994731106/",
               "pos": [
                 "A9",
@@ -12387,7 +12540,7 @@
               "ctr": 0,
               "duration": 18,
               "win": 0.56,
-              "cover": "",
+              "cover": "/angle-media/fb_1772581000456427.jpg",
               "ad_url": "https://www.facebook.com/MKBeautyTipsTutorials/videos/watch-this-makeup-melt-away-taking-off-a-full-face-of-makeup-doesnt-have-to-be-a/1772581000456427/",
               "pos": [
                 "A9",
@@ -12407,7 +12560,7 @@
               "ctr": 0,
               "duration": 25,
               "win": 0.548,
-              "cover": "",
+              "cover": "/angle-media/fb_955753707408665.jpg",
               "ad_url": "https://www.facebook.com/100064844256622/videos/my-go-to-for-a-glowy-fresh-night-out-enashaolivia-hygienetips/955753707408665/",
               "pos": [
                 "A2",
@@ -12429,35 +12582,12 @@
               "ctr": 0,
               "duration": 27,
               "win": 0.524,
-              "cover": "",
+              "cover": "/angle-media/fb_506464138259579.jpg",
               "ad_url": "https://www.facebook.com/junessarendonphotography/videos/part-3-the-icepop-eye-rf-wand-%EF%B8%8F%EF%B8%8Fthis-tiny-device-is-full-of-amazing-benefits-for/506464138259579/",
               "pos": [
                 "A2",
                 "A4",
                 "A9",
-                "A15"
-              ],
-              "metric_status": "indexed_no_public_ctr",
-              "source_note": "Facebook Video/Reels public index"
-            },
-            {
-              "id": "372286008485102",
-              "platform": "facebook_reels",
-              "title": "Morning skincare routine with Contour Cube — refreshing 15s self-care ritual",
-              "brand": "Contour Cube",
-              "industry": "Beauty & Personal Care",
-              "like": 0,
-              "views": 0,
-              "ctr": 0,
-              "duration": 15,
-              "win": 0.512,
-              "cover": "",
-              "ad_url": "https://www.facebook.com/contourcube/videos/this-is-your-sign-to-take-the-leap-and-do-what-makes-you-happy-contour-cube-is-a/372286008485102/",
-              "pos": [
-                "A6",
-                "A9",
-                "A10",
-                "A12",
                 "A15"
               ],
               "metric_status": "indexed_no_public_ctr",
@@ -12522,7 +12652,7 @@
               "ctr": 0,
               "duration": 29,
               "win": 0.8,
-              "cover": "",
+              "cover": "/angle-media/fb_966028994731106.jpg",
               "ad_url": "https://www.facebook.com/gumivn.official/videos/kh%C4%83n-%C6%B0%E1%BB%9Bt-lau-gi%C3%A0y-nh%C3%A0-gumi-s%E1%BA%BD-gi%C3%BAp-b%E1%BA%A1n-d%E1%BB%85-d%C3%A0ng-v%E1%BB%87-sinh-gi%C3%A0y-%E1%BB%9F-b%E1%BA%A5t-c%E1%BB%A9-%C4%91%C3%A2u-gumi-kh/966028994731106/",
               "pos": [
                 "A9",
@@ -12543,7 +12673,7 @@
               "ctr": 0,
               "duration": 18,
               "win": 0.56,
-              "cover": "",
+              "cover": "/angle-media/fb_1772581000456427.jpg",
               "ad_url": "https://www.facebook.com/MKBeautyTipsTutorials/videos/watch-this-makeup-melt-away-taking-off-a-full-face-of-makeup-doesnt-have-to-be-a/1772581000456427/",
               "pos": [
                 "A9",
@@ -12588,7 +12718,7 @@
               "ctr": 0,
               "duration": 15,
               "win": 0.536,
-              "cover": "",
+              "cover": "/angle-media/fb_1504928381218475.jpg",
               "ad_url": "https://www.facebook.com/AloetteCosmetics/videos/add-a-little-color-hydration-with-aloekiss-save-30-during-the-12-days-of-aloette/1504928381218475/",
               "pos": [
                 "A6",
@@ -12623,19 +12753,19 @@
           "name": "Trend – vibe – POV / meme",
           "short": "Trend / culture",
           "desc": "Bắt trend âm thanh, POV, biến hình, nhảy, meme — mua bằng văn hoá giải trí chứ không bằng công dụng.",
-          "count": 1,
-          "share": 0.083,
-          "avg_win": 0.512,
-          "win_index": 51,
+          "count": 2,
+          "share": 0.167,
+          "avg_win": 0.5,
+          "win_index": 50,
           "avg_ctr": 0,
           "median_like": 0,
           "top10_rate": 0,
-          "beauty_count": 1,
-          "beauty_share": 0.091,
+          "beauty_count": 2,
+          "beauty_share": 0.182,
           "industry_mix": [
             {
               "name": "Beauty & Personal Care",
-              "count": 1
+              "count": 2
             }
           ],
           "coverage": "gap",
@@ -12652,14 +12782,33 @@
               "ctr": 0,
               "duration": 15,
               "win": 0.512,
-              "cover": "",
+              "cover": "/angle-media/fb_372286008485102.jpg",
               "ad_url": "https://www.facebook.com/contourcube/videos/this-is-your-sign-to-take-the-leap-and-do-what-makes-you-happy-contour-cube-is-a/372286008485102/",
               "pos": [
-                "A6",
-                "A9",
                 "A10",
                 "A12",
                 "A15"
+              ],
+              "metric_status": "indexed_no_public_ctr",
+              "source_note": "Facebook Video/Reels public index"
+            },
+            {
+              "id": "941178441134032",
+              "platform": "facebook_reels",
+              "title": "Endless heat, endless sweat, endless itching — natural herbal relief problem callout",
+              "brand": "B-Tex Ayurvedic",
+              "industry": "Beauty & Personal Care",
+              "like": 0,
+              "views": 0,
+              "ctr": 0,
+              "duration": 20,
+              "win": 0.488,
+              "cover": "/angle-media/fb_941178441134032.jpg",
+              "ad_url": "https://www.facebook.com/btexointment1942/videos/endless-heatendless-sweatendless-itchingpolice-trafficpolice-railways-indianrail/941178441134032/",
+              "pos": [
+                "A1",
+                "A10",
+                "A11"
               ],
               "metric_status": "indexed_no_public_ctr",
               "source_note": "Facebook Video/Reels public index"
@@ -12700,11 +12849,12 @@
               "ctr": 0,
               "duration": 38,
               "win": 0.7708,
-              "cover": "",
+              "cover": "/angle-media/fb_259512363299319.jpg",
               "ad_url": "https://www.facebook.com/thanhthanhspalo133pdp/videos/thanh-thanh-spa-%C4%91%E1%BB%8Ba-ch%E1%BB%89-l%C3%B4-133-kqh-phan-%C4%91%C3%ACnh-ph%C3%B9ng-ph%C6%B0%E1%BB%9Dng-2-tp-%C4%91%C3%A0-l%E1%BA%A1t-s%E1%BB%91-c%C5%A9-2872/259512363299319/",
               "pos": [
                 "A1",
                 "A4",
+                "A5",
                 "A16"
               ],
               "metric_status": "public_views_verified",
@@ -12721,7 +12871,7 @@
               "ctr": 0,
               "duration": 25,
               "win": 0.548,
-              "cover": "",
+              "cover": "/angle-media/fb_955753707408665.jpg",
               "ad_url": "https://www.facebook.com/100064844256622/videos/my-go-to-for-a-glowy-fresh-night-out-enashaolivia-hygienetips/955753707408665/",
               "pos": [
                 "A2",
@@ -12772,11 +12922,12 @@
               "ctr": 0,
               "duration": 38,
               "win": 0.7708,
-              "cover": "",
+              "cover": "/angle-media/fb_259512363299319.jpg",
               "ad_url": "https://www.facebook.com/thanhthanhspalo133pdp/videos/thanh-thanh-spa-%C4%91%E1%BB%8Ba-ch%E1%BB%89-l%C3%B4-133-kqh-phan-%C4%91%C3%ACnh-ph%C3%B9ng-ph%C6%B0%E1%BB%9Dng-2-tp-%C4%91%C3%A0-l%E1%BA%A1t-s%E1%BB%91-c%C5%A9-2872/259512363299319/",
               "pos": [
                 "A1",
                 "A4",
+                "A5",
                 "A16"
               ],
               "metric_status": "public_views_verified",
@@ -12793,7 +12944,7 @@
               "ctr": 0,
               "duration": 27,
               "win": 0.524,
-              "cover": "",
+              "cover": "/angle-media/fb_506464138259579.jpg",
               "ad_url": "https://www.facebook.com/junessarendonphotography/videos/part-3-the-icepop-eye-rf-wand-%EF%B8%8F%EF%B8%8Fthis-tiny-device-is-full-of-amazing-benefits-for/506464138259579/",
               "pos": [
                 "A2",
@@ -12814,11 +12965,6 @@
           "count": 4
         },
         {
-          "id": "A9",
-          "name": "Demo – cận cảnh – ASMR",
-          "count": 4
-        },
-        {
           "id": "A12",
           "name": "Câu chuyện – nhân vật – đồng cảm",
           "count": 3
@@ -12829,13 +12975,18 @@
           "count": 3
         },
         {
-          "id": "A11",
-          "name": "Thành phần – an toàn – tự nhiên",
-          "count": 2
+          "id": "A5",
+          "name": "Chuyên gia – thương hiệu – khoa học",
+          "count": 3
         },
         {
-          "id": "A2",
-          "name": "Kết quả – Before/After",
+          "id": "A9",
+          "name": "Demo – cận cảnh – ASMR",
+          "count": 3
+        },
+        {
+          "id": "A11",
+          "name": "Thành phần – an toàn – tự nhiên",
           "count": 2
         }
       ],
@@ -12861,48 +13012,6 @@
       ],
       "ads": [
         {
-          "id": "1698534094203665",
-          "platform": "facebook_reels",
-          "title": "Vì sao phụ nữ gần 40 tuổi mới vội vàng chăm sóc da — #SkincareTốiGiản câu chuyện phụ nữ hiện đại",
-          "brand": "hue.ptskincare",
-          "industry": "Skincare",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 34,
-          "win": 0.62,
-          "cover": "",
-          "ad_url": "https://www.facebook.com/hue.ptskincare/videos/v%C3%AC-sao-ph%E1%BB%A5-n%E1%BB%AF-g%E1%BA%A7n-40-tu%E1%BB%95i-m%E1%BB%9Bi-v%E1%BB%99i-v%C3%A0ng-ch%C4%83m-s%C3%B3c-da-skincaret%E1%BB%91igi%E1%BA%A3n-ph%E1%BB%A5n%E1%BB%AFhi%E1%BB%87n%C4%91%E1%BA%A1i-/1698534094203665/",
-          "pos": [
-            "A3",
-            "A12"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Facebook Video/Reels VN public index"
-        },
-        {
-          "id": "929877455263792",
-          "platform": "facebook_reels",
-          "title": "Tại sao khách hàng lại chọn nhà bác sĩ da liễu Ngọc Hà? Quy trình chăm sóc da chuyên sâu",
-          "brand": "Bác Sĩ Ngọc Hà",
-          "industry": "Skincare",
-          "like": 0,
-          "views": 0,
-          "ctr": 0,
-          "duration": 45,
-          "win": 0.608,
-          "cover": "",
-          "ad_url": "https://www.facebook.com/bacsidalieungocha/videos/t%E1%BA%A1i-sao-kh%C3%A1ch-h%C3%A0ng-l%E1%BA%A1i-ch%E1%BB%8Dn-nh%C3%A0-b%C3%A1c-s%C4%A9-h%C3%A0/929877455263792/",
-          "pos": [
-            "A3",
-            "A5",
-            "A12",
-            "A15"
-          ],
-          "metric_status": "indexed_no_public_ctr",
-          "source_note": "Facebook Video/Reels VN public index"
-        },
-        {
           "id": "966028994731106",
           "platform": "facebook_reels",
           "title": "Bàn chải làm sạch tiện lợi & khăn ướt lau giày nhà Gumi — test trực tiếp, mua ngay",
@@ -12913,7 +13022,7 @@
           "ctr": 0,
           "duration": 29,
           "win": 0.8,
-          "cover": "",
+          "cover": "/angle-media/fb_966028994731106.jpg",
           "ad_url": "https://www.facebook.com/gumivn.official/videos/kh%C4%83n-%C6%B0%E1%BB%9Bt-lau-gi%C3%A0y-nh%C3%A0-gumi-s%E1%BA%BD-gi%C3%BAp-b%E1%BA%A1n-d%E1%BB%85-d%C3%A0ng-v%E1%BB%87-sinh-gi%C3%A0y-%E1%BB%9F-b%E1%BA%A5t-c%E1%BB%A9-%C4%91%C3%A2u-gumi-kh/966028994731106/",
           "pos": [
             "A9",
@@ -12934,15 +13043,58 @@
           "ctr": 0,
           "duration": 38,
           "win": 0.7708,
-          "cover": "",
+          "cover": "/angle-media/fb_259512363299319.jpg",
           "ad_url": "https://www.facebook.com/thanhthanhspalo133pdp/videos/thanh-thanh-spa-%C4%91%E1%BB%8Ba-ch%E1%BB%89-l%C3%B4-133-kqh-phan-%C4%91%C3%ACnh-ph%C3%B9ng-ph%C6%B0%E1%BB%9Dng-2-tp-%C4%91%C3%A0-l%E1%BA%A1t-s%E1%BB%91-c%C5%A9-2872/259512363299319/",
           "pos": [
             "A1",
             "A4",
+            "A5",
             "A16"
           ],
           "metric_status": "public_views_verified",
           "source_note": "Facebook Video/Reels VN public index · 264 views reported"
+        },
+        {
+          "id": "1698534094203665",
+          "platform": "facebook_reels",
+          "title": "Vì sao phụ nữ gần 40 tuổi mới vội vàng chăm sóc da — #SkincareTốiGiản câu chuyện phụ nữ hiện đại",
+          "brand": "hue.ptskincare",
+          "industry": "Skincare",
+          "like": 0,
+          "views": 0,
+          "ctr": 0,
+          "duration": 34,
+          "win": 0.62,
+          "cover": "/angle-media/fb_1698534094203665.avif",
+          "ad_url": "https://www.facebook.com/hue.ptskincare/videos/v%C3%AC-sao-ph%E1%BB%A5-n%E1%BB%AF-g%E1%BA%A7n-40-tu%E1%BB%95i-m%E1%BB%9Bi-v%E1%BB%99i-v%C3%A0ng-ch%C4%83m-s%C3%B3c-da-skincaret%E1%BB%91igi%E1%BA%A3n-ph%E1%BB%A5n%E1%BB%AFhi%E1%BB%87n%C4%91%E1%BA%A1i-/1698534094203665/",
+          "pos": [
+            "A3",
+            "A12"
+          ],
+          "metric_status": "indexed_no_public_ctr",
+          "source_note": "Facebook Video/Reels VN public index"
+        },
+        {
+          "id": "929877455263792",
+          "platform": "facebook_reels",
+          "title": "Tại sao khách hàng lại chọn nhà bác sĩ da liễu Ngọc Hà? Quy trình chăm sóc da chuyên sâu",
+          "brand": "Bác Sĩ Ngọc Hà",
+          "industry": "Skincare",
+          "like": 0,
+          "views": 0,
+          "ctr": 0,
+          "duration": 45,
+          "win": 0.608,
+          "cover": "/angle-media/fb_929877455263792.avif",
+          "ad_url": "https://www.facebook.com/bacsidalieungocha/videos/t%E1%BA%A1i-sao-kh%C3%A1ch-h%C3%A0ng-l%E1%BA%A1i-ch%E1%BB%8Dn-nh%C3%A0-b%C3%A1c-s%C4%A9-h%C3%A0/929877455263792/",
+          "pos": [
+            "A3",
+            "A5",
+            "A12",
+            "A15"
+          ],
+          "metric_status": "indexed_no_public_ctr",
+          "source_note": "Facebook Video/Reels VN public index"
         },
         {
           "id": "1150559150245253",
@@ -12955,7 +13107,7 @@
           "ctr": 0,
           "duration": 26,
           "win": 0.572,
-          "cover": "",
+          "cover": "/angle-media/fb_1150559150245253.avif",
           "ad_url": "https://www.facebook.com/huong.giang.3720190/videos/c%C3%A1c-b%C3%A1c-%C6%A1i-nh%C3%A0-em-giang-c%C3%B3-th%C3%AAm-s%E1%BA%A3n-ph%E1%BA%A9m-choi-th%C6%B0%C6%A1ng-hi%E1%BB%87u-vi%E1%BB%87t-nam-%C4%91%C3%A2y-%E1%BA%A1-g%E1%BB%99i-x%E1%BA%A3/1150559150245253/",
           "pos": [
             "A3",
@@ -12975,7 +13127,7 @@
           "ctr": 0,
           "duration": 18,
           "win": 0.56,
-          "cover": "",
+          "cover": "/angle-media/fb_1772581000456427.jpg",
           "ad_url": "https://www.facebook.com/MKBeautyTipsTutorials/videos/watch-this-makeup-melt-away-taking-off-a-full-face-of-makeup-doesnt-have-to-be-a/1772581000456427/",
           "pos": [
             "A9",
@@ -12995,7 +13147,7 @@
           "ctr": 0,
           "duration": 25,
           "win": 0.548,
-          "cover": "",
+          "cover": "/angle-media/fb_955753707408665.jpg",
           "ad_url": "https://www.facebook.com/100064844256622/videos/my-go-to-for-a-glowy-fresh-night-out-enashaolivia-hygienetips/955753707408665/",
           "pos": [
             "A2",
@@ -13017,7 +13169,7 @@
           "ctr": 0,
           "duration": 15,
           "win": 0.536,
-          "cover": "",
+          "cover": "/angle-media/fb_1504928381218475.jpg",
           "ad_url": "https://www.facebook.com/AloetteCosmetics/videos/add-a-little-color-hydration-with-aloekiss-save-30-during-the-12-days-of-aloette/1504928381218475/",
           "pos": [
             "A6",
@@ -13037,7 +13189,7 @@
           "ctr": 0,
           "duration": 27,
           "win": 0.524,
-          "cover": "",
+          "cover": "/angle-media/fb_506464138259579.jpg",
           "ad_url": "https://www.facebook.com/junessarendonphotography/videos/part-3-the-icepop-eye-rf-wand-%EF%B8%8F%EF%B8%8Fthis-tiny-device-is-full-of-amazing-benefits-for/506464138259579/",
           "pos": [
             "A2",
@@ -13059,11 +13211,9 @@
           "ctr": 0,
           "duration": 15,
           "win": 0.512,
-          "cover": "",
+          "cover": "/angle-media/fb_372286008485102.jpg",
           "ad_url": "https://www.facebook.com/contourcube/videos/this-is-your-sign-to-take-the-leap-and-do-what-makes-you-happy-contour-cube-is-a/372286008485102/",
           "pos": [
-            "A6",
-            "A9",
             "A10",
             "A12",
             "A15"
@@ -13082,7 +13232,7 @@
           "ctr": 0,
           "duration": 22,
           "win": 0.5,
-          "cover": "",
+          "cover": "/angle-media/fb_164376653013743.jpg",
           "ad_url": "https://www.facebook.com/100087415759016/videos/the-goat-of-ingredients-tretinoin-skincare-retinol/164376653013743/",
           "pos": [
             "A5"
@@ -13101,10 +13251,11 @@
           "ctr": 0,
           "duration": 20,
           "win": 0.488,
-          "cover": "",
+          "cover": "/angle-media/fb_941178441134032.jpg",
           "ad_url": "https://www.facebook.com/btexointment1942/videos/endless-heatendless-sweatendless-itchingpolice-trafficpolice-railways-indianrail/941178441134032/",
           "pos": [
             "A1",
+            "A10",
             "A11"
           ],
           "metric_status": "indexed_no_public_ctr",
