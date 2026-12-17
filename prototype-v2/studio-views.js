@@ -349,10 +349,25 @@
     const skuEl = $("[data-v4-s0-sku]");
     const countEl = $("[data-v4-s0-count]");
     const evgEl = $("[data-v4-s0-evg]");
+    const ahmcEl = $("[data-step1-ahmc-pill]");
     const hasEvg = Boolean(currentEvg());
     if (skuEl) skuEl.textContent = clean(ctx.s1.sku || ctx.project.product, "—");
     if (countEl) countEl.textContent = `${ctx.sources.length} tệp`;
     if (evgEl) evgEl.textContent = hasEvg ? "Đã nạp" : "Chưa nạp";
+    if (ahmcEl) {
+      const pack = viewState.snapshot?.ahmcPack;
+      if (pack?.gate?.pass || pack?.gatePass) {
+        const count = pack.gate?.stats?.variants || pack.pack?.variants?.length || 0;
+        ahmcEl.textContent = `PASS · ${count} concepts`;
+        ahmcEl.dataset.state = "pass";
+      } else if (pack) {
+        ahmcEl.textContent = "FAIL · Cần sửa pack";
+        ahmcEl.dataset.state = "fail";
+      } else {
+        ahmcEl.textContent = "Bắt buộc khi chạy";
+        ahmcEl.dataset.state = "pending";
+      }
+    }
 
     const strip = $("[data-v4-s0-strip]");
     if (!strip) return;

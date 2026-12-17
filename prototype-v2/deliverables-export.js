@@ -984,6 +984,56 @@
     .chl-cd-studio .json-str { color: #C4DFC9; }
     .chl-cd-studio .json-num { color: #F5CE7E; }
 
+    /* Multi-clip 15s-60s Continuity Planner */
+    .chl-cd-studio .cd-seg-wrap {
+      margin-top: 14px; display: grid; gap: 12px;
+    }
+    .chl-cd-studio .cd-seg-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 14px; border-radius: 14px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+    }
+    .chl-cd-studio .cd-seg-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chl-cd-studio .cd-seg-btn {
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink-soft);
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .chl-cd-studio .cd-seg-btn.active {
+      background: var(--ink); color: #FAF6F1; border-color: var(--ink);
+    }
+    .chl-cd-studio .cd-seg-meta { font-size: 12px; color: var(--ink-soft); }
+    .chl-cd-studio .cd-seg-bible {
+      padding: 12px 14px; border-radius: 14px;
+      background: #FFF9F2; border: 1px solid #E5D4C2; font-size: 12px; color: var(--ink-soft);
+      display: grid; gap: 5px;
+    }
+    .chl-cd-studio .cd-seg-bible strong { color: var(--ink); font-size: 12.5px; }
+    .chl-cd-studio .cd-seg-list { display: grid; gap: 10px; }
+    .chl-cd-studio .cd-seg-card {
+      border: 1px solid var(--border); border-radius: 14px; background: var(--bg);
+      padding: 12px 14px; display: grid; gap: 8px;
+    }
+    .chl-cd-studio .cd-seg-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .chl-cd-studio .cd-seg-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .chl-cd-studio .cd-seg-anchors {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 11.5px;
+    }
+    .chl-cd-studio .cd-seg-anchor-box {
+      padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--ink-soft); line-height: 1.4;
+    }
+    .chl-cd-studio .cd-seg-anchor-box b { display: block; color: var(--terracotta-dark); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+    .chl-cd-studio .cd-seg-prompt {
+      margin: 0; padding: 10px 12px; border-radius: 10px; background: #1F1916; color: #F4EDE6;
+      font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+    }
+    @media (max-width: 720px) {
+      .chl-cd-studio .cd-seg-anchors { grid-template-columns: 1fr; }
+    }
+
     /* Ref & Rules View */
     .chl-cd-studio .cd-ref-grid {
       display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;
@@ -1483,8 +1533,100 @@
       search: "",
       selectedConceptId: CONCEPTS[0]?.id || "",
       activePromptTab: "mega",
+      videoDuration: 15,
       lightboxIndex: -1
     };
+
+    function buildContinuityPlanForConcept(c, durInput) {
+      const dur = [15, 30, 45, 60].includes(Number(durInput)) ? Number(durInput) : 15;
+      const expectedClips = Math.ceil(dur / 15);
+      const mega = c.megaPromptJson && typeof c.megaPromptJson === "object" ? c.megaPromptJson : {};
+      const slots = Array.isArray(mega.reference_slots) && mega.reference_slots.length ? mega.reference_slots : [8, 9, 10, 11];
+      const existing = Array.isArray(mega.video_segments) ? mega.video_segments : [];
+      const ptIdentity = (mega.product_truth && mega.product_truth.identity) || `${META.sku || "SKU"} (khóa theo S0 thật)`;
+      const bible = {
+        product_lock: `${ptIdentity} · S0 slots [${slots.join(", ")}] · Khóa hình học S0 (đầu tròn rộng, 1 mặt lông, cán liền khối không tháo rời).`,
+        lighting_lock: "Warm sunlit travertine bathroom · 4800K–5000K daylight nhất quán 100% giữa tất cả các clip.",
+        wardrobe_lock: "Cùng 1 bàn tay / cùng áo linen kem xuyên suốt — không đổi trang phục hoặc tông màu da khi nối clip.",
+        vo_lock: "Cùng 1 giọng VO nữ Việt tự nhiên (~3.2 từ/giây), nền room-tone liền mạch, J-cut 0.2s qua điểm nối."
+      };
+      if (existing.length === expectedClips) {
+        return {
+          target_duration_s: dur,
+          clip_count: existing.length,
+          estimated_omni_usd: Number((dur * 0.02).toFixed(2)),
+          continuity_bible: bible,
+          segments: existing
+        };
+      }
+      const specsByDur = {
+        15: [
+          { role: "hook_demo_cta", label: "Clip 1 · Hook 0–3s + Demo S0 + CTA (0–15s)", t_start: 0, t_end: 15, summary: "0–3s Hook dừng lướt · 3–11s Demo bằng chứng thật S0 · 11–15s CTA 5 yếu tố" }
+        ],
+        30: [
+          { role: "hook_setup", label: "Clip 1 · Hook 0–3s + Bối cảnh & Nỗi đau (0–15s)", t_start: 0, t_end: 15, summary: "0–3s Hook 3 giây đầu · 3–9s Bối cảnh nỗi đau · 9–15s Đưa sản phẩm S0 vào khung chuẩn bị demo" },
+          { role: "proof_cta", label: "Clip 2 · Chứng minh S0 + Kết quả & CTA (15–30s)", t_start: 15, t_end: 30, summary: "15–17s Nối mượt từ Frame cuối Clip 1 · 17–24s Demo cận cảnh & chứng minh · 24–30s Kết quả + CTA chốt đơn" }
+        ],
+        45: [
+          { role: "hook_setup", label: "Clip 1 · Hook 0–3s + Đặt vấn đề & Bối cảnh (0–15s)", t_start: 0, t_end: 15, summary: "0–3s Hook giữ chân · 3–10s Rào cản cũ · 10–15s Xuất hiện sản phẩm S0 ở khung trung 3/4" },
+          { role: "meat_demo", label: "Clip 2 · Demo Cơ chế & Bằng chứng vật lý (15–30s)", t_start: 15, t_end: 30, summary: "15–17s Nối Frame cuối Clip 1 · 17–26s Thao tác demo cốt lõi (Meat) khóa Pass E · 26–30s Cận kết quả" },
+          { role: "proof_cta", label: "Clip 3 · Kiểm chứng cuối + Bao bì S0 & CTA (30–45s)", t_start: 30, t_end: 45, summary: "30–32s Nối Frame cuối Clip 2 · 32–39s Bằng chứng tổng kết & Hộp gốc · 39–45s CTA 5 yếu tố" }
+        ],
+        60: [
+          { role: "hook_story", label: "Clip 1 · Hook 0–3s + Câu chuyện & Nỗi đau (0–15s)", t_start: 0, t_end: 15, summary: "0–3s Hook trực diện · 3–11s Kể nỗi đau & rào cản cũ · 11–15s Đưa sản phẩm S0 vào tay" },
+          { role: "demo_part1", label: "Clip 2 · Cơ chế & Demo cận cảnh phần 1 (15–30s)", t_start: 15, t_end: 30, summary: "15–17s Nối Frame cuối Clip 1 · 17–30s Thao tác kiểm chứng độ êm & hình học thật S0" },
+          { role: "demo_part2", label: "Clip 3 · Demo sử dụng thực tế & Xóa rào cản (30–45s)", t_start: 30, t_end: 45, summary: "30–32s Nối Frame cuối Clip 2 · 32–45s Chứng minh cầm nắm/vệ sinh thực tế khóa ánh sáng 4800K" },
+          { role: "recap_cta", label: "Clip 4 · Tổng kết + Hộp S0 & CTA chốt đơn (45–60s)", t_start: 45, t_end: 60, summary: "45–47s Nối Frame cuối Clip 3 · 47–53s Tổng kết lợi ích + Hộp S0 · 53–60s CTA 5 yếu tố chốt đơn" }
+        ]
+      };
+      const specs = specsByDur[dur];
+      const segments = specs.map((sp, idx) => {
+        const isFirst = idx === 0;
+        const isLast = idx === specs.length - 1;
+        const startAnchor = isFirst
+          ? "Frame 0 cold-start trực diện vào hành động/sản phẩm S0 (không fade đen, thấy trọn chiều dài sản phẩm)."
+          : `KHÓA FRAME ĐẦU = đúng frame cuối Clip #${idx} (cùng khoảng cách máy, ánh sáng 4800K, vị trí tay nắm đuôi dây đay) để ghép nối vô hình.`;
+        const endHandoff = isLast
+          ? "Giữ khung hình tĩnh 1.5s cuối có sản phẩm S0 + khoảng trống sạch góc trái dưới cho thẻ giỏ hàng."
+          : `Kết thúc tại t=${sp.t_end}s ở tư thế sản phẩm 3/4 rõ nét giữ ổn định 0.6s làm Anchor Frame cho Clip #${idx + 2}.`;
+        const transition = isLast
+          ? "Fade nhạc nhẹ + giữ khung chốt đơn CTA."
+          : `Match-cut chuyển động từ End-Frame Clip #${idx + 1} → Start-Frame Clip #${idx + 2} + J-cut VO 0.2s.`;
+        const spokenVi = isFirst ? (c.hook3s || "") : isLast ? (c.cta5 || "") : `${c.meatScript || c.subtitle || ""} (Clip ${idx + 1}/${specs.length})`;
+        const promptText = [
+          `[CLIP ${idx + 1}/${specs.length} · ${sp.t_start}–${sp.t_end}s (15s segment cho video ${dur}s) · 9:16]`,
+          `CONTINUITY: ${bible.lighting_lock} | ${bible.wardrobe_lock}`,
+          `PRODUCT S0 LOCK (slots [${slots.join(", ")}]): ${bible.product_lock}`,
+          `START ANCHOR: ${startAnchor}`,
+          `ACTION (${sp.role}): ${sp.summary}. Nội dung: ${spokenVi}`,
+          `END HANDOFF: ${endHandoff}`,
+          `NO BAKED TEXT · NO DOUBLE-SIDED BRISTLES · NO DETACHABLE SEAM.`
+        ].join("\n");
+        return {
+          clip_index: idx + 1,
+          total_clips: specs.length,
+          t_start: sp.t_start,
+          t_end: sp.t_end,
+          duration_s: 15,
+          role: sp.role,
+          label: sp.label,
+          start_frame_anchor: startAnchor,
+          end_frame_handoff: endHandoff,
+          transition_to_next: transition,
+          recommended_model: "apimart:gemini-omni-1.2-flash",
+          reference_slots: slots,
+          spoken_vi: spokenVi,
+          segment_prompt: promptText
+        };
+      });
+      return {
+        target_duration_s: dur,
+        clip_count: segments.length,
+        estimated_omni_usd: Number((dur * 0.02).toFixed(2)),
+        continuity_bible: bible,
+        segments
+      };
+    }
 
     const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[ch]);
     const isSafeImg = (src) => typeof src === "string" && (src.startsWith("data:image/") || src.startsWith("/") || (isStandalone && /^https?:\/\//i.test(src)));
@@ -2154,6 +2296,15 @@
       else if (e.key === "ArrowRight") lbNext.click();
     };
     document.addEventListener("keydown", root._cdKeyHandler);
+    if (root._cdDurHandler) window.removeEventListener("workflow:video-duration-changed", root._cdDurHandler);
+    root._cdDurHandler = (e) => {
+      const d = Number(e?.detail?.durationSeconds);
+      if ([15, 30, 45, 60].includes(d)) {
+        state.videoDuration = d;
+        if (state.activeTab === "studio" && state.activePromptTab === "video") renderStudio();
+      }
+    };
+    window.addEventListener("workflow:video-duration-changed", root._cdDurHandler);
 
     function switchTab(tabName) {
       state.activeTab = tabName;
@@ -2420,9 +2571,15 @@
           barActions.appendChild(flatBtn);
         }
       } else if (state.activePromptTab === "video") {
-        codeLabel = `${c.id} · video_prompt_scenes.txt`;
-        codeEl.textContent = c.videoPrompt;
-        rawCopy = c.videoPrompt;
+        const segPlan = buildContinuityPlanForConcept(c, state.videoDuration);
+        codeLabel = `${c.id} · video_plan_${segPlan.target_duration_s}s (${segPlan.clip_count}×15s).txt`;
+        const combined = segPlan.segments.map((s) => `${s.label}\n${s.segment_prompt}`).join("\n\n---\n\n");
+        codeEl.textContent = `${c.videoPrompt ? `${c.videoPrompt}\n\n================ MULTI-CLIP CONTINUITY (${segPlan.target_duration_s}s = ${segPlan.clip_count}×15s) ================\n\n` : ""}${combined}`;
+        rawCopy = codeEl.textContent;
+        const jsonBtn = makeEl("button", "cd-btn cd-btn-sm", `📋 Copy JSON ${segPlan.clip_count}×15s`);
+        jsonBtn.type = "button";
+        jsonBtn.addEventListener("click", () => copyText(JSON.stringify(segPlan, null, 2), `${c.id} Continuity Plan ${segPlan.target_duration_s}s`));
+        barActions.appendChild(jsonBtn);
       } else if (state.activePromptTab === "image") {
         codeLabel = `${c.id} · image_prompt_3x4.txt`;
         codeEl.textContent = c.imagePrompt;
@@ -2443,6 +2600,66 @@
       codeShell.append(codeBar, codePre);
 
       studioMain.append(header, pTabs, codeShell);
+
+      if (state.activePromptTab === "video") {
+        const segPlan = buildContinuityPlanForConcept(c, state.videoDuration);
+        const segWrap = makeEl("div", "cd-seg-wrap");
+        segWrap.dataset.cdSegPlanner = "1";
+
+        const segBar = makeEl("div", "cd-seg-bar");
+        const pills = makeEl("div", "cd-seg-pills");
+        [
+          [15, "15s (1 clip · Omni Flash 1.2)"],
+          [30, "30s (2×15s ghép liền mạch)"],
+          [45, "45s (3×15s ghép liền mạch)"],
+          [60, "60s (4×15s ghép liền mạch)"]
+        ].forEach(([durVal, lbl]) => {
+          const btn = makeEl("button", `cd-seg-btn${state.videoDuration === durVal ? " active" : ""}`, lbl);
+          btn.type = "button";
+          btn.dataset.cdSegDur = String(durVal);
+          btn.addEventListener("click", () => {
+            state.videoDuration = durVal;
+            renderStudio();
+          });
+          pills.appendChild(btn);
+        });
+        const meta = makeEl("span", "cd-seg-meta", `Ước tính Omni Flash 1.2: ~$${segPlan.estimated_omni_usd.toFixed(2)} (${segPlan.clip_count}×15s)`);
+        segBar.append(pills, meta);
+
+        const bibleBox = makeEl("div", "cd-seg-bible");
+        bibleBox.append(
+          makeEl("strong", "", `🔗 Continuity Bible khóa đồng bộ (${segPlan.target_duration_s}s = ${segPlan.clip_count} clip × 15s)`),
+          makeEl("div", "", `• Sản phẩm S0: ${segPlan.continuity_bible.product_lock}`),
+          makeEl("div", "", `• Ánh sáng & Bối cảnh: ${segPlan.continuity_bible.lighting_lock}`),
+          makeEl("div", "", `• Trang phục & Tay: ${segPlan.continuity_bible.wardrobe_lock}`),
+          makeEl("div", "", `• Giọng đọc & Âm thanh: ${segPlan.continuity_bible.vo_lock}`)
+        );
+
+        const segList = makeEl("div", "cd-seg-list");
+        segPlan.segments.forEach((seg) => {
+          const card = makeEl("article", "cd-seg-card");
+          const head = makeEl("div", "cd-seg-head");
+          head.append(makeEl("div", "cd-seg-title", `${seg.label} · [${seg.t_start}s → ${seg.t_end}s]`));
+          const copySegBtn = makeEl("button", "cd-btn cd-btn-sm cd-btn-primary", `📋 Copy Clip #${seg.clip_index}`);
+          copySegBtn.type = "button";
+          copySegBtn.addEventListener("click", () => copyText(seg.segment_prompt, `${c.id} Clip #${seg.clip_index} (${seg.t_start}-${seg.t_end}s)`));
+          head.appendChild(copySegBtn);
+
+          const anchors = makeEl("div", "cd-seg-anchors");
+          const aStart = makeEl("div", "cd-seg-anchor-box");
+          aStart.append(makeEl("b", "", "Start-Frame Anchor"), document.createTextNode(seg.start_frame_anchor || "—"));
+          const aEnd = makeEl("div", "cd-seg-anchor-box");
+          aEnd.append(makeEl("b", "", "End-Frame Handoff & Nối cảnh"), document.createTextNode(`${seg.end_frame_handoff || "—"} ${seg.transition_to_next ? `· ${seg.transition_to_next}` : ""}`));
+          anchors.append(aStart, aEnd);
+
+          const pre = makeEl("pre", "cd-seg-prompt cd-mono", seg.segment_prompt);
+          card.append(head, anchors, pre);
+          segList.appendChild(card);
+        });
+
+        segWrap.append(segBar, bibleBox, segList);
+        studioMain.appendChild(segWrap);
+      }
     }
 
     function renderRefs() {

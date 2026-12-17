@@ -197,10 +197,32 @@
                 <fieldset class="wc-auto-output">
                   <legend>Đầu ra</legend>
                   <label><input type="radio" name="mediaType" value="image" checked><span><b>1 ảnh</b><small>Tạo một ảnh từ prompt đã kiểm tra</small></span></label>
-                  <label><input type="radio" name="mediaType" value="video"><span><b>1 video 15 giây</b><small>Tạo một đoạn 15 giây; chưa tự ghép clip dài</small></span></label>
+                  <label><input type="radio" name="mediaType" value="video"><span><b>Video 15s – 60s</b><small>15s: 1 clip (Omni Flash 1.2) · 30–60s: ghép N×15s đồng bộ</small></span></label>
                 </fieldset>
+                <div class="wc-video-duration-bar" data-video-duration-bar hidden role="group" aria-label="Chọn thời lượng video mục tiêu">
+                  <div class="wc-video-duration-head">
+                    <strong>Thời lượng &amp; cấu trúc clip</strong>
+                    <span class="wc-video-duration-badge" data-video-duration-badge>1 clip × 15s</span>
+                  </div>
+                  <div class="wc-dur-pills">
+                    <button type="button" class="wc-dur-pill is-active" data-video-duration-pick="15" aria-pressed="true"><b>15s</b><small>1 clip</small></button>
+                    <button type="button" class="wc-dur-pill" data-video-duration-pick="30" aria-pressed="false"><b>30s</b><small>2×15s</small></button>
+                    <button type="button" class="wc-dur-pill" data-video-duration-pick="45" aria-pressed="false"><b>45s</b><small>3×15s</small></button>
+                    <button type="button" class="wc-dur-pill" data-video-duration-pick="60" aria-pressed="false"><b>60s</b><small>4×15s</small></button>
+                  </div>
+                  <p class="wc-video-duration-note" data-video-duration-note>Clip 15s chạy thẳng với Omni Flash 1.2 (~$0.30). Từ 30s–60s, hệ thống tự tách thành N clip × 15s khóa Continuity Bible (Frame cuối Clip N = Frame đầu Clip N+1) để ghép liền mạch.</p>
+                </div>
                 <section class="wc-auto-media-selector" data-auto-media-selector aria-labelledby="wc-auto-media-title">
-                  <div class="wc-auto-media-head"><div><strong id="wc-auto-media-title">Provider và model tạo creative</strong><p>Chọn trực tiếp model tạo ảnh hoặc video theo đầu ra phía trên rồi bấm lưu.</p></div><span data-auto-media-saved>Chưa có cấu hình đã lưu</span></div>
+                  <div class="wc-auto-media-head"><div><strong id="wc-auto-media-title">Provider và model tạo creative</strong><p>So sánh giá model trước khi tạo, bấm Chọn hoặc lọc trực tiếp bên dưới rồi lưu.</p></div><span data-auto-media-saved>Chưa có cấu hình đã lưu</span></div>
+                  <details class="wc-price-compare" data-model-price-compare open>
+                    <summary>
+                      <span>💰 So sánh giá model trước khi tạo</span>
+                      <small data-price-compare-summary>Đang tải bảng giá…</small>
+                    </summary>
+                    <div class="wc-price-compare-body" data-price-compare-body>
+                      <p class="wc-price-empty">Đang tải bảng giá tham chiếu từ provider…</p>
+                    </div>
+                  </details>
                   <div class="wc-auto-media-fields">
                     <label>Provider<select data-auto-media-provider><option value="apimart">APIMart (chính)</option><option value="kie">KIE.ai (dự phòng)</option><option value="fal">fal.ai</option><option value="openrouter">OpenRouter</option><option value="replicate">Replicate</option></select></label>
                     <label>Tìm model<input type="search" data-auto-media-search maxlength="120" autocomplete="off" placeholder="GPT Image 2.5, Kling 4.5, Nano Banana…"></label>
@@ -229,6 +251,7 @@
                     <div><dt>Mã SKU</dt><dd data-v4-s0-sku>—</dd></div>
                     <div><dt>Ảnh gốc</dt><dd data-v4-s0-count>0 tệp</dd></div>
                     <div><dt>Dữ liệu EVG</dt><dd data-v4-s0-evg>Chưa nạp</dd></div>
+                    <div><dt>AHMC Skill</dt><dd data-step1-ahmc-pill>Đang kiểm tra…</dd></div>
                   </dl>
                 </div>
                 <button type="button" class="v4-primary-cta" data-gd-next="insight">

@@ -2,7 +2,7 @@
   "use strict";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const state = { projects: [], projectId: "", projectSelectionEpoch: 0, snapshot: null, evgHandoffs: [], validatedPrompt: null, busy: false, runStarting: false, hasProduct: false, pipelineReady: false, pilotKeyReady: false, pilotKeyScope: "", pilotKeyExpiresAt: 0, pilotKeyTimer: 0, mediaExecutionEnabled: false, mediaModelChoices: [], mediaSettings: [], mediaBudget: null, mediaRuntimeJobs: [], mediaQuote: null, mediaCatalogRequest: 0, runtimePromptReady: false, autopilotReadiness: null, autopilotPlan: null, autopilotRun: null, autopilotRunConfirmationId: "", autopilotRefreshTimer: 0, autopilotMedia: { projectId: "", drafts: { image: { provider: "fal", modelId: "" }, video: { provider: "fal", modelId: "" } }, saved: { image: null, video: null }, models: [], source: "", fallbackUsed: false, warning: "", settingsRequest: 0, catalogRequest: 0, saveRequest: 0, draftRevision: 0, loading: false, saving: false, error: "" } };
+  const state = { projects: [], projectId: "", projectSelectionEpoch: 0, snapshot: null, evgHandoffs: [], validatedPrompt: null, busy: false, runStarting: false, hasProduct: false, pipelineReady: false, pilotKeyReady: false, pilotKeyScope: "", pilotKeyExpiresAt: 0, pilotKeyTimer: 0, mediaExecutionEnabled: false, mediaModelChoices: [], mediaSettings: [], mediaBudget: null, mediaRuntimeJobs: [], mediaQuote: null, mediaCatalogRequest: 0, runtimePromptReady: false, autopilotReadiness: null, autopilotPlan: null, autopilotRun: null, autopilotRunConfirmationId: "", autopilotRefreshTimer: 0, videoDuration: 15, priceMatrix: null, priceMatrixRequest: 0, autopilotMedia: { projectId: "", drafts: { image: { provider: "fal", modelId: "" }, video: { provider: "fal", modelId: "" } }, saved: { image: null, video: null }, models: [], source: "", fallbackUsed: false, warning: "", settingsRequest: 0, catalogRequest: 0, saveRequest: 0, draftRevision: 0, loading: false, saving: false, error: "" } };
   const live = $("[data-live-region]");
   const SOURCE_LIMIT = 256 * 1024;
   const PILOT_CAP_USD = 2;
@@ -321,6 +321,115 @@
     else if (saved?.modelId) setStatus(status, `Đã lưu ${saved.provider} · ${saved.modelId}${media.source ? ` · catalog ${media.source === "live_provider_catalog" || media.source === "live" ? "live từ provider" : media.source}` : ""}.`, "ready");
     else setStatus(status, "Chọn đúng provider và model, sau đó lưu cho dự án.");
     updateAutopilotStartState();
+    renderVideoDurationBar();
+    renderModelPriceComparison();
+  }
+  function renderVideoDurationBar() {
+    const bar = $("[data-video-duration-bar]");
+    if (!bar) return;
+    const isVideo = activeAutopilotMediaType() === "video";
+    bar.hidden = !isVideo;
+    const dur = [15, 30, 45, 60].includes(Number(state.videoDuration)) ? Number(state.videoDuration) : 15;
+    const clips = Math.ceil(dur / 15);
+    const badge = $("[data-video-duration-badge]");
+    const note = $("[data-video-duration-note]");
+    if (badge) badge.textContent = `${clips} clip × 15s`;
+    $$("[data-video-duration-pick]").forEach((btn) => {
+      const active = Number(btn.dataset.videoDurationPick) === dur;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    if (note) {
+      note.textContent = dur === 15
+        ? "Clip 15s tối ưu chạy trực tiếp bằng Omni Flash 1.2 (~$0.30/clip). Bấm Chọn trong bảng giá bên dưới."
+        : `Video ${dur}s tự chia thành ${clips} clip × 15s đồng bộ Continuity Bible (Frame cuối Clip N = Anchor Frame đầu Clip N+1). Xem chi tiết từng clip trong Prompt Studio → Video Prompt / Scenes.`;
+    }
+  }
+  function renderModelPriceComparison() {
+    const body = $("[data-price-compare-body]");
+    const summary = $("[data-price-compare-summary]");
+    if (!body) return;
+    const matrix = state.priceMatrix;
+    const mediaType = activeAutopilotMediaType();
+    const dur = mediaType === "video" ? (Number(state.videoDuration) || 15) : null;
+    if (!matrix || matrix.mediaType !== mediaType || (mediaType === "video" && Number(matrix.durationSeconds) !== dur)) {
+      if (summary) summary.textContent = "Đang tải…";
+      return;
+    }
+    const models = asArray(matrix.models);
+    const cheapest = matrix.cheapestModel;
+    if (summary) {
+      if (cheapest && cheapest.estimatedTotalUsd != null) {
+        const unitLabel = mediaType === "video" ? `${dur}s (${matrix.clipCount}×15s)` : "1 ảnh";
+        summary.textContent = `Từ ${money(cheapest.estimatedTotalUsd)} / ${unitLabel}`;
+      } else {
+        summary.textContent = `${models.length} model`;
+      }
+    }
+    body.replaceChildren();
+    if (!models.length) {
+      body.append(make("p", "wc-price-empty", "Chưa có dữ liệu bảng giá model cho đầu ra này."));
+      return;
+    }
+    const draft = autopilotMediaDraft();
+    models.forEach((m) => {
+      const selected = Boolean(draft && draft.provider === m.provider && draft.modelId === m.modelId);
+      const row = make("div", `wc-price-row${selected ? " is-selected" : ""}`);
+      const info = make("div", "wc-price-row-info");
+      info.append(
+        make("strong", "", `${m.name} · ${m.providerLabel}`),
+        make("small", "", m.bestFor || m.priceNote || "")
+      );
+      const cost = make("div", "wc-price-cost");
+      const totalLabel = m.estimatedTotalUsd != null ? money(m.estimatedTotalUsd) : "Quote";
+      const subLabel = mediaType === "video"
+        ? (m.perSecondUsd != null ? `~$${m.perSecondUsd}/s · ${matrix.clipCount}×15s` : "Xem quote")
+        : (m.measuredUnitUsd != null ? `Đo thật (${m.catalogUnitUsd != null ? `cat ~$${m.catalogUnitUsd}` : "S0 ref"})` : (m.catalogUnitUsd != null ? "Catalog /ảnh" : "Xem quote"));
+      cost.append(make("b", "", totalLabel), make("small", "", subLabel));
+      const pickBtn = make("button", "wc-price-pick-btn", selected ? "Đang chọn" : "Chọn");
+      pickBtn.type = "button";
+      pickBtn.dataset.pricePickProvider = m.provider;
+      pickBtn.dataset.pricePickModel = m.modelId;
+      pickBtn.addEventListener("click", () => pickModelFromPriceTable(m.provider, m.modelId));
+      row.append(info, cost, pickBtn);
+      body.append(row);
+    });
+    if (matrix.note) body.append(make("p", "wc-price-footnote", matrix.note));
+  }
+  async function loadModelPriceComparison() {
+    const mediaType = activeAutopilotMediaType();
+    const dur = mediaType === "video" ? (Number(state.videoDuration) || 15) : 15;
+    const reqNum = ++state.priceMatrixRequest;
+    const summary = $("[data-price-compare-summary]");
+    if (summary) summary.textContent = "Đang tải…";
+    try {
+      const payload = await request(`/api/media/pricing?mediaType=${encodeURIComponent(mediaType)}&duration=${dur}`);
+      if (reqNum !== state.priceMatrixRequest) return;
+      state.priceMatrix = safeObject(payload.comparison || payload);
+      renderModelPriceComparison();
+    } catch (error) {
+      if (reqNum !== state.priceMatrixRequest) return;
+      const body = $("[data-price-compare-body]");
+      if (body) { body.replaceChildren(make("p", "wc-price-empty", `Chưa tải được bảng giá: ${error.message}`)); }
+      if (summary) summary.textContent = "Lỗi tải giá";
+    }
+  }
+  async function pickModelFromPriceTable(provider, modelId) {
+    const draft = autopilotMediaDraft();
+    if (!draft) return;
+    const providerChanged = draft.provider !== provider;
+    draft.provider = provider;
+    draft.modelId = modelId;
+    if ($("[data-auto-media-search]")) $("[data-auto-media-search]").value = "";
+    state.autopilotMedia.draftRevision += 1;
+    state.autopilotMedia.error = "";
+    invalidateAutopilotMediaPlan("Đã chọn model từ bảng so sánh giá; bấm Lưu model cho dự án để áp dụng.");
+    renderAutopilotMediaControls();
+    if (providerChanged || !state.autopilotMedia.models.some((item) => item.modelId === modelId)) {
+      await loadAutopilotMediaCatalog();
+    }
+    renderAutopilotMediaControls();
+    window.dispatchEvent(new CustomEvent("workflow:video-duration-changed", { detail: { mediaType: activeAutopilotMediaType(), durationSeconds: state.videoDuration, provider, modelId } }));
   }
   async function loadAutopilotMediaCatalog() {
     const media = state.autopilotMedia, draft = autopilotMediaDraft(), mediaType = activeAutopilotMediaType(); if (!state.projectId || !draft) return renderAutopilotMediaControls();
@@ -1313,7 +1422,15 @@
   $("[data-auto-media-search]").addEventListener("keydown", (event) => { if (event.key === "Enter") event.preventDefault(); });
   $("[data-auto-media-save]").addEventListener("click", saveAutopilotMediaSettings);
   $("[data-auto-media-key]").addEventListener("click", () => $("[data-wc-provider-open-top]")?.click());
-  $$("[data-autopilot-form] input[name='mediaType']").forEach((input) => input.addEventListener("change", () => { $("[data-auto-media-search]").value = ""; state.autopilotMedia.models = []; state.autopilotMedia.source = ""; state.autopilotMedia.fallbackUsed = false; state.autopilotMedia.warning = ""; state.autopilotMedia.error = ""; renderAutopilotMediaControls(); loadAutopilotMediaSettings(true); }));
+  $$("[data-autopilot-form] input[name='mediaType']").forEach((input) => input.addEventListener("change", () => { $("[data-auto-media-search]").value = ""; state.autopilotMedia.models = []; state.autopilotMedia.source = ""; state.autopilotMedia.fallbackUsed = false; state.autopilotMedia.warning = ""; state.autopilotMedia.error = ""; renderAutopilotMediaControls(); loadAutopilotMediaSettings(true); loadModelPriceComparison(); }));
+  $$("[data-video-duration-pick]").forEach((btn) => btn.addEventListener("click", () => {
+    const dur = Number(btn.dataset.videoDurationPick);
+    if (![15, 30, 45, 60].includes(dur)) return;
+    state.videoDuration = dur;
+    renderVideoDurationBar();
+    loadModelPriceComparison();
+    window.dispatchEvent(new CustomEvent("workflow:video-duration-changed", { detail: { mediaType: activeAutopilotMediaType(), durationSeconds: dur } }));
+  }));
   $("[data-auto-source-action]").addEventListener("click", () => window.dispatchEvent(new CustomEvent("workflow:open-source-manager", { detail: { projectId: state.projectId } })));
   $("[data-autopilot-form]").addEventListener("change", () => {
     if (state.autopilotPlan) { state.autopilotPlan = null; closeAutopilotConfirm("Thiết lập Autopilot đã đổi; bấm Bắt đầu tự động để tạo kế hoạch mới."); }
@@ -1430,5 +1547,7 @@
   });
 
   const initialProjectId = new URLSearchParams(location.search).get("projectId") || "";
+  renderVideoDurationBar();
+  loadModelPriceComparison();
   loadProjects(initialProjectId);
 })();

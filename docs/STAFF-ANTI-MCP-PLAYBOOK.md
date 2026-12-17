@@ -14,11 +14,11 @@
    .\scripts\connect-coding-agents.ps1
    ```
    *(Script hỏi ẩn `EVG_TOKEN`, tự cấu hình `creative-hook-lab` MCP vào Antigravity — và tùy chọn Codex / Claude Code — rồi gửi nhịp tim kiểm tra kết nối.)*
-3. Trong Antigravity: vào **`...` → MCP Servers → Reload** để nạp đủ **22 tool** của `creative-hook-lab`.
+3. Trong Antigravity: vào **`...` → MCP Servers → Reload** để nạp đủ **24 tool** của `creative-hook-lab`.
 
 ---
 
-## 2. Danh sách 22 MCP Tool nhân viên đang có
+## 2. Danh sách 24 MCP Tool nhân viên đang có
 
 | Nhóm việc | Tool MCP | Tác dụng |
 |---|---|---|
@@ -27,6 +27,7 @@
 | **Cổng Skill AHMC bắt buộc** | `chl_push_concept_pack`, `chl_get_concept_pack` | Đẩy gói `chl-ahmc-concept-pack/1.0` (3 motivator khác nhau, 3–5 meat, 1–3 CTA 5/5, Pass A–E S0 truth, biến thể khác biệt) qua cổng JS AHMC Gate trước khi được tạo media |
 | **Radar Angle 4 nền tảng** | `chl_get_angle_radar`, `chl_push_angle_radar` | Đọc/cập nhật Winning Angles đa nền tảng (**TikTok VN · Douyin · Instagram Reels · Facebook Reels**) |
 | **Bóc tách & Clone 100% Winning Ad** | `chl_recommend_clone_angles`, `chl_list_clone_blueprints`, `chl_push_clone_blueprint`, `chl_deploy_clone_concept` | Chấm Fit Score cho SP đang chạy → bóc tách từng frame/scene (`video-reverse-engineer`) → khóa S0 → Deploy thẳng thành Final Concept đạt AHMC Gate |
+| **So sánh giá & Tách clip 15s–60s** | `chl_compare_model_prices`, `chl_plan_video_segments` | So sánh bảng giá tất cả model tạo ảnh & video (`15s / 30s / 45s / 60s`) trước khi tạo; tự chia video `30s–60s` thành `2–4 clip × 15s` kèm **Continuity Bible + Start-Frame Anchor + End-Frame Handoff** để ghép liền mạch |
 | **Tạo ảnh & video thật** | `chl_generate_media`, `chl_poll_media_job` | Gọi APIMart / KIE qua Vault trên Web App; **chặn cứng HTTP 409 nếu chưa PASS AHMC Gate hoặc claim chưa có ảnh S0** |
 | **Đồng bộ 3 Coding Agent** | `chl_agent_heartbeat`, `chl_list_agent_jobs`, `chl_claim_agent_job`, `chl_submit_agent_job` | Báo trạng thái Online & nhận/trả việc giữa Antigravity · Codex · Claude |
 

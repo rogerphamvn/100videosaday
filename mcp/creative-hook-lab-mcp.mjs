@@ -17,6 +17,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseRdReport, buildAntigravityMcpPrompt } from '../integrations/rd-report-parser.mjs';
 import { evaluateHandoffGates } from '../integrations/evg-handoff.mjs';
+import { buildModelPriceComparison, planContinuousVideoSegments } from '../integrations/video-segment-planner.mjs';
 import '../prototype-v2/deliverables-export.js';
 
 const DEFAULT_BASE_URL = (process.env.HOOKLAB_BASE_URL || process.env.CHL_BASE_URL || 'https://100videosaday.happy-candlevn.workers.dev').replace(/\/+$/, '');
@@ -319,6 +320,31 @@ export const TOOLS = [
         baseUrl: { type: 'string' }
       },
       required: ['project_id', 'data_url']
+    }
+  },
+  {
+    name: 'chl_compare_model_prices',
+    description: 'Compare real documented & measured prices across all image and video models (APIMart, KIE, fal, OpenRouter) before generating — including exact multi-clip N x 15s totals for 15s, 30s, 45s, and 60s videos.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        media_type: { type: 'string', enum: ['image', 'video'], description: 'Target media type (default: video).' },
+        duration_seconds: { type: 'integer', enum: [15, 30, 45, 60], description: 'Target video duration in seconds (default: 15).' }
+      }
+    }
+  },
+  {
+    name: 'chl_plan_video_segments',
+    description: 'Build a synchronized multi-clip 15s Continuity Video Plan (15s=1 clip, 30s=2x15s, 45s=3x15s, 60s=4x15s) with locked Continuity Bible, Start-Frame Anchor, End-Frame Handoff, per-clip prompts, and cost comparison for any concept.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        duration_seconds: { type: 'integer', enum: [15, 30, 45, 60], description: 'Target total duration (default: 45).' },
+        concept: { type: 'object', description: 'Concept object (id, name, hook3s/hook_text, meatScript, cta5).' },
+        product_truth: { type: 'object', description: 'S0 product_truth object (identity, must_keep, forbidden_changes).' },
+        reference_slots: { type: 'array', items: { type: 'integer' }, description: 'Clean S0 reference slot numbers.' },
+        preferred_model: { type: 'string', description: 'Preferred 15s video model (default: apimart:gemini-omni-1.2-flash).' }
+      }
     }
   }
 ];
@@ -699,6 +725,23 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         filename: args?.filename || 'source.jpg',
         dataUrl
       }
+    });
+  }
+
+  if (name === 'chl_compare_model_prices') {
+    return buildModelPriceComparison({
+      mediaType: args?.media_type === 'image' ? 'image' : 'video',
+      durationSeconds: Number(args?.duration_seconds || 15)
+    });
+  }
+
+  if (name === 'chl_plan_video_segments') {
+    return planContinuousVideoSegments({
+      durationSeconds: Number(args?.duration_seconds || 45),
+      concept: args?.concept || {},
+      productTruth: args?.product_truth || {},
+      referenceSlots: args?.reference_slots || [8, 9, 10, 11],
+      preferredModel: args?.preferred_model || 'apimart:gemini-omni-1.2-flash'
     });
   }
 

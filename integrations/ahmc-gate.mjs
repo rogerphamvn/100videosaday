@@ -4,6 +4,8 @@
 // Agents must NOT self-declare "pass": the Worker stores the pack together with
 // this gate report and media generation is blocked unless the gate passes.
 
+import { validateVideoSegments } from './video-segment-planner.mjs';
+
 export const AHMC_PACK_VERSION = 'chl-ahmc-concept-pack/1.0';
 export const AHMC_SKILL_ID = 'ad-hook-meat-cta-engine@1.1-hub';
 
@@ -177,6 +179,10 @@ export function evaluateAhmcPack(pack, intake = {}) {
     tierCounts.set(tier, tierCount + 1);
     conceptCounts.set(v.concept, (conceptCounts.get(v.concept) || 0) + 1);
     if (!str(v.image_prompt)) errors.push(`S7: ${vid} image_prompt missing`);
+    if (Number(v.target_duration_s) > 15) {
+      const segCheck = validateVideoSegments(v.video_segments, Number(v.target_duration_s));
+      if (!segCheck.valid) segCheck.errors.forEach((e) => errors.push(`S7/${vid}: ${e}`));
+    }
     if (v.requires_unverified_claim !== true) renderable += 1;
   }
   if (usedConcepts.size < 2) errors.push(`S6: variants use ${usedConcepts.size} concept(s) — need ≥2`);

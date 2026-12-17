@@ -15,6 +15,21 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.28.0] — 2026-12-17
+
+- **Pre-Generation Model Price Comparison Matrix (`integrations/media-providers.mjs`, `integrations/video-segment-planner.mjs`, `cloudflare/media-runtime.mjs`, `prototype-v2/workflow.html`, `prototype-v2/workflow.js`, `prototype-v2/studio-nightlab.css`, `mcp/creative-hook-lab-mcp.mjs`)**:
+  - Added documented catalog + measured system pricing metadata across curated APIMart, KIE.ai, fal.ai, OpenRouter, and Replicate image/video models (`gpt-image-2.5-flare` catalog `$0.0085` / measured 9:16 + S0 ref `$0.0341`, `gemini-nano-banana-3` catalog `$0.012` / measured `$0.043`, `gpt-image-2.6-flare` `$0.035`, `gemini-omni-1.2-flash` `~$0.02/s = $0.30/15s`, `seedance-2-5-flash` `$0.0384/s`, `kling-4.0/reference` `$0.0425/s`, `happywan` `$0.0429/s`, `happywan-prime` measured `$0.1286/s`).
+  - Added `GET /api/media/pricing?mediaType=image|video&duration=15|30|45|60` (and Bearer `GET /api/integrations/mcp/media/pricing`) plus MCP tool #23 **`chl_compare_model_prices`**.
+  - Added an always-visible **`💰 So sánh giá model trước khi tạo`** panel right inside Step 1 (`Provider và model tạo creative`) with live `1 ảnh` vs `Video 15s / 30s / 45s / 60s` total estimates and 1-click **`Chọn`** model switching.
+- **15s vs 30s–45s–60s Seamless Multi-Clip Continuity Architecture (`integrations/video-segment-planner.mjs`, `integrations/ahmc-gate.mjs`, `prototype-v2/deliverables-export.js`, `mcp/creative-hook-lab-mcp.mjs`)**:
+  - Added `planContinuousVideoSegments()` and `validateVideoSegments()` + MCP tool #24 **`chl_plan_video_segments`** (**24 total MCP tools**): `15s` runs as `1 clip` (highlighting Omni Flash 1.2 at `~$0.30/clip`), while `30s (2×15s)`, `45s (3×15s)`, and `60s (4×15s)` decompose into synchronized `15s` segments sharing a locked **Continuity Bible** (S0 geometry, 4800K lighting, wardrobe/hand, VO pace) plus explicit **`Start-Frame Anchor`** (`Clip N+1` = final frame of `Clip N`) and **`End-Frame Handoff`** for seamless stitching.
+  - Wired an interactive **`15s / 30s / 45s / 60s`** continuity segment planner directly into `10-Concept Demo Studio → Prompt Studio → 🎬 Video Prompt / Scenes` with per-clip **`📋 Copy Clip #N`** and **`📋 Copy JSON N×15s`** actions.
+  - Extended `evaluateAhmcPack()` (`integrations/ahmc-gate.mjs`) to enforce `video_segments[]` continuity validation on any variant with `target_duration_s > 15`.
+- **Web App Native AHMC Skill Enforcement (`integrations/workflow-providers.mjs`, `cloudflare/media-runtime.mjs`, `prototype-v2/studio-views.js`)**:
+  - Injected mandatory `ad-hook-meat-cta-engine@1.1-hub`, `product-fidelity-lock` Pass A–E (wide circular round head, no detachable seams), and `15s` multi-clip continuity rules directly into the Web App's native `createStrategy()` and `authorPromptPair()` prompts.
+  - Hardened `createQuote()` in `cloudflare/media-runtime.mjs` with `assertAhmcPackNotFailed()` so direct Web App media quotes are blocked with HTTP `409` if the project's latest AHMC pack failed Gate validation; surfaced live **`AHMC Skill`** Gate status right on Step 1.
+- Verification: `test-video-segments-pricing.mjs`, `test-ahmc-gate.mjs`, `test-clone-blueprint.mjs`, `test-agent-bridge.mjs`, `test-workflow.mjs`, `test-media-runtime.mjs`, `test-deliverables-export.cjs`, `test-angle-radar.mjs`, `build-cloudflare.mjs`, live Worker deploy & authenticated browser QA (`0` console errors, `$0` paid media spend).
+
 ## [0.27.1] — 2026-12-17
 
 - **Expanded S0 Reference Capacity (12 → 20 Slots) & In-Gallery Bulk Importer (`cloudflare/migrations/0017_expand_source_slots_20.sql`, `cloudflare/workflow.mjs`, `cloudflare/worker.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/deliverables-export.js`, `prototype-v2/workflow.js`)**:

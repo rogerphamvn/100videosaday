@@ -205,8 +205,8 @@ const env = {
   }
 };
 
-// Verify 22 MCP tools registered
-assert.equal(TOOLS.length, 22, `Expected 22 MCP tools, got ${TOOLS.length}`);
+// Verify 24 MCP tools registered
+assert.equal(TOOLS.length, 24, `Expected 24 MCP tools, got ${TOOLS.length}`);
 
 const mockFetch = async (url, init) => worker.fetch(new Request(url, init), env);
 const deps = { fetchImpl: mockFetch, env: { EVG_TOKEN: TEST_TOKEN, HOOKLAB_BASE_URL: 'https://studio.example' } };
