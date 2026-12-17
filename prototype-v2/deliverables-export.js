@@ -722,8 +722,8 @@
     }
     .chl-cd-studio .cd-card-media img,
     .chl-cd-studio .cd-card-media video {
-      width: 100%; height: 100%; min-height: 320px; object-fit: cover;
-      display: block; transition: transform 0.35s ease; background: #1A1412;
+      width: 100%; height: 100%; min-height: 320px; object-fit: contain;
+      display: block; transition: transform 0.35s ease; background: #EFE7DC;
     }
     .chl-cd-studio .cd-card-media:hover img { transform: scale(1.03); }
     .chl-cd-studio .cd-card-media.has-video { cursor: default; }
