@@ -24,6 +24,8 @@ function recommendBadge(model, mediaType, durationSeconds) {
   const id = String(model.modelId || '').toLowerCase();
   if (mediaType === 'image') {
     if (id.includes('gpt-image-2.5-flare') && model.provider === 'apimart') return '⭐ Khuyên dùng · Khóa S0 & chữ Việt';
+    if (id === 'minimax-h3/image-edit') return '⭐ Rẻ hơn APIMart ~52% · 16 ref S0 · 4K gốc';
+    if (id === 'minimax-h3-image') return '🖼️ MiniMax H3 · 16 ref S0 (dự phòng APIMart)';
     if (id.includes('qwen3') || id.includes('qwen-image')) return '💸 Siêu rẻ · Test số lượng lớn';
     if (id.includes('nano-banana')) return '✨ Ánh sáng tự nhiên';
     if (id.includes('gpt-image-2.6')) return '🆕 Thế hệ mới 2.6';
@@ -34,6 +36,10 @@ function recommendBadge(model, mediaType, durationSeconds) {
       ? '⭐ Tốt nhất 15s · Siêu rẻ test nhiều góc'
       : `⭐ Tốt nhất ghép ${Math.ceil(durationSeconds / 15)}×15s tiết kiệm`;
   }
+  if (id === 'minimax-h3/reference-to-video') return '⭐ MiniMax H3 rẻ nhất (KIE) · Stereo · 5 ref free';
+  if (id === 'minimax-hailuo-2.3-fast') return '⚡ Hailuo 2.3 Fast · Rẻ & nhanh (tối đa 10s/clip)';
+  if (id === 'minimax-h3-max') return '🎬 MiniMax H3 Max · 480P–1080P (APIMart)';
+  if (id === 'minimax-h3') return '🎥 MiniMax H3 2K + Stereo (dự phòng APIMart)';
   if (id.includes('seedance-2-5-flash') || id.includes('kling-4.0/reference')) return '⚖️ Cân bằng giá & độ nét';
   if (id.includes('happywan-prime') || id.includes('kling-v4.5')) return '🎬 Điện ảnh cao cấp';
   if (id.includes('seedance-2.5') || id.includes('kling-v4')) return '🎥 Quảng cáo ổn định';

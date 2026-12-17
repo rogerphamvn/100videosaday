@@ -24,7 +24,11 @@ const CURATED = Object.freeze([
   { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.5-flare-ext', name:'GPT Image 2.5 Flare Ext (APIMart)', description:'Bản mở rộng hỗ trợ tối đa 16 ảnh ref, lên tới 4K · ~$0.0085/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0085,currency:'USD',referenceOnly:true} },
   { provider:'apimart', mediaType:'image', modelId:'gemini-nano-banana-3', name:'Nano Banana 3 (APIMart)', description:'Ảnh sản phẩm thật, ánh sáng tự nhiên · ~$0.012–$0.043/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.012,measuredUsd:0.043,currency:'USD',referenceOnly:true,note:'Catalog $0.012 · đo thật 9:16 + 7 ref S0 = $0.043'} },
   { provider:'apimart', mediaType:'image', modelId:'qwen-image-3.0', name:'Qwen Image 3.0 (APIMart)', description:'Tạo ảnh nhanh · ~$0.0206/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0206,currency:'USD',referenceOnly:true} },
+  { provider:'apimart', mediaType:'image', modelId:'minimax-h3-image', name:'MiniMax H3 Image (APIMart)', description:'Hỗ trợ tới 16 ảnh ref S0, xuất gốc tới 4K · ~$0.0189/ảnh 1K–2K (Gold)', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0189,currency:'USD',referenceOnly:true,note:'1K–2K ~0.1891 Credits ($0.0189) · 4K ~0.628 Credits ($0.0628) · Gold tier'} },
   { provider:'apimart', mediaType:'video', modelId:'kling-v4.5-preview', name:'Kling 4.5 Preview (APIMart)', description:'Bản mới nhất · chuyển động mượt, giữ vật thể sắc nét', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:3,max:15}, aspectRatios:['9:16','16:9','1:1'] },
+  { provider:'apimart', mediaType:'video', modelId:'MiniMax-H3', name:'MiniMax H3 (APIMart)', description:'Omni-modal + âm thanh stereo native (4–15s) · 768P ~$0.0571/s · 2K ~$0.0914/s (Save 42%)', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:15}, aspectRatios:['9:16','16:9','1:1','3:4','4:3'], pricing:{perSecondUsd:0.0914,perSecond768pUsd:0.0571,currency:'USD',referenceOnly:true,note:'APIMart 2K: 0.9144 Credits ($0.0914/s) · 768P: 0.5712 Credits ($0.0571/s) · Save 42%'} },
+  { provider:'apimart', mediaType:'video', modelId:'MiniMax-H3-Max', name:'MiniMax H3 Max (APIMart)', description:'Đa phương thức 480P–1080P (5–15s, không 2K) · 0.5712 Credits (~$0.0571/s · Save 28%)', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:5,max:15}, aspectRatios:['9:16','16:9','1:1','3:4','4:3'], pricing:{perSecondUsd:0.0571,currency:'USD',referenceOnly:true,note:'APIMart 768P: 0.5712 Credits ($0.0571/s) · Save 28%'} },
+  { provider:'apimart', mediaType:'video', modelId:'MiniMax-Hailuo-2.3-Fast', name:'MiniMax Hailuo 2.3 Fast (APIMart)', description:'Video I2V tốc độ cao, tiết kiệm · 0.248 Credits (~$0.0248/s · Save 22%, tối đa 10s/clip)', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:10}, aspectRatios:['9:16','16:9','1:1'], pricing:{perSecondUsd:0.0248,currency:'USD',referenceOnly:true,note:'APIMart 0.248 Credits ($0.0248/s) · Save 22% · tối đa 10s/clip'} },
   { provider:'apimart', mediaType:'video', modelId:'seedance-2.5', name:'Seedance 2.5 (APIMart)', description:'Video quảng cáo chất lượng cao · ~$0.0576/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:30}, aspectRatios:['9:16','16:9','1:1','3:4','4:3','21:9'], pricing:{perSecondUsd:0.0576,currency:'USD',referenceOnly:true} },
   { provider:'apimart', mediaType:'video', modelId:'seedance-2-5-flash', name:'Seedance 2.5 Flash (APIMart)', description:'Video chạy thử nhanh, tiết kiệm · ~$0.0384/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:30}, aspectRatios:['9:16','16:9','1:1','3:4','4:3','21:9'], pricing:{perSecondUsd:0.0384,currency:'USD',referenceOnly:true} },
   { provider:'apimart', mediaType:'video', modelId:'kling-v4', name:'Kling 4.0 (APIMart)', description:'Chuyển động tự nhiên, ổn định · ~$0.084/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:3,max:15}, aspectRatios:['9:16','16:9','1:1'], pricing:{perSecondUsd:0.084,currency:'USD',referenceOnly:true} },
@@ -34,6 +38,8 @@ const CURATED = Object.freeze([
   { provider:'kie', mediaType:'image', modelId:'nano-banana-3', name:'Nano Banana 3 (KIE)', description:'Ảnh sản phẩm thật · ~$0.02/ảnh (80 credit miễn phí)', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'image_input', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.02,currency:'USD',referenceOnly:true} },
   { provider:'kie', mediaType:'image', modelId:'qwen3/text-to-image', name:'Qwen Image 3.0 (KIE)', description:'Rẻ nhất cho ảnh số lượng lớn · ~$0.0025/ảnh', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'image_input', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0025,currency:'USD',referenceOnly:true} },
   { provider:'kie', mediaType:'image', modelId:'gpt-image-2-5-flare-text-to-image', name:'GPT Image 2.5 (KIE)', description:'Dự phòng GPT Image có chữ Việt · ~$0.03/ảnh', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'image_input', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.03,currency:'USD',referenceOnly:true} },
+  { provider:'kie', mediaType:'image', modelId:'minimax-h3/image-edit', name:'MiniMax H3 Image (KIE)', description:'Tối đa 16 ảnh ref S0, xuất gốc tới 4K · ~$0.009/ảnh 1K–2K · ~$0.0275/ảnh 4K', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'image_input', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.009,perImage4kUsd:0.0275,currency:'USD',referenceOnly:true,note:'KIE ≤4.5MP (1K–2K) = 1.8 cr ($0.009) · ≤20MP (4K) = 5.5 cr ($0.0275) · rẻ hơn APIMart ~52%'} },
+  { provider:'kie', mediaType:'video', modelId:'minimax-h3/reference-to-video', name:'MiniMax H3 (Hailuo-03) (KIE)', description:'Omni-modal + âm thanh stereo native + 5 ref S0 miễn phí (4–15s) · 768P ~$0.04/s · 2K ~$0.065/s', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'reference_image_urls', durationType:'number', durations:{min:4,max:15}, aspectRatios:['9:16','16:9','1:1','3:4','4:3'], pricing:{perSecondUsd:0.04,perSecond2kUsd:0.065,currency:'USD',referenceOnly:true,note:'KIE 768P = 8 cr ($0.04/s) · 2K = 13 cr ($0.065/s) · 5 ảnh ref S0 miễn phí · rẻ hơn APIMart ~30%'} },
   { provider:'kie', mediaType:'video', modelId:'kling-4.0/reference-to-video', name:'Kling 4.0 Reference (KIE)', description:'Rẻ nhất cho Kling 4.0 · ~$0.0425/s', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'reference_image_urls', durationType:'number', durations:{min:3,max:15}, aspectRatios:['9:16','16:9','1:1'], pricing:{perSecondUsd:0.0425,currency:'USD',referenceOnly:true} },
   { provider:'kie', mediaType:'video', modelId:'google/gemini-omni-flash-1-2', name:'Omni Flash 1.2 (KIE)', description:'Siêu rẻ, test góc hook · ~$0.02/s', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'reference_image_urls', durationType:'number', durations:{min:3,max:15}, aspectRatios:['9:16','16:9'], pricing:{perSecondUsd:0.02,currency:'USD',referenceOnly:true} },
   { provider:'kie', mediaType:'video', modelId:'bytedance/seedance-2-5-flash', name:'Seedance 2.5 Flash (KIE)', description:'Dự phòng Seedance Flash · ~$0.0575/s', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'reference_image_urls', durationType:'number', durations:{min:4,max:30}, aspectRatios:['9:16','16:9','1:1','3:4','4:3','21:9'], pricing:{perSecondUsd:0.0575,currency:'USD',referenceOnly:true} },
@@ -108,8 +114,8 @@ async function apimartCatalog(mediaType,env,options){
     const id=String(item?.id||item?.model||item?.slug||'').trim();
     if(!id||verified.some(x=>x.modelId===id))return null;
     const typeHint=String(item?.type||item?.modality||item?.category||'').toLowerCase();
-    const isVideo=typeHint.includes('video')||/(seedance|kling|omni|wan|sora|veo|runway|luma)/i.test(id);
     const isImage=typeHint.includes('image')||/(image|banana|flux|midjourney|imagen|qwen)/i.test(id);
+    const isVideo=(typeHint.includes('video')||/(seedance|kling|omni|wan|sora|veo|runway|luma|minimax|hailuo)/i.test(id))&&!/(?:-image|image-edit|text-to-image)/i.test(id);
     if(mediaType==='video'&&!isVideo)return null;
     if(mediaType==='image'&&(!isImage||isVideo))return null;
     return cleanModel({provider:'apimart',mediaType,modelId:id,name:item?.name||id,description:item?.description||null,source:'live_provider_catalog'});
@@ -242,16 +248,34 @@ export function compileMediaInput(promptPair,selection,sources){
       input.omni_reference_task_type='reference';
       input.image_urls=sourceUrls;
       input.audio=params.generateAudio===true;
+    }else if(/^MiniMax-/i.test(selection.modelId)){
+      const rawRes=String(params.resolution||'768P').toUpperCase();
+      const res=selection.modelId==='MiniMax-H3'
+        ?(rawRes==='2K'||rawRes==='4K'?'2K':'768P')
+        :selection.modelId==='MiniMax-H3-Max'
+          ?(['480P','768P','1080P'].includes(rawRes)?rawRes:'768P')
+          :(['768P','1080P'].includes(rawRes)?rawRes:'768P');
+      input.aspect_ratio=ratio;
+      input.resolution=res;
+      input.image_urls=sourceUrls;
+      if(selection.modelId==='MiniMax-H3'||selection.modelId==='MiniMax-H3-Max')input.audio=params.generateAudio===true;
     }else{
       input.size=ratio;
       input.resolution=String(params.resolution||'720p').toLowerCase();
       input.image_urls=sourceUrls;
     }
   }else if(selection.provider==='kie'){
-    input.aspect_ratio=ratio;
-    input.resolution=String(params.resolution||'720p').toLowerCase();
-    input.first_frame_url=sourceUrls[0];
-    input.reference_image_urls=sourceUrls;
+    if(selection.modelId==='minimax-h3/reference-to-video'){
+      const rawRes=String(params.resolution||'768P').toUpperCase();
+      input.aspect_ratio=ratio;
+      input.resolution=rawRes==='2K'||rawRes==='4K'?'2K':'768P';
+      input.reference_image_urls=sourceUrls;
+    }else{
+      input.aspect_ratio=ratio;
+      input.resolution=String(params.resolution||'720p').toLowerCase();
+      input.first_frame_url=sourceUrls[0];
+      input.reference_image_urls=sourceUrls;
+    }
   }else if(selection.modelId.includes('seedance-2.5/image-to-video')){
     input.image_url=sourceUrls[0];input.aspect_ratio='auto';input.generate_audio=params.generateAudio===true;
   }else if(selection.modelId.includes('seedance-2.5/reference-to-video')){
@@ -350,8 +374,8 @@ export function validateProviderAssetUrl(provider,candidate){
   if(/^\d{1,3}(?:\.\d{1,3}){3}$/u.test(host)||host.includes(':')||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal'))throw new MediaProviderError('media_asset_url_invalid','Provider asset host is not allowed.',502,{provider});
   const allowed=provider==='fal'?hostMatchesSuffix(host,['storage.googleapis.com','fal.media'])
     :provider==='replicate'?hostMatchesSuffix(host,['replicate.delivery'])
-    :provider==='apimart'?hostMatchesSuffix(host,['apimart.ai','getapib.org','storage.googleapis.com','googleusercontent.com','aliyuncs.com','volces.com','byteimg.com','myqcloud.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com','blob.core.windows.net','b-cdn.net','aiquickdraw.com'])
-    :provider==='kie'?hostMatchesSuffix(host,['kie.ai','aiquickdraw.com','storage.googleapis.com','googleusercontent.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com'])
+    :provider==='apimart'?hostMatchesSuffix(host,['apimart.ai','getapib.org','minimax.io','minimaxi.com','hailuoai.video','storage.googleapis.com','googleusercontent.com','aliyuncs.com','volces.com','byteimg.com','myqcloud.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com','blob.core.windows.net','b-cdn.net','aiquickdraw.com'])
+    :provider==='kie'?hostMatchesSuffix(host,['kie.ai','aiquickdraw.com','minimax.io','minimaxi.com','hailuoai.video','storage.googleapis.com','googleusercontent.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com'])
     :false;
   if(!allowed)throw new MediaProviderError('media_asset_url_invalid','Provider asset host is not allowed.',502,{provider,host});
   return url;

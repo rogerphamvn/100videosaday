@@ -273,4 +273,61 @@ for (const scenario of [
   assert.equal(body.job.assets.length,scenario.expectedStatus==='complete'?1:1,'held output metadata remains recoverable but asset route stays gated');
 }
 
+{
+  // MiniMax H3 adapters (KIE.ai + APIMart) & SSRF allowlist checks
+  const kieH3Video = compileMediaInput(promptPair, {
+    provider:'kie', mediaType:'video', modelId:'minimax-h3/reference-to-video',
+    parameters:{duration:15,resolution:'768P',aspectRatio:'9:16'}
+  }, sources);
+  assert.equal(kieH3Video.resolution,'768P');
+  assert.equal(kieH3Video.aspect_ratio,'9:16');
+  assert.equal(kieH3Video.duration,15);
+  assert.deepEqual(kieH3Video.reference_image_urls,[sources[0].data_url]);
+  assert.equal('first_frame_url' in kieH3Video,false);
+
+  const kieH3Video2k = compileMediaInput(promptPair, {
+    provider:'kie', mediaType:'video', modelId:'minimax-h3/reference-to-video',
+    parameters:{duration:15,resolution:'2K',aspectRatio:'9:16'}
+  }, sources);
+  assert.equal(kieH3Video2k.resolution,'2K');
+
+  const apiH3Video = compileMediaInput(promptPair, {
+    provider:'apimart', mediaType:'video', modelId:'MiniMax-H3',
+    parameters:{duration:15,resolution:'2K',aspectRatio:'9:16',generateAudio:true}
+  }, sources);
+  assert.equal(apiH3Video.resolution,'2K');
+  assert.equal(apiH3Video.aspect_ratio,'9:16');
+  assert.equal(apiH3Video.audio,true);
+  assert.deepEqual(apiH3Video.image_urls,[sources[0].data_url]);
+
+  const apiH3Max = compileMediaInput(promptPair, {
+    provider:'apimart', mediaType:'video', modelId:'MiniMax-H3-Max',
+    parameters:{duration:15,resolution:'1080P',aspectRatio:'9:16'}
+  }, sources);
+  assert.equal(apiH3Max.resolution,'1080P');
+
+  assert.throws(() => compileMediaInput(promptPair, {
+    provider:'apimart', mediaType:'video', modelId:'MiniMax-Hailuo-2.3-Fast',
+    parameters:{duration:15,resolution:'768P',aspectRatio:'9:16'}
+  }, sources), error => error?.code === 'media_duration_invalid', 'Hailuo 2.3 Fast caps at 10s per clip');
+
+  const imgPair={...promptPair,megaPrompt:{...promptPair.megaPrompt,mediaType:'image',creative:{scene:'countertop',composition:'centered',camera:'macro',subjectAction:'spray',supportingProps:[],textOverlays:[]}}};
+  const kieH3Img = compileMediaInput(imgPair, {
+    provider:'kie', mediaType:'image', modelId:'minimax-h3/image-edit',
+    parameters:{aspectRatio:'9:16',resolution:'2K'}
+  }, sources);
+  assert.equal(kieH3Img.resolution,'2K');
+  assert.deepEqual(kieH3Img.image_input,[sources[0].data_url]);
+
+  const apiH3Img = compileMediaInput(imgPair, {
+    provider:'apimart', mediaType:'image', modelId:'minimax-h3-image',
+    parameters:{aspectRatio:'9:16',resolution:'2k'}
+  }, sources);
+  assert.equal(apiH3Img.size,'9:16');
+  assert.deepEqual(apiH3Img.image_urls,[sources[0].data_url]);
+
+  assert.equal(validateProviderAssetUrl('kie','https://cdn.hailuoai.video/out/clip.mp4').hostname,'cdn.hailuoai.video');
+  assert.equal(validateProviderAssetUrl('apimart','https://files.minimax.io/out/clip.mp4').hostname,'files.minimax.io');
+}
+
 console.log('MEDIA RUNTIME PASS: assertions cover live catalog contracts, provider-specific request shapes, nested fal queue paths, canonical OpenRouter references, execution-off zero-fetch, retryable polling without resubmit, unresolved-budget holds, and credit/cost holds.');

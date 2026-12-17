@@ -16,6 +16,12 @@ const gpt25 = imgPricing.models.find((m) => m.modelId === 'gpt-image-2.5-flare')
 assert.ok(gpt25, 'Expected gpt-image-2.5-flare in image price matrix');
 assert.equal(gpt25.measuredUnitUsd, 0.0341);
 assert.equal(gpt25.catalogUnitUsd, 0.0085);
+const kieH3Img = imgPricing.models.find((m) => m.provider === 'kie' && m.modelId === 'minimax-h3/image-edit');
+const apiH3Img = imgPricing.models.find((m) => m.provider === 'apimart' && m.modelId === 'minimax-h3-image');
+assert.ok(kieH3Img && apiH3Img, 'Expected both KIE and APIMart MiniMax H3 Image in image price matrix');
+assert.equal(kieH3Img.catalogUnitUsd, 0.009);
+assert.equal(apiH3Img.catalogUnitUsd, 0.0189);
+assert.ok(kieH3Img.estimatedTotalUsd < apiH3Img.estimatedTotalUsd, 'KIE MiniMax H3 Image must rank cheaper than APIMart');
 
 // 2. Model Price Comparison (Video 15s, 30s, 45s, 60s)
 for (const dur of [15, 30, 45, 60]) {
@@ -27,6 +33,15 @@ for (const dur of [15, 30, 45, 60]) {
   assert.ok(vidPricing.cheapestModel, `Expected cheapest video model for ${dur}s`);
   assert.match(vidPricing.cheapestModel.modelId, /omni/i, `Expected Omni Flash 1.2 to be cheapest for ${dur}s, got ${vidPricing.cheapestModel.modelId}`);
   assert.equal(vidPricing.cheapestModel.estimatedTotalUsd, Number((0.02 * dur).toFixed(4)));
+  const kieH3 = vidPricing.models.find((m) => m.provider === 'kie' && m.modelId === 'minimax-h3/reference-to-video');
+  const apiH3 = vidPricing.models.find((m) => m.provider === 'apimart' && m.modelId === 'MiniMax-H3');
+  const apiH3Max = vidPricing.models.find((m) => m.provider === 'apimart' && m.modelId === 'MiniMax-H3-Max');
+  const hailuoFast = vidPricing.models.find((m) => m.provider === 'apimart' && m.modelId === 'MiniMax-Hailuo-2.3-Fast');
+  assert.ok(kieH3 && apiH3 && apiH3Max && hailuoFast, `Expected all 4 MiniMax video models for ${dur}s`);
+  assert.equal(kieH3.estimatedTotalUsd, Number((0.04 * dur).toFixed(4)));
+  assert.equal(apiH3Max.estimatedTotalUsd, Number((0.0571 * dur).toFixed(4)));
+  assert.equal(apiH3.estimatedTotalUsd, Number((0.0914 * dur).toFixed(4)));
+  assert.equal(hailuoFast.maxClipS, 10);
 }
 
 // 3. Seamless Multi-Clip Continuity Planner (15s = 1, 30s = 2x15s, 45s = 3x15s, 60s = 4x15s)

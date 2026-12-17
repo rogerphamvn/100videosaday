@@ -15,6 +15,15 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.30.2] — 2026-12-17
+
+- **MiniMax H3 Suite Across KIE.ai & APIMart (`integrations/media-providers.mjs`, `integrations/video-segment-planner.mjs`, `cloudflare/media-runtime.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `scripts/test-media-runtime.mjs`, `scripts/test-video-segments-pricing.mjs`)**:
+  - Added 6 verified MiniMax curated adapters & documented reference pricing across both providers (zero paid inference executed):
+    - **KIE.ai (lower cost by ~29–56% vs APIMart):** `minimax-h3/reference-to-video` (**MiniMax H3 / Hailuo-03**, `4–15s`, `768P = 8 cr / ~$0.04/s`, `2K = 13 cr / ~$0.065/s`, 5 free S0 reference images + native stereo audio) and `minimax-h3/image-edit` (**MiniMax H3 Image**, up to 16 S0 refs, `1K–2K = 1.8 cr / ~$0.009/img`, `4K = 5.5 cr / ~$0.0275/img`).
+    - **APIMart:** `MiniMax-H3` (`4–15s`, `2K = 0.9144 cr / ~$0.0914/s`, `768P = 0.5712 cr / ~$0.0571/s`), `MiniMax-H3-Max` (`5–15s`, `480P–1080P`, `0.5712 cr / ~$0.0571/s`), `MiniMax-Hailuo-2.3-Fast` (`4–10s`, `0.248 cr / ~$0.0248/s`), and `minimax-h3-image` (`~$0.0189/img` 1K–2K Gold).
+  - Updated `compileMediaInput()` for MiniMax resolution tiers (`768P`/`2K`/`1080P`/`480P`), uppercase resolution normalization in `media-runtime.mjs`, right-sized reserve caps (`$0.45` Hailuo 2.3 Fast, `$0.75` KIE MiniMax H3 768P), APIMart live catalog detection regex (`minimax|hailuo`), SSRF asset URL allowlists (`minimax.io`, `minimaxi.com`, `hailuoai.video`), and MCP `chl_generate_media` hints.
+  - Verification: `test-media-runtime.mjs`, `test-video-segments-pricing.mjs`, `test-ahmc-gate.mjs`, `build-cloudflare.mjs`, live Cloudflare Worker deploy (`facefd03-e2f7-49fa-973f-539a92a37083`), and read-only live browser check confirming HTTP `200` on `/api/media/pricing` & `/api/media/catalog` (`live_provider_catalog` match for `MiniMax-H3`, `MiniMax-H3-Max`, `MiniMax-Hailuo-2.3-Fast`), Step 1 price comparison table (`16` image / `20` video rows), and C01 Dual-Mode Cloud Sheet (`0` console errors, `$0` spent). Material limit: actual paid MiniMax H3 generation output quality & billed provider invoice remain unverified until the owner runs a paid test job.
+
 ## [0.30.1] — 2026-12-17
 
 - **Pass E++ Functional Contact Physics & Role-Specific S0 Routing (`integrations/ahmc-gate.mjs`, `integrations/workflow-providers.mjs`, `scripts/test-ahmc-gate.mjs`, `docs/STAFF-ANTI-MCP-PLAYBOOK.md`, `data/suong-mem-radar-ahmc-pack-v2.json`, Hub skill `product-fidelity-lock/SKILL.md`)**:
