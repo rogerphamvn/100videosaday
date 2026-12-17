@@ -251,10 +251,15 @@ for (const [mediaType, modelId] of kieExpected) {
 
   const submitted = await submitMedia('apimart', 'video', 'seedance-2.5', vidInput, env, {
     fetchImpl: async (url, init) => {
+      if (url === 'https://api.apimart.ai/v1/uploads/images?retention_days=3') {
+        assert.equal(init.headers.Authorization, `Bearer ${APIMART_SECRET}`);
+        return Response.json({ url: 'https://cdn.apimart.ai/uploads/ref_s0_1.png', retention_days: 3 });
+      }
       assert.equal(url, 'https://api.apimart.ai/v1/videos/generations');
       assert.equal(init.headers.Authorization, `Bearer ${APIMART_SECRET}`);
       const parsed = JSON.parse(init.body);
       assert.equal(parsed.model, 'seedance-2.5');
+      assert.deepEqual(parsed.image_urls, ['https://cdn.apimart.ai/uploads/ref_s0_1.png']);
       return Response.json({ code: 200, data: [{ task_id: 'task_apimart_123', status: 'submitted' }] });
     }
   });

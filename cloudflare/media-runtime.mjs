@@ -68,6 +68,260 @@ function b64Bytes(value){const binary=atob(value),bytes=new Uint8Array(binary.le
 async function assetResponse(env,row,index){if(row.status!=='complete')throw new MediaRuntimeError('media_asset_not_ready','Media asset is not ready.',409);const result=parse(row.result_json,{})||{};if(result.inline?.[index]){const item=result.inline[index];let base64=item.base64;if(item.chunked){const chunkRows=await rows(env.AUTH_DB.prepare('SELECT chunk_index,base64_chunk FROM media_result_chunks WHERE job_id=? AND asset_index=? ORDER BY chunk_index').bind(row.id,index));if(chunkRows.length!==Number(item.chunkCount)||chunkRows.some((chunk,position)=>Number(chunk.chunk_index)!==position))throw new MediaRuntimeError('media_asset_chunks_incomplete','Stored media chunks are incomplete.',503);base64=chunkRows.map(chunk=>chunk.base64_chunk).join('');if(base64.length!==Number(item.base64Chars))throw new MediaRuntimeError('media_asset_chunks_invalid','Stored media chunks failed integrity validation.',503);}const bytes=b64Bytes(base64);return new Response(bytes,{headers:{'Content-Type':item.mediaType,'Content-Length':String(bytes.byteLength),'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'}});}if(row.provider==='openrouter'&&row.media_type==='video'&&index===0){const pEnv=await credentialEnv(env,'openrouter');return proxyFetch(`https://openrouter.ai/api/v1/videos/${encodeURIComponent(row.provider_job_id)}/content?index=0`,{Authorization:`Bearer ${pEnv.OPENROUTER_API_KEY}`},null,env);}const candidate=result.urls?.[index];if(!candidate)throw new MediaRuntimeError('media_asset_not_found','Media asset was not found.',404);const checked=validateProviderAssetUrl(row.provider,candidate);return proxyFetch(checked.toString(),{},row.provider,env);}
 async function proxyFetch(url,headers,provider,env){let response=await (env.MEDIA_FETCH||fetch)(url,{headers,redirect:'manual'});if(response.status>=300&&response.status<400)throw new MediaRuntimeError('media_asset_redirect_rejected','Asset redirects are rejected.',502);if(!response.ok)throw new MediaRuntimeError('media_asset_unavailable','Provider asset is unavailable.',502);const type=(response.headers.get('Content-Type')||'').split(';')[0].toLowerCase(),safeTypes=new Set(['image/png','image/jpeg','image/webp','video/mp4','video/webm']);if(!safeTypes.has(type))throw new MediaRuntimeError('media_asset_type_invalid','Provider asset type is invalid.',502);const length=Number(response.headers.get('Content-Length'));if(!Number.isInteger(length)||length<1||length>MAX_PROXY_BYTES)throw new MediaRuntimeError('media_asset_size_invalid','Provider asset requires a known size up to 128 MiB.',502);return new Response(response.body,{headers:{'Content-Type':type,'Content-Length':String(length),'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'}});}
 
+function buildMcpPromptPair(projectRow, snapshot, mediaType, parameters, promptText, negativeText, conceptId, extra = {}) {
+  const ratio = parameters.aspectRatio || '9:16';
+  const durationS = mediaType === 'video' ? Number(parameters.duration || 15) : null;
+  const dims = ratio === '16:9' ? [1920, 1080] : ratio === '1:1' ? [1080, 1080] : [1080, 1920];
+  const promptId = `mp_${crypto.randomUUID().replaceAll('-', '').slice(0, 24)}`;
+  const negativePromptId = `np_${crypto.randomUUID().replaceAll('-', '').slice(0, 24)}`;
+  const orderedSources = [...snapshot.rows].sort((a, b) => Number(a.source_slot || 0) - Number(b.source_slot || 0));
+  const sourceEvidence = orderedSources.map((r, i) => ({
+    evidenceId: `ev_${i + 1}`,
+    kind: r.kind === 'packaging' ? 'packaging_photo' : 'product_photo',
+    filename: r.filename || `s0_${i + 1}`,
+    contentHash: r.content_hash,
+    hashStatus: 'verified_bytes',
+    productEvidence: true,
+    reviewStatus: 'unverified'
+  }));
+  const productLockRefs = orderedSources.map((r, i) => ({
+    evidenceRef: `ev_${i + 1}`,
+    role: r.kind === 'packaging' ? 'packaging_identity' : 'product_identity',
+    fidelity: 'exact'
+  }));
+  const cleanPrompt = String(promptText || '').trim().slice(0, 6000);
+  const cleanNeg = String(negativeText || 'distorted product shape, double-sided or inverted working parts, altered label typography, medical symbols, blurry artifacts').trim().slice(0, 2000);
+  const userLock = extra.productLock && typeof extra.productLock === 'object' ? extra.productLock : {};
+  const mustKeep = Array.isArray(extra.mustKeep) ? extra.mustKeep.filter((x) => typeof x === 'string' && x.trim()) : [];
+  const forbiddenChanges = Array.isArray(extra.forbiddenChanges) ? extra.forbiddenChanges.filter((x) => typeof x === 'string' && x.trim()) : [];
+  const observedFeatures = Array.isArray(extra.observedFeatures) ? extra.observedFeatures.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).filter(Boolean).slice(0, 10) : [];
+  const extraNegs = Array.isArray(extra.negativeConstraints) ? extra.negativeConstraints.filter((x) => typeof x === 'string' && x.trim()) : [];
+  const toArr = (v, fallback) => (Array.isArray(v) && v.length ? v.map(String) : fallback);
+  const negativeConstraints = [
+    { severity: 'hard', category: 'product_identity', instruction: cleanNeg },
+    ...forbiddenChanges.map((item) => ({ severity: 'hard', category: 'product_identity', instruction: `FORBIDDEN CHANGE: ${item}` })),
+    ...extraNegs.map((item) => ({ severity: 'hard', category: 'product_geometry', instruction: item }))
+  ];
+  const megaPrompt = {
+    schemaVersion: '1.0.0',
+    promptId,
+    revision: 1,
+    mediaType,
+    approvedClaims: [],
+    sourceEvidence,
+    productLock: {
+      identity: String(userLock.identity || projectRow.product || projectRow.name || 'Product'),
+      geometry: toArr(userLock.geometry, [
+        `Match ALL ${orderedSources.length} supplied S0 product reference photos (图1..图${orderedSources.length}) with exact shape, anatomy, and proportions`,
+        ...mustKeep.slice(0, 6)
+      ]),
+      materials: toArr(userLock.materials, [
+        'Preserve authentic surface finish, texture, and material boundaries from S0 references',
+        ...observedFeatures.slice(0, 4)
+      ]),
+      distinctiveFeatures: toArr(userLock.distinctiveFeatures || userLock.distinctive_features, mustKeep.slice(0, 8)),
+      packaging: toArr(userLock.packaging, ['Preserve exact packaging box, colors, and typography when shown']),
+      logo: toArr(userLock.logo, ['Keep real brand markings unchanged']),
+      exactText: toArr(userLock.exactText || userLock.exact_text, []),
+      ...(userLock.useOrientation || userLock.use_orientation ? { useOrientation: userLock.useOrientation || userLock.use_orientation } : {}),
+      references: productLockRefs
+    },
+    strategy: {
+      objective: `MCP concept production (${conceptId || 'C01'})`,
+      audience: { statement: projectRow.market || 'Vietnam social commerce shoppers' },
+      motivator: { statement: cleanPrompt.slice(0, 240) },
+      painPoint: { statement: 'Visible product demonstration from real S0 references' },
+      useCase: { statement: 'Editorial still-life / hand-only real product showcase' },
+      hook: { mechanism: 'visual_demo', promise: cleanPrompt.slice(0, 240), claimRefs: [] }
+    },
+    taste: {
+      direction: 'warm editorial luxury documentary',
+      mood: ['authentic', 'tactile', 'trustworthy'],
+      palette: ['warm stone', 'natural wood', 'soft cream'],
+      lighting: ['soft natural daylight'],
+      photography: ['clean macro and medium product framing'],
+      antiGenericRules: ['preserve exact S0 product geometry and materials', 'no synthetic neon artifacts']
+    },
+    creative: mediaType === 'video' ? {
+      durationS,
+      fps: 30,
+      continuityRules: ['keep exact product proportions and wood/bristle details across the entire clip'],
+      audioPolicy: { music: false, voiceover: false },
+      shots: [{
+        shotId: 's1',
+        startS: 0,
+        endS: durationS,
+        visual: cleanPrompt,
+        camera: 'smooth handheld macro push-in and tactile reveal',
+        action: cleanPrompt.slice(0, 600),
+        continuity: ['preserve exact product from S0 reference images'],
+        audio: [],
+        textOverlays: []
+      }]
+    } : {
+      scene: cleanPrompt,
+      composition: 'editorial vertical 9:16 product hero framing',
+      camera: 'macro tactile product photography',
+      subjectAction: cleanPrompt.slice(0, 600),
+      supportingProps: ['warm travertine stone', 'soft natural linen'],
+      textOverlays: []
+    },
+    output: { aspectRatio: ratio, widthPx: dims[0], heightPx: dims[1], colorSpace: 'sRGB' },
+    provenance: { projectId: projectRow.id, sourceSnapshotId: snapshot.id, authoredVia: 'mcp_antigravity', conceptId: conceptId || null }
+  };
+  const negativePrompt = {
+    schemaVersion: '1.0.0',
+    negativePromptId,
+    megaPromptId: promptId,
+    megaPromptRevision: 1,
+    mediaType,
+    constraints: negativeConstraints,
+    provenance: { projectId: projectRow.id, sourceSnapshotId: snapshot.id, authoredVia: 'mcp_antigravity' }
+  };
+  return { megaPrompt, negativePrompt };
+}
+
+async function mcpSubmitMedia(input, env) {
+  if (String(env.WORKFLOW_MEDIA_EXECUTION_ENABLED || '').trim().toLowerCase() !== 'true') {
+    throw new MediaRuntimeError('media_execution_disabled', 'Media execution is disabled.', 409);
+  }
+  const projectId = requiredId(input.projectId, 'projectId');
+  const provider = String(input.provider || 'apimart').trim().toLowerCase();
+  const mediaType = String(input.mediaType || '').trim().toLowerCase();
+  const modelId = String(input.modelId || '').trim();
+  const conceptId = typeof input.conceptId === 'string' ? input.conceptId.trim().slice(0, 40) : 'C01';
+  const promptText = String(input.prompt || '').trim();
+  const idem = requiredId(input.idempotencyKey || `mcp-${projectId}-${mediaType}-${Date.now()}`, 'idempotencyKey');
+  if (!mediaCredentialProviders().includes(provider) || !['image', 'video'].includes(mediaType) || !/^[a-zA-Z0-9._/-]{3,200}$/u.test(modelId)) {
+    throw new MediaRuntimeError('validation_failed', 'provider, mediaType, and modelId are required.', 400);
+  }
+  if (promptText.length < 10) throw new MediaRuntimeError('validation_failed', 'prompt must be at least 10 characters.', 400);
+
+  const projRow = await env.AUTH_DB.prepare('SELECT id, name, product, market FROM production_projects WHERE id = ?').bind(projectId).first();
+  if (!projRow) throw new MediaRuntimeError('project_not_found', 'Project was not found.', 404);
+
+  const existing = await env.AUTH_DB.prepare('SELECT * FROM media_runtime_jobs WHERE project_id=? AND idempotency_key=?').bind(projectId, idem).first();
+  if (existing) return json({ idempotent: true, job: resultDto(existing) });
+
+  const snapshot = await currentSources(env, projectId);
+  if (!snapshot.rows.some((r) => r.kind === 'product')) {
+    throw new MediaRuntimeError('product_source_required', 'Upload at least one real product photo S0 first.', 409);
+  }
+
+  const pEnv = await credentialEnv(env, provider);
+  const found = (await discoverMediaModels(provider, mediaType, pEnv, { ...fetchOptions(env), allowFallback: true })).models.find((m) => m.modelId === modelId);
+  if (!found || !found.adapterImplemented) {
+    throw new MediaRuntimeError('media_model_adapter_unavailable', 'Selected model is unavailable or has no product-reference adapter.', 409);
+  }
+
+  const parameters = normalizeParameters(mediaType, input.parameters || (mediaType === 'video' ? { aspectRatio: '9:16', duration: 15, totalDuration: 15, resolution: '720p', generateAudio: false } : { aspectRatio: '9:16', resolution: '1k' }));
+  const budget = await ensureBudget(env, projectId);
+  if (budget.state !== 'active' || Number(budget.max_job_microusd) <= 0) {
+    throw new MediaRuntimeError('media_budget_not_active', 'Set an active non-zero media budget for this project first.', 409);
+  }
+
+  const [analyzeRow, evgRow] = await Promise.all([
+    env.AUTH_DB.prepare("SELECT output_json FROM workflow_stage_outputs WHERE project_id=? AND stage='analyze' AND status IN ('complete','imported') ORDER BY created_at DESC LIMIT 1").bind(projectId).first().catch(() => null),
+    env.AUTH_DB.prepare('SELECT payload_json FROM evg_handoffs WHERE project_id=? ORDER BY created_at DESC LIMIT 1').bind(projectId).first().catch(() => null)
+  ]);
+  const analyzeOut = parse(analyzeRow?.output_json, {}) || {};
+  const evgPayload = parse(evgRow?.payload_json, {}) || {};
+  const firstPlanTruth = evgPayload?.['04_video_plan']?.plans?.[0]?.product_truth || {};
+  const pair = buildMcpPromptPair(projRow, snapshot, mediaType, parameters, promptText, input.negativePrompt, conceptId, {
+    productLock: input.productLock || input.product_lock,
+    negativeConstraints: input.negativeConstraints || input.negative_constraints,
+    mustKeep: firstPlanTruth.must_keep || [],
+    forbiddenChanges: firstPlanTruth.forbidden_changes || [],
+    observedFeatures: analyzeOut.observedFeatures || []
+  });
+  const selection = { provider, mediaType, modelId, parameters };
+  const compiled = compileMediaInput(pair, selection, snapshot.rows);
+  const t = now();
+
+  const draftId = makeId('draft');
+  await env.AUTH_DB.prepare(`INSERT INTO workflow_drafts
+    (id, project_id, draft_type, title, payload_json, revision, status, validation_status, authoring_trust, source_snapshot_id, stale, created_at, updated_at)
+    VALUES (?, ?, 'prompt_pair', ?, ?, 1, 'draft', 'valid', 'unverified_external', ?, 0, ?, ?)`)
+    .bind(draftId, projectId, `MCP ${mediaType} prompt · ${conceptId} (${modelId})`.slice(0, 140), JSON.stringify(pair), snapshot.id, t, t).run();
+
+  await env.AUTH_DB.prepare(`INSERT INTO media_node_settings
+    (project_id, node_id, provider, media_type, model_id, parameters_json, revision, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+    ON CONFLICT(project_id, node_id) DO UPDATE SET
+      provider=excluded.provider, media_type=excluded.media_type, model_id=excluded.model_id,
+      parameters_json=excluded.parameters_json, revision=media_node_settings.revision+1, updated_at=excluded.updated_at`)
+    .bind(projectId, mediaType, provider, mediaType, modelId, JSON.stringify(parameters), t, t).run();
+  const setting = await getSetting(env, projectId, mediaType);
+
+  const fingerprint = await hash(stable({ draftId, provider, modelId, compiled }));
+  const quoteId = makeId('mq');
+  const reserve = Number(budget.max_job_microusd);
+  await env.AUTH_DB.prepare(`INSERT INTO media_quotes
+    (id, project_id, node_id, draft_id, selection_revision, provider, media_type, model_id, input_hash, request_json, estimated_microusd, reserved_microusd, estimate_source, hard_provider_cap, status, expires_at, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 'project_job_ceiling', 0, 'consumed', ?, ?)`)
+    .bind(quoteId, projectId, mediaType, draftId, Number(setting.revision), provider, mediaType, modelId, fingerprint, JSON.stringify({ sourceSnapshotId: snapshot.id, conceptId, authoredVia: 'mcp_antigravity', productReferenceCount: snapshot.rows.length }), reserve, t + QUOTE_TTL, t).run();
+
+  const jobId = makeId('mjob');
+  try {
+    await env.AUTH_DB.prepare(`INSERT INTO media_runtime_jobs
+      (id, project_id, node_id, quote_id, draft_id, provider, media_type, model_id, request_fingerprint, idempotency_key, status, reserved_microusd, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'reserved', ?, ?, ?)`)
+      .bind(jobId, projectId, mediaType, quoteId, draftId, provider, mediaType, modelId, fingerprint, idem, reserve, t, t).run();
+  } catch (error) {
+    const msg = String(error?.message || '');
+    if (msg.includes('media_budget_')) throw new MediaRuntimeError(msg.match(/media_[a-z_]+/)?.[0] || 'media_budget_rejected', 'Budget reservation failed.', 409);
+    throw error;
+  }
+
+  let submitted;
+  try {
+    submitted = await submitMedia(provider, mediaType, modelId, compiled, pEnv, fetchOptions(env));
+  } catch (error) {
+    const providerStatus = error?.details?.providerStatus;
+    const definite = Number.isInteger(providerStatus) && providerStatus >= 400 && providerStatus < 500 && providerStatus !== 408;
+    await env.AUTH_DB.prepare('UPDATE media_runtime_jobs SET status=?, hold_reason=?, updated_at=? WHERE id=?')
+      .bind(definite ? 'failed' : 'held', error.code || 'media_submit_unknown', now(), jobId).run();
+    throw new MediaRuntimeError(definite ? 'media_submit_rejected' : 'media_submit_outcome_unknown', error.message || 'Media submit failed.', definite ? error.status : 409, { jobId, providerStatus });
+  }
+
+  await env.AUTH_DB.prepare('UPDATE media_runtime_jobs SET status=?, provider_job_id=?, provider_state_json=?, updated_at=? WHERE id=?')
+    .bind(submitted.synchronous ? 'processing' : 'submitted', submitted.providerJobId, JSON.stringify({ accepted: true, pollFailures: 0, authoredVia: 'mcp_antigravity', conceptId }), now(), jobId).run();
+  let row = await loadJob(env, jobId);
+  if (submitted.synchronous) row = await finishResult(env, row, submitted.payload);
+  return json({ idempotent: false, draftId, conceptId, job: resultDto(row) }, 201);
+}
+
+export async function handleMcpMedia(request, env) {
+  try {
+    const url = new URL(request.url), path = url.pathname;
+    if (path === '/api/integrations/mcp/media' && request.method === 'GET') {
+      const projectId = requiredId(url.searchParams.get('projectId'), 'projectId');
+      await project(env, projectId);
+      const [budget, snapshot, jobRows] = await Promise.all([
+        budgetSnapshot(env, projectId),
+        currentSources(env, projectId).catch(() => ({ id: null, rows: [] })),
+        rows(env.AUTH_DB.prepare('SELECT * FROM media_runtime_jobs WHERE project_id=? ORDER BY created_at DESC LIMIT 50').bind(projectId))
+      ]);
+      return json({
+        projectId,
+        budget,
+        sourceSnapshotId: snapshot.id,
+        sources: snapshot.rows.map((r) => ({ id: r.id, kind: r.kind, filename: r.filename, contentHash: r.content_hash, slot: Number(r.source_slot) })),
+        jobs: jobRows.map(resultDto)
+      });
+    }
+    if (path === '/api/integrations/mcp/media/submit' && request.method === 'POST') {
+      return await mcpSubmitMedia(await boundedJson(request), env);
+    }
+    const poll = path.match(/^\/api\/integrations\/mcp\/media\/([A-Za-z0-9._:-]+)\/poll$/u);
+    if (poll && request.method === 'POST') return await pollJob(env, poll[1]);
+    return json({ error: 'mcp_media_route_not_found' }, 404);
+  } catch (error) {
+    const known = error instanceof MediaRuntimeError || error instanceof MediaProviderError;
+    return json({ error: known ? error.code : 'media_runtime_unavailable', message: known ? error.message : 'Media runtime is unavailable.', ...(known && error.details ? { details: error.details } : {}) }, known ? error.status : 503);
+  }
+}
+
 export function mediaCredentialProviders(){return ['openrouter','apimart','kie','fal','replicate'];}
 export async function handleMedia(request,env){
   try{const url=new URL(request.url),path=url.pathname;if(path==='/api/media/catalog'&&request.method==='GET')return await catalog(request,env,url);if(path==='/api/media/settings'&&request.method==='GET')return await getSettings(env,url);if(path==='/api/media/settings'&&request.method==='POST')return await saveSetting(await boundedJson(request),env);if(path==='/api/media/budget'&&request.method==='GET')return await getBudget(env,url);if(path==='/api/media/budget'&&request.method==='POST')return await saveBudget(await boundedJson(request),env);if(path==='/api/media/quotes'&&request.method==='POST')return await createQuote(await boundedJson(request),env);if(path==='/api/media/jobs'&&request.method==='GET')return await listJobs(env,url);if(path==='/api/media/jobs'&&request.method==='POST')return await submitJob(await boundedJson(request),env);const job=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)$/u);if(job&&request.method==='GET')return json({job:resultDto(await loadJob(env,job[1]))});const poll=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)\/poll$/u);if(poll&&request.method==='POST')return await pollJob(env,poll[1]);const asset=path.match(/^\/api\/media\/assets\/([A-Za-z0-9._:-]+)\/(\d+)$/u);if(asset&&request.method==='GET')return await assetResponse(env,await loadJob(env,asset[1]),Number(asset[2]));return json({error:'media_route_not_found'},404);}catch(error){const known=error instanceof MediaRuntimeError||error instanceof MediaProviderError;return json({error:known?error.code:'media_runtime_unavailable',message:known?error.message:'Media runtime is unavailable.',...(known&&error.details?{details:error.details}:{})},known?error.status:503);}

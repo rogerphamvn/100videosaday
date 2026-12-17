@@ -1294,7 +1294,20 @@
     if (!root) return;
     const DATA = data && typeof data === "object" ? data : { meta: {}, s0Refs: [], generatedAssets: [], complianceTable: [], concepts: [] };
     const META = DATA.meta || {};
-    const CONCEPTS = Array.isArray(DATA.concepts) ? DATA.concepts : [];
+    const customStoreKey = `chl_custom_concepts_${String(META.sku || "SKU").replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+    function loadCustomConcepts() {
+      try {
+        const raw = localStorage.getItem(customStoreKey);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { return []; }
+    }
+    function saveCustomConcepts(list) {
+      try { localStorage.setItem(customStoreKey, JSON.stringify(list)); } catch {}
+    }
+    const BASE_CONCEPTS = Array.isArray(DATA.concepts) ? DATA.concepts : [];
+    const CUSTOM_CONCEPTS = loadCustomConcepts();
+    const CONCEPTS = [...BASE_CONCEPTS, ...CUSTOM_CONCEPTS];
     const S0_REFS = Array.isArray(DATA.s0Refs) ? DATA.s0Refs : [];
     const AI_ASSETS = Array.isArray(DATA.generatedAssets) ? DATA.generatedAssets : [];
     const COMPLIANCE = Array.isArray(DATA.complianceTable) ? DATA.complianceTable : [];
@@ -1422,11 +1435,15 @@
     });
 
     const topActions = makeEl("div", "cd-top-actions");
+    const btnAddConcept = makeEl("button", "cd-btn cd-btn-primary", "+ Tạo Concept mới");
+    btnAddConcept.type = "button";
+    const btnSwitchEvg = makeEl("button", "cd-btn", "🔄 Đổi từ 50 Hooks");
+    btnSwitchEvg.type = "button";
     const btnJson = makeEl("button", "cd-btn", "⬇ Xuất JSON");
     btnJson.type = "button";
-    const btnCsv = makeEl("button", "cd-btn cd-btn-primary", "⬇ Xuất CSV Chạy Ads");
+    const btnCsv = makeEl("button", "cd-btn", "⬇ Xuất CSV");
     btnCsv.type = "button";
-    topActions.append(btnJson, btnCsv);
+    topActions.append(btnAddConcept, btnSwitchEvg, btnJson, btnCsv);
 
     topInner.append(brandLock, navTabs, topActions);
     topbar.appendChild(topInner);
@@ -1602,7 +1619,115 @@
     lightbox.appendChild(lbInner);
 
     const toastEl = makeEl("div", "cd-toast");
-    root.append(topbar, container, lightbox, toastEl);
+
+    // Inline Create Concept Modal
+    const addModal = makeEl("div", "cd-lightbox");
+    addModal.setAttribute("role", "dialog");
+    addModal.setAttribute("aria-modal", "true");
+    const addBox = makeEl("form", "cd-panel");
+    addBox.style.cssText = "max-width:560px;width:100%;max-height:86vh;overflow:auto;display:grid;gap:10px;background:#FFFDFB;color:#2C1E17;";
+    addBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 style="margin:0;font-size:17px;">+ Tạo Concept mới (${esc(META.sku || "SKU")})</h3>
+        <button type="button" class="cd-btn cd-btn-sm" data-cd-add-close>✕ Đóng</button>
+      </div>
+      <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">Tên Concept
+        <input name="name" required placeholder="VD: H51 · Demo test độ mềm trên cánh hoa / cà chua" style="padding:8px 10px;border:1px solid #DFD4C6;border-radius:10px;font:inherit;">
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">Nhóm Motivator
+          <select name="conceptRef" style="padding:8px 10px;border:1px solid #DFD4C6;border-radius:10px;font:inherit;">
+            <option value="K1">K1 · Motivator 1</option>
+            <option value="K2">K2 · Motivator 2</option>
+            <option value="K3">K3 · Motivator 3</option>
+          </select>
+        </label>
+        <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">Tầng Awareness
+          <select name="awarenessStage" style="padding:8px 10px;border:1px solid #DFD4C6;border-radius:10px;font:inherit;">
+            <option value="Unaware">Unaware</option>
+            <option value="Problem Aware" selected>Problem Aware</option>
+            <option value="Solution Aware">Solution Aware</option>
+            <option value="Product Aware">Product Aware</option>
+          </select>
+        </label>
+      </div>
+      <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">Hook 3 giây đầu
+        <input name="hook3s" required placeholder="Câu mở màn giữ chân người xem trong 3 giây đầu..." style="padding:8px 10px;border:1px solid #DFD4C6;border-radius:10px;font:inherit;">
+      </label>
+      <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">Kịch bản Meat / Demo
+        <textarea name="meatScript" rows="2" placeholder="Diễn biến demo sản phẩm thật 3–45s..." style="padding:8px 10px;border:1px solid #DFD4C6;border-radius:10px;font:inherit;"></textarea>
+      </label>
+      <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">CTA / Chốt đơn
+        <input name="cta5" placeholder="Bấm giỏ hàng góc trái..." style="padding:8px 10px;border:1px solid #DFD4C6;border-radius:10px;font:inherit;">
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button type="button" class="cd-btn" data-cd-add-close>Hủy</button>
+        <button type="submit" class="cd-btn cd-btn-primary">Lưu Concept mới</button>
+      </div>
+    `;
+    addModal.appendChild(addBox);
+    root.append(topbar, container, lightbox, addModal, toastEl);
+
+    btnAddConcept.addEventListener("click", () => addModal.classList.add("open"));
+    btnSwitchEvg.addEventListener("click", () => {
+      window.dispatchEvent(new CustomEvent("studio:open-evg-review"));
+      showToast("🔄 Đang mở bảng 50 Hooks EVG để chọn/đổi bộ Concept...");
+    });
+    addBox.querySelectorAll("[data-cd-add-close]").forEach((b) => b.addEventListener("click", () => addModal.classList.remove("open")));
+    addModal.addEventListener("click", (e) => { if (e.target === addModal) addModal.classList.remove("open"); });
+    addBox.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(addBox);
+      const nextNum = CONCEPTS.length + 1;
+      const cid = `C${String(nextNum).padStart(2, "0")}`;
+      const hookId = `CUSTOM_${nextNum}`;
+      const s0Pick = S0_REFS.length ? S0_REFS[(nextNum - 1) % S0_REFS.length] : null;
+      const hookText = String(fd.get("hook3s") || "").trim();
+      const meatText = String(fd.get("meatScript") || "").trim() || "Demo cận cảnh chi tiết sản phẩm thật theo ảnh S0.";
+      const ctaText = String(fd.get("cta5") || "").trim() || "Bấm giỏ hàng góc trái để xem ưu đãi.";
+      const newConcept = {
+        id: cid,
+        hookId,
+        conceptRef: String(fd.get("conceptRef") || "K1"),
+        name: String(fd.get("name") || "").trim() || `${hookId} · Custom Concept`,
+        subtitle: "Concept tạo thêm trực tiếp bởi team",
+        awarenessStage: String(fd.get("awarenessStage") || "Problem Aware"),
+        channel: "TikTok · Facebook Reels · Shopee",
+        format: "9:16 · 15s",
+        painTag: "Custom",
+        motivator: "Tạo mới trong Concept Studio",
+        barrier: "Kiểm chứng bằng nguồn sản phẩm thật S0",
+        benefit: meatText,
+        anxietyGo: "—",
+        psychTriggers: ["custom"],
+        hook3s: hookText,
+        meatScript: meatText,
+        cta5: ctaText,
+        scoreAvg: null,
+        selectedTaste: true,
+        sourceProvenance: "Team Custom Concept",
+        imageUrl: s0Pick?.dataUrl || "",
+        videoUrl: "",
+        s0ImageUrl: s0Pick?.dataUrl || "",
+        s0Index: s0Pick ? (((nextNum - 1) % S0_REFS.length) + 1) : 0,
+        isAiGenerated: false,
+        aiMediaType: "",
+        imageNote: s0Pick ? `Ảnh nguồn S0 #${((nextNum - 1) % S0_REFS.length) + 1} (chưa render AI)` : "Chưa có ảnh nguồn S0",
+        voiceover15s: `${hookText} ${meatText} ${ctaText}`,
+        imagePrompt: `Product truth locked to ${META.product || "Product"} (${META.sku || "SKU"}). Still-life editorial close-up illustrating: ${hookText}`,
+        videoPrompt: `[0-3s Hook] ${hookText}\n[3-12s Meat] ${meatText}\n[12-15s CTA] ${ctaText}`,
+        megaPromptJson: { concept_id: cid, hook_id: hookId, hook_3s: hookText, meat: meatText, cta: ctaText, sku: META.sku },
+        negativePromptJson: { strict_avoid: ["distorted product shape", "changed label typography", "unverified medical claims"] }
+      };
+      CUSTOM_CONCEPTS.push(newConcept);
+      CONCEPTS.push(newConcept);
+      saveCustomConcepts(CUSTOM_CONCEPTS);
+      addBox.reset();
+      addModal.classList.remove("open");
+      renderBoard();
+      renderStudio();
+      showToast(`✅ Đã thêm ${cid} vào Concept Studio`);
+    });
 
     let toastTimer = null;
     function showToast(msg) {
@@ -1840,7 +1965,13 @@
           state.activePromptTab = "mega";
           switchTab("studio");
         });
-        actions.append(copyGroup, bStudio);
+        const bMcp = makeEl("button", "cd-btn cd-btn-sm cd-btn-primary", "🚀 Đẩy MCP");
+        bMcp.type = "button";
+        bMcp.addEventListener("click", () => {
+          window.dispatchEvent(new CustomEvent("studio:dispatch-concept-mcp", { detail: { concept: c, meta: META } }));
+          showToast(`🚀 Đang gửi ${c.id} sang Antigravity MCP...`);
+        });
+        actions.append(copyGroup, bMcp, bStudio);
 
         body.append(topMeta, makeEl("h3", "cd-card-title", c.name), makeEl("p", "cd-card-sub", c.subtitle), hookBox, ahmcGrid, details, actions);
         card.append(media, body);

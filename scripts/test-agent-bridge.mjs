@@ -260,7 +260,10 @@ const cancelCompletedRes = await worker.fetch(new Request(`https://studio.exampl
 assert.equal(cancelCompletedRes.status, 409);
 
 // 8. Verify MCP tool count, UI wiring, and zero hardcoded secrets
-assert.equal(TOOLS.length, 11, 'Expected 7 existing + 4 agent-bridge MCP tools = 11 tools');
+assert.equal(TOOLS.length, 14, 'Expected 7 existing + 4 agent-bridge + 3 MCP media tools = 14 tools');
+assert.ok(TOOLS.some((t) => t.name === 'chl_list_media_jobs'));
+assert.ok(TOOLS.some((t) => t.name === 'chl_generate_media'));
+assert.ok(TOOLS.some((t) => t.name === 'chl_poll_media_job'));
 const workflowHtml = readFileSync(resolve(root, 'prototype-v2', 'workflow.html'), 'utf8');
 assert.ok(workflowHtml.includes('src="agent-bridge-ui.js"'));
 assert.ok(workflowHtml.includes('data-agent-bridge-panel'));
@@ -268,4 +271,4 @@ const agentBridgeJs = readFileSync(resolve(root, 'prototype-v2', 'agent-bridge-u
 assert.ok(!/sk-[A-Za-z0-9_-]{20,}/u.test(agentBridgeJs));
 assert.ok(!/Bearer\s+[A-Za-z0-9._-]{12,}/u.test(agentBridgeJs));
 
-console.log('AGENT BRIDGE PASS: D1 migration 0014, Bearer auth, honest offline default, heartbeat TTL, atomic claim/cancel, local_agent_mcp provenance, 11 MCP tools, and UI wiring verified.');
+console.log('AGENT BRIDGE PASS: D1 migration 0014, Bearer auth, honest offline default, heartbeat TTL, atomic claim/cancel, local_agent_mcp provenance, 14 MCP tools, and UI wiring verified.');

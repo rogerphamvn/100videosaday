@@ -171,6 +171,52 @@ export const TOOLS = [
       },
       required: ['job_id']
     }
+  },
+  {
+    name: 'chl_list_media_jobs',
+    description: 'List real project media jobs, active media budget, and locked S0 product source hashes from Creative Hook Lab (/api/integrations/mcp/media).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string', description: 'Creative Hook Lab projectId.' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id']
+    }
+  },
+  {
+    name: 'chl_generate_media',
+    description: 'Submit ONE guarded image or video generation job on Creative Hook Lab (/api/integrations/mcp/media/submit) locked to real uploaded S0 product photos and enforcing project media budget.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' },
+        provider: { type: 'string', enum: ['apimart', 'kie', 'openrouter', 'fal'] },
+        media_type: { type: 'string', enum: ['image', 'video'] },
+        model_id: { type: 'string', description: 'e.g. happywan-prime, gemini-nano-banana-3, gpt-image-2.6-flare' },
+        prompt: { type: 'string' },
+        negative_prompt: { type: 'string' },
+        product_lock: { type: 'object', description: 'Optional detailed Pass A-E product lock: { identity, geometry[], materials[], distinctiveFeatures[], useOrientation: { contactFace, oppositeFace, cameraSees, grip, failCondition } }' },
+        negative_constraints: { type: 'array', items: { type: 'string' }, description: 'Hard geometry/anatomy forbidden rules (e.g. NO double-sided bristles).' },
+        concept_id: { type: 'string' },
+        parameters: { type: 'object', description: 'e.g. { aspectRatio: "9:16", duration: 15, resolution: "720p", generateAudio: false }' },
+        idempotency_key: { type: 'string' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id', 'provider', 'media_type', 'model_id', 'prompt']
+    }
+  },
+  {
+    name: 'chl_poll_media_job',
+    description: 'Poll an existing Creative Hook Lab media job (/api/integrations/mcp/media/:jobId/poll) without replaying paid submit.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        job_id: { type: 'string' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['job_id']
+    }
   }
 ];
 
@@ -411,6 +457,53 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         assetUrl: args?.asset_url || null,
         errorMessage: args?.error_message || null
       }
+    });
+  }
+
+  if (name === 'chl_list_media_jobs') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/media?projectId=${encodeURIComponent(projectId)}`, {
+      method: 'GET',
+      token
+    });
+  }
+
+  if (name === 'chl_generate_media') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/media/submit', {
+      method: 'POST',
+      token,
+      body: {
+        projectId,
+        provider: args?.provider || 'apimart',
+        mediaType: args?.media_type || args?.mediaType,
+        modelId: args?.model_id || args?.modelId,
+        prompt: args?.prompt,
+        negativePrompt: args?.negative_prompt || args?.negativePrompt,
+        productLock: args?.product_lock || args?.productLock,
+        negativeConstraints: args?.negative_constraints || args?.negativeConstraints,
+        conceptId: args?.concept_id || args?.conceptId || 'C01',
+        parameters: args?.parameters || undefined,
+        idempotencyKey: args?.idempotency_key || args?.idempotencyKey || undefined
+      }
+    });
+  }
+
+  if (name === 'chl_poll_media_job') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const jobId = String(args?.job_id || args?.jobId || '').trim();
+    if (!jobId) throw new Error('job_id is required.');
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/media/${encodeURIComponent(jobId)}/poll`, {
+      method: 'POST',
+      token,
+      body: {}
     });
   }
 

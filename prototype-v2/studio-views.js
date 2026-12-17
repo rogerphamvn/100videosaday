@@ -856,6 +856,58 @@
     syncLiveStudioModeUi();
   }
 
+  window.addEventListener("studio:open-evg-review", () => {
+    const openBtn = $('[data-evg-open="review"]') || $('[data-evg-open]');
+    if (openBtn) openBtn.click();
+    const reviewTab = $('[data-evg-tab="review"]');
+    if (reviewTab) reviewTab.click();
+  });
+
+  window.addEventListener("studio:dispatch-concept-mcp", async (event) => {
+    const concept = event.detail?.concept;
+    const meta = event.detail?.meta || {};
+    if (!concept) return;
+    const projectId = state.projectId || $("[data-wc-project]")?.value || "";
+    const promptText = [
+      `Concept ${concept.id} (${concept.hookId || ""} · ${concept.conceptRef || "K1"} · ${meta.sku || ""})`,
+      `Hook 3s: ${concept.hook3s || ""}`,
+      `Meat: ${concept.meatScript || ""}`,
+      `CTA: ${concept.cta5 || ""}`,
+      `Image Prompt: ${concept.imagePrompt || ""}`,
+      `Video Prompt: ${concept.videoPrompt || ""}`
+    ].join("\n");
+    try {
+      const res = await fetch("/api/integrations/agent-bridge/jobs", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project_id: projectId || null,
+          agent_id: "antigravity",
+          task_type: "video_flow",
+          model_hint: "apimart/happywan-prime + gemini-nano-banana-3",
+          title: `${concept.id} · ${concept.name || "Concept Production"}`.slice(0, 120),
+          prompt_payload: {
+            concept_id: concept.id,
+            hook_id: concept.hookId,
+            sku: meta.sku || "",
+            prompt: promptText,
+            image_prompt: concept.imagePrompt,
+            video_prompt: concept.videoPrompt
+          }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      window.dispatchEvent(new CustomEvent("agent-bridge:refresh"));
+      const liveEl = $("[data-live-region]");
+      if (liveEl) liveEl.textContent = `Đã đẩy ${concept.id} sang hàng đợi Antigravity MCP (${data.job?.id || "ok"}).`;
+    } catch (err) {
+      const liveEl = $("[data-live-region]");
+      if (liveEl) liveEl.textContent = `Không đẩy được ${concept.id} sang MCP: ${err.message}`;
+    }
+  });
+
   function syncFirstProjectButton() {
     const select = $("[data-wc-project]");
     const btn = $("[data-sv-pick-first-project]");

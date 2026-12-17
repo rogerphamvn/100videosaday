@@ -1009,6 +1009,121 @@ code, pre, kbd, .sv-json-pre, .ar-bar-code, .sv-table td:first-child {
   border: 1px solid var(--c-line) !important;
 }
 
+/* EVG Handoff Modal — High-Contrast NightLab Dark + Daylight Parity */
+.wc-evg-dialog > header {
+  background: var(--c-panel-2) !important;
+  border-bottom: 1px solid var(--c-line) !important;
+  color: var(--c-txt) !important;
+}
+.wc-evg-dialog .eyebrow {
+  color: var(--c-accent-fg) !important;
+  background: transparent !important;
+}
+.wc-evg-dialog h2,
+.wc-evg-dialog h3 {
+  color: var(--c-txt) !important;
+  background: transparent !important;
+}
+.wc-evg-dialog header p,
+.wc-evg-dialog .wc-evg-status,
+.wc-evg-dialog .wc-evg-textarea-label,
+.wc-evg-dialog .wc-evg-target-project {
+  color: var(--c-txt-2) !important;
+  background: transparent !important;
+}
+.wc-evg-dialog .wc-evg-tabs {
+  background: var(--c-panel) !important;
+  border-bottom: 1px solid var(--c-line) !important;
+}
+.wc-evg-dialog .wc-evg-tabs button {
+  color: var(--c-txt-2) !important;
+  background: transparent !important;
+  border-bottom: 3px solid transparent !important;
+}
+.wc-evg-dialog .wc-evg-tabs button:hover {
+  color: var(--c-txt) !important;
+}
+.wc-evg-dialog .wc-evg-tabs button[aria-selected="true"] {
+  color: var(--c-accent-fg) !important;
+  border-bottom-color: var(--c-lime) !important;
+}
+.wc-evg-dialog .wc-evg-body {
+  background: var(--c-bg-2) !important;
+  color: var(--c-txt) !important;
+}
+.wc-evg-dialog .wc-button {
+  background: var(--c-panel-2) !important;
+  color: var(--c-txt) !important;
+  border: 1px solid var(--c-line-strong) !important;
+}
+.wc-evg-dialog .wc-button:hover:not(:disabled) {
+  background: var(--c-panel) !important;
+  border-color: var(--c-lime) !important;
+}
+.wc-evg-dialog .wc-button-run {
+  background: var(--c-lime) !important;
+  color: var(--c-on-lime) !important;
+  border-color: transparent !important;
+  font-weight: 700 !important;
+}
+.wc-evg-dialog .wc-evg-target-project select,
+.wc-evg-dialog .wc-evg-hook-row input[type="text"] {
+  background: var(--c-panel-2) !important;
+  color: var(--c-txt) !important;
+  border: 1px solid var(--c-line-strong) !important;
+}
+.wc-evg-dialog .wc-evg-textarea-label textarea {
+  background: var(--c-bg) !important;
+  color: var(--c-txt) !important;
+  border: 1px solid var(--c-line-strong) !important;
+}
+.wc-evg-dialog .rd-import-box {
+  background: var(--c-panel) !important;
+  border: 1px solid var(--c-line-strong) !important;
+  color: var(--c-txt) !important;
+}
+.wc-evg-dialog .rd-import-head strong {
+  color: var(--c-txt) !important;
+  background: transparent !important;
+}
+.wc-evg-dialog .rd-import-head small {
+  color: var(--c-txt-2) !important;
+  background: transparent !important;
+}
+.wc-evg-dialog .rd-import-preview {
+  background: var(--c-bg) !important;
+  color: var(--c-txt) !important;
+  border: 1px solid var(--c-line) !important;
+}
+.wc-evg-dialog .rd-import-preview:empty {
+  display: none !important;
+}
+.wc-evg-dialog .wc-evg-step-card,
+.wc-evg-dialog .wc-evg-hook-row,
+.wc-evg-dialog .wc-evg-plan-item {
+  background: var(--c-panel) !important;
+  border: 1px solid var(--c-line) !important;
+  color: var(--c-txt) !important;
+}
+.wc-evg-dialog .wc-evg-step-card p,
+.wc-evg-dialog .wc-evg-list,
+.wc-evg-dialog .wc-evg-scene-list {
+  color: var(--c-txt-2) !important;
+}
+.wc-evg-dialog .wc-evg-hook-meta strong {
+  color: var(--c-accent-fg) !important;
+}
+.wc-evg-dialog .wc-evg-gate-pill.is-pass {
+  background: var(--at-forest-soft) !important;
+  color: var(--c-accent-fg) !important;
+  border: 1px solid var(--c-line-strong) !important;
+}
+.wc-evg-dialog .wc-evg-gate-pill.is-warn {
+  background: var(--at-amber-bg) !important;
+  color: var(--c-txt) !important;
+  border: 1px solid var(--at-amber-bd) !important;
+}
+
 .wc-auto-confirm .wc-button-run {
   background: var(--c-lime) !important;
   color: var(--c-on-lime) !important;

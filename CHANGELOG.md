@@ -15,6 +15,21 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.25.0] — 2026-12-17
+
+- **EVG Handoff Modal Contrast Fix & Concept Creator / MCP Dispatch UX (`prototype-v2/studio-nightlab.css`, `prototype-v2/deliverables-export.js`, `prototype-v2/studio-views.js`)**:
+  - Fixed white-on-light contrast defects across `.wc-evg-dialog` (`Đấu nối Creative Handoff v1` header, tabs, toolbar buttons, target project `<select>`, `.rd-import-box` / `.rd-import-preview`, textarea, review cards, hook rows, and gate pills) with cohesive NightLab Dark & Daylight parity.
+  - Added **`+ Tạo Concept mới`** (inline custom concept creator persisted per SKU in `localStorage` and included in Board/Prompt Studio/JSON/CSV exports), **`🔄 Đổi từ 50 Hooks`** (shortcut to EVG 50-hook review tab), and per-card **`🚀 Đẩy MCP`** dispatch (`POST /api/integrations/agent-bridge/jobs`) inside `10-Concept Demo Studio`.
+- **MCP Media Execution Bridge (11 → 14 Tools) & APIMart Video S0 Upload (`cloudflare/media-runtime.mjs`, `cloudflare/worker.mjs`, `integrations/media-providers.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `scripts/test-agent-bridge.mjs`, `scripts/test-apimart-kie.mjs`)**:
+  - Added Bearer-authenticated `/api/integrations/mcp/media` (`GET` list/budget/S0 hashes, `POST /submit`, `POST /:jobId/poll`) and MCP tools `chl_list_media_jobs`, `chl_generate_media`, `chl_poll_media_job` enforcing `WORKFLOW_MEDIA_EXECUTION_ENABLED`, project `media_budget_envelopes` triggers, idempotency, real S0 references, and honest `authoring_trust = 'unverified_external'` provenance.
+  - Added automatic APIMart free 3-day image reference upload (`POST /v1/uploads/images?retention_days=3`) for APIMart video models that require public HTTPS `image_urls`, plus sanitized HTTP 4xx `providerMessage` diagnostics.
+- **Product Fidelity Lock Pass A–E & Full S0 Reference Mapping (`integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `integrations/workflow-providers.mjs`)**:
+  - Removed the 4-image slice cap in `resolveApimartVideoImageUrls()` (now uploads up to all 12 S0 slots), injected explicit `STRICT PRODUCT REFERENCE MAP (图1..图N)` into `compileCanonicalPrompt()`, auto-hydrated project `product_truth.must_keep`, `forbidden_changes`, and `analyze.observedFeatures` from D1 into `buildMcpPromptPair()`, and added Pass E Functional Orientation constraints (`contactFace`, `oppositeFace`, `cameraSees` 3/4 angle, `failCondition`) to prevent double-sided bristle / inverted anatomy drift across both MCP and Opus 5.5 prompt authoring.
+  - Made `validateAnalysis()` resilient to wrapped `.analysis` objects, >200-char `productName`/`category`, and empty `unknowns` arrays.
+- **Live Verification & Material Limits**:
+  - Passed `test-deliverables-export.cjs`, `test-apimart-kie.mjs`, `test-media-runtime.mjs`, `test-agent-bridge.mjs` (14 MCP tools), `test-rd-mcp-bridge.mjs`, `test-workflow.mjs`, `node scripts/build-cloudflare.mjs`, and deployed Cloudflare Worker Version `244205c7-91d1-4ea0-930f-05a44278cb16`.
+  - Live MCP execution (`Antigravity` heartbeat `Online` + `chl_generate_media` + `chl_poll_media_job`) produced the first real APIMart `happywan-prime` 10s 9:16 720P video (`mjob_8446f379-d387-483f-aad0-155542d46c3e`, task `task_01MA0TAN3ERM9K52Y73BVZBZ34`, actual cost `$1.285712`). Owner visual review caught a double-sided bristle product anatomy artifact in that first run, which drove the Pass E Functional Orientation + full 7/7 S0 reference lock upgrade above; regenerating a fresh Pass-E-locked keyframe/video remains pending owner go-ahead so no unrequested credit is spent.
+
 ## [0.24.2] — 2026-12-16
 
 - **Social Plan & 10-Concept Studio Video Attachment + Rotating S0 Refs (`prototype-v2/deliverables-export.js`)**:

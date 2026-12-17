@@ -696,8 +696,17 @@ function nonEmptyArray(value, field) {
   if (!Array.isArray(value) || value.length === 0) throw new WorkflowProviderError('model_output_invalid', `${field} must be a non-empty array.`, 502);
 }
 
-function validateAnalysis(output) {
+function validateAnalysis(rawOutput) {
+  let output = rawOutput;
+  if (output && typeof output === 'object' && !Array.isArray(output) && !output.productName && output.analysis && typeof output.analysis === 'object') {
+    output = output.analysis;
+  }
   if (!output || typeof output !== 'object') throw new WorkflowProviderError('model_output_invalid', 'Analysis output must be an object.', 502);
+  if (typeof output.productName === 'string' && output.productName.trim().length > 200) output = { ...output, productName: output.productName.trim().slice(0, 200) };
+  if (typeof output.category === 'string' && output.category.trim().length > 200) output = { ...output, category: output.category.trim().slice(0, 200) };
+  if (Array.isArray(output.unknowns) && output.unknowns.length === 0) {
+    output = { ...output, unknowns: ['Chưa ghi nhận thêm điểm chưa rõ ngoài dữ liệu ảnh nguồn hiện tại.'] };
+  }
   boundedString(output.productName, 'productName', 200);
   boundedString(output.category, 'category', 200);
   for (const field of ['observedFeatures', 'targetHypotheses', 'painPoints', 'useCases', 'unknowns']) nonEmptyArray(output[field], field);
@@ -965,7 +974,7 @@ export async function authorPromptPair({ project, sources, sourceSnapshotId, ana
   const result = await callOpenRouterJson({
     modelId, stage: 'prompts',
     authoring: true,
-    system: 'Author the canonical Creative Hook Lab megaPrompt and negativePrompt JSON pair. Output exactly {"megaPrompt":{},"negativePrompt":{}}. Bind negativePrompt to exact mega prompt ID and revision. Represent every supplied upload exactly once as productEvidence=true with its exact contentHash, hashStatus="verified_bytes", product uploads kind="product_photo", packaging uploads kind="packaging_photo". Add an exact product_identity or packaging_identity productLock reference to each matching evidenceId. Use supplied source hashes and citations only. Obey autopilotDirective exactly: mediaType must match; for video creative.durationS must equal segmentSeconds and describe one segment only. For bath, skincare, or body-care products, compose editorial still-life product-hero or hand-only tactile demonstrations on stone/linen surfaces — never describe bare torso, unclothed skin, or nude shower scenes that trigger image safety filters. No human claim registry is supplied: set approvedClaims=[], every sourceEvidence.reviewStatus="unverified", strategy.hook.claimRefs=[], and every textOverlays array=[]. Never self-approve a claim or evidence item.',
+    system: 'Author the canonical Creative Hook Lab megaPrompt and negativePrompt JSON pair. Output exactly {"megaPrompt":{},"negativePrompt":{}}. Bind negativePrompt to exact mega prompt ID and revision. Represent every supplied upload exactly once as productEvidence=true with its exact contentHash, hashStatus="verified_bytes", product uploads kind="product_photo", packaging uploads kind="packaging_photo". Add an exact product_identity or packaging_identity productLock reference to each matching evidenceId. Include explicit single-sided/asymmetric product anatomy and Pass E functional orientation rules in productLock.geometry and negativePrompt.constraints (specify which face contacts target vs which smooth opposite/back face faces camera at a 3/4 angle; explicitly forbid double-sided bristles/duplicated working faces or inverted orientation). Use supplied source hashes and citations only. Obey autopilotDirective exactly: mediaType must match; for video creative.durationS must equal segmentSeconds and describe one segment only. For bath, skincare, or body-care products, compose editorial still-life product-hero or hand-only tactile demonstrations on stone/linen surfaces — never describe bare torso, unclothed skin, or nude shower scenes that trigger image safety filters. No human claim registry is supplied: set approvedClaims=[], every sourceEvidence.reviewStatus="unverified", strategy.hook.claimRefs=[], and every textOverlays array=[]. Never self-approve a claim or evidence item.',
     schemaContract,
     content: JSON.stringify({
       ...context,

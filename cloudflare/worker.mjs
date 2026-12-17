@@ -1,6 +1,6 @@
 import { handleProduction } from './production.mjs';
 import { handleWorkflow } from './workflow.mjs';
-import { handleMedia } from './media-runtime.mjs';
+import { handleMedia, handleMcpMedia } from './media-runtime.mjs';
 import { handleEvgHandoff } from './evg-handoff.mjs';
 import { handleAngleRadarApi } from './angle-radar-api.mjs';
 import { handleAgentBridge } from './agent-bridge.mjs';
@@ -446,6 +446,12 @@ async function handleApi(request, env, pathname) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
     return applyBaseHeaders(await handleAgentBridge(request, env, auth.authMode, pathname));
+  }
+  if (pathname === '/api/integrations/mcp/media' || pathname.startsWith('/api/integrations/mcp/media/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    const runtimeEnv = { ...env, resolveMediaCredentials: (provider) => withProviderCredentials(env, [provider]) };
+    return applyBaseHeaders(await handleMcpMedia(request, runtimeEnv));
   }
 
   if (request.method === 'POST' && !assertSameOrigin(request)) {
