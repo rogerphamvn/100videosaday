@@ -15,6 +15,13 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.30.4] — 2026-12-18
+
+- **Fixed `03 Kịch bản Opus 5.5` (`view=creative`) 3-Column Hook Matrix Card Overlap (`prototype-v2/studio-nightlab.css`, `prototype-v2/studio-views.js`)**:
+  - Root cause: long unbroken source filenames (e.g., `Bao_Cao_DeepDive_Cay_Cha_Lung_TinhMo_V88.html`) inside `.v4-hook-foot` expanded grid-button intrinsic `min-content` widths past the `minmax(0, 1fr)` column tracks when `.sv-hook-col` / `.sv-hook-card` lacked `min-width: 0; overflow: hidden;` and ellipsis truncation, causing cards in columns 1 and 2 to bleed horizontally on top of adjacent columns on 1280px–1366px laptop viewports.
+  - Enforced strict `min-width: 0; max-width: 100%; overflow: hidden;` across `.sv-creative-layout`, `.v4-gallery-panel`, `.sv-hook-columns`, `.sv-hook-col`, `.sv-hook-card`, and `.sv-prompt-inspector`; switched `.sv-hook-col` & `.sv-hook-card` to flex-column with 3-line headline clamping, single-line ellipsis + `title` tooltip on source footers and inspector badges, responsive 3→2→1 column breakpoints (`1180px` / `680px`), and rotated clean S0 product thumbnails across hook cards (excluding infographic slot #2).
+  - Verification: `node --check prototype-v2/studio-views.js`, `build-cloudflare.mjs`, and live Cloudflare Worker deploy (`64c2dc6e-fc93-46d4-9463-2c5d190e79c1`). Note: automated browser verification hit an expired session redirect to `/login`; visual confirmation on the live authenticated tab is ready via hard refresh (`Ctrl+Shift+R`).
+
 ## [0.30.3] — 2026-12-18
 
 - **KIE.ai Free S0 Upload, MiniMax H3 Compact Prompting & First Verified Paid MiniMax H3 Concept Run (`integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `scripts/test-media-runtime.mjs`)**:

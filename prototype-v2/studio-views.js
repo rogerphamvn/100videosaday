@@ -482,7 +482,11 @@
 
     matrixRoot.replaceChildren();
     matrixRoot.classList.remove("is-gallery", "is-storyboard");
-    const productImg = ctx.sources.find((s) => s.kind === "product")?.dataUrl
+    const s0Thumbs = ctx.sources
+      .filter((s) => Number(s.sourceSlot ?? s.slot ?? 0) !== 2 && isSafeImageSrc(s.dataUrl || s.url))
+      .map((s) => ({ src: s.dataUrl || s.url, slot: s.sourceSlot ?? s.slot }));
+    const fallbackImg = s0Thumbs[0]?.src
+      || ctx.sources.find((s) => s.kind === "product")?.dataUrl
       || ctx.sources.find((s) => s.kind === "product")?.url
       || ctx.sources[0]?.dataUrl
       || ctx.sources[0]?.url
@@ -493,9 +497,11 @@
       const card = make("button", `sv-hook-card${selected ? " is-selected" : ""}`);
       card.type = "button";
       const visual = make("div", "sv-hook-visual");
-      if (isSafeImageSrc(productImg)) {
+      const picked = s0Thumbs.length ? s0Thumbs[idx % s0Thumbs.length] : null;
+      const cardImg = picked?.src || fallbackImg;
+      if (isSafeImageSrc(cardImg)) {
         const img = new Image();
-        img.src = productImg;
+        img.src = cardImg;
         img.alt = "Ảnh nguồn sản phẩm thật";
         visual.append(img);
       } else {
@@ -504,7 +510,7 @@
       if (selected) {
         visual.append(make("span", "sv-hook-visual-tag is-selected", "SELECTED"));
       } else {
-        visual.append(make("span", "sv-hook-visual-tag", productImg ? "S0" : "Chưa có S0"));
+        visual.append(make("span", "sv-hook-visual-tag", picked?.slot ? `S0 #${picked.slot}` : (cardImg ? "S0" : "Chưa có S0")));
       }
       const bucketLabel = bucket === "pain" ? "Đau điểm" : bucket === "demo" ? "Demo thật" : "Bất ngờ";
       const chips = make("div", "sv-hook-chips");
@@ -514,7 +520,10 @@
       );
       if (hk.scoreAvg != null) chips.append(make("span", "sv-pill", `${hk.scoreAvg}đ`));
       const foot = make("div", "v4-hook-foot");
-      foot.append(make("i", "v4-status-dot"), make("span", "", `${hk.id} · ${hk.source}`));
+      const footText = `${hk.id} · ${hk.source}`;
+      const footSpan = make("span", "", footText);
+      footSpan.title = footText;
+      foot.append(make("i", "v4-status-dot"), footSpan);
       card.append(visual, make("div", "sv-hook-text", hk.text), chips, foot);
       card.addEventListener("click", () => {
         viewState.selectedHookIndex = idx;
