@@ -7,6 +7,7 @@ import {
 } from '../integrations/rnd-performance-planner.mjs';
 
 const handoff = JSON.parse(fs.readFileSync('c:/Users/admin/Downloads/_marketing_json_handoff_demo/hf_sku_detail_v90_xa_bong_mun_lung_handoff.json', 'utf8'));
+const brushHandoff = JSON.parse(fs.readFileSync('data/hf_sku_detail_v90_cay_cha_lung_suong_mem_handoff.json', 'utf8'));
 const xbConcepts = JSON.parse(fs.readFileSync('data/tinhmo-xabong-ph55-concepts.json', 'utf8'));
 const smPack = JSON.parse(fs.readFileSync('data/suong-mem-radar-ahmc-pack-v2.json', 'utf8'));
 
@@ -58,11 +59,39 @@ assert.equal(master.combos[0].comboPriceVnd, 219000);
 assert.equal(master.combos[0].savingsVnd, 69000);
 assert.equal(master.overallApprovalStatus, 'pending_staff_approval');
 
+// 5. Dual R&D Handoff Merge (Hero TM-SUONGMEM-PRO + TM-XABONG-PH55) — zero duplicate SKUs
+const brushPlan = computeSkuPerformancePlan(brushHandoff);
+assert.equal(brushPlan.valid, true);
+assert.equal(brushPlan.unitEconomics.retailPriceVnd, 253000);
+assert.equal(brushPlan.unitEconomics.cogsVnd, 77976);
+assert.equal(brushPlan.unitEconomics.cmPrePct, 68.39);
+assert.equal(brushPlan.unitEconomics.allowableMktPerOrderVnd, 46524);
+assert.equal(brushPlan.hardGuardrails.roasBe, 2.99);
+assert.equal(brushPlan.hardGuardrails.roasTarget, 5.44);
+
+const dualMaster = buildBrandMasterPlan({
+  project: { id: 'proj_9c5ae97b', name: 'Tinh Mơ Brand Workspace', product: 'Cây Chà Lưng Sương Mềm' },
+  evgIntake: { sku: 'TM-SUONGMEM-PRO', name: 'Cây Chà Lưng Sương Mềm Tinh Mơ', price_vnd: 253000 },
+  ahmcPack: smPack,
+  rndHandoffs: [
+    { id: 'rnd_brush', skuCode: 'TM-SUONGMEM-PRO', payload: brushHandoff, computedPlan: brushPlan, concepts: [], approvalStatus: 'pending_review' },
+    { id: 'rnd_soap', skuCode: 'TM-XABONG-PH55', payload: handoff, computedPlan: plan, concepts: xbConcepts.variants, approvalStatus: 'pending_review' }
+  ]
+});
+assert.equal(dualMaster.skuCount, 2, 'Hero SKU must merge cleanly with its own R&D handoff without duplicating');
+assert.equal(dualMaster.totalConcepts, 18);
+assert.equal(dualMaster.skus.find((s) => s.skuCode === 'TM-SUONGMEM-PRO').conceptCount, 12);
+assert.equal(dualMaster.skus.find((s) => s.skuCode === 'TM-XABONG-PH55').conceptCount, 6);
+assert.equal(dualMaster.complianceSummary.pass, true);
+assert.equal(dualMaster.combos[0].comboPriceVnd, 329000);
+assert.equal(dualMaster.combos[0].savingsVnd, 73000);
+
 console.log('RND_PERFORMANCE_PLANNER_TEST_OK', {
-  skus: master.skuCount,
-  concepts: master.totalConcepts,
-  compliancePass: master.complianceSummary.pass,
-  phase1BrandGmvVnd: master.brandRollup.phase1.gmvVnd,
-  phase2BrandGmvVnd: master.brandRollup.phase2.gmvVnd,
-  comboSavingsVnd: master.combos[0].savingsVnd
+  skus: dualMaster.skuCount,
+  concepts: dualMaster.totalConcepts,
+  compliancePass: dualMaster.complianceSummary.pass,
+  phase1BrandGmvVnd: dualMaster.brandRollup.phase1.gmvVnd,
+  phase2BrandGmvVnd: dualMaster.brandRollup.phase2.gmvVnd,
+  comboPriceVnd: dualMaster.combos[0].comboPriceVnd,
+  comboSavingsVnd: dualMaster.combos[0].savingsVnd
 });

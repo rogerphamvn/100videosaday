@@ -1,0 +1,137 @@
+{
+  "schema_version": "HF-SKU-DETAIL-V9.0",
+  "sku_code": "TM-SUONGMEM-PRO",
+  "sku_report": "Cay Cha Lung Suong Mem Tre Tu Nhien (Tinh Mo)",
+  "verdict": "GO_LAUNCH_REAL_COGS_253K",
+  "legal_compliance": {
+    "regulation": "An toan quang cao & Thong tu 06/2011/TT-BYT (Khong claim y te / khong bia cau tao)",
+    "requirement": "Khoa Product Truth 15 anh S0: dau tron 8.5 cm lien khoi 1 mat long 0.08 mm, can thang 40 cm khong thao roi, hop giay trang Tinh Mo SUONG MEM 1 chiec",
+    "forbidden_keywords": [
+      "tri mun",
+      "diet khuan",
+      "chua viem nang long",
+      "dac tri",
+      "duoc pham",
+      "dau co thao roi",
+      "thay loi refill"
+    ],
+    "approved_positioning": "Ho tro lam sach te bao chet va chai kho thu gian vung lung voi dau tron rong 8.5 cm soi mem 0.08 mm va can tre tu nhien lien khoi dai 40 cm"
+  },
+  "market_strict_filter": {
+    "pre_filter_skus": 85,
+    "pre_filter_units": 520000,
+    "pre_filter_gmv_vnd": 38500000000,
+    "post_filter_solid_skus": 42,
+    "post_filter_units": 165000,
+    "post_filter_gmv_vnd": 22800000000,
+    "tiktok_median_clean_vnd": 149000,
+    "shopee_median_clean_vnd": 185000,
+    "true_brand_hhi": 2840,
+    "true_brand_cr3_pct": 54.2
+  },
+  "shop_baseline": {
+    "username": "tinhmo.vn",
+    "seller_id": "1839131679",
+    "meta_account_id": "109386749790888",
+    "shopee_ads_raw_roas": 4.81,
+    "shopee_ads_ex_outlier_roas": 2.57,
+    "shopee_cpc_vnd": 5480,
+    "shopee_ctr_pct": 2.15,
+    "shopee_cvr_pct": 6.56,
+    "shopee_atc_clicks_pct": 10.65,
+    "meta_ads_spend_vnd": 23544,
+    "meta_ads_flag": "LOW-SAMPLE / NEED-DATA"
+  },
+  "sku_unit_economics": {
+    "name": "Cây Chà Lưng Sương Mềm 253K (Lô thật 100 cây · COGS Excel Tinh Mơ)",
+    "retail_price_vnd": 253000,
+    "cogs_vnd": 77976,
+    "other_var_vnd": 2000,
+    "platform_fee_pct": 35,
+    "target_net_pct": 15,
+    "cm_pre_pct": 68.39,
+    "cm_on_platform_pct": 33.39,
+    "batch_stock_units": 100,
+    "bep_units": 16,
+    "pricing_note": "COGS thật 77.976đ từ file Tong_Hop_4_San_Pham_Tinh_Mo_Rut_Gon.xlsx (Gross Profit 69.18%, CM_Pre 68.39%). Mức giá 139K trong nháp V88 cũ chỉ khả thi khi đặt lô xưởng 500+ cây hạ COGS về 36K; lô 100 cây hiện tại cần giữ giá bán 249K–253K hoặc Combo 329K kèm Xà Bông pH 5.5 để ROAS_BE đạt 2.99×."
+  },
+  "hard_guardrails": {
+    "roas_be": 2.99,
+    "roas_target_net": 5.44,
+    "cpa_max_vnd": 46524,
+    "cpc_cap_vnd": 3250,
+    "cvr_target_pct": 7,
+    "mer_min": 3,
+    "aov_min_vnd": 253000,
+    "return_rate_max_pct": 5
+  },
+  "forecast_range_monthly": {
+    "phase1_conservative_units": 100,
+    "phase2_base_units": 400,
+    "phase3_bull_units": 900,
+    "segment_ceiling_max_units": 1500,
+    "required_clicks_base": 6098,
+    "required_impressions_base": 283628
+  },
+  "budget_taper_4_phases": [
+    {
+      "phase": "Pha 1 - Lô thật 100 cây (M1-M2)",
+      "mkt_pct_of_rev": "35%-44%",
+      "mer_allocation": {
+        "media": "50%",
+        "creative": "20%",
+        "koc": "15%",
+        "voucher": "10%",
+        "tools": "5%"
+      }
+    },
+    {
+      "phase": "Pha 2 - Tăng trưởng 400u (M3-M6)",
+      "mkt_pct_of_rev": "25%-30%",
+      "mer_allocation": {
+        "media": "50%",
+        "creative": "15%",
+        "koc": "22%",
+        "voucher": "10%",
+        "tools": "3%"
+      }
+    },
+    {
+      "phase": "Pha 3 - Tối ưu Organic 900u",
+      "mkt_pct_of_rev": "15%-22%",
+      "mer_allocation": {
+        "media": "42%",
+        "creative": "12%",
+        "koc": "24%",
+        "voucher": "19%",
+        "tools": "3%"
+      }
+    },
+    {
+      "phase": "Pha 4 - Thu hoạch & Combo 1500u",
+      "mkt_pct_of_rev": "12%-15%",
+      "mer_allocation": {
+        "media": "35%",
+        "creative": "10%",
+        "koc": "22%",
+        "voucher": "30%",
+        "tools": "3%"
+      }
+    }
+  ],
+  "lifecycle_lock": {
+    "max_months": 24,
+    "review_gates": [
+      "M6",
+      "M12",
+      "M18",
+      "M24"
+    ],
+    "hero_extension_conditions": [
+      "Repeat >= 20% (mua kèm Xà Bông pH 5.5)",
+      "LTV:CAC >= 3.0",
+      "MER >= 3.0",
+      "Hạ COGS <= 45K khi tái nhập lô >= 500 cây"
+    ]
+  }
+}

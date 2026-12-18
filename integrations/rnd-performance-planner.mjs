@@ -390,7 +390,14 @@ export function buildBrandMasterPlan({
   const heroSkuCode = clean(ahmcPack?.sku) || clean(evgIntake?.sku) || clean(project.sku);
   const heroPrice = num(evgIntake?.price_vnd, 139000);
   const heroVariants = asArr(ahmcPack?.variants);
-  if (heroSkuCode || heroVariants.length) {
+  const rndSkuCodes = new Set(
+    asArr(rndHandoffs)
+      .map((r) => clean(r.skuCode) || clean(r.computedPlan?.skuCode) || clean(r.payload?.sku_code))
+      .filter(Boolean)
+  );
+  const heroHasOwnRnd = Boolean(heroSkuCode && rndSkuCodes.has(heroSkuCode));
+
+  if ((heroSkuCode || heroVariants.length) && !heroHasOwnRnd) {
     skus.push({
       skuCode: heroSkuCode || 'SKU-HERO',
       skuName: clean(evgIntake?.name) || clean(project.product) || clean(project.name, 'Hero SKU'),
@@ -409,11 +416,13 @@ export function buildBrandMasterPlan({
       hasRndHandoff: false,
       approvalStatus: 'active_in_studio'
     });
+  }
+  if (heroVariants.length) {
     heroVariants.forEach((v, idx) => {
       allConcepts.push({
         id: clean(v.id, `C${String(idx + 1).padStart(2, '0')}`),
         skuCode: heroSkuCode || 'SKU-HERO',
-        skuLabel: `${clean(evgIntake?.name, 'Cây Chà Lưng Sương Mềm').slice(0, 26)} · ${Math.round(heroPrice / 1000)}K`,
+        skuLabel: `${clean(evgIntake?.name, 'Cây Chà Lưng Sương Mềm').slice(0, 26)}`,
         channel: idx % 3 === 0 ? 'TikTok Shop Video' : idx % 3 === 1 ? 'Shopee Video / Search' : 'IG & FB Reels',
         week: (idx % 4) + 1,
         awareness: clean(v.awareness, 'Problem Aware'),
@@ -439,10 +448,12 @@ export function buildBrandMasterPlan({
     const p2 = plan.budgetPhases[1] || { unitsMonthly: plan.forecasts.phase2.units, gmvMonthlyVnd: plan.forecasts.phase2.gmvVnd, mktMidVnd: 0 };
     const rndConcepts = asArr(row.concepts);
     const resolvedSkuCode = clean(row.skuCode) || plan.skuCode;
+    const isMergedHero = Boolean(heroSkuCode && resolvedSkuCode === heroSkuCode);
+    const mergedConceptCount = rndConcepts.length + (isMergedHero ? heroVariants.length : 0);
     skus.push({
       skuCode: resolvedSkuCode,
       skuName: plan.skuName,
-      role: 'rnd_handoff',
+      role: isMergedHero ? 'hero_rnd_verified' : 'rnd_handoff',
       verdict: plan.verdict,
       retailPriceVnd: plan.unitEconomics.retailPriceVnd,
       cogsVnd: plan.unitEconomics.cogsVnd,
@@ -457,7 +468,7 @@ export function buildBrandMasterPlan({
       phase2GmvVnd: p2.gmvMonthlyVnd,
       phase1MktMidVnd: p1.mktMidVnd,
       phase2MktMidVnd: p2.mktMidVnd,
-      conceptCount: rndConcepts.length,
+      conceptCount: mergedConceptCount,
       hasRndHandoff: true,
       approvalStatus: clean(row.approvalStatus, 'pending_review'),
       approvedBy: row.approvedBy || null,
@@ -515,12 +526,15 @@ export function buildBrandMasterPlan({
   const totalPhase2Units = skus.reduce((s, x) => s + num(x.phase2Units), 0);
 
   // Cross-SKU Combo opportunity when >=2 SKUs belong to same Brand
+  const standaloneSum = skus.slice(0, 2).reduce((s, x) => s + num(x.retailPriceVnd), 0);
+  const comboPrice = standaloneSum > 320000 ? 329000 : 219000;
+  const comboSavings = Math.max(0, standaloneSum - comboPrice);
   const combos = skus.length >= 2 ? [{
     name: `Combo Chăm Sóc Lưng 2 Bước (${skus.map((s) => s.skuCode).slice(0, 2).join(' + ')})`,
-    comboPriceVnd: 219000,
-    standaloneSumVnd: skus.slice(0, 2).reduce((s, x) => s + num(x.retailPriceVnd), 0),
-    savingsVnd: Math.max(0, skus.slice(0, 2).reduce((s, x) => s + num(x.retailPriceVnd), 0) - 219000),
-    strategicRole: 'Nâng AOV từ 139K/149K lên 219K (+47%) để hấp thụ CPC Shopee và giữ ROAS > ROAS_BE 2.87×.'
+    comboPriceVnd: comboPrice,
+    standaloneSumVnd: standaloneSum,
+    savingsVnd: comboSavings,
+    strategicRole: `Nâng AOV lên ${comboPrice.toLocaleString('vi-VN')}đ (tiết kiệm ${comboSavings.toLocaleString('vi-VN')}đ so với mua lẻ ${standaloneSum.toLocaleString('vi-VN')}đ) để hấp thụ CPC Shopee và giữ biên ROAS vượt điểm hòa vốn.`
   }] : [];
 
   // 4-Week Multi-SKU Social Calendar
