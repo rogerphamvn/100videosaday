@@ -317,6 +317,20 @@ async function listGoldenEntries(env, filters = {}) {
   };
 }
 
+export async function autoSaveCompletedJob(env, jobId, overrides = {}, origin = 'cloud_cron') {
+  try {
+    await ensureGoldenTable(env);
+    const jobRow = await env.AUTH_DB.prepare("SELECT * FROM media_runtime_jobs WHERE id=? AND status='complete'").bind(jobId).first();
+    if (!jobRow) return null;
+    const entry = await extractEntryFromJob(env, jobRow, overrides, origin);
+    if (!entry) return null;
+    const saved = await upsertGoldenEntry(env, entry);
+    return saved.entry;
+  } catch {
+    return null;
+  }
+}
+
 export async function handleGoldenPrompts(request, env, authMode = 'session_ui', pathname = '') {
   try {
     const url = new URL(request.url);

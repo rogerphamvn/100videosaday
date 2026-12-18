@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.34.0] — 2026-12-18
+
+- **Contrast Fix, Real Playable Video Previews in Video Templates Gallery & Autonomous Cloud Full-Process Pipeline (`cloudflare/migrations/0020_cloud_pipeline_runs.sql`, `cloudflare/cloud-pipeline.mjs`, `cloudflare/rnd-performance-api.mjs`, `cloudflare/worker.mjs`, `cloudflare/golden-prompt-api.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `wrangler.jsonc`)**:
+  - Fixed white-on-white low-contrast text inside `[data-sv-live-brand-mount]` (`Social Plan Studio HTML → Brand Performance`) by applying explicit high-contrast dark studio surfaces (`--c-bg-2` / `--c-panel`) with full Daylight theme parity (`html[data-theme="daylight"]`).
+  - Added live project media hydration (`projectMedia: { videos, images, sources }`, excluding archived `needs_retest` pre-Pass-E runs) to `GET /api/brand-plan` so the **Agent Auto-Select Recommendation Bar** plays the project's actual generated video side-by-side (`<video controls muted autoplay loop playsinline>`) and all 12 TikReel-style 9:16 template cards display real generated video/keyframes & S0 photos behind a readable gradient scrim.
+  - Shipped **Autonomous Cloud Full-Process Runner** (`cloud_pipeline_runs`, D1 migration `0020`, `POST /api/cloud-pipeline/start`, `GET /api/cloud-pipeline/status`, wired directly into Cloudflare's 1-minute Cron `scheduled()`) so the full 2-stage pipeline (`① GPT Image 2.5 1K → ② Auto-Save Golden Prompt → ③ Omni Flash 1.2 720p 15s Draft → ④ Auto-Save Golden Prompt + Auto-Select Video Template`) runs 100% autonomously on Cloudflare even after the laptop is shut down, alongside background polling for standalone Cloud Direct jobs.
+  - Enabled `WORKFLOW_MEDIA_PROJECT_USD_CAP = "5"` in `wrangler.jsonc` (matching `OWNER_PROJECT_USD_CAP = 5`) and launched the owner-requested live Cloud Full-Process test run on `proj_9c5ae97b` (`C01`).
+
 ## [0.33.0] — 2026-12-18
 
 - **2-Stage Production Policy (`GPT Image 2.5` + `Omni Flash 1.2 720p Draft → Promote 2K`) & Golden Prompt Library Back-Fill Engine (`cloudflare/migrations/0019_golden_prompt_library.sql`, `integrations/golden-prompt-library.mjs`, `cloudflare/golden-prompt-api.mjs`, `cloudflare/worker.mjs`, `cloudflare/media-runtime.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/studio-views.js`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`)**:

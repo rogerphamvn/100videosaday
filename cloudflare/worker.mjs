@@ -6,6 +6,7 @@ import { handleAngleRadarApi } from './angle-radar-api.mjs';
 import { handleCloneBlueprints } from './clone-blueprint-api.mjs';
 import { handleBrandPerformancePlan } from './rnd-performance-api.mjs';
 import { handleGoldenPrompts } from './golden-prompt-api.mjs';
+import { advanceCloudPipelines, handleCloudPipeline } from './cloud-pipeline.mjs';
 import { handleAgentBridge } from './agent-bridge.mjs';
 import { advanceAutopilot, handleAutopilot } from './autopilot.mjs';
 import { preflightWorkflowProviders } from '../integrations/provider-preflight.mjs';
@@ -484,6 +485,11 @@ async function handleApi(request, env, pathname) {
     if (auth.error) return auth.error;
     return applyBaseHeaders(await handleGoldenPrompts(request, env, auth.authMode, pathname));
   }
+  if (pathname === '/api/integrations/mcp/cloud-pipeline' || pathname.startsWith('/api/integrations/mcp/cloud-pipeline/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleCloudPipeline(request, env, auth.authMode, pathname));
+  }
   if (pathname === '/api/integrations/mcp/projects' || pathname === '/api/integrations/mcp/concept-pack' || pathname === '/api/integrations/mcp/media' || pathname.startsWith('/api/integrations/mcp/media/')) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
@@ -617,6 +623,11 @@ async function handleApi(request, env, pathname) {
     if (!session) return json({ error: 'authentication_required' }, 401);
     if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
     return applyBaseHeaders(await handleGoldenPrompts(request, env, 'session_ui', pathname));
+  }
+  if (pathname === '/api/cloud-pipeline' || pathname.startsWith('/api/cloud-pipeline/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleCloudPipeline(request, env, 'session_ui', pathname));
   }
   if (pathname === '/api/workflow' || pathname.startsWith('/api/workflow/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
@@ -765,6 +776,9 @@ export default {
     }
   },
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(advanceAutopilot(env));
+    ctx.waitUntil((async () => {
+      await advanceAutopilot(env);
+      await advanceCloudPipelines(env);
+    })());
   }
 };

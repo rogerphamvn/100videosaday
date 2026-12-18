@@ -489,4 +489,4 @@ export async function handleMedia(request,env){
   }catch(error){const known=error instanceof MediaRuntimeError||error instanceof MediaProviderError;return json({error:known?error.code:'media_runtime_unavailable',message:known?error.message:'Media runtime is unavailable.',...(known&&error.details?{details:error.details}:{})},known?error.status:503);}
 }
 
-export const mediaRuntimeInternals={currentSources,verifiedDraft,normalizeParameters,budgetSnapshot,resultDto,credentialEnv,saveBudget,persistInlineChunks,proxyFetch};
+export const mediaRuntimeInternals={currentSources,verifiedDraft,normalizeParameters,budgetSnapshot,resultDto,credentialEnv,saveBudget,persistInlineChunks,proxyFetch,mcpSubmitMedia,pollJob};

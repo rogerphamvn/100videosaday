@@ -6,6 +6,14 @@
     masterPlan: null,
     videoTemplates: [],
     templateRecommendations: [],
+    projectMedia: { videos: [], images: [], sources: [] },
+    cloudRuns: [],
+    cloudCronAlive: false,
+    cloudBudget: null,
+    cloudConceptId: "C01",
+    cloudBusy: false,
+    cloudMsg: "",
+    cloudPollTimer: null,
     selectedTplCategory: "all",
     selectedTplId: "tpl-product-demo-3d",
     selectedSku: "all",
@@ -43,12 +51,16 @@
     state.error = null;
     render();
     try {
-      const [res, goldRes] = await Promise.all([
+      const [res, goldRes, cloudRes] = await Promise.all([
         fetch(`/api/brand-plan?projectId=${encodeURIComponent(projectId)}`, {
           credentials: "same-origin",
           headers: { Accept: "application/json" }
         }),
         fetch(`/api/golden-prompts?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }).catch(() => null),
+        fetch(`/api/cloud-pipeline/status?projectId=${encodeURIComponent(projectId)}`, {
           credentials: "same-origin",
           headers: { Accept: "application/json" }
         }).catch(() => null)
@@ -58,6 +70,7 @@
       state.masterPlan = data.masterPlan || null;
       state.videoTemplates = Array.isArray(data.videoTemplates) ? data.videoTemplates : [];
       state.templateRecommendations = Array.isArray(data.templateRecommendations) ? data.templateRecommendations : [];
+      state.projectMedia = data.projectMedia || { videos: [], images: [], sources: [] };
       if (state.templateRecommendations[0]?.templateId) {
         state.selectedTplId = state.templateRecommendations[0].templateId;
       }
@@ -67,10 +80,83 @@
         state.goldenSummary = gData.summary || null;
         state.goldenPolicy = gData.policy || null;
       }
+      if (cloudRes && cloudRes.ok) {
+        const cData = await cloudRes.json().catch(() => ({}));
+        state.cloudRuns = Array.isArray(cData.runs) ? cData.runs : [];
+        state.cloudCronAlive = Boolean(cData.cronAlive);
+        state.cloudBudget = cData.budget || null;
+        scheduleCloudPollIfActive();
+      }
     } catch (err) {
       state.error = err.message || "Không tải được Brand Performance Plan.";
     } finally {
       state.loading = false;
+      render();
+    }
+  }
+
+  function scheduleCloudPollIfActive() {
+    if (state.cloudPollTimer) { clearTimeout(state.cloudPollTimer); state.cloudPollTimer = null; }
+    const active = state.cloudRuns.some((r) => ["queued", "submitting_image", "polling_image", "submitting_video_720p", "polling_video_720p"].includes(r.status));
+    if (active && state.projectId) {
+      state.cloudPollTimer = setTimeout(() => {
+        if (state.projectId) refreshCloudStatusOnly(state.projectId);
+      }, 15000);
+    }
+  }
+
+  async function refreshCloudStatusOnly(projectId) {
+    try {
+      const r = await fetch(`/api/cloud-pipeline/status?projectId=${encodeURIComponent(projectId)}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" }
+      });
+      if (!r.ok) return;
+      const cData = await r.json().catch(() => ({}));
+      const prevTop = state.cloudRuns[0]?.status;
+      state.cloudRuns = Array.isArray(cData.runs) ? cData.runs : [];
+      state.cloudCronAlive = Boolean(cData.cronAlive);
+      state.cloudBudget = cData.budget || null;
+      if (prevTop && prevTop !== "complete" && state.cloudRuns[0]?.status === "complete") {
+        fetchPlan(projectId);
+        return;
+      }
+      render();
+      scheduleCloudPollIfActive();
+    } catch {}
+  }
+
+  async function startCloudFullProcess(conceptId) {
+    if (!state.projectId || state.cloudBusy) return;
+    state.cloudBusy = true;
+    state.cloudMsg = `Đang khởi chạy Cloud Full-Process cho ${conceptId} (GPT Image 2.5 1K → Omni Flash 1.2 720p → Golden Prompt)…`;
+    render();
+    try {
+      const res = await fetch("/api/cloud-pipeline/start", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          projectId: state.projectId,
+          conceptId,
+          imageProvider: "apimart",
+          imageModelId: "gpt-image-2.5-flare",
+          imageResolution: "1k",
+          videoProvider: "apimart",
+          videoModelId: "gemini-omni-1.2-flash",
+          videoResolution: "720p",
+          videoDurationS: 15,
+          explicitConfirmation: true
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      state.cloudMsg = `✅ Đã đẩy phiên ${data.run?.id} lên Cloudflare Cloud! Anh có thể tắt máy/đóng trình duyệt — Cloudflare Cron tự chạy tiếp mỗi 1 phút và lưu kết quả + Golden Prompt.`;
+      await refreshCloudStatusOnly(state.projectId);
+    } catch (err) {
+      state.cloudMsg = `Không khởi chạy được Cloud Process: ${err.message}`;
+    } finally {
+      state.cloudBusy = false;
       render();
     }
   }
@@ -482,14 +568,14 @@
     calSec.append(weekGrid);
     wrap.append(calSec);
 
-    // 6. TikReel-Style Video Editing Templates Gallery + Agent Auto-Select Engine
+    // 6. TikReel-Style Video Editing Templates Gallery + Agent Auto-Select Engine + Real Video Preview
     if (state.videoTemplates.length) {
       const tplSec = make("section", "bp-section bp-tpl-section");
       const tplHead = make("div", "bp-cal-head");
       const headCopy = make("div");
       headCopy.append(
         make("h3", "bp-sec-title", `🎬 Mẫu dựng sẵn Video Template (${state.videoTemplates.length} mẫu chuẩn TikReel · 3D Motion Hub)`),
-        make("p", "bp-sub", "Khi Media Assets (MiniMax H3 / Omni Flash / S0 footage) được sinh xong, Agent tự chấm điểm khớp góc Radar + kịch bản để chọn 1 mẫu dựng phù hợp nhất (nối skill local video-motion-715 · product-composite-video · 5-Pass Reel Edit) và tự động edit.")
+        make("p", "bp-sub", "Khi Media Assets (Omni Flash 1.2 / MiniMax H3 / GPT Image 2.5) được sinh xong, Agent tự chấm điểm khớp góc Radar + kịch bản để chọn 1 mẫu dựng phù hợp nhất và tự động gắn video xem trước trực tiếp.")
       );
       const cats = ["all", ...new Set(state.videoTemplates.map((t) => t.category))];
       const catRow = make("div", "bp-filter-pills");
@@ -502,27 +588,87 @@
       tplHead.append(headCopy, catRow);
       tplSec.append(tplHead);
 
+      const videos = Array.isArray(state.projectMedia?.videos) ? state.projectMedia.videos : [];
+      const images = Array.isArray(state.projectMedia?.images) ? state.projectMedia.images : [];
+      const sources = Array.isArray(state.projectMedia?.sources) ? state.projectMedia.sources : [];
+      const visualPool = [
+        ...images.map((im) => im.url),
+        ...sources.map((s) => s.dataUrl)
+      ].filter(Boolean);
+      const heroVideo = videos[0] || null;
+
       const topRec = state.templateRecommendations[0] || null;
       if (topRec) {
         const autoBar = make("div", "bp-auto-tpl-bar");
-        autoBar.append(
-          make("strong", "", `🤖 Agent tự đề xuất cho ${topRec.conceptId} (${topRec.skuCode}): ${topRec.templateTitle} · ${topRec.motionRecipeId} (${topRec.confidenceScore}/100)`),
-          make("p", "", `${(topRec.reasons || []).join(" · ")} · Skill chạy local: ${topRec.hubSkill}`)
+        const autoInfo = make("div", "bp-auto-tpl-copy");
+        autoInfo.append(
+          make("span", "bp-chip is-lime", `🤖 Agent tự chọn · Khớp ${topRec.confidenceScore}/100`),
+          make("strong", "", `Đề xuất cho ${topRec.conceptId} (${topRec.skuCode}): ${topRec.templateTitle} · ${topRec.motionRecipeId}`),
+          make("p", "", `${(topRec.reasons || []).join(" · ")} · Skill dựng: ${topRec.hubSkill}`),
+          make("small", "bp-auto-media-meta", heroVideo
+            ? `🎬 Đang phát video thật của dự án: ${heroVideo.provider}:${heroVideo.modelId}${heroVideo.usd != null ? ` ($${heroVideo.usd})` : ""}`
+            : "Chưa có video thật trong dự án — bấm chạy Cloud Full-Process bên dưới để tự tạo video 720p.")
         );
+        const autoBtnRow = make("div", "bp-golden-actions");
+        const runNowBtn = make("button", "bp-btn-primary bp-btn-sm", state.cloudBusy ? "Đang gửi lên Cloud…" : "☁️ Chạy Full Process Cloud (720p · ~$0.34)");
+        runNowBtn.type = "button";
+        runNowBtn.disabled = state.cloudBusy;
+        runNowBtn.addEventListener("click", () => startCloudFullProcess(topRec.conceptId || "C01"));
+        autoBtnRow.append(runNowBtn);
+        autoInfo.append(autoBtnRow);
+        autoBar.append(autoInfo);
+
+        if (heroVideo) {
+          const vidWrap = make("div", "bp-auto-tpl-video-wrap");
+          const vidEl = document.createElement("video");
+          vidEl.className = "bp-auto-tpl-video";
+          vidEl.src = heroVideo.url;
+          vidEl.controls = true;
+          vidEl.muted = true;
+          vidEl.autoplay = true;
+          vidEl.loop = true;
+          vidEl.playsInline = true;
+          vidEl.preload = "metadata";
+          vidWrap.append(vidEl, make("span", "bp-auto-video-tag", `▶ Video thật · ${heroVideo.modelId}`));
+          autoBar.append(vidWrap);
+        }
         tplSec.append(autoBar);
       }
 
       const visibleTpls = state.videoTemplates.filter((t) => state.selectedTplCategory === "all" || t.category === state.selectedTplCategory);
       const tplGrid = make("div", "bp-tpl-grid");
-      visibleTpls.forEach((tpl) => {
+      visibleTpls.forEach((tpl, idx) => {
         const isPicked = state.selectedTplId === tpl.id;
         const isAutoTop = topRec && topRec.templateId === tpl.id;
         const card = make("article", `bp-tpl-card${isPicked ? " is-selected" : ""}`);
         const poster = make("div", "bp-tpl-poster");
         poster.style.background = tpl.previewAccent || "linear-gradient(160deg,#253328,#101612)";
+
+        const cardVideo = isAutoTop ? heroVideo : (videos[idx] || null);
+        if (cardVideo) {
+          const v = document.createElement("video");
+          v.className = "bp-tpl-media";
+          v.src = cardVideo.url;
+          v.muted = true;
+          v.autoplay = true;
+          v.loop = true;
+          v.playsInline = true;
+          v.preload = "metadata";
+          poster.append(v);
+        } else if (visualPool.length) {
+          const img = new Image();
+          img.className = "bp-tpl-media";
+          img.src = visualPool[idx % visualPool.length];
+          img.alt = tpl.title;
+          img.loading = "lazy";
+          poster.append(img);
+        }
+
+        const scrim = make("div", "bp-tpl-scrim");
         poster.append(
+          scrim,
           make("span", "bp-tpl-recipe", tpl.motionRecipeId),
-          isAutoTop ? make("span", "bp-tpl-auto-pill", "🤖 Agent chọn") : make("span", "bp-tpl-dur", `${tpl.durationRangeS[0]}–${tpl.durationRangeS[1]}s`),
+          isAutoTop ? make("span", "bp-tpl-auto-pill", "🤖 Agent chọn · ▶ Video") : make("span", "bp-tpl-dur", cardVideo ? "▶ Video" : `${tpl.durationRangeS[0]}–${tpl.durationRangeS[1]}s`),
           make("div", "bp-tpl-caption-mock", tpl.previewCaption)
         );
         const meta = make("div", "bp-tpl-meta");
@@ -554,6 +700,117 @@
       }
       wrap.append(tplSec);
     }
+
+    // 6.5. Autonomous Cloud Full-Process Control Center (Runs 100% on Cloudflare Cron even when laptop is off)
+    const cloudSec = make("section", "bp-section bp-cloud-section");
+    const cloudHead = make("div", "bp-cal-head");
+    const cloudCopy = make("div");
+    const remBudget = state.cloudBudget ? `$${Number(state.cloudBudget.remainingUsd || 0).toFixed(3)} / $${Number(state.cloudBudget.totalUsd || 5).toFixed(2)}` : "—";
+    cloudCopy.append(
+      make("h3", "bp-sec-title", "☁️ Chạy Full Process Tự Động Trên Cloud (Tắt laptop vẫn tự chạy xong)"),
+      make("p", "bp-sub", `Cloudflare Cron (* * * * *) ${state.cloudCronAlive ? "🟢 ĐANG CHẠY LIVE" : "🟡 Sẵn sàng"} · Ngân sách Media còn: ${remBudget}. Tự chạy trọn chuỗi: ① Ảnh GPT Image 2.5 (1K) → ② Tự lưu Golden Prompt Ảnh → ③ Video Omni Flash 1.2 (720p 15s) → ④ Tự lưu Golden Prompt Video & gắn vào Template.`)
+    );
+    const cloudCtrl = make("div", "bp-hero-actions");
+    const cSel = document.createElement("select");
+    cSel.className = "bp-cloud-select";
+    const conceptOpts = (mp.concepts || []).filter((c) => !c.requiresS0Upload).map((c) => c.id);
+    const uniqueConceptIds = conceptOpts.length ? [...new Set(conceptOpts)] : ["C01", "C02", "C04", "C07", "C08", "C11"];
+    if (!uniqueConceptIds.includes(state.cloudConceptId)) state.cloudConceptId = uniqueConceptIds[0];
+    uniqueConceptIds.forEach((cid) => cSel.add(new Option(`Concept ${cid}`, cid)));
+    cSel.value = state.cloudConceptId;
+    cSel.addEventListener("change", () => { state.cloudConceptId = cSel.value; });
+
+    const startCloudBtn = make("button", "bp-btn-primary", state.cloudBusy ? "Đang gửi lên Cloud…" : "🚀 Bắt đầu chạy Full Process Cloud (~$0.34)");
+    startCloudBtn.type = "button";
+    startCloudBtn.disabled = state.cloudBusy;
+    startCloudBtn.addEventListener("click", () => startCloudFullProcess(state.cloudConceptId));
+
+    const refreshCloudBtn = make("button", "bp-btn-outline", "↻ Làm mới trạng thái");
+    refreshCloudBtn.type = "button";
+    refreshCloudBtn.addEventListener("click", () => refreshCloudStatusOnly(state.projectId));
+
+    cloudCtrl.append(cSel, startCloudBtn, refreshCloudBtn);
+    cloudHead.append(cloudCopy, cloudCtrl);
+    cloudSec.append(cloudHead);
+
+    if (state.cloudMsg) {
+      cloudSec.append(make("p", "bp-status", state.cloudMsg));
+    }
+
+    const latestRun = state.cloudRuns[0] || null;
+    if (latestRun) {
+      const rCard = make("div", "bp-cloud-run-card");
+      const statusMap = {
+        queued: "⏳ Đã xếp hàng trên Cloudflare",
+        submitting_image: "🖼️ Đang gửi Ảnh GPT Image 2.5…",
+        polling_image: "🖼️ Đang tạo Ảnh GPT Image 2.5 (Cloud Cron tự poll)…",
+        submitting_video_720p: "🎬 Đang gửi Video Omni Flash 1.2 (720p 15s)…",
+        polling_video_720p: "🎬 Đang render Video Omni Flash 1.2 720p (tắt máy vẫn chạy)…",
+        complete: "✅ Hoàn tất Full Process trên Cloud!",
+        failed: "❌ Dừng có lỗi"
+      };
+      const headRow = make("div", "bp-post-tags");
+      headRow.append(
+        make("span", `bp-tag ${latestRun.status === "complete" ? "is-mint" : latestRun.status === "failed" ? "is-coral" : "is-id"}`, statusMap[latestRun.status] || latestRun.status),
+        make("span", "bp-tag is-id", latestRun.conceptId),
+        make("span", "bp-tag", latestRun.id),
+        make("span", "bp-tag is-mint", `Tổng chi: $${Number(latestRun.totalUsd || 0).toFixed(4)}`)
+      );
+      rCard.append(headRow);
+
+      const stepRow = make("div", "bp-cloud-steps");
+      const imgDone = Boolean(latestRun.image?.assetUrl);
+      const vidDone = Boolean(latestRun.video?.assetUrl);
+      [
+        ["① Ảnh GPT Image 2.5 (1K)", imgDone ? `✅ Xong ($${latestRun.image.usd ?? "?"})` : (latestRun.image?.jobId ? `⏳ Đang chạy (${latestRun.image.jobId.slice(0, 11)})` : "Chờ")],
+        ["② Lưu Golden Ảnh", latestRun.image?.goldenPromptId ? `⭐ Đã lưu (${latestRun.image.goldenPromptId.slice(0, 10)})` : "Chờ ảnh xong"],
+        ["③ Video Omni Flash 720p", vidDone ? `✅ Xong ($${latestRun.video.usd ?? "?"})` : (latestRun.video?.jobId ? `⏳ Đang render (${latestRun.video.jobId.slice(0, 11)})` : "Chờ ảnh xong")],
+        ["④ Golden Video + Mẫu dựng", latestRun.template ? `🎬 ${latestRun.template.title}` : "Chờ video xong"]
+      ].forEach(([t, s]) => {
+        const box = make("div", "bp-cloud-step-box");
+        box.append(make("strong", "", t), make("small", "", s));
+        stepRow.append(box);
+      });
+      rCard.append(stepRow);
+
+      if (latestRun.errorMessage) {
+        rCard.append(make("p", "bp-alert is-critical", `Lỗi: ${latestRun.errorMessage}`));
+      }
+
+      if (imgDone || vidDone) {
+        const prevRow = make("div", "bp-cloud-media-row");
+        if (imgDone) {
+          const imBox = make("div", "bp-cloud-media-item");
+          const im = new Image();
+          im.src = latestRun.image.assetUrl;
+          im.alt = `Keyframe ${latestRun.conceptId}`;
+          imBox.append(im, make("small", "", `🖼️ Ảnh Keyframe · ${latestRun.image.modelId} (${latestRun.image.resolution})`));
+          prevRow.append(imBox);
+        }
+        if (vidDone) {
+          const vBox = make("div", "bp-cloud-media-item");
+          const vid = document.createElement("video");
+          vid.src = latestRun.video.assetUrl;
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.preload = "metadata";
+          vBox.append(vid, make("small", "", `🎬 Video Draft · ${latestRun.video.modelId} (${latestRun.video.resolution} · ${latestRun.video.durationS}s)`));
+          prevRow.append(vBox);
+        }
+        rCard.append(prevRow);
+      }
+
+      if (Array.isArray(latestRun.logs) && latestRun.logs.length) {
+        const logBox = make("div", "bp-cloud-logs");
+        latestRun.logs.slice(-5).forEach((l) => {
+          const dt = new Date(Number(l.ts) * 1000).toLocaleTimeString("vi-VN");
+          logBox.append(make("small", "", `[${dt}] ${l.msg}`));
+        });
+        rCard.append(logBox);
+      }
+      cloudSec.append(rCard);
+    }
+    wrap.append(cloudSec);
 
     // 7. Golden Prompt Library & Back-Fill Experience Vault (GPT Image 2.5 -> Omni Flash 1.2 720p -> Promote 2K)
     const goldSec = make("section", "bp-section bp-golden-section");

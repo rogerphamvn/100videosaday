@@ -169,7 +169,40 @@ export async function handleBrandPerformancePlan(request, env, authMode = 'sessi
           reasons: pick.reasons
         };
       });
-      return json({ ok: true, ...data, videoTemplates: templates, templateRecommendations });
+
+      const [jobRows, retestRows, srcRows] = await Promise.all([
+        allRows(env.AUTH_DB.prepare("SELECT id, media_type, provider, model_id, actual_microusd, reserved_microusd, created_at FROM media_runtime_jobs WHERE project_id=? AND status='complete' ORDER BY created_at DESC LIMIT 30").bind(projectId)).catch(() => []),
+        allRows(env.AUTH_DB.prepare("SELECT source_job_id FROM golden_prompt_library WHERE project_id=? AND qa_verdict='needs_retest' AND source_job_id IS NOT NULL").bind(projectId)).catch(() => []),
+        allRows(env.AUTH_DB.prepare('SELECT id, source_slot, kind, filename, data_url FROM workflow_sources WHERE project_id=? ORDER BY source_slot ASC LIMIT 12').bind(projectId)).catch(() => [])
+      ]);
+      const archivedIds = new Set(retestRows.map((r) => r.source_job_id));
+      const cleanJobs = jobRows.filter((j) => !archivedIds.has(j.id));
+      const projectMedia = {
+        videos: cleanJobs.filter((j) => j.media_type === 'video').map((j) => ({
+          jobId: j.id,
+          provider: j.provider,
+          modelId: j.model_id,
+          usd: j.actual_microusd != null ? Number((Number(j.actual_microusd) / 1e6).toFixed(4)) : null,
+          url: `/api/media/assets/${encodeURIComponent(j.id)}/0`,
+          createdAt: Number(j.created_at)
+        })),
+        images: cleanJobs.filter((j) => j.media_type === 'image').map((j) => ({
+          jobId: j.id,
+          provider: j.provider,
+          modelId: j.model_id,
+          usd: j.actual_microusd != null ? Number((Number(j.actual_microusd) / 1e6).toFixed(4)) : null,
+          url: `/api/media/assets/${encodeURIComponent(j.id)}/0`,
+          createdAt: Number(j.created_at)
+        })),
+        sources: srcRows.slice(0, 6).map((s) => ({
+          slot: Number(s.source_slot),
+          kind: s.kind,
+          filename: s.filename,
+          dataUrl: s.data_url
+        }))
+      };
+
+      return json({ ok: true, ...data, videoTemplates: templates, templateRecommendations, projectMedia });
     }
 
     if (subPath === '/handoff' && request.method === 'POST') {
