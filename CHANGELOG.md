@@ -15,6 +15,15 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.35.0] — 2026-12-18
+
+- **Root-Cause Fix for Double-Sided Bristle Defect — Pass E++ Physics Compiler & Mandatory Vision QA Gate (`integrations/pass-e-physics.mjs`, `integrations/media-providers.mjs`, `cloudflare/vision-qa-gate.mjs`, `cloudflare/media-runtime.mjs`, `cloudflare/cloud-pipeline.mjs`, `cloudflare/migrations/0021_cloud_pipeline_qa_gate.sql`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/brand-performance-ui.js`)**:
+  - **Forensic root causes fixed:** (1) `C01` passed 3 front-bristle cutouts (`#8,#9,#10`) vs 1 smooth-back photo (`#11`) on a top-down tomato press scene, triggering double-sided bristles on `mjob_f832b4be`; (2) `compileCanonicalPrompt()` lacked per-slot `[SMOOTH_WOOD_BACK]` vs `[SINGLE_SIDED_FRONT]` role labels and buried negative constraints under 13 KB Vietnamese JSON; (3) `media-runtime.mjs` concatenated stale pre-S0 `evg_handoffs.firstPlanTruth` (`"cong nhẹ 15 độ"`, `"nâu cacbon"`) into verified AHMC `product_truth`; (4) `cloud-pipeline.mjs` lacked an automated visual QA gate before Golden Prompt save & Stage 2 Video spend.
+  - Added deterministic Pass E++ physics compiler [`integrations/pass-e-physics.mjs`](integrations/pass-e-physics.mjs) wired into `compileMediaInput()` / `compileCanonicalPrompt()`: auto-places `SMOOTH_WOOD_BACK` (`S0 #11`) FIRST (`<Picture 1>`) on contact scenes, caps front-bristle cutouts to `<= 2`, labels every `<Picture N>` explicitly, and injects a concise top-salience English `HARD PHYSICAL ANATOMY LOCK` at index `0` of every prompt.
+  - Removed stale `evg_handoffs.firstPlanTruth` contamination in `cloudflare/media-runtime.mjs` whenever verified AHMC `product_truth` exists.
+  - Built mandatory fail-closed **Red-Team Vision QA Gate** (`cloudflare/vision-qa-gate.mjs`, D1 migration `0021`, `POST /api/media/jobs/:id/vision-qa`, MCP tool #30 `chl_vision_qa_asset`) comparing generated image bytes against real S0 Back+Front photos via KIE Opus 5.5 Vision / OpenRouter Gemini Vision BEFORE allowing `qa_verdict='pass'` in `golden_prompt_library` or unlocking Stage 2 Video spend in `cloud-pipeline.mjs`.
+  - Quarantined `mjob_f832b4be` as `needs_retest` (`defect_double_sided_bristles`) and verified both negative (Vision QA catches & rejects `mjob_f832b4be`) and positive (re-rendered fixed `C01` passes Vision QA & visual pixel inspection with 100% solid smooth bamboo top).
+
 ## [0.34.1] — 2026-12-18
 
 - **Verified Live Cloud Full-Process Completion (`cpipe_90662053-6a5`), Real Measured Omni Flash 1.2 Reserve Calibration & Automated Radar Angle Cron (`cloudflare/media-runtime.mjs`, `integrations/media-providers.mjs`)**:

@@ -1,4 +1,6 @@
 import { validatePromptPair } from './prompt-validation.mjs';
+import { runVisionQaGate } from './vision-qa-gate.mjs';
+import { autoSaveCompletedJob } from './golden-prompt-api.mjs';
 import { evaluateAhmcPack, AHMC_PACK_VERSION } from '../integrations/ahmc-gate.mjs';
 import { buildModelPriceComparison, planContinuousVideoSegments } from '../integrations/video-segment-planner.mjs';
 import {
@@ -126,6 +128,7 @@ function buildMcpPromptPair(projectRow, snapshot, mediaType, parameters, promptT
       packaging: toArr(userLock.packaging, ['Preserve exact packaging box, colors, and typography when shown']),
       logo: toArr(userLock.logo, ['Keep real brand markings unchanged']),
       exactText: toArr(userLock.exactText || userLock.exact_text, []),
+      ...(Array.isArray(userLock.referenceSlotMeta) && userLock.referenceSlotMeta.length ? { referenceSlotMeta: userLock.referenceSlotMeta } : {}),
       ...(userLock.useOrientation || userLock.use_orientation ? { useOrientation: userLock.useOrientation || userLock.use_orientation } : {}),
       references: productLockRefs
     },
@@ -260,6 +263,7 @@ async function mcpSubmitMedia(input, env) {
     ],
     materials: truth.materials,
     distinctiveFeatures: truth.distinctive_features,
+    referenceSlotMeta: Array.isArray(truth.reference_slots) ? truth.reference_slots : [],
     useOrientation: truth.use_orientation
   };
   const promotedFromId = typeof (input.goldenPromptId || input.promotedFromId || input.promoted_from_id) === 'string'
@@ -281,6 +285,9 @@ async function mcpSubmitMedia(input, env) {
     ...Object.fromEntries(Object.entries(goldenLock).filter(([k, v]) => k !== 'references' && v != null && !(Array.isArray(v) && !v.length))),
     ...Object.fromEntries(Object.entries(userLock).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length)))
   };
+  // Verified AHMC product_truth ALWAYS outranks stale pre-S0-audit evg_handoffs.firstPlanTruth!
+  const cleanMustKeep = Array.isArray(truth.must_keep) && truth.must_keep.length ? truth.must_keep : (firstPlanTruth.must_keep || []);
+  const cleanForbidden = Array.isArray(truth.forbidden_changes) && truth.forbidden_changes.length ? truth.forbidden_changes : (firstPlanTruth.forbidden_changes || []);
   const pair = buildMcpPromptPair(projRow, snapshot, mediaType, parameters, promptText, input.negativePrompt, conceptId, {
     productLock: mergedLock,
     negativeConstraints: [...new Set([
@@ -288,8 +295,8 @@ async function mcpSubmitMedia(input, env) {
       ...goldenNegs,
       ...(Array.isArray(input.negativeConstraints || input.negative_constraints) ? (input.negativeConstraints || input.negative_constraints) : [])
     ])],
-    mustKeep: [...(truth.must_keep || []), ...(firstPlanTruth.must_keep || [])],
-    forbiddenChanges: [...(truth.forbidden_changes || []), ...(firstPlanTruth.forbidden_changes || [])],
+    mustKeep: cleanMustKeep,
+    forbiddenChanges: cleanForbidden,
     observedFeatures: analyzeOut.observedFeatures || []
   });
   const selection = { provider, mediaType, modelId, parameters };
@@ -426,6 +433,19 @@ export async function handleMcpMedia(request, env) {
     }
     const poll = path.match(/^\/api\/integrations\/mcp\/media\/([A-Za-z0-9._:-]+)\/poll$/u);
     if (poll && request.method === 'POST') return await pollJob(env, poll[1]);
+    const vqa = path.match(/^\/api\/integrations\/mcp\/media\/([A-Za-z0-9._:-]+)\/vision-qa$/u);
+    if (vqa && request.method === 'POST') {
+      const row = await loadJob(env, vqa[1]);
+      const qa = await runVisionQaGate(env, row.id, row.project_id);
+      const saved = await autoSaveCompletedJob(env, row.id, {
+        qaVerdict: qa.pass ? 'pass' : 'needs_retest',
+        lessonsTags: qa.pass ? ['vision_qa_passed'] : ['vision_qa_rejected', ...(qa.hardFails || [])],
+        notes: qa.pass
+          ? `Vision QA PASS (${qa.score}/100 · ${qa.inspectorModel})`
+          : `Vision QA REJECTED (${qa.score}/100 · ${qa.inspectorModel}): ${(qa.defects || []).join(' | ')}`
+      }, 'vision_qa_mcp');
+      return json({ ok: true, jobId: row.id, qa, goldenEntryId: saved?.id || null });
+    }
     if (path === '/api/integrations/mcp/media/pricing' && request.method === 'GET') {
       const mediaType = url.searchParams.get('mediaType') === 'image' ? 'image' : 'video';
       const durationSeconds = Number(url.searchParams.get('duration') || 15);
@@ -487,7 +507,7 @@ export async function handleMedia(request,env){
       if(body.explicitConfirmation!==true)throw new MediaRuntimeError('confirmation_required','Cần xác nhận chi phí rõ ràng trước khi chạy qua Cloud Provider.',400);
       return await mcpSubmitMedia({...body,authoredVia:'cloud_provider_direct'},env);
     }
-    if(path==='/api/media/catalog'&&request.method==='GET')return await catalog(request,env,url);if(path==='/api/media/settings'&&request.method==='GET')return await getSettings(env,url);if(path==='/api/media/settings'&&request.method==='POST')return await saveSetting(await boundedJson(request),env);if(path==='/api/media/budget'&&request.method==='GET')return await getBudget(env,url);if(path==='/api/media/budget'&&request.method==='POST')return await saveBudget(await boundedJson(request),env);if(path==='/api/media/quotes'&&request.method==='POST')return await createQuote(await boundedJson(request),env);if(path==='/api/media/jobs'&&request.method==='GET')return await listJobs(env,url);if(path==='/api/media/jobs'&&request.method==='POST')return await submitJob(await boundedJson(request),env);const job=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)$/u);if(job&&request.method==='GET')return json({job:resultDto(await loadJob(env,job[1]))});const poll=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)\/poll$/u);if(poll&&request.method==='POST')return await pollJob(env,poll[1]);const asset=path.match(/^\/api\/media\/assets\/([A-Za-z0-9._:-]+)\/(\d+)$/u);if(asset&&request.method==='GET')return await assetResponse(env,await loadJob(env,asset[1]),Number(asset[2]));return json({error:'media_route_not_found'},404);
+    if(path==='/api/media/catalog'&&request.method==='GET')return await catalog(request,env,url);if(path==='/api/media/settings'&&request.method==='GET')return await getSettings(env,url);if(path==='/api/media/settings'&&request.method==='POST')return await saveSetting(await boundedJson(request),env);if(path==='/api/media/budget'&&request.method==='GET')return await getBudget(env,url);if(path==='/api/media/budget'&&request.method==='POST')return await saveBudget(await boundedJson(request),env);if(path==='/api/media/quotes'&&request.method==='POST')return await createQuote(await boundedJson(request),env);if(path==='/api/media/jobs'&&request.method==='GET')return await listJobs(env,url);if(path==='/api/media/jobs'&&request.method==='POST')return await submitJob(await boundedJson(request),env);const job=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)$/u);if(job&&request.method==='GET')return json({job:resultDto(await loadJob(env,job[1]))});const poll=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)\/poll$/u);if(poll&&request.method==='POST')return await pollJob(env,poll[1]);const vqa=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)\/vision-qa$/u);if(vqa&&request.method==='POST'){const row=await loadJob(env,vqa[1]);const qa=await runVisionQaGate(env,row.id,row.project_id);const saved=await autoSaveCompletedJob(env,row.id,{qaVerdict:qa.pass?'pass':'needs_retest',lessonsTags:qa.pass?['vision_qa_passed']:['vision_qa_rejected',...(qa.hardFails||[])],notes:qa.pass?`Vision QA PASS (${qa.score}/100 · ${qa.inspectorModel})`:`Vision QA REJECTED (${qa.score}/100 · ${qa.inspectorModel}): ${(qa.defects||[]).join(' | ')}`},'vision_qa_ui');return json({ok:true,jobId:row.id,qa,goldenEntryId:saved?.id||null});}const asset=path.match(/^\/api\/media\/assets\/([A-Za-z0-9._:-]+)\/(\d+)$/u);if(asset&&request.method==='GET')return await assetResponse(env,await loadJob(env,asset[1]),Number(asset[2]));return json({error:'media_route_not_found'},404);
   }catch(error){const known=error instanceof MediaRuntimeError||error instanceof MediaProviderError;return json({error:known?error.code:'media_runtime_unavailable',message:known?error.message:'Media runtime is unavailable.',...(known&&error.details?{details:error.details}:{})},known?error.status:503);}
 }
 

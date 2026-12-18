@@ -1,3 +1,9 @@
+import {
+  buildEnglishPhysicsHeader,
+  classifySourceRole,
+  orderSourcesForPhysics
+} from './pass-e-physics.mjs';
+
 const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
 const APIMART_BASE = 'https://api.apimart.ai/v1';
 const KIE_BASE = 'https://api.kie.ai/api/v1';
@@ -154,17 +160,46 @@ export async function discoverMediaModels(provider,mediaType,env,options={}){if(
 export async function estimateFalCost(modelId,env,options={}){const response=await providerFetch(`${FAL_API_BASE}/models/pricing/estimate`,{method:'POST',headers:{...authHeaders('fal',env),'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({estimate_type:'historical_api_price',endpoints:{[modelId]:{call_quantity:1}}})},options);if(!response.ok)throw new MediaProviderError('media_quote_unavailable',`fal estimate returned HTTP ${response.status}.`,502);const payload=await readJson(response);const raw=payload?.total_cost;if(typeof raw!=='number'||!Number.isFinite(raw)||raw<0||payload.currency!=='USD')throw new MediaProviderError('media_quote_invalid','fal estimate response is invalid.',502);return {estimatedUsd:raw,source:'provider_historical_estimate',hardProviderCap:false};}
 
 const lines=(label,value)=>{if(value==null||(Array.isArray(value)&&!value.length))return [];return [`${label}: ${Array.isArray(value)?value.join('; '):value}`];};
-export function compileCanonicalPrompt(promptPair, sources = []){
+export function compileCanonicalPrompt(promptPair, sources = [], physics = null){
   const m=promptPair.megaPrompt,n=promptPair.negativePrompt,c=m.creative;
+  const promptText = m.mediaType === 'image' ? (c.scene || '') : (c.shots || []).map((s) => s.visual || '').join(' ');
+  const resolvedPhysics = physics || orderSourcesForPhysics(sources, {
+    promptText,
+    productLock: m.productLock,
+    referenceSlotMeta: m.productLock?.referenceSlotMeta || []
+  });
+  const ordered = resolvedPhysics.ordered;
+  const slotMetaMap = resolvedPhysics.slotMetaMap;
   const p=[];
-  if(Array.isArray(sources)&&sources.length){
-    const ordered=[...sources].sort((a,b)=>(Number(a.source_slot)||0)-(Number(b.source_slot)||0));
-    p.push(`STRICT PRODUCT REFERENCE MAP (${ordered.length} real S0 photos supplied — obey ALL ${ordered.length} references):`);
+
+  // 1. Highest-salience English Physical Anatomy Lock at the VERY TOP (Pass E++)
+  const headerLines = buildEnglishPhysicsHeader({
+    productLock: m.productLock,
+    orderedSources: ordered,
+    slotMetaMap,
+    contactScene: resolvedPhysics.contactScene,
+    singleSided: resolvedPhysics.singleSided
+  });
+  if (headerLines.length) p.push(...headerLines);
+
+  // 2. Explicit Per-Slot S0 Reference Map (with BACK FACE vs FRONT BRISTLE role labeling)
+  if(Array.isArray(ordered)&&ordered.length){
+    p.push(`STRICT PRODUCT REFERENCE MAP (${ordered.length} real S0 photos — follow exact side roles below):`);
     ordered.forEach((s,i)=>{
-      const role=s.kind==='packaging'?'PACKAGING':'PRODUCT';
-      p.push(`- Reference <Picture ${i+1}> (图${i+1} / Image ${i+1}) [${role}]: ${s.filename||`s0_${i+1}`} — preserve exact shape, anatomy, materials, and proportions.`);
+      const roleInfo=classifySourceRole(s, slotMetaMap);
+      p.push(`- Reference <Picture ${i+1}> (图${i+1} / Image ${i+1}) [${roleInfo.code}]: ${s.filename||`s0_${i+1}`} — ${roleInfo.label}.`);
     });
   }
+
+  // 3. Scene / Shot prompt right near the top for maximum model attention
+  if(m.mediaType==='image'){
+    p.push(...lines('SCENE',c.scene),...lines('Composition',c.composition),...lines('Camera',c.camera),...lines('Subject action',c.subjectAction),...lines('Supporting props',c.supportingProps));
+    for(const o of c.textOverlays||[])p.push(`Text overlay (${o.placement}): ${o.exactText}`);
+  }else{
+    p.push(...lines('Duration seconds',c.durationS),...lines('FPS',c.fps),...lines('Continuity rules',c.continuityRules),...lines('Audio policy',JSON.stringify(c.audioPolicy)));
+    for(const s of c.shots)p.push(`SHOT ${s.shotId} ${s.startS}-${s.endS}s | visual: ${s.visual} | camera: ${s.camera} | action: ${s.action} | continuity: ${s.continuity.join('; ')} | audio: ${(s.audio||[]).map(a=>`${a.type}:${a.description}`).join('; ')} | overlays: ${(s.textOverlays||[]).map(o=>o.exactText).join('; ')}`);
+  }
+
   p.push(
     ...lines('Product identity',m.productLock.identity),
     ...lines('Exact geometry',m.productLock.geometry),
@@ -180,20 +215,12 @@ export function compileCanonicalPrompt(promptPair, sources = []){
       'FUNCTIONAL ORIENTATION & ANATOMY LOCK (PASS E — HARD CONSTRAINT):',
       ...lines('Contact face touching target',u.contactFace||u.contact_face),
       ...lines('Opposite/back face (MUST NOT duplicate working face)',u.oppositeFace||u.opposite_face),
-      ...lines('What camera MUST see (use 3/4 angle)',u.cameraSees||u.camera_sees),
+      ...lines('What camera MUST see',u.cameraSees||u.camera_sees),
       ...lines('Hand grip & pose',u.grip),
       ...lines('HARD FAIL CONDITION (STRICTLY FORBIDDEN)',u.failCondition||u.fail_condition)
     );
   }
-  p.push(...lines('Objective',m.strategy.objective),...lines('Audience',m.strategy.audience.statement),...lines('Motivator',m.strategy.motivator.statement),...lines('Pain point',m.strategy.painPoint.statement),...lines('Use case',m.strategy.useCase.statement),...lines('Hook mechanism',m.strategy.hook.mechanism),...lines('Hook promise',m.strategy.hook.promise));
   p.push(...lines('Creative direction',m.taste.direction),...lines('Mood',m.taste.mood),...lines('Palette',m.taste.palette),...lines('Lighting',m.taste.lighting),...lines('Photography',m.taste.photography),...lines('Anti-generic rules',m.taste.antiGenericRules));
-  if(m.mediaType==='image'){
-    p.push(...lines('Scene',c.scene),...lines('Composition',c.composition),...lines('Camera',c.camera),...lines('Subject action',c.subjectAction),...lines('Supporting props',c.supportingProps));
-    for(const o of c.textOverlays||[])p.push(`Text overlay (${o.placement}): ${o.exactText}`);
-  }else{
-    p.push(...lines('Duration seconds',c.durationS),...lines('FPS',c.fps),...lines('Continuity rules',c.continuityRules),...lines('Audio policy',JSON.stringify(c.audioPolicy)));
-    for(const s of c.shots)p.push(`SHOT ${s.shotId} ${s.startS}-${s.endS}s | visual: ${s.visual} | camera: ${s.camera} | action: ${s.action} | continuity: ${s.continuity.join('; ')} | audio: ${(s.audio||[]).map(a=>`${a.type}:${a.description}`).join('; ')} | overlays: ${(s.textOverlays||[]).map(o=>o.exactText).join('; ')}`);
-  }
   p.push(...lines('Output aspect ratio',m.output.aspectRatio),...lines('Output dimensions',`${m.output.widthPx}x${m.output.heightPx}`),...lines('Color space',m.output.colorSpace));
   const exclusions=(n.constraints||[]).map(x=>`${x.severity.toUpperCase()} [${x.category}] ${x.instruction}`);
   if(exclusions.length)p.push(`NEGATIVE CONSTRAINTS:\n${exclusions.join('\n')}`);
@@ -273,11 +300,18 @@ function compileCompactPrompt(promptPair, sources = [], maxChars = 1450) {
 function falImageSize(ratio){return ({'1:1':'square_hd','9:16':'portrait_16_9','16:9':'landscape_16_9'})[ratio]||'auto';}
 export function compileMediaInput(promptPair,selection,sources){
   if(!Array.isArray(sources)||!sources.some(x=>x.kind==='product'))throw new MediaProviderError('media_product_reference_required','At least one trusted product source is required.',409);
-  const sourceUrls=[...sources].sort((a,b)=>a.source_slot-b.source_slot).map(x=>x.data_url);
+  const m=promptPair.megaPrompt,c=m.creative,params=selection.parameters||{},ratio=params.aspectRatio||params.ratio||m.output.aspectRatio;
+  const promptText = m.mediaType === 'image' ? (c.scene || '') : (c.shots || []).map((s) => s.visual || '').join(' ');
+  const physics = orderSourcesForPhysics(sources, {
+    promptText,
+    productLock: m.productLock,
+    referenceSlotMeta: m.productLock?.referenceSlotMeta || []
+  });
+  const orderedSources = physics.ordered;
+  const sourceUrls=orderedSources.map(x=>x.data_url);
   if(sourceUrls.some(x=>typeof x!=='string'||!/^data:image\/(?:jpeg|png|webp);base64,/u.test(x)))throw new MediaProviderError('media_product_reference_invalid','A trusted product source is invalid.',409);
   const adapter=adapterFor(selection.provider,selection.mediaType,selection.modelId);
   if(!adapter?.adapterImplemented||adapter.referenceMode==='none')throw new MediaProviderError('media_model_adapter_unavailable','This catalog model cannot run with product references in the current adapter.',409,{blockedReason:adapter?.blockedReason||'provider_schema_not_verified'});
-  const m=promptPair.megaPrompt,c=m.creative,params=selection.parameters||{},ratio=params.aspectRatio||params.ratio||m.output.aspectRatio;
   let duration=null;
   if(selection.mediaType==='video'){
     duration=Number(params.duration||params.segmentSeconds||c.durationS);const min=adapter.durations?.min||4,max=adapter.durations?.max||30;
@@ -287,7 +321,7 @@ export function compileMediaInput(promptPair,selection,sources){
   }
   const isMiniMaxImage = /minimax-h3(?:\/image-edit|-image)/i.test(selection.modelId);
   const isMiniMaxVideo = /minimax-(?:h3|hailuo)/i.test(selection.modelId) && selection.mediaType === 'video';
-  const input={prompt:isMiniMaxImage?compileCompactPrompt(promptPair,sources,1450):isMiniMaxVideo?compileCompactPrompt(promptPair,sources,3500):compileCanonicalPrompt(promptPair, sources)};
+  const input={prompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1450):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):compileCanonicalPrompt(promptPair,orderedSources,physics)};
   if(selection.mediaType==='image'){
     if(selection.provider==='openrouter'){
       input.input_references=sourceUrls.map(url=>({type:'image_url',image_url:{url}}));

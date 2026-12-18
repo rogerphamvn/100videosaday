@@ -761,10 +761,15 @@
       const stepRow = make("div", "bp-cloud-steps");
       const imgDone = Boolean(latestRun.image?.assetUrl);
       const vidDone = Boolean(latestRun.video?.assetUrl);
+      const qaBadge = latestRun.qaStatus === "passed"
+        ? `🛡️ Vision QA PASS (${latestRun.imageQa?.score ?? "?"}/100)`
+        : latestRun.qaStatus === "rejected"
+          ? `🛑 Vision QA CHẶN (${(latestRun.imageQa?.hardFails || []).join(", ") || "lỗi sản phẩm"})`
+          : (latestRun.image?.goldenPromptId ? `⭐ Đã lưu (${latestRun.image.goldenPromptId.slice(0, 10)})` : "Chờ Vision QA");
       [
         ["① Ảnh GPT Image 2.5 (1K)", imgDone ? `✅ Xong ($${latestRun.image.usd ?? "?"})` : (latestRun.image?.jobId ? `⏳ Đang chạy (${latestRun.image.jobId.slice(0, 11)})` : "Chờ")],
-        ["② Lưu Golden Ảnh", latestRun.image?.goldenPromptId ? `⭐ Đã lưu (${latestRun.image.goldenPromptId.slice(0, 10)})` : "Chờ ảnh xong"],
-        ["③ Video Omni Flash 720p", vidDone ? `✅ Xong ($${latestRun.video.usd ?? "?"})` : (latestRun.video?.jobId ? `⏳ Đang render (${latestRun.video.jobId.slice(0, 11)})` : "Chờ ảnh xong")],
+        ["② Cổng Vision QA + Golden", qaBadge],
+        ["③ Video Omni Flash 720p", latestRun.qaStatus === "rejected" ? "🛑 Đã chặn ($0 tốn video)" : (vidDone ? `✅ Xong ($${latestRun.video.usd ?? "?"})` : (latestRun.video?.jobId ? `⏳ Đang render (${latestRun.video.jobId.slice(0, 11)})` : "Chờ Vision QA PASS"))],
         ["④ Golden Video + Mẫu dựng", latestRun.template ? `🎬 ${latestRun.template.title}` : "Chờ video xong"]
       ].forEach(([t, s]) => {
         const box = make("div", "bp-cloud-step-box");

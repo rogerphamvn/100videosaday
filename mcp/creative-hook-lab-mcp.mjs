@@ -423,6 +423,18 @@ export const TOOLS = [
         baseUrl: { type: 'string' }
       }
     }
+  },
+  {
+    name: 'chl_vision_qa_asset',
+    description: 'Run the mandatory Red-Team Vision QA Gate (Claude Opus 5.5 Vision / Gemini Vision comparing the generated image pixel-by-pixel against real S0 Back+Front reference photos) to detect double-sided bristles, inverted orientation, handle defects, or foreign props BEFORE approving as Golden Prompt or rendering Stage 2 Video.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        job_id: { type: 'string', description: 'Completed media image job ID (mjob_...).' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['job_id']
+    }
   }
 ];
 
@@ -899,6 +911,18 @@ export async function handleToolCall(name, args = {}, deps = {}) {
     return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/golden-prompts${suffix}`, {
       method: 'GET',
       token
+    });
+  }
+
+  if (name === 'chl_vision_qa_asset') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const jobId = String(args?.job_id || args?.jobId || '').trim();
+    if (!jobId) throw new Error('job_id is required.');
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/media/${encodeURIComponent(jobId)}/vision-qa`, {
+      method: 'POST',
+      token,
+      body: {}
     });
   }
 

@@ -1,5 +1,6 @@
 import { mediaRuntimeInternals } from './media-runtime.mjs';
 import { autoSaveCompletedJob } from './golden-prompt-api.mjs';
+import { runVisionQaGate } from './vision-qa-gate.mjs';
 import { withProviderCredentials } from './provider-credentials.mjs';
 import { autoSelectVideoTemplate } from '../integrations/video-templates.mjs';
 
@@ -123,6 +124,8 @@ function rowToDto(row) {
       goldenPromptId: row.golden_video_id || null
     },
     template: row.template_id ? { id: row.template_id, title: row.template_title || '' } : null,
+    imageQa: safeParse(row.image_qa_json, null),
+    qaStatus: row.qa_status || 'pending',
     referenceSlots: safeParse(row.reference_slots_json, []),
     logs: safeParse(row.log_json, []),
     errorMessage: row.error_message || null,
@@ -185,16 +188,37 @@ async function advanceOneRun(baseEnv, runRow) {
       if (!job) return runRow;
       if (job.status === 'complete') {
         const imgUrl = `/api/media/assets/${encodeURIComponent(job.id)}/0`;
+        // MANDATORY VISION QA GATE BEFORE SAVING TO GOLDEN PROMPT OR SPENDING ON STAGE 2 VIDEO!
+        const qa = await runVisionQaGate(env, job.id, runRow.project_id, runRow.concept_id);
+        if (!qa.pass) {
+          const savedBad = await autoSaveCompletedJob(env, job.id, {
+            conceptId: runRow.concept_id,
+            resolution: runRow.image_resolution,
+            qaVerdict: 'needs_retest',
+            lessonsTags: ['vision_qa_rejected', 'anti_pattern_archived', ...(qa.hardFails || [])],
+            notes: `Vision QA CHẶN (${qa.score}/100 · ${qa.inspectorModel}): ${(qa.defects || []).join(' | ')}`
+          }, 'cloud_cron');
+          const reason = `Vision QA CHẶN (${qa.score}/100): ${(qa.hardFails || []).join(', ')} — ${(qa.defects || []).join(' | ')}`.slice(0, 380);
+          const logs = appendLog(runRow, `🛑 ${reason} → Đã chặn Video 720p ($0 lãng phí) & lưu anti-pattern ${savedBad?.id || ''}`);
+          await env.AUTH_DB.prepare(`UPDATE cloud_pipeline_runs
+            SET status='failed', qa_status='rejected', image_qa_json=?, image_asset_url=?, image_usd=?,
+                golden_image_id=?, error_message=?, log_json=?, updated_at=?
+            WHERE id=?`)
+            .bind(JSON.stringify(qa), imgUrl, job.actualUsd ?? null, savedBad?.id || null, reason, logs, now(), runRow.id).run();
+          return await env.AUTH_DB.prepare('SELECT * FROM cloud_pipeline_runs WHERE id=?').bind(runRow.id).first();
+        }
         const saved = await autoSaveCompletedJob(env, job.id, {
           conceptId: runRow.concept_id,
           resolution: runRow.image_resolution,
-          notes: `Auto-saved bởi Cloud Full-Process (${runRow.id}) · ${runRow.image_provider}:${runRow.image_model_id}`
+          qaVerdict: 'pass',
+          lessonsTags: ['vision_qa_passed', 'cloud_cron_autonomous'],
+          notes: `Vision QA PASS (${qa.score}/100 · ${qa.inspectorModel}) · Cloud Full-Process (${runRow.id})`
         }, 'cloud_cron');
-        const logs = appendLog(runRow, `✅ Ảnh hoàn tất ($${job.actualUsd ?? '?'}) → Lưu Golden Prompt ${saved?.id || 'skip'} → Chuyển sang Video 720p`);
+        const logs = appendLog(runRow, `✅ Ảnh ĐẠT Vision QA (${qa.score}/100 · $${job.actualUsd ?? '?'}) → Lưu Golden Prompt ${saved?.id || 'skip'} → Chuyển sang Video 720p`);
         await env.AUTH_DB.prepare(`UPDATE cloud_pipeline_runs
-          SET status='submitting_video_720p', image_asset_url=?, image_usd=?, golden_image_id=?, log_json=?, updated_at=?
+          SET status='submitting_video_720p', qa_status='passed', image_qa_json=?, image_asset_url=?, image_usd=?, golden_image_id=?, log_json=?, updated_at=?
           WHERE id=?`)
-          .bind(imgUrl, job.actualUsd ?? null, saved?.id || null, logs, now(), runRow.id).run();
+          .bind(JSON.stringify(qa), imgUrl, job.actualUsd ?? null, saved?.id || null, logs, now(), runRow.id).run();
         const fresh = await env.AUTH_DB.prepare('SELECT * FROM cloud_pipeline_runs WHERE id=?').bind(runRow.id).first();
         return await advanceOneRun(baseEnv, fresh);
       }
@@ -320,8 +344,13 @@ export async function advanceCloudPipelines(baseEnv) {
       try {
         const res = await mediaRuntimeInternals.pollJob(env, pj.id);
         const job = (await res.json())?.job;
-        if (job?.status === 'complete') {
-          await autoSaveCompletedJob(env, pj.id, {}, 'cloud_cron');
+        if (job?.status === 'complete' && job.mediaType === 'image') {
+          const qa = await runVisionQaGate(env, pj.id, job.projectId);
+          await autoSaveCompletedJob(env, pj.id, {
+            qaVerdict: qa.pass ? 'pass' : 'needs_retest',
+            lessonsTags: qa.pass ? ['vision_qa_passed'] : ['vision_qa_rejected', 'anti_pattern_archived', ...(qa.hardFails || [])],
+            notes: qa.pass ? `Vision QA PASS (${qa.score}/100)` : `Vision QA REJECTED (${qa.score}/100): ${(qa.defects || []).join(' | ')}`
+          }, 'cloud_cron');
         }
         polledStandalone += 1;
       } catch {
