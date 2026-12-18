@@ -317,7 +317,11 @@ for (const scenario of [
     parameters:{aspectRatio:'9:16',resolution:'2K'}
   }, sources);
   assert.equal(kieH3Img.resolution,'2K');
-  assert.deepEqual(kieH3Img.image_input,[sources[0].data_url]);
+  assert.deepEqual(kieH3Img.image_urls,[sources[0].data_url]);
+  assert.equal('image_input' in kieH3Img,false);
+  assert.ok(kieH3Img.prompt.length<=1450,'MiniMax H3 Image prompt must stay <=1450 chars for KIE/MiniMax limit');
+  assert.ok(kieH3Img.prompt.includes('<Picture 1>'),'MiniMax H3 Image prompt must include <Picture 1> reference tag');
+  assert.equal(extractMediaResult('kie','image',{data:{creditsConsumed:1.8,resultJson:JSON.stringify({resultUrls:['https://tempfile.aiquickdraw.com/out/h3.png']})}}).actualUsd,0.009);
 
   const apiH3Img = compileMediaInput(imgPair, {
     provider:'apimart', mediaType:'image', modelId:'minimax-h3-image',

@@ -15,6 +15,16 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.30.3] — 2026-12-18
+
+- **KIE.ai Free S0 Upload, MiniMax H3 Compact Prompting & First Verified Paid MiniMax H3 Concept Run (`integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `scripts/test-media-runtime.mjs`)**:
+  - Added automatic free KIE S0 reference upload (`resolveKieImageUrls` via `https://kieai.redpandaai.co/api/file-base64-upload`, `$0` fee) so inline `data:image/...;base64` S0 photos resolve to temporary HTTPS URLs for `image_urls`, `image_input`, `reference_image_urls`, and `first_frame_url`.
+  - Switched `minimax-h3/image-edit` from `image_input` to documented `image_urls` + `<Picture 1..N>` reference tags, added `compileCompactPrompt()` (`≤1,450` chars for MiniMax H3 Image, `≤3,500` chars for MiniMax H3 Video) after live KIE `code 422` prompt-length rejection (`$0` charged), and added zero-dependency binary dimension probing (`probeDataUrlDimensions` + `filterMiniMaxAspectRatios`) to exclude reference images outside MiniMax H3 Video's `[0.41..2.49]` aspect-ratio window (preventing upstream error `2013` on tall narrow cutouts like S0 `#11` `335×932`).
+  - Added exact KIE `creditsConsumed × $0.005` actual cost extraction in `extractMediaResult()`, `failCode`/`failMsg` diagnostics in `pollJob()` + `resultDto()`, automatic release of definite zero-charge KIE `4xx` validation rejections (`actual_microusd = 0`), and proportional duration-based reserve caps (`$0.04` KIE H3 Image; `$0.044/s` 768P / `$0.070/s` 2K KIE H3 Video).
+  - **First Real End-to-End MiniMax H3 Run (`proj_9c5ae97b`, Concept `C01` — Test Vỏ Cà Chua Chín, total measured spend `$0.259`, remaining `$0.046 / $2.00`):**
+    - Image (`mjob_d6b344fa`, `kie · minimax-h3/image-edit`, `2K` 9:16, 4 S0 refs `[8,9,10,11]`): completed in `32s`, measured real bill **`$0.019`** (over 2× cheaper than GPT Image 2.5 `$0.0403`). Visual QA: sharp 2K photorealism, accurate 4mm white collar & downward single-sided bristles, minor handle foreshortening from tight macro crop.
+    - Video (`mjob_9e2b9143`, `kie · minimax-h3/reference-to-video`, `6s` 768P `768×1344` 24fps + 32 kHz Stereo AAC, 4 S0 refs `[8,9,10,6]`): completed in `~157s`, measured real bill **`$0.240`** (exact `$0.04/s`). Visual QA via 4-frame contact sheet: accurate wide circular bamboo head, 4mm white collar, smooth bare wood back facing up while bristles press cleanly onto intact glossy tomato, tail jute grip + ivory cotton loop, and natural flip-reveal resting beside the tomato (`0` morphing, `0` baked text).
+
 ## [0.30.2] — 2026-12-17
 
 - **MiniMax H3 Suite Across KIE.ai & APIMart (`integrations/media-providers.mjs`, `integrations/video-segment-planner.mjs`, `cloudflare/media-runtime.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `scripts/test-media-runtime.mjs`, `scripts/test-video-segments-pricing.mjs`)**:
