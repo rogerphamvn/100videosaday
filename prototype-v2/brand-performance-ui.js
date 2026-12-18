@@ -10,6 +10,12 @@
     selectedTplId: "tpl-product-demo-3d",
     selectedSku: "all",
     selectedPhaseIdx: 0,
+    goldenEntries: [],
+    goldenSummary: null,
+    goldenPolicy: null,
+    goldenFilter: "all",
+    goldenBusy: false,
+    goldenStatusMsg: "",
     importOpen: false,
     busyAction: false,
     statusMsg: ""
@@ -37,10 +43,16 @@
     state.error = null;
     render();
     try {
-      const res = await fetch(`/api/brand-plan?projectId=${encodeURIComponent(projectId)}`, {
-        credentials: "same-origin",
-        headers: { Accept: "application/json" }
-      });
+      const [res, goldRes] = await Promise.all([
+        fetch(`/api/brand-plan?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }),
+        fetch(`/api/golden-prompts?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }).catch(() => null)
+      ]);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
       state.masterPlan = data.masterPlan || null;
@@ -49,10 +61,42 @@
       if (state.templateRecommendations[0]?.templateId) {
         state.selectedTplId = state.templateRecommendations[0].templateId;
       }
+      if (goldRes && goldRes.ok) {
+        const gData = await goldRes.json().catch(() => ({}));
+        state.goldenEntries = Array.isArray(gData.entries) ? gData.entries : [];
+        state.goldenSummary = gData.summary || null;
+        state.goldenPolicy = gData.policy || null;
+      }
     } catch (err) {
       state.error = err.message || "Không tải được Brand Performance Plan.";
     } finally {
       state.loading = false;
+      render();
+    }
+  }
+
+  async function runGoldenBackfill() {
+    if (!state.projectId || state.goldenBusy) return;
+    state.goldenBusy = true;
+    state.goldenStatusMsg = "Đang quét các job đã hoàn tất trong D1 để back-fill Mega JSON + Negative JSON ($0)…";
+    render();
+    try {
+      const res = await fetch("/api/golden-prompts/backfill", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ projectId: state.projectId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      state.goldenEntries = Array.isArray(data.entries) ? data.entries : state.goldenEntries;
+      state.goldenSummary = data.summary || state.goldenSummary;
+      state.goldenPolicy = data.policy || state.goldenPolicy;
+      state.goldenStatusMsg = `✅ Back-fill xong: quét ${data.scannedCompletedJobs || 0} job hoàn tất · thêm mới ${data.insertedCount || 0} · đã có sẵn ${data.skippedExistingCount || 0} Golden Prompt.`;
+    } catch (err) {
+      state.goldenStatusMsg = `Lỗi Back-fill: ${err.message}`;
+    } finally {
+      state.goldenBusy = false;
       render();
     }
   }
@@ -511,8 +555,145 @@
       wrap.append(tplSec);
     }
 
+    // 7. Golden Prompt Library & Back-Fill Experience Vault (GPT Image 2.5 -> Omni Flash 1.2 720p -> Promote 2K)
+    const goldSec = make("section", "bp-section bp-golden-section");
+    const goldHead = make("div", "bp-cal-head");
+    const goldCopy = make("div");
+    goldCopy.append(
+      make("h3", "bp-sec-title", `⭐ Thư Viện Golden Prompt & Back-Fill Kinh Nghiệm (${state.goldenEntries.length} bộ JSON đạt chuẩn)`),
+      make("p", "bp-sub", "Quy chuẩn chạy hiện tại: Ảnh Keyframe dùng GPT Image 2.5 Flare · Video GĐ 1 test Omni Flash 1.2 (720p ~0.30$/15s) kiểm hình học & nhịp trước → Đạt chuẩn mới lưu Mega/Negative JSON vào thư viện để học kinh nghiệm và nâng cấp 1-click sang GĐ 2 (2K MiniMax H3 / Seedance 2.5 / HappyWan Prime).")
+    );
+    const goldActions = make("div", "bp-hero-actions");
+    const bfBtn = make("button", "bp-btn-primary", state.goldenBusy ? "Đang Back-Fill…" : "🔄 Back-Fill từ Jobs đã đạt ($0)");
+    bfBtn.type = "button";
+    bfBtn.disabled = state.goldenBusy;
+    bfBtn.addEventListener("click", () => runGoldenBackfill());
+    goldActions.append(bfBtn);
+    goldHead.append(goldCopy, goldActions);
+    goldSec.append(goldHead);
+
+    const policyStrip = make("div", "bp-policy-strip");
+    [
+      ["🖼️ Ảnh Keyframe Mặc Định", "GPT Image 2.5 Flare (APIMart · 1K · ~$0.034/ảnh)"],
+      ["🧪 Video GĐ 1 · Test Draft", "Omni Flash 1.2 (APIMart · 720p · ~$0.02/s ≈ $0.30/15s)"],
+      ["🚀 Video GĐ 2 · Xuất 2K / Cao Cấp", "MiniMax H3 2K (KIE ~$0.065/s rẻ nhất 2K) · Seedance 2.5 · HappyWan Prime"]
+    ].forEach(([k, v]) => {
+      const box = make("div", "bp-policy-box");
+      box.append(make("strong", "", k), make("small", "", v));
+      policyStrip.append(box);
+    });
+    goldSec.append(policyStrip);
+
+    if (state.goldenStatusMsg) {
+      goldSec.append(make("p", "bp-status", state.goldenStatusMsg));
+    }
+
+    const passEntries = state.goldenEntries.filter((e) => e.qaVerdict !== "needs_retest");
+    const antiCount = state.goldenEntries.length - passEntries.length;
+    const gFilterRow = make("div", "bp-filter-pills");
+    [
+      ["all", `✅ Đạt chuẩn (${passEntries.length})`],
+      ["image_verified", `Ảnh GPT Image (${passEntries.filter((e) => e.stageTier === "image_verified").length})`],
+      ["720p_verified", `Video 720p Đạt (${passEntries.filter((e) => e.stageTier === "720p_verified").length})`],
+      ["2k_or_premium", `Đã nâng 2K / Cao cấp (${passEntries.filter((e) => e.stageTier === "2k_promoted" || e.stageTier === "premium_promoted").length})`],
+      ...(antiCount > 0 ? [["needs_retest", `⚠️ Anti-pattern học lỗi (${antiCount})`]] : [])
+    ].forEach(([key, lbl]) => {
+      const b = make("button", `bp-pill-btn${state.goldenFilter === key ? " is-active" : ""}`, lbl);
+      b.type = "button";
+      b.addEventListener("click", () => { state.goldenFilter = key; render(); });
+      gFilterRow.append(b);
+    });
+    goldSec.append(gFilterRow);
+
+    const visibleGolden = state.goldenEntries.filter((e) => {
+      if (state.goldenFilter === "needs_retest") return e.qaVerdict === "needs_retest";
+      if (e.qaVerdict === "needs_retest") return false;
+      if (state.goldenFilter === "all") return true;
+      if (state.goldenFilter === "2k_or_premium") return e.stageTier === "2k_promoted" || e.stageTier === "premium_promoted";
+      return e.stageTier === state.goldenFilter;
+    });
+
+    if (!visibleGolden.length) {
+      goldSec.append(make("p", "bp-empty", "Chưa có Golden Prompt trong bộ lọc này. Bấm \"🔄 Back-Fill từ Jobs đã đạt ($0)\" để nạp toàn bộ Mega/Negative JSON từ các asset đã chạy thành công."));
+    } else {
+      const gGrid = make("div", "bp-golden-grid");
+      visibleGolden.forEach((entry) => {
+        const card = make("article", "bp-golden-card");
+        const topTags = make("div", "bp-post-tags");
+        const stageLabel = entry.stageTier === "image_verified"
+          ? "🖼️ Ảnh Chuẩn"
+          : entry.stageTier === "2k_promoted"
+            ? "🚀 2K Promoted"
+            : entry.stageTier === "premium_promoted"
+              ? "🎬 Premium"
+              : "🧪 720p Đạt";
+        const stageCls = entry.stageTier === "2k_promoted" || entry.stageTier === "premium_promoted" ? "is-mint" : entry.stageTier === "image_verified" ? "is-id" : "is-sku";
+        const topTagItems = [
+          make("span", `bp-tag ${stageCls}`, stageLabel),
+          make("span", "bp-tag is-id", entry.conceptId || "C01"),
+          entry.skuCode ? make("span", "bp-tag", entry.skuCode) : null,
+          make("span", "bp-tag", `${entry.provider} · ${entry.modelId}`),
+          make("span", "bp-tag", entry.resolution || "720p"),
+          entry.measuredUsd != null ? make("span", "bp-tag is-mint", `$${Number(entry.measuredUsd).toFixed(4)}`) : null
+        ].filter(Boolean);
+        topTags.append(...topTagItems);
+
+        card.append(
+          topTags,
+          make("p", "bp-golden-preview", entry.compiledPromptPreview || entry.notes || "Mega Prompt JSON đã kiểm duyệt"),
+          make("small", "bp-post-meta", `S0 refs: [${(entry.referenceSlots || []).join(", ")}] · Tái dùng 2K: ${entry.promotedCount || 0} lần${entry.sourceJobId ? ` · Job: ${entry.sourceJobId.slice(0, 14)}` : ""}`)
+        );
+
+        if (Array.isArray(entry.lessonsTags) && entry.lessonsTags.length) {
+          const lRow = make("div", "bp-golden-tags");
+          entry.lessonsTags.slice(0, 6).forEach((t) => lRow.append(make("span", "bp-lesson-chip", `#${t}`)));
+          card.append(lRow);
+        }
+
+        const jsonDetails = make("details", "bp-golden-json");
+        jsonDetails.append(make("summary", "", "Xem Mega Prompt JSON & Negative Prompt JSON (Back-fill Data)"));
+        const pre = make("pre", "bp-golden-pre", JSON.stringify({ megaPrompt: entry.megaPrompt, negativePrompt: entry.negativePrompt }, null, 2));
+        jsonDetails.append(pre);
+        card.append(jsonDetails);
+
+        const cActions = make("div", "bp-golden-actions");
+        if (entry.qaVerdict !== "needs_retest") {
+          const promoteBtn = make("button", "bp-btn-primary bp-btn-sm", "🚀 Nâng 2K / Model Cao Cấp");
+          promoteBtn.type = "button";
+          promoteBtn.addEventListener("click", () => {
+            window.dispatchEvent(new CustomEvent("studio:promote-golden-prompt", {
+              detail: { entry, preset: { provider: "kie", modelId: "minimax-h3/reference-to-video", resolution: "2K" } }
+            }));
+          });
+          cActions.append(promoteBtn);
+        } else {
+          cActions.append(make("span", "bp-tag is-coral", "⚠️ Bản học lỗi — không promote 2K"));
+        }
+        const copyBtn = make("button", "bp-btn-outline bp-btn-sm", "📋 Chép JSON");
+        copyBtn.type = "button";
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(JSON.stringify({ megaPrompt: entry.megaPrompt, negativePrompt: entry.negativePrompt }, null, 2));
+            copyBtn.textContent = "✅ Đã chép";
+            setTimeout(() => { copyBtn.textContent = "📋 Chép JSON"; }, 1800);
+          } catch {}
+        });
+        cActions.append(copyBtn);
+        card.append(cActions);
+
+        gGrid.append(card);
+      });
+      goldSec.append(gGrid);
+    }
+    wrap.append(goldSec);
+
     mount.append(wrap);
   }
+
+  window.addEventListener("golden-prompts:refresh", (ev) => {
+    const pid = ev.detail?.projectId || state.projectId;
+    if (pid) fetchPlan(pid);
+  });
 
   window.BrandPerformanceUI = {
     refresh: fetchPlan,

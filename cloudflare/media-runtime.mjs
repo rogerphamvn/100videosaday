@@ -262,14 +262,32 @@ async function mcpSubmitMedia(input, env) {
     distinctiveFeatures: truth.distinctive_features,
     useOrientation: truth.use_orientation
   };
+  const promotedFromId = typeof (input.goldenPromptId || input.promotedFromId || input.promoted_from_id) === 'string'
+    ? String(input.goldenPromptId || input.promotedFromId || input.promoted_from_id).trim().slice(0, 128)
+    : '';
+  let goldenRow = null;
+  if (promotedFromId) {
+    goldenRow = await env.AUTH_DB.prepare('SELECT id, product_lock_json, negative_prompt_json FROM golden_prompt_library WHERE id=?')
+      .bind(promotedFromId).first().catch(() => null);
+  }
+  const goldenLock = parse(goldenRow?.product_lock_json, {}) || {};
+  const goldenNegs = (parse(goldenRow?.negative_prompt_json, {})?.constraints || [])
+    .map((c) => (typeof c === 'string' ? c : c?.instruction))
+    .filter((s) => typeof s === 'string' && s.trim());
+
   const userLock = input.productLock || input.product_lock || {};
-  const mergedLock = { ...truthLock, ...Object.fromEntries(Object.entries(userLock).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length))) };
+  const mergedLock = {
+    ...truthLock,
+    ...Object.fromEntries(Object.entries(goldenLock).filter(([k, v]) => k !== 'references' && v != null && !(Array.isArray(v) && !v.length))),
+    ...Object.fromEntries(Object.entries(userLock).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length)))
+  };
   const pair = buildMcpPromptPair(projRow, snapshot, mediaType, parameters, promptText, input.negativePrompt, conceptId, {
     productLock: mergedLock,
-    negativeConstraints: [
+    negativeConstraints: [...new Set([
       ...(Array.isArray(variant.negative_constraints) ? variant.negative_constraints : []),
+      ...goldenNegs,
       ...(Array.isArray(input.negativeConstraints || input.negative_constraints) ? (input.negativeConstraints || input.negative_constraints) : [])
-    ],
+    ])],
     mustKeep: [...(truth.must_keep || []), ...(firstPlanTruth.must_keep || [])],
     forbiddenChanges: [...(truth.forbidden_changes || []), ...(firstPlanTruth.forbidden_changes || [])],
     observedFeatures: analyzeOut.observedFeatures || []
@@ -310,7 +328,7 @@ async function mcpSubmitMedia(input, env) {
   await env.AUTH_DB.prepare(`INSERT INTO media_quotes
     (id, project_id, node_id, draft_id, selection_revision, provider, media_type, model_id, input_hash, request_json, estimated_microusd, reserved_microusd, estimate_source, hard_provider_cap, status, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 'project_job_ceiling', 0, 'consumed', ?, ?)`)
-    .bind(quoteId, projectId, mediaType, draftId, Number(setting.revision), provider, mediaType, modelId, fingerprint, JSON.stringify({ sourceSnapshotId: snapshot.id, conceptId, authoredVia, productReferenceCount: snapshot.rows.length }), reserve, t + QUOTE_TTL, t).run();
+    .bind(quoteId, projectId, mediaType, draftId, Number(setting.revision), provider, mediaType, modelId, fingerprint, JSON.stringify({ sourceSnapshotId: snapshot.id, conceptId, authoredVia, productReferenceCount: snapshot.rows.length, resolution: parameters.resolution || null, ...(promotedFromId ? { promotedFromId } : {}) }), reserve, t + QUOTE_TTL, t).run();
 
   const jobId = makeId('mjob');
   try {
@@ -336,7 +354,11 @@ async function mcpSubmitMedia(input, env) {
   }
 
   await env.AUTH_DB.prepare('UPDATE media_runtime_jobs SET status=?, provider_job_id=?, provider_state_json=?, updated_at=? WHERE id=?')
-    .bind(submitted.synchronous ? 'processing' : 'submitted', submitted.providerJobId, JSON.stringify({ accepted: true, pollFailures: 0, authoredVia: 'mcp_antigravity', conceptId }), now(), jobId).run();
+    .bind(submitted.synchronous ? 'processing' : 'submitted', submitted.providerJobId, JSON.stringify({ accepted: true, pollFailures: 0, authoredVia, conceptId, ...(promotedFromId ? { promotedFromId } : {}) }), now(), jobId).run();
+  if (goldenRow?.id) {
+    await env.AUTH_DB.prepare('UPDATE golden_prompt_library SET promoted_count = promoted_count + 1, updated_at=? WHERE id=?')
+      .bind(now(), goldenRow.id).run().catch(() => {});
+  }
   let row = await loadJob(env, jobId);
   if (submitted.synchronous) row = await finishResult(env, row, submitted.payload);
   return json({ idempotent: false, draftId, conceptId, job: resultDto(row) }, 201);

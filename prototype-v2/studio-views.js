@@ -995,33 +995,69 @@
 
     const stateLocal = {
       mode: resolveExecMode(),
-      mediaType: "image",
-      duration: 15,
+      mediaType: meta.initialMediaType === "video" ? "video" : "image",
+      videoStage: meta.initialStage === "2k" ? "2k" : "720p",
+      duration: Number(meta.initialDuration) || 15,
       pricing: null,
-      selectedProvider: execBridgeState.cloudProviders.includes("apimart") ? "apimart" : (execBridgeState.cloudProviders[0] || "apimart"),
-      selectedModelId: "",
+      selectedProvider: meta.overrideProvider || (execBridgeState.cloudProviders.includes("apimart") ? "apimart" : (execBridgeState.cloudProviders[0] || "apimart")),
+      selectedModelId: meta.overrideModelId || "",
+      goldenPromptId: meta.goldenPromptId || "",
+      promptDraft: typeof meta.overridePrompt === "string" ? meta.overridePrompt : "",
       mcpAgentId: "antigravity",
       busy: false,
+      savingGolden: false,
+      goldenSavedId: "",
       statusMsg: "",
       statusKind: "",
+      resultJobId: "",
       resultAssetUrl: "",
       resultMediaType: ""
     };
 
-    const refSlots = asArray(concept?.megaPromptJson?.reference_slots).length
-      ? asArray(concept.megaPromptJson.reference_slots)
-      : [8, 9, 10];
+    const refSlots = Array.isArray(meta.overrideRefSlots) && meta.overrideRefSlots.length
+      ? meta.overrideRefSlots
+      : (asArray(concept?.megaPromptJson?.reference_slots).length
+        ? asArray(concept.megaPromptJson.reference_slots)
+        : [8, 9, 10]);
 
-    async function loadSheetPricing() {
+    function pickPreferredModel(models) {
+      if (stateLocal.mediaType === "image") {
+        return models.find((m) => execBridgeState.cloudProviders.includes(m.provider) && m.provider === "apimart" && /gpt-image-2\.5-flare$/i.test(m.modelId))
+          || models.find((m) => execBridgeState.cloudProviders.includes(m.provider) && /gpt-image-2\.5-flare/i.test(m.modelId))
+          || models.find((m) => execBridgeState.cloudProviders.includes(m.provider))
+          || models[0];
+      }
+      if (stateLocal.videoStage === "2k") {
+        return models.find((m) => execBridgeState.cloudProviders.includes(m.provider) && m.provider === "kie" && m.modelId === "minimax-h3/reference-to-video")
+          || models.find((m) => execBridgeState.cloudProviders.includes(m.provider) && m.modelId === "MiniMax-H3")
+          || models.find((m) => execBridgeState.cloudProviders.includes(m.provider) && /seedance-2\.5$|happywan-prime/i.test(m.modelId))
+          || models.find((m) => execBridgeState.cloudProviders.includes(m.provider))
+          || models[0];
+      }
+      return models.find((m) => execBridgeState.cloudProviders.includes(m.provider) && m.provider === "apimart" && /omni-1\.2-flash/i.test(m.modelId))
+        || models.find((m) => execBridgeState.cloudProviders.includes(m.provider) && /omni-1\.2-flash|omni-flash-1-2/i.test(m.modelId))
+        || models.find((m) => execBridgeState.cloudProviders.includes(m.provider))
+        || models[0];
+    }
+
+    function resolvedResolution() {
+      if (stateLocal.mediaType === "image") return "1k";
+      if (stateLocal.videoStage === "720p") return "720p";
+      if (/minimax-h3/i.test(stateLocal.selectedModelId)) return "2K";
+      if (/happywan-prime/i.test(stateLocal.selectedModelId)) return "1080P";
+      return "1080p";
+    }
+
+    async function loadSheetPricing(keepOverride = false) {
       try {
         const r = await fetch(`/api/media/pricing?mediaType=${encodeURIComponent(stateLocal.mediaType)}&duration=${stateLocal.duration}`, { credentials: "same-origin", headers: { Accept: "application/json" } });
         if (r.ok) {
           stateLocal.pricing = await r.json();
           const models = asArray(stateLocal.pricing?.models);
-          const preferred = models.find((m) =>
-            execBridgeState.cloudProviders.includes(m.provider) &&
-            (stateLocal.mediaType === "image" ? /gpt-image-2\.5-flare/i.test(m.modelId) : /omni-1\.2-flash/i.test(m.modelId))
-          ) || models.find((m) => execBridgeState.cloudProviders.includes(m.provider)) || models[0];
+          if (keepOverride && stateLocal.selectedModelId && models.some((m) => m.provider === stateLocal.selectedProvider && m.modelId === stateLocal.selectedModelId)) {
+            return;
+          }
+          const preferred = pickPreferredModel(models);
           if (preferred) {
             stateLocal.selectedProvider = preferred.provider;
             stateLocal.selectedModelId = preferred.modelId;
@@ -1030,7 +1066,7 @@
       } catch {}
     }
 
-    await loadSheetPricing();
+    await loadSheetPricing(Boolean(meta.overrideModelId));
 
     function currentModelRow() {
       return asArray(stateLocal.pricing?.models).find(
@@ -1122,15 +1158,15 @@
 
         const typeRow = make("div", "nl-dual-type-row");
         [
-          ["image", "🖼️ Tạo ảnh Keyframe (~$0.033)"],
-          ["video", "🎬 Tạo Video (15s–60s)"]
+          ["image", "🖼️ Ảnh Keyframe · GPT Image 2.5 (~$0.034)"],
+          ["video", "🎬 Video 2 Giai Đoạn (720p Test → 2K)"]
         ].forEach(([val, lbl]) => {
           const b = make("button", `nl-dual-pill${stateLocal.mediaType === val ? " is-active" : ""}`, lbl);
           b.type = "button";
           b.addEventListener("click", async () => {
             if (stateLocal.mediaType === val) return;
             stateLocal.mediaType = val;
-            await loadSheetPricing();
+            await loadSheetPricing(false);
             renderSheet();
           });
           typeRow.append(b);
@@ -1138,14 +1174,45 @@
 
         body.append(metaStrip, typeRow);
 
+        if (stateLocal.goldenPromptId) {
+          body.append(make("div", "nl-dual-ok", `⭐ Đang dùng lại Mega JSON + Negative JSON đạt chuẩn (${stateLocal.goldenPromptId}) để chạy trên model cao cấp / 2K.`));
+        }
+
         if (stateLocal.mediaType === "video") {
+          const stageRow = make("div", "nl-dual-type-row");
+          [
+            ["720p", "🧪 GĐ 1: Test Draft 720p (Omni Flash 1.2 · ~$0.02/s)"],
+            ["2k", "🚀 GĐ 2: Xuất 2K / Cao cấp (MiniMax H3 2K · Seedance · HappyWan)"]
+          ].forEach(([stg, lbl]) => {
+            const b = make("button", `nl-dual-pill${stateLocal.videoStage === stg ? " is-active" : ""}`, lbl);
+            b.type = "button";
+            b.dataset.dualVideoStage = stg;
+            b.addEventListener("click", async () => {
+              if (stateLocal.videoStage === stg) return;
+              stateLocal.videoStage = stg;
+              await loadSheetPricing(false);
+              renderSheet();
+            });
+            stageRow.append(b);
+          });
+          body.append(stageRow);
+
+          const stageNote = make(
+            "p",
+            "nl-dual-stage-note",
+            stateLocal.videoStage === "720p"
+              ? "Quy chuẩn test tiết kiệm: Chạy Omni Flash 1.2 ở độ phân giải 720p (~$0.30/15s) kiểm hình học sản phẩm & nhịp trước. Đạt chuẩn mới bấm ⭐ Lưu Golden Prompt và nâng sang GĐ 2 (2K)."
+              : `Chế độ xuất bản 2K / Cao cấp (${resolvedResolution()}): Tái sử dụng Mega Prompt JSON & Negative Prompt JSON đã kiểm duyệt lên MiniMax H3 2K (KIE ~$0.065/s rẻ nhất 2K) hoặc model điện ảnh.`
+          );
+          body.append(stageNote);
+
           const durRow = make("div", "nl-dual-dur-row");
           [15, 30, 45, 60].forEach((d) => {
             const b = make("button", `nl-dual-pill${stateLocal.duration === d ? " is-active" : ""}`, d === 15 ? "15s (1 clip)" : `${d}s (${d / 15}×15s)`);
             b.type = "button";
             b.addEventListener("click", async () => {
               stateLocal.duration = d;
-              await loadSheetPricing();
+              await loadSheetPricing(true);
               renderSheet();
             });
             durRow.append(b);
@@ -1179,22 +1246,26 @@
         promptField.append(make("span", "", `Prompt đã khóa S0 (${stateLocal.mediaType === "image" ? "Image Prompt" : "Clip 15s Prompt"})`));
         const promptTa = document.createElement("textarea");
         promptTa.rows = 4;
-        promptTa.value = stateLocal.mediaType === "image"
+        promptTa.value = stateLocal.promptDraft || (stateLocal.mediaType === "image"
           ? (concept.imagePrompt || "")
-          : (concept.videoPrompt || concept.imagePrompt || "");
+          : (concept.videoPrompt || concept.imagePrompt || ""));
+        promptTa.addEventListener("input", () => { stateLocal.promptDraft = promptTa.value; });
         promptField.append(promptTa);
 
         const actions = make("div", "nl-dual-actions");
+        const activeRes = resolvedResolution();
         const estLabel = chosen?.estimatedTotalUsd != null
-          ? ` (~$${stateLocal.mediaType === "video" ? Number(chosen.estimatedPerClipUsd || chosen.estimated15sUsd || chosen.estimatedTotalUsd).toFixed(2) + "/clip 15s" : chosen.estimatedTotalUsd})`
-          : "";
+          ? ` (${activeRes} · ~$${stateLocal.mediaType === "video" ? Number(chosen.estimatedPerClipUsd || chosen.estimated15sUsd || chosen.estimatedTotalUsd).toFixed(2) + "/clip" : chosen.estimatedTotalUsd})`
+          : ` (${activeRes})`;
         const runBtn = make("button", "nl-dual-primary", stateLocal.busy ? "Đang tạo qua Cloud Provider…" : `✅ Xác nhận & Tạo qua Cloud${estLabel}`);
         runBtn.type = "button";
         runBtn.disabled = stateLocal.busy || !projectId || !execBridgeState.cloudProviders.includes(stateLocal.selectedProvider);
         runBtn.addEventListener("click", async () => {
           if (stateLocal.busy) return;
           stateLocal.busy = true;
-          stateLocal.statusMsg = `Đang gửi yêu cầu sang ${stateLocal.selectedProvider.toUpperCase()} (${stateLocal.selectedModelId})…`;
+          stateLocal.goldenSavedId = "";
+          stateLocal.resultJobId = "";
+          stateLocal.statusMsg = `Đang gửi yêu cầu ${activeRes} sang ${stateLocal.selectedProvider.toUpperCase()} (${stateLocal.selectedModelId})…`;
           stateLocal.statusKind = "";
           renderSheet();
           try {
@@ -1208,11 +1279,12 @@
                 mediaType: stateLocal.mediaType,
                 modelId: stateLocal.selectedModelId,
                 conceptId: concept.id,
+                goldenPromptId: stateLocal.goldenPromptId || undefined,
                 referenceSlots: refSlots,
                 prompt: promptTa.value.trim(),
                 parameters: stateLocal.mediaType === "video"
-                  ? { aspectRatio: "9:16", duration: 15, segmentSeconds: 15 }
-                  : { aspectRatio: "9:16", size: "9:16" },
+                  ? { aspectRatio: "9:16", duration: 15, segmentSeconds: 15, resolution: activeRes, generateAudio: stateLocal.videoStage === "2k" && /minimax-h3/i.test(stateLocal.selectedModelId) }
+                  : { aspectRatio: "9:16", size: "9:16", resolution: activeRes },
                 explicitConfirmation: true
               })
             });
@@ -1220,7 +1292,7 @@
             if (!subRes.ok) throw new Error(subData.message || subData.error || `HTTP ${subRes.status}`);
             const jobId = subData.job?.id;
             if (!jobId) throw new Error("Server không trả jobId.");
-            stateLocal.statusMsg = `Đã gửi job ${jobId}. Đang chờ provider trả kết quả thật…`;
+            stateLocal.statusMsg = `Đã gửi job ${jobId} (${activeRes}). Đang chờ provider trả kết quả thật…`;
             renderSheet();
             for (let i = 0; i < 45; i++) {
               await new Promise((r) => setTimeout(r, 3500));
@@ -1234,7 +1306,8 @@
               const job = pollData.job || {};
               if (job.status === "complete") {
                 stateLocal.busy = false;
-                stateLocal.statusMsg = `✅ Hoàn tất (${jobId}) · chi phí thật: ${job.actualUsd != null ? `$${Number(job.actualUsd).toFixed(4)}` : "đã ghi nhận"}. Đang cập nhật Concept Card…`;
+                stateLocal.resultJobId = jobId;
+                stateLocal.statusMsg = `✅ Hoàn tất ${activeRes} (${jobId}) · chi phí thật: ${job.actualUsd != null ? `$${Number(job.actualUsd).toFixed(4)}` : "đã ghi nhận"}. Nếu kiểm duyệt đạt chuẩn, bấm ⭐ Lưu vào Thư Viện Golden Prompt bên dưới!`;
                 stateLocal.statusKind = "ready";
                 stateLocal.resultAssetUrl = `/api/media/assets/${encodeURIComponent(jobId)}/0`;
                 stateLocal.resultMediaType = stateLocal.mediaType;
@@ -1358,6 +1431,66 @@
           img.alt = concept.name || concept.id;
           prev.append(img);
         }
+        if (stateLocal.resultJobId && projectId) {
+          const gRow = make("div", "nl-dual-actions");
+          const saveGoldBtn = make(
+            "button",
+            "nl-dual-primary",
+            stateLocal.goldenSavedId
+              ? `✅ Đã lưu Golden Prompt (${stateLocal.goldenSavedId.slice(0, 12)})`
+              : (stateLocal.savingGolden ? "Đang lưu Mega/Negative JSON…" : "⭐ Lưu Golden Prompt (Back-Fill & Tái dùng 2K)")
+          );
+          saveGoldBtn.type = "button";
+          saveGoldBtn.disabled = stateLocal.savingGolden || Boolean(stateLocal.goldenSavedId);
+          saveGoldBtn.addEventListener("click", async () => {
+            stateLocal.savingGolden = true;
+            renderSheet();
+            try {
+              const res = await fetch("/api/golden-prompts", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({
+                  projectId,
+                  jobId: stateLocal.resultJobId,
+                  conceptId: concept.id,
+                  resolution: resolvedResolution(),
+                  promotedFromId: stateLocal.goldenPromptId || undefined,
+                  qaVerdict: "pass",
+                  notes: `Duyệt từ Cloud Studio (${stateLocal.selectedProvider} · ${stateLocal.selectedModelId} · ${resolvedResolution()})`
+                })
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+              stateLocal.goldenSavedId = data.entry?.id || "saved";
+              stateLocal.statusMsg = `⭐ Đã lưu Mega Prompt JSON & Negative Prompt JSON vào Thư Viện Golden Prompt (${stateLocal.goldenSavedId}) để back-fill & nâng cấp 2K!`;
+              stateLocal.statusKind = "ready";
+              window.dispatchEvent(new CustomEvent("golden-prompts:refresh", { detail: { projectId } }));
+            } catch (err) {
+              stateLocal.statusMsg = `Không lưu được Golden Prompt: ${err.message}`;
+              stateLocal.statusKind = "error";
+            } finally {
+              stateLocal.savingGolden = false;
+              renderSheet();
+            }
+          });
+          gRow.append(saveGoldBtn);
+
+          if (stateLocal.resultMediaType === "video" && stateLocal.videoStage === "720p") {
+            const promoteBtn = make("button", "nl-dual-secondary", "🚀 Đạt 720p → Chuyển GĐ 2 Xuất 2K");
+            promoteBtn.type = "button";
+            promoteBtn.addEventListener("click", async () => {
+              stateLocal.videoStage = "2k";
+              if (stateLocal.goldenSavedId) stateLocal.goldenPromptId = stateLocal.goldenSavedId;
+              await loadSheetPricing(false);
+              stateLocal.statusMsg = "Đã chuyển sang GĐ 2 (Xuất 2K / Cao cấp) giữ nguyên Prompt JSON. Kiểm tra giá rồi bấm xác nhận khi sẵn sàng.";
+              stateLocal.statusKind = "";
+              renderSheet();
+            });
+            gRow.append(promoteBtn);
+          }
+          prev.append(gRow);
+        }
         body.append(prev);
       }
 
@@ -1374,6 +1507,32 @@
     const meta = event.detail?.meta || {};
     if (!concept) return;
     openConceptExecutionSheet(concept, meta);
+  });
+
+  window.addEventListener("studio:promote-golden-prompt", (event) => {
+    const entry = event.detail?.entry;
+    const preset = event.detail?.preset || {};
+    if (!entry) return;
+    openConceptExecutionSheet(
+      {
+        id: entry.conceptId || "C01",
+        name: `Nâng 2K từ Golden Prompt · ${entry.conceptId} (${entry.skuCode || entry.brandName})`,
+        awarenessStage: entry.stageTier,
+        imagePrompt: entry.compiledPromptPreview || "",
+        videoPrompt: entry.compiledPromptPreview || "",
+        megaPromptJson: { reference_slots: entry.referenceSlots || [8, 9, 10] }
+      },
+      {
+        initialMediaType: "video",
+        initialStage: "2k",
+        initialDuration: entry.durationS || 15,
+        goldenPromptId: entry.id,
+        overridePrompt: entry.compiledPromptPreview || "",
+        overrideRefSlots: entry.referenceSlots || [8, 9, 10],
+        overrideProvider: preset.provider || "kie",
+        overrideModelId: preset.modelId || "minimax-h3/reference-to-video"
+      }
+    );
   });
 
   window.addEventListener("workflow:snapshot", () => {

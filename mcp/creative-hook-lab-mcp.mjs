@@ -387,6 +387,42 @@ export const TOOLS = [
         target_duration_s: { type: 'integer', description: 'Target duration in seconds (default 15).' }
       }
     }
+  },
+  {
+    name: 'chl_save_golden_prompt',
+    description: 'Save a QA-verified asset\'s Mega Prompt JSON + Negative Prompt JSON into the Golden Prompt Library (for back-fill experience learning and 1-click replay onto 2K / premium models), or back-fill all completed jobs of a project when backfill=true.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string', description: 'Project ID.' },
+        job_id: { type: 'string', description: 'Completed media job ID to auto-extract Mega/Negative JSON from D1.' },
+        backfill: { type: 'boolean', description: 'If true, idempotently back-fills all completed jobs of project_id into golden_prompt_library.' },
+        stage_tier: { type: 'string', enum: ['image_verified', '720p_verified', '2k_promoted', 'premium_promoted'] },
+        qa_verdict: { type: 'string', enum: ['pass', 'pass_with_notes', 'needs_retest'] },
+        lessons_tags: { type: 'array', items: { type: 'string' }, description: 'Structured experience tags distilled from this run.' },
+        notes: { type: 'string', description: 'QA notes & what worked.' },
+        promoted_from_id: { type: 'string', description: 'Optional parent Golden Prompt ID if this is a 2K/premium promotion.' },
+        mega_prompt: { type: 'object', description: 'Optional direct Mega Prompt JSON when saving without job_id.' },
+        negative_prompt: { type: 'object', description: 'Optional direct Negative Prompt JSON when saving without job_id.' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id']
+    }
+  },
+  {
+    name: 'chl_list_golden_prompts',
+    description: 'List QA-verified Golden Prompts (Mega JSON + Negative JSON + lessons tags + active 2-Stage GPT Image / Omni Flash 720p -> 2K policy) so agents learn from past wins and replay proven JSON prompts on 2K / premium models.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string', description: 'Optional project ID filter.' },
+        sku_code: { type: 'string', description: 'Optional SKU code filter.' },
+        media_type: { type: 'string', enum: ['image', 'video'] },
+        stage_tier: { type: 'string', enum: ['image_verified', '720p_verified', '2k_promoted', 'premium_promoted'] },
+        limit: { type: 'integer' },
+        baseUrl: { type: 'string' }
+      }
+    }
   }
 ];
 
@@ -692,6 +728,7 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         negativeConstraints: args?.negative_constraints || args?.negativeConstraints,
         referenceSlots: args?.reference_slots || args?.referenceSlots || undefined,
         conceptId: args?.concept_id || args?.conceptId || 'C01',
+        goldenPromptId: args?.golden_prompt_id || args?.goldenPromptId || undefined,
         parameters: args?.parameters || undefined,
         idempotencyKey: args?.idempotency_key || args?.idempotencyKey || undefined
       }
@@ -789,7 +826,7 @@ export async function handleToolCall(name, args = {}, deps = {}) {
   if (name === 'chl_import_rnd_handoff') {
     const projectId = String(args?.project_id || args?.projectId || '').trim();
     if (!projectId) throw new Error('project_id is required.');
-    return apiRequest(fetchImpl, `${resolveBase(args, env)}/api/integrations/mcp/brand-plan/handoff`, {
+    return await callHookLabApi(fetchImpl, resolveBase(args, env), '/api/integrations/mcp/brand-plan/handoff', {
       method: 'POST',
       token: resolveToken(env),
       body: {
@@ -804,7 +841,7 @@ export async function handleToolCall(name, args = {}, deps = {}) {
   if (name === 'chl_get_brand_performance_plan') {
     const projectId = String(args?.project_id || args?.projectId || '').trim();
     if (!projectId) throw new Error('project_id is required.');
-    return apiRequest(fetchImpl, `${resolveBase(args, env)}/api/integrations/mcp/brand-plan?projectId=${encodeURIComponent(projectId)}`, {
+    return await callHookLabApi(fetchImpl, resolveBase(args, env), `/api/integrations/mcp/brand-plan?projectId=${encodeURIComponent(projectId)}`, {
       method: 'GET',
       token: resolveToken(env)
     });
@@ -818,6 +855,51 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       target_duration_s: Number(args?.target_duration_s || 15)
     });
     return { ...pick, totalTemplates: listVideoTemplates().length };
+  }
+
+  if (name === 'chl_save_golden_prompt') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    if (args?.backfill === true) {
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/golden-prompts/backfill', {
+        method: 'POST',
+        token,
+        body: { projectId, forceRefresh: args?.force_refresh === true, notes: args?.notes || undefined }
+      });
+    }
+    return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/golden-prompts', {
+      method: 'POST',
+      token,
+      body: {
+        projectId,
+        jobId: args?.job_id || args?.jobId || undefined,
+        stageTier: args?.stage_tier || args?.stageTier || undefined,
+        qaVerdict: args?.qa_verdict || args?.qaVerdict || 'pass',
+        lessonsTags: Array.isArray(args?.lessons_tags || args?.lessonsTags) ? (args?.lessons_tags || args?.lessonsTags) : undefined,
+        notes: args?.notes || undefined,
+        promotedFromId: args?.promoted_from_id || args?.promotedFromId || undefined,
+        megaPrompt: args?.mega_prompt || args?.megaPrompt || undefined,
+        negativePrompt: args?.negative_prompt || args?.negativePrompt || undefined
+      }
+    });
+  }
+
+  if (name === 'chl_list_golden_prompts') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const qs = new URLSearchParams();
+    if (args?.project_id || args?.projectId) qs.set('projectId', String(args.project_id || args.projectId).trim());
+    if (args?.sku_code || args?.skuCode) qs.set('skuCode', String(args.sku_code || args.skuCode).trim());
+    if (args?.media_type || args?.mediaType) qs.set('mediaType', String(args.media_type || args.mediaType).trim());
+    if (args?.stage_tier || args?.stageTier) qs.set('stageTier', String(args.stage_tier || args.stageTier).trim());
+    if (args?.limit) qs.set('limit', String(args.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/golden-prompts${suffix}`, {
+      method: 'GET',
+      token
+    });
   }
 
   throw new Error(`Unknown tool: ${name}`);
