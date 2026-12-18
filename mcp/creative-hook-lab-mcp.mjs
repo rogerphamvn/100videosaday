@@ -346,6 +346,33 @@ export const TOOLS = [
         preferred_model: { type: 'string', description: 'Preferred 15s video model (default: apimart:gemini-omni-1.2-flash).' }
       }
     }
+  },
+  {
+    name: 'chl_import_rnd_handoff',
+    description: 'Import an R&D Marketing Handoff JSON (HF-SKU-DETAIL-V9.0) + optional compliant concepts into a Multi-SKU Brand project, deterministically computing Unit Economics, Hard Guardrails, 4-Phase MER Budget Taper, Channel Plan, and TT 06/2011 Compliance Audit.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string', description: 'Target Brand project ID.' },
+        handoff: { type: 'object', description: 'R&D Handoff JSON object (HF-SKU-DETAIL-V9.0).' },
+        concepts: { type: 'array', items: { type: 'object' }, description: 'Optional TT 06/2011 compliant concept variants for this SKU.' },
+        sku_code: { type: 'string', description: 'Optional explicit SKU code override (e.g. TM-XABONG-PH55).' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id', 'handoff']
+    }
+  },
+  {
+    name: 'chl_get_brand_performance_plan',
+    description: 'Fetch the unified Multi-SKU Brand Performance & Social Plan (all SKUs under 1 Brand, rollup GMV/MER budget, Cross-SKU Combo, 4-week calendar, TT 06/2011 compliance audit, and Marketing Staff approval state).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string', description: 'Brand project ID.' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id']
+    }
   }
 ];
 
@@ -742,6 +769,30 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       productTruth: args?.product_truth || {},
       referenceSlots: args?.reference_slots || [8, 9, 10, 11],
       preferredModel: args?.preferred_model || 'apimart:gemini-omni-1.2-flash'
+    });
+  }
+
+  if (name === 'chl_import_rnd_handoff') {
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    return apiRequest(fetchImpl, `${resolveBase(args, env)}/api/integrations/mcp/brand-plan/handoff`, {
+      method: 'POST',
+      token: resolveToken(env),
+      body: {
+        projectId,
+        handoff: args?.handoff,
+        concepts: Array.isArray(args?.concepts) ? args.concepts : [],
+        ...(args?.sku_code ? { skuCode: args.sku_code } : {})
+      }
+    });
+  }
+
+  if (name === 'chl_get_brand_performance_plan') {
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    return apiRequest(fetchImpl, `${resolveBase(args, env)}/api/integrations/mcp/brand-plan?projectId=${encodeURIComponent(projectId)}`, {
+      method: 'GET',
+      token: resolveToken(env)
     });
   }
 

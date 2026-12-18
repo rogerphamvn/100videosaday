@@ -4,6 +4,7 @@ import { handleMedia, handleMcpMedia } from './media-runtime.mjs';
 import { handleEvgHandoff } from './evg-handoff.mjs';
 import { handleAngleRadarApi } from './angle-radar-api.mjs';
 import { handleCloneBlueprints } from './clone-blueprint-api.mjs';
+import { handleBrandPerformancePlan } from './rnd-performance-api.mjs';
 import { handleAgentBridge } from './agent-bridge.mjs';
 import { advanceAutopilot, handleAutopilot } from './autopilot.mjs';
 import { preflightWorkflowProviders } from '../integrations/provider-preflight.mjs';
@@ -57,6 +58,7 @@ const PRIVATE_ASSETS = new Map([
   ['/motion-stage.js', '/motion-stage.js'],
   ['/rust-motion-engine.wasm', '/rust-motion-engine.wasm'],
   ['/deliverables-export.js', '/deliverables-export.js'],
+  ['/brand-performance-ui.js', '/brand-performance-ui.js'],
   ['/', '/index.html'],
   ['/index.html', '/index.html'],
   ['/styles.css', '/styles.css'],
@@ -471,6 +473,11 @@ async function handleApi(request, env, pathname) {
     if (auth.error) return auth.error;
     return applyBaseHeaders(await handleCloneBlueprints(request, env, auth.authMode, pathname));
   }
+  if (pathname === '/api/integrations/mcp/brand-plan' || pathname.startsWith('/api/integrations/mcp/brand-plan/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleBrandPerformancePlan(request, env, auth.authMode, pathname));
+  }
   if (pathname === '/api/integrations/mcp/projects' || pathname === '/api/integrations/mcp/concept-pack' || pathname === '/api/integrations/mcp/media' || pathname.startsWith('/api/integrations/mcp/media/')) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
@@ -594,6 +601,11 @@ async function handleApi(request, env, pathname) {
       return json(result);
     }
     catch { return json({ error: 'preflight_unavailable' }, 503); }
+  }
+  if (pathname === '/api/brand-plan' || pathname.startsWith('/api/brand-plan/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleBrandPerformancePlan(request, env, 'session_ui', pathname));
   }
   if (pathname === '/api/workflow' || pathname.startsWith('/api/workflow/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);

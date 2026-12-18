@@ -824,18 +824,24 @@
   function syncLiveStudioModeUi() {
     const cdMount = $("[data-sv-live-concept-mount]");
     const spMount = $("[data-sv-live-social-mount]");
+    const bpMount = $("[data-sv-live-brand-mount]");
     const shell = $("[data-sv-live-studio-shell]");
     const fsHead = $("[data-sv-fullscreen-head]");
     const fsBtn = $("[data-sv-live-studio-fullscreen]");
-    const isConcept = viewState.liveStudioTab !== "social";
+    const tab = ["concept", "social", "brand"].includes(viewState.liveStudioTab) ? viewState.liveStudioTab : "concept";
 
     $$("[data-sv-live-studio-tab]").forEach((btn) => {
-      const active = btn.dataset.svLiveStudioTab === (isConcept ? "concept" : "social");
+      const active = btn.dataset.svLiveStudioTab === tab;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", String(active));
     });
-    if (cdMount) cdMount.hidden = !isConcept;
-    if (spMount) spMount.hidden = isConcept;
+    if (cdMount) cdMount.hidden = tab !== "concept";
+    if (spMount) spMount.hidden = tab !== "social";
+    if (bpMount) bpMount.hidden = tab !== "brand";
+    if (tab === "brand" && window.BrandPerformanceUI) {
+      const pid = viewState.snapshot?.project?.id || new URLSearchParams(location.search).get("projectId");
+      if (pid) window.BrandPerformanceUI.refresh(pid);
+    }
     if (shell) shell.classList.toggle("is-fullscreen", viewState.liveStudioFullscreen);
     if (fsHead) fsHead.hidden = !viewState.liveStudioFullscreen;
     if (fsBtn) {
@@ -1580,7 +1586,8 @@
   // Live Studio preview tabs + fullscreen toggle
   $$("[data-sv-live-studio-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      viewState.liveStudioTab = btn.dataset.svLiveStudioTab === "social" ? "social" : "concept";
+      const target = btn.dataset.svLiveStudioTab;
+      viewState.liveStudioTab = target === "social" ? "social" : target === "brand" ? "brand" : "concept";
       syncLiveStudioModeUi();
     });
   });
