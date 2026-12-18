@@ -15,6 +15,13 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.34.1] — 2026-12-18
+
+- **Verified Live Cloud Full-Process Completion (`cpipe_90662053-6a5`), Real Measured Omni Flash 1.2 Reserve Calibration & Automated Radar Angle Cron (`cloudflare/media-runtime.mjs`, `integrations/media-providers.mjs`)**:
+  - Completed the first full autonomous Cloud pipeline run on `proj_9c5ae97b` (`C01`): **① `GPT Image 2.5 Flare` (`1K`)** (`mjob_f832b4be`, `\$0.0424` → auto-saved Golden Prompt `gpl_6488a298`) → **② `APIMart Omni Flash 1.2` (`720p · 15s`)** (`mjob_5ee4f7a6`, real measured cost **`\$0.8426`** = `\$0.0562/s` → saved Golden Prompt `gpl_597ec270`, auto-bound into `GET /api/brand-plan` `projectMedia.videos` alongside MiniMax H3 Stereo).
+  - Updated `media-runtime.mjs` video reserve cap for `omni-1.2-flash` from `\$0.03/s` (`\$0.45` cap) to `\$0.065/s` (`\$0.975` for 15s) and documented the measured `\$0.8426 / 15s` (`\$0.0562/s`) billing rate in `integrations/media-providers.mjs` so future 15s Omni Flash runs settle directly to `status='complete'` without triggering `media_actual_cost_exceeded_reserve`.
+  - Registered local Windows Task Scheduler job **`AngleRadar-MonThu-0600`** (`C:\Users\admin\.angle-radar\run-radar-cron.ps1`, kept outside Git) per explicit owner confirmation to crawl TikTok VN Top Ads (30d+180d), merge the 4-platform report, and sync live Cloudflare D1 (`POST /api/integrations/angle-radar`) every **Monday & Thursday at 06:00** (`\$0` cost).
+
 ## [0.34.0] — 2026-12-18
 
 - **Contrast Fix, Real Playable Video Previews in Video Templates Gallery & Autonomous Cloud Full-Process Pipeline (`cloudflare/migrations/0020_cloud_pipeline_runs.sql`, `cloudflare/cloud-pipeline.mjs`, `cloudflare/rnd-performance-api.mjs`, `cloudflare/worker.mjs`, `cloudflare/golden-prompt-api.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `wrangler.jsonc`)**:

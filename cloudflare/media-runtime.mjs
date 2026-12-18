@@ -316,11 +316,13 @@ async function mcpSubmitMedia(input, env) {
   const imageReserveCap = modelId === 'minimax-h3/image-edit' ? 40_000 : 150_000;
   const clipDur = Number(parameters.duration || 15);
   const is2kRes = /^2k|4k$/i.test(String(parameters.resolution || ''));
-  const videoReserveCap = /omni-1\.2-flash|omni-flash-1-2|hailuo-2\.3-fast/i.test(modelId)
-    ? Math.min(450_000, Math.ceil(clipDur * 30_000))
-    : /minimax-h3\/reference-to-video/i.test(modelId)
-      ? Math.ceil(clipDur * (is2kRes ? 70_000 : 44_000))
-      : Number(budget.max_job_microusd);
+  const videoReserveCap = /omni-1\.2-flash|omni-flash-1-2/i.test(modelId)
+    ? Math.min(1_200_000, Math.ceil(clipDur * 65_000))
+    : /hailuo-2\.3-fast/i.test(modelId)
+      ? Math.min(450_000, Math.ceil(clipDur * 35_000))
+      : /minimax-h3\/reference-to-video/i.test(modelId)
+        ? Math.ceil(clipDur * (is2kRes ? 70_000 : 44_000))
+        : Number(budget.max_job_microusd);
   const reserve = mediaType === 'image'
     ? Math.min(Number(budget.max_job_microusd), imageReserveCap)
     : Math.min(Number(budget.max_job_microusd), videoReserveCap);
