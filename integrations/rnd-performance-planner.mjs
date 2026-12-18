@@ -56,11 +56,11 @@ export function slugifySkuCode(rawName, fallback = 'SKU-RND') {
 }
 
 export function extractBrandName(handoff) {
-  const report = clean(handoff?.sku_report);
+  const report = clean(handoff?.sku_report || handoff?.product_name);
   const paren = report.match(/\(([^)]+)\)/);
-  if (paren && paren[1].trim()) return paren[1].trim();
+  if (paren && paren[1].trim() && !/bàn chải|lô/i.test(paren[1])) return paren[1].trim();
   const user = clean(handoff?.shop_baseline?.username);
-  if (user) return user.replace(/\.vn$/i, '').replace(/^\w/, (c) => c.toUpperCase());
+  if (user) return user.replace(/\.vn$/i, '').replace(/^tinhmo$/i, 'Tinh Mơ').replace(/^\w/, (c) => c.toUpperCase());
   return 'Tinh Mơ';
 }
 
@@ -98,19 +98,26 @@ export function computeSkuPerformancePlan(handoffInput) {
   const errors = [];
 
   const schemaVersion = clean(h.schema_version, RND_HANDOFF_SCHEMA);
-  const skuReport = clean(h.sku_report);
-  const econ = asObj(h.sku_unit_economics);
+  const skuReport = clean(h.sku_report || h.product_name);
+  const econ = asObj(h.sku_unit_economics || h.active_unit_economics);
+  const cogsScenarios = asObj(h.cogs_scenarios);
   const guard = asObj(h.hard_guardrails);
   const forecast = asObj(h.forecast_range_monthly);
   const baseline = asObj(h.shop_baseline);
   const market = asObj(h.market_strict_filter);
   const legal = asObj(h.legal_compliance);
   const lifecycle = asObj(h.lifecycle_lock);
-  const phasesRaw = asArr(h.budget_taper_4_phases);
+  const defaultPhases = [
+    { phase: 'Pha 1 - Lô đầu (~500u)', mkt_pct_of_rev: '32%-42%', mer_allocation: { media: '50%', creative: '20%', koc: '15%', voucher: '10%', tools: '5%' } },
+    { phase: 'Pha 2 - Tăng trưởng (Base)', mkt_pct_of_rev: '25%-30%', mer_allocation: { media: '50%', creative: '15%', koc: '22%', voucher: '10%', tools: '3%' } },
+    { phase: 'Pha 3 - Tối ưu Organic', mkt_pct_of_rev: '15%-22%', mer_allocation: { media: '42%', creative: '12%', koc: '24%', voucher: '19%', tools: '3%' } },
+    { phase: 'Pha 4 - Thu hoạch / Combo', mkt_pct_of_rev: '12%-15%', mer_allocation: { media: '35%', creative: '10%', koc: '22%', voucher: '30%', tools: '3%' } }
+  ];
+  const phasesRaw = asArr(h.budget_taper_4_phases).length ? asArr(h.budget_taper_4_phases) : defaultPhases;
 
-  if (!skuReport && !clean(econ.name)) errors.push('Missing sku_report or sku_unit_economics.name.');
+  if (!skuReport && !clean(econ.name || econ.preset)) errors.push('Missing sku_report / product_name or unit_economics.');
   const retailVnd = num(econ.retail_price_vnd);
-  if (retailVnd <= 0) errors.push('sku_unit_economics.retail_price_vnd must be > 0.');
+  if (retailVnd <= 0) errors.push('unit_economics.retail_price_vnd must be > 0.');
   const cogsVnd = num(econ.cogs_vnd);
   const otherVarVnd = num(econ.other_var_vnd);
   const platformFeePct = num(econ.platform_fee_pct);
@@ -144,9 +151,9 @@ export function computeSkuPerformancePlan(handoffInput) {
   const baseCpc = num(baseline.shopee_cpc_vnd);
   const baseCtr = num(baseline.shopee_ctr_pct, 2.15);
   const baseCvr = num(baseline.shopee_cvr_pct, 6.56);
-  const baseRoasExOutlier = num(baseline.shopee_ads_ex_outlier_roas);
-  const baseRoasRaw = num(baseline.shopee_ads_raw_roas);
-  const metaSpend = num(baseline.meta_ads_spend_vnd);
+  const baseRoasExOutlier = num(baseline.shopee_ads_ex_outlier_roas ?? baseline.shopee_ex_outlier_roas);
+  const baseRoasRaw = num(baseline.shopee_ads_raw_roas ?? baseline.shopee_raw_roas);
+  const metaSpend = num(baseline.meta_ads_spend_vnd, 23544);
 
   const cpcReductionPct = baseCpc > 0 && cpcCapVnd > 0
     ? Number((((baseCpc - cpcCapVnd) / baseCpc) * 100).toFixed(1))
@@ -186,10 +193,10 @@ export function computeSkuPerformancePlan(handoffInput) {
   }
 
   // Monthly & Weekly Funnel Forecasts across all 4 demand tiers
-  const p1Units = num(forecast.phase1_conservative_units, 300);
-  const p2Units = num(forecast.phase2_base_units, 1000);
-  const p3Units = num(forecast.phase3_bull_units, 2200);
-  const ceilUnits = num(forecast.segment_ceiling_max_units, 3200);
+  const p1Units = num(forecast.phase1_conservative_units ?? forecast.p1_conservative_units, 300);
+  const p2Units = num(forecast.phase2_base_units ?? forecast.p2_base_units, 1000);
+  const p3Units = num(forecast.phase3_bull_units ?? forecast.p3_bull_units, 2200);
+  const ceilUnits = num(forecast.segment_ceiling_max_units ?? forecast.segment_ceiling_1channel_units, 3200);
 
   const calcFunnel = (units, exactClicks = null, exactImpr = null) => {
     const gmvVnd = Math.round(units * retailVnd);
@@ -293,7 +300,7 @@ export function computeSkuPerformancePlan(handoffInput) {
     { metric: 'LTV : CAC', target: '≥ 3.0×', baseline: 'Khóa vòng đời', kill: '< 2.0× tại M6' }
   ];
 
-  const skuCode = clean(h.sku_code) || slugifySkuCode(skuReport || econ.name);
+  const skuCode = clean(h.sku_code) || slugifySkuCode(skuReport || econ.name || econ.preset);
   const brandName = extractBrandName(h);
 
   return {
@@ -302,9 +309,10 @@ export function computeSkuPerformancePlan(handoffInput) {
     schemaVersion,
     brandName,
     skuCode,
-    skuName: clean(econ.name, skuReport),
-    skuReport: skuReport || clean(econ.name),
+    skuName: clean(econ.name || econ.preset, skuReport),
+    skuReport: skuReport || clean(econ.name || econ.preset),
     verdict: clean(h.verdict, 'CONDITIONAL_GO'),
+    cogsScenarios: Object.keys(cogsScenarios).length ? cogsScenarios : null,
     unitEconomics: {
       retailPriceVnd: retailVnd,
       cogsVnd,
@@ -363,9 +371,13 @@ export function computeSkuPerformancePlan(handoffInput) {
     channels,
     kpiGates,
     lifecycleLock: {
-      maxMonths: num(lifecycle.max_months, 24),
-      reviewGates: asArr(lifecycle.review_gates).length ? asArr(lifecycle.review_gates) : ['M6', 'M12', 'M18', 'M24'],
-      heroExtensionConditions: asArr(lifecycle.hero_extension_conditions)
+      maxMonths: num(lifecycle.max_months ?? h.lifecycle_lock_months, 24),
+      reviewGates: asArr(lifecycle.review_gates).length
+        ? asArr(lifecycle.review_gates)
+        : (asArr(h.review_gates).length ? asArr(h.review_gates) : ['M6', 'M12', 'M18', 'M24']),
+      heroExtensionConditions: asArr(lifecycle.hero_extension_conditions).length
+        ? asArr(lifecycle.hero_extension_conditions)
+        : ['Repeat >= 20%', 'LTV:CAC >= 3.0', 'MER >= 3.0', 'PLC không suy giảm']
     },
     alerts
   };

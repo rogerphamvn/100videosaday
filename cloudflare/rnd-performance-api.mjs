@@ -3,6 +3,10 @@ import {
   computeSkuPerformancePlan,
   scanLegalCompliance
 } from '../integrations/rnd-performance-planner.mjs';
+import {
+  autoSelectVideoTemplate,
+  listVideoTemplates
+} from '../integrations/video-templates.mjs';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -135,10 +139,37 @@ export async function handleBrandPerformancePlan(request, env, authMode = 'sessi
     const isMcp = pathname.startsWith('/api/integrations/mcp/brand-plan');
     const subPath = pathname.replace(/^\/api(?:\/integrations\/mcp)?\/brand-plan/, '') || '/';
 
+    if (subPath === '/templates' && request.method === 'GET') {
+      const title = url.searchParams.get('title') || '';
+      const hook = url.searchParams.get('hook') || '';
+      const angleId = url.searchParams.get('angleId') || '';
+      const durationS = Number(url.searchParams.get('durationS') || 15);
+      const templates = listVideoTemplates();
+      const autoPick = (title || hook || angleId)
+        ? autoSelectVideoTemplate({ title, hook_text: hook, angleId, target_duration_s: durationS })
+        : autoSelectVideoTemplate({ title: 'Test Vỏ Cà Chua Chín Demo Vật Lý', angleId: 'A9', target_duration_s: 15 });
+      return json({ ok: true, count: templates.length, autoSelected: autoPick, templates });
+    }
+
     if (subPath === '/' && request.method === 'GET') {
       const projectId = requiredId(url.searchParams.get('projectId'), 'projectId');
       const data = await loadMasterPlan(env, projectId);
-      return json({ ok: true, ...data });
+      const templates = listVideoTemplates();
+      const conceptList = Array.isArray(data.masterPlan?.concepts) ? data.masterPlan.concepts : [];
+      const templateRecommendations = conceptList.slice(0, 18).map((c) => {
+        const pick = autoSelectVideoTemplate(c, { skuCode: c.skuCode });
+        return {
+          conceptId: c.id,
+          skuCode: c.skuCode,
+          templateId: pick.selected.id,
+          templateTitle: pick.selected.title,
+          hubSkill: pick.selected.hubSkill,
+          motionRecipeId: pick.selected.motionRecipeId,
+          confidenceScore: pick.confidenceScore,
+          reasons: pick.reasons
+        };
+      });
+      return json({ ok: true, ...data, videoTemplates: templates, templateRecommendations });
     }
 
     if (subPath === '/handoff' && request.method === 'POST') {

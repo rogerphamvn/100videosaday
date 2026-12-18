@@ -4,6 +4,10 @@
     loading: false,
     error: null,
     masterPlan: null,
+    videoTemplates: [],
+    templateRecommendations: [],
+    selectedTplCategory: "all",
+    selectedTplId: "tpl-product-demo-3d",
     selectedSku: "all",
     selectedPhaseIdx: 0,
     importOpen: false,
@@ -40,6 +44,11 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
       state.masterPlan = data.masterPlan || null;
+      state.videoTemplates = Array.isArray(data.videoTemplates) ? data.videoTemplates : [];
+      state.templateRecommendations = Array.isArray(data.templateRecommendations) ? data.templateRecommendations : [];
+      if (state.templateRecommendations[0]?.templateId) {
+        state.selectedTplId = state.templateRecommendations[0].templateId;
+      }
     } catch (err) {
       state.error = err.message || "Không tải được Brand Performance Plan.";
     } finally {
@@ -280,12 +289,19 @@
 
       const ue = p.unitEconomics;
       const hg = p.hardGuardrails;
-      addBlock("1. Định danh SKU & Unit Economics", [
+      const uLines = [
         `${p.skuName} · Verdict: ${p.verdict}`,
         `Giá bán: ${vndFull(ue.retailPriceVnd)} · COGS: ${vndFull(ue.cogsVnd)} · Biến phí khác: ${vndFull(ue.otherVarVnd)}`,
         `Phí sàn (${ue.platformFeePct}%): ${vndFull(ue.platformFeeVnd)} · CM_Pre: ${ue.cmPrePct}% (${vndFull(ue.cmPreVnd)})`,
         `CM_On_Platform: ${ue.cmOnPlatformPct}% (${vndFull(ue.cmOnPlatformVnd)}) · Lãi ròng mục tiêu ${ue.targetNetPct}% (${vndFull(ue.targetNetVnd)}) → Trần MKT/đơn: ${vndFull(ue.allowableMktPerOrderVnd)}`
-      ]);
+      ];
+      if (p.cogsScenarios) {
+        const sc = p.cogsScenarios;
+        if (sc.batch_100u_current) uLines.push(`• Lô 100u hiện tại: COGS ${vndFull(sc.batch_100u_current.cogs_vnd)} → Giá an toàn ${vndFull(sc.batch_100u_current.safe_price_vnd)} (${sc.batch_100u_current.note || ""})`);
+        if (sc.batch_500u_1688_scale) uLines.push(`• Lô 500u Scale 1688: COGS ${vndFull(sc.batch_500u_1688_scale.cogs_vnd)} → Giá ${vndFull(sc.batch_500u_1688_scale.retail_price_vnd)} (Net ${sc.batch_500u_1688_scale.net_pct}% · ROAS_BE ${sc.batch_500u_1688_scale.roas_be_20pct}×)`);
+        if (sc.hero_combo_xabong) uLines.push(`• Hero Combo Xà Bông: COGS ${vndFull(sc.hero_combo_xabong.cogs_vnd)} → Giá ${vndFull(sc.hero_combo_xabong.retail_price_vnd)} (Ads BE ${sc.hero_combo_xabong.ads_breakeven_pct}%)`);
+      }
+      addBlock("1. Định danh SKU & Kịch bản COGS / Unit Economics", uLines);
 
       addBlock("2. Ngưỡng Tài Chính Cứng (Hard Guardrails)", [
         `ROAS_BE: ${hg.roasBe}× · ROAS_Target (Net ${ue.targetNetPct}%): ${hg.roasTarget}×`,
@@ -421,6 +437,79 @@
     });
     calSec.append(weekGrid);
     wrap.append(calSec);
+
+    // 6. TikReel-Style Video Editing Templates Gallery + Agent Auto-Select Engine
+    if (state.videoTemplates.length) {
+      const tplSec = make("section", "bp-section bp-tpl-section");
+      const tplHead = make("div", "bp-cal-head");
+      const headCopy = make("div");
+      headCopy.append(
+        make("h3", "bp-sec-title", `🎬 Mẫu dựng sẵn Video Template (${state.videoTemplates.length} mẫu chuẩn TikReel · 3D Motion Hub)`),
+        make("p", "bp-sub", "Khi Media Assets (MiniMax H3 / Omni Flash / S0 footage) được sinh xong, Agent tự chấm điểm khớp góc Radar + kịch bản để chọn 1 mẫu dựng phù hợp nhất (nối skill local video-motion-715 · product-composite-video · 5-Pass Reel Edit) và tự động edit.")
+      );
+      const cats = ["all", ...new Set(state.videoTemplates.map((t) => t.category))];
+      const catRow = make("div", "bp-filter-pills");
+      cats.forEach((cat) => {
+        const b = make("button", `bp-pill-btn${state.selectedTplCategory === cat ? " is-active" : ""}`, cat === "all" ? `Tất cả (${state.videoTemplates.length})` : cat);
+        b.type = "button";
+        b.addEventListener("click", () => { state.selectedTplCategory = cat; render(); });
+        catRow.append(b);
+      });
+      tplHead.append(headCopy, catRow);
+      tplSec.append(tplHead);
+
+      const topRec = state.templateRecommendations[0] || null;
+      if (topRec) {
+        const autoBar = make("div", "bp-auto-tpl-bar");
+        autoBar.append(
+          make("strong", "", `🤖 Agent tự đề xuất cho ${topRec.conceptId} (${topRec.skuCode}): ${topRec.templateTitle} · ${topRec.motionRecipeId} (${topRec.confidenceScore}/100)`),
+          make("p", "", `${(topRec.reasons || []).join(" · ")} · Skill chạy local: ${topRec.hubSkill}`)
+        );
+        tplSec.append(autoBar);
+      }
+
+      const visibleTpls = state.videoTemplates.filter((t) => state.selectedTplCategory === "all" || t.category === state.selectedTplCategory);
+      const tplGrid = make("div", "bp-tpl-grid");
+      visibleTpls.forEach((tpl) => {
+        const isPicked = state.selectedTplId === tpl.id;
+        const isAutoTop = topRec && topRec.templateId === tpl.id;
+        const card = make("article", `bp-tpl-card${isPicked ? " is-selected" : ""}`);
+        const poster = make("div", "bp-tpl-poster");
+        poster.style.background = tpl.previewAccent || "linear-gradient(160deg,#253328,#101612)";
+        poster.append(
+          make("span", "bp-tpl-recipe", tpl.motionRecipeId),
+          isAutoTop ? make("span", "bp-tpl-auto-pill", "🤖 Agent chọn") : make("span", "bp-tpl-dur", `${tpl.durationRangeS[0]}–${tpl.durationRangeS[1]}s`),
+          make("div", "bp-tpl-caption-mock", tpl.previewCaption)
+        );
+        const meta = make("div", "bp-tpl-meta");
+        const titleRow = make("div", "bp-tpl-title-row");
+        titleRow.append(
+          make("strong", "bp-tpl-name", tpl.title),
+          make("span", `bp-tpl-badge is-${tpl.badgeTone || "coral"}`, tpl.badge)
+        );
+        meta.append(
+          titleRow,
+          make("small", "bp-tpl-cat", `${tpl.category} · ${tpl.hubSkill}`)
+        );
+        card.append(poster, meta);
+        card.addEventListener("click", () => { state.selectedTplId = tpl.id; render(); });
+        tplGrid.append(card);
+      });
+      tplSec.append(tplGrid);
+
+      const activeTpl = state.videoTemplates.find((t) => t.id === state.selectedTplId) || state.videoTemplates[0];
+      if (activeTpl) {
+        const detail = make("div", "bp-tpl-detail");
+        detail.append(
+          make("strong", "", `Cấu trúc Auto-Edit đang chọn: ${activeTpl.title} (${activeTpl.motionRecipeId} · ${activeTpl.hubSkill})`),
+          make("p", "", `• Quy trình dựng: ${activeTpl.editPipeline}`),
+          make("p", "", `• Typography & Phụ đề: ${activeTpl.captionStyle}`),
+          make("p", "", `• Phù hợp các góc Radar: ${(activeTpl.bestForAngles || []).join(", ")}`)
+        );
+        tplSec.append(detail);
+      }
+      wrap.append(tplSec);
+    }
 
     mount.append(wrap);
   }

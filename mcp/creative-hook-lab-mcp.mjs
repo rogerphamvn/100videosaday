@@ -18,6 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { parseRdReport, buildAntigravityMcpPrompt } from '../integrations/rd-report-parser.mjs';
 import { evaluateHandoffGates } from '../integrations/evg-handoff.mjs';
 import { buildModelPriceComparison, planContinuousVideoSegments } from '../integrations/video-segment-planner.mjs';
+import { autoSelectVideoTemplate, listVideoTemplates } from '../integrations/video-templates.mjs';
 import '../prototype-v2/deliverables-export.js';
 
 const DEFAULT_BASE_URL = (process.env.HOOKLAB_BASE_URL || process.env.CHL_BASE_URL || 'https://100videosaday.happy-candlevn.workers.dev').replace(/\/+$/, '');
@@ -372,6 +373,19 @@ export const TOOLS = [
         baseUrl: { type: 'string' }
       },
       required: ['project_id']
+    }
+  },
+  {
+    name: 'chl_select_video_template',
+    description: 'Auto-select the best matching TikReel-style 9:16 Video Editing Template (mapped to local Hub 3D Motion Graphic / HyperFrames / video-motion-715 / 5-Pass Reel Edit skills) for a concept or Radar clone before auto-editing generated video assets.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'Concept title.' },
+        hook_text: { type: 'string', description: '3-second hook text.' },
+        angle_id: { type: 'string', description: 'Optional Radar angle ID (A1..A18).' },
+        target_duration_s: { type: 'integer', description: 'Target duration in seconds (default 15).' }
+      }
     }
   }
 ];
@@ -794,6 +808,16 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       method: 'GET',
       token: resolveToken(env)
     });
+  }
+
+  if (name === 'chl_select_video_template') {
+    const pick = autoSelectVideoTemplate({
+      title: args?.title || '',
+      hook_text: args?.hook_text || '',
+      angleId: args?.angle_id || '',
+      target_duration_s: Number(args?.target_duration_s || 15)
+    });
+    return { ...pick, totalTemplates: listVideoTemplates().length };
   }
 
   throw new Error(`Unknown tool: ${name}`);

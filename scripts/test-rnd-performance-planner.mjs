@@ -5,8 +5,13 @@ import {
   computeSkuPerformancePlan,
   scanLegalCompliance
 } from '../integrations/rnd-performance-planner.mjs';
+import {
+  autoSelectVideoTemplate,
+  listVideoTemplates
+} from '../integrations/video-templates.mjs';
 
 const handoff = JSON.parse(fs.readFileSync('c:/Users/admin/Downloads/_marketing_json_handoff_demo/hf_sku_detail_v90_xa_bong_mun_lung_handoff.json', 'utf8'));
+const officialBrushHandoff = JSON.parse(fs.readFileSync('c:/Users/admin/Downloads/_marketing_json_handoff_demo/hf_sku_detail_v90_cay_cha_lung_handoff.json', 'utf8'));
 const brushHandoff = JSON.parse(fs.readFileSync('data/hf_sku_detail_v90_cay_cha_lung_suong_mem_handoff.json', 'utf8'));
 const xbConcepts = JSON.parse(fs.readFileSync('data/tinhmo-xabong-ph55-concepts.json', 'utf8'));
 const smPack = JSON.parse(fs.readFileSync('data/suong-mem-radar-ahmc-pack-v2.json', 'utf8'));
@@ -86,9 +91,30 @@ assert.equal(dualMaster.complianceSummary.pass, true);
 assert.equal(dualMaster.combos[0].comboPriceVnd, 329000);
 assert.equal(dualMaster.combos[0].savingsVnd, 73000);
 
+// 6. Official Cây Chà Lưng R&D handoff (`active_unit_economics` + `cogs_scenarios`) + TikReel Video Template Auto-Select
+const officialBrushPlan = computeSkuPerformancePlan(officialBrushHandoff);
+assert.equal(officialBrushPlan.valid, true, `Official brush JSON failed: ${officialBrushPlan.errors.join('; ')}`);
+assert.equal(officialBrushPlan.unitEconomics.retailPriceVnd, 253000);
+assert.equal(officialBrushPlan.unitEconomics.cogsVnd, 77976);
+assert.equal(officialBrushPlan.hardGuardrails.cpaMaxVnd, 46527);
+assert.equal(officialBrushPlan.hardGuardrails.cpcCapVnd, 3500);
+assert.equal(officialBrushPlan.forecasts.phase1.units, 300);
+assert.equal(officialBrushPlan.forecasts.phase2.units, 1000);
+assert.ok(officialBrushPlan.cogsScenarios?.batch_500u_1688_scale?.cogs_vnd === 38000);
+assert.ok(officialBrushPlan.cogsScenarios?.hero_combo_xabong?.retail_price_vnd === 199000);
+
+const templates = listVideoTemplates();
+assert.equal(templates.length, 12);
+const c01Pick = autoSelectVideoTemplate({ title: 'Test Vỏ Cà Chua Chín Demo Vật Lý', angleId: 'A9', target_duration_s: 15 });
+assert.equal(c01Pick.selected.id, 'tpl-product-demo-3d');
+const comboPick = autoSelectVideoTemplate({ title: 'Combo 2 bước Xà Bông + Cây Chà Lưng tiết kiệm 73K', angleId: 'A4', target_duration_s: 15 });
+assert.equal(comboPick.selected.id, 'tpl-combo-upsell');
+
 console.log('RND_PERFORMANCE_PLANNER_TEST_OK', {
   skus: dualMaster.skuCount,
   concepts: dualMaster.totalConcepts,
+  templates: templates.length,
+  c01Template: c01Pick.selected.id,
   compliancePass: dualMaster.complianceSummary.pass,
   phase1BrandGmvVnd: dualMaster.brandRollup.phase1.gmvVnd,
   phase2BrandGmvVnd: dualMaster.brandRollup.phase2.gmvVnd,
