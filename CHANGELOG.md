@@ -15,6 +15,13 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.31.1] — 2026-12-18
+
+- **Cây Chà Lưng Sương Mềm (`TM-SUONGMEM-PRO`) Full `HF-SKU-DETAIL-V9.0` R&D Plan & Hero+R&D SKU Deduplication (`data/hf_sku_detail_v90_cay_cha_lung_suong_mem_handoff.json`, `integrations/rnd-performance-planner.mjs`, `scripts/test-rnd-performance-planner.mjs`)**:
+  - Grounded `TM-SUONGMEM-PRO` in the owner's real COGS workbook (`Copy of Tong_Hop_4_San_Pham_Tinh_Mo_Rut_Gon.xlsx`: real batch `100` units, `COGS = 77.976đ`, `retail = 253.000đ`, `other_var = 2.000đ`, `CM_Pre = 68.39%`, `CM_On_Platform = 33.39%` at `35%` platform fee, `BEP = 16` units) → exact Hard Guardrails (`ROAS_BE = 2.99×`, `ROAS_Target Net 15% = 5.44×`, `CPA_Max = 46.524đ`, `CPC_Cap ≤ 3.250đ`), flagging explicitly why `139K` is only viable after a `500+` unit factory order reduces COGS toward `36K`.
+  - Upgraded `buildBrandMasterPlan()` to merge a project's Hero SKU (`TM-SUONGMEM-PRO` + 12 Radar-driven AHMC concepts) cleanly with its own imported `HF-SKU-DETAIL-V9.0` R&D handoff (zero duplicate SKU cards) and auto-price Cross-SKU Combo (`329.000đ`, saving `73.000đ` vs `402.000đ` standalone).
+  - Verification: `test-rnd-performance-planner.mjs`, `test-video-segments-pricing.mjs`, `test-media-runtime.mjs`, `build-cloudflare.mjs`, live Worker deploy (`b155c8eb-599d-4ca1-9e22-2226d7771afb`), and live MCP `POST` (`201`, `rnd_13c51905`) confirming `2` deduplicated SKUs (`TM-SUONGMEM-PRO(12)` + `TM-XABONG-PH55(6)`), `18` concepts, `0` compliance violations, Brand Pha 1 GMV `70.0M đ/tháng` & Pha 2 Base GMV `250.2M đ/tháng` (`$0` paid spend).
+
 ## [0.31.0] — 2026-12-18
 
 - **Multi-SKU Brand Performance & Social Plan Engine (`HF-SKU-DETAIL-V9.0` R&D Handoff + TT 06/2011 Compliance Gate + Marketing Staff Approval)**:
