@@ -5,6 +5,7 @@
 // this gate report and media generation is blocked unless the gate passes.
 
 import { validateVideoSegments } from './video-segment-planner.mjs';
+import { auditPromptPhysicsContradiction } from './pass-e-physics.mjs';
 
 export const AHMC_PACK_VERSION = 'chl-ahmc-concept-pack/1.0';
 export const AHMC_SKILL_ID = 'ad-hook-meat-cta-engine@1.1-hub';
@@ -200,6 +201,10 @@ export function evaluateAhmcPack(pack, intake = {}) {
         if (!hasBackFacingCamera || !hasInwardBristles) {
           errors.push(`S7/${vid}: Pass E++ skin-contact prompt MUST state BOTH smooth back face facing camera AND bristles pressed inward with visible contact-edge fringe (prevents inverted brush-on-skin bug)`);
         }
+      }
+      const physCheck = auditPromptPhysicsContradiction(v.image_prompt, pt);
+      if (!physCheck.ok) {
+        physCheck.errors.forEach((e) => errors.push(`S7/${vid}: ${e}`));
       }
     }
     if (Number(v.target_duration_s) > 15) {
