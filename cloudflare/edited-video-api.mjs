@@ -4,6 +4,10 @@ import {
   STAGE1_TEMPLATE_VERSIONS,
   buildChainExpansionPlan
 } from '../integrations/video-templates.mjs';
+import {
+  EXPLAINER_REPO_META,
+  searchExplainerStyles
+} from '../integrations/explainer-styles-catalog.mjs';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -564,6 +568,17 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
       return json({ ok: true, projectId, count: videos.length, videos, editRequests });
     }
 
+    // 2a. Search 132 MIT YouTube Explainer Video Styles (doorlessai/explainer-video)
+    if (subPath === '/explainer-styles' && request.method === 'GET') {
+      const result = searchExplainerStyles({
+        station: url.searchParams.get('station') || 'all',
+        query: url.searchParams.get('q') || url.searchParams.get('query') || '',
+        aspect: url.searchParams.get('aspect') || '',
+        limit: Number(url.searchParams.get('limit') || 36)
+      });
+      return json({ ok: true, ...result });
+    }
+
     // 2b. 3-Stage Staged Video Production Flow (Stage 1: 4 Template Previews + VieNeu-TTS -> Stage 2: 15-17s Demo Lock -> Stage 3: 30s/45s/60s Chain)
     if (subPath === '/production-flow' && request.method === 'GET') {
       await ensureEditedVideoTables(env);
@@ -606,6 +621,7 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         },
         stage1Versions: STAGE1_TEMPLATE_VERSIONS,
         voiceCatalog: VIENEU_TVC_VOICES,
+        explainerMeta: EXPLAINER_REPO_META,
         matchingDemo
       });
     }
@@ -632,6 +648,8 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
       let lockedDemoAt = existing?.locked_demo_at != null ? Number(existing.locked_demo_at) : null;
       let targetChainDurationS = [30, 45, 60].includes(Number(existing?.target_chain_duration_s)) ? Number(existing.target_chain_duration_s) : 30;
       let queuedJobId = null;
+      let actionMessage = null;
+      const explainerStyleId = cleanStr(body.explainerStyleId || body.explainer_style_id || '', 80) || null;
 
       if (action === 'reset_stage1') {
         currentStage = 'stage1_template_pick';
@@ -645,6 +663,70 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         if (reqVoice) selectedVoicePreset = reqVoice;
         selectedVoiceEngine = cleanStr(body.voiceEngine || body.voice_engine || 'vieneu-tts-v3-turbo', 60) || 'vieneu-tts-v3-turbo';
         currentStage = 'stage2_demo_17s';
+      } else if (action === 'revoice_demo' || action === 'build_demo') {
+        const reqTpl = cleanStr(body.templateId || body.template_id || selectedTemplateId, 80);
+        if (reqTpl && tplById.has(reqTpl)) selectedTemplateId = reqTpl;
+        const reqVoice = cleanStr(body.voicePreset || body.voice_preset || selectedVoicePreset, 60);
+        if (reqVoice) selectedVoicePreset = reqVoice;
+        selectedVoiceEngine = cleanStr(body.voiceEngine || body.voice_engine || 'vieneu-tts-v3-turbo', 60) || 'vieneu-tts-v3-turbo';
+        currentStage = 'stage2_demo_17s';
+        const demoId = cleanStr(body.demoVideoId || body.demo_video_id || body.videoId || lockedDemoVideoId || '', 96) || null;
+        const tpl = tplById.get(selectedTemplateId);
+        const taskType = action === 'revoice_demo' ? 'video_revoice' : 'video_auto_edit';
+        queuedJobId = `${action === 'revoice_demo' ? 'revoice' : 'demo'}_${crypto.randomUUID().slice(0, 10)}`;
+        await env.AUTH_DB.prepare(
+          `CREATE TABLE IF NOT EXISTS agent_bridge_jobs (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            concept_id TEXT,
+            target_agent TEXT NOT NULL,
+            task_type TEXT NOT NULL,
+            model_hint TEXT,
+            prompt_text TEXT,
+            payload_json TEXT,
+            status TEXT NOT NULL DEFAULT 'queued',
+            origin TEXT NOT NULL DEFAULT 'session_ui',
+            claimed_by TEXT,
+            result_json TEXT,
+            error_message TEXT,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            completed_at INTEGER
+          )`
+        ).run();
+        await env.AUTH_DB.prepare(
+          `INSERT INTO agent_bridge_jobs
+            (id, project_id, concept_id, target_agent, task_type, model_hint, prompt_text, payload_json, status, origin, created_at, updated_at)
+           VALUES (?, ?, ?, 'antigravity', ?, ?, ?, ?, 'queued', ?, ?, ?)`
+        ).bind(
+          queuedJobId,
+          projectId,
+          conceptId,
+          taskType,
+          `${tpl?.motionRecipeId || selectedTemplateId} · VieNeu-TTS (${selectedVoicePreset})${explainerStyleId ? ` · Explainer ${explainerStyleId}` : ''}`,
+          action === 'revoice_demo'
+            ? `Re-voice demo ${demoId || conceptId} for ${proj.name} with VieNeu-TTS 48kHz (${selectedVoicePreset}), keep 3D video track intact, normalize -14 LUFS & upload`
+            : `Build 15-17s demo for ${conceptId} (${proj.name}) using template ${tpl?.title || selectedTemplateId} + VieNeu-TTS (${selectedVoicePreset})${explainerStyleId ? ` + Explainer style ${explainerStyleId}` : ''}, pass CD Gate >=40/50 & upload`,
+          JSON.stringify({
+            action,
+            demoVideoId: demoId,
+            templateId: selectedTemplateId,
+            templateTitle: tpl?.title || selectedTemplateId,
+            motionRecipeId: tpl?.motionRecipeId || null,
+            voiceEngine: selectedVoiceEngine,
+            voicePreset: selectedVoicePreset,
+            explainerStyleId,
+            targetDurationS: 17,
+            zeroPaidApiSpend: true,
+            audioTargetLufs: -14
+          }),
+          authMode === 'api_token' ? 'api_token' : 'session_ui',
+          ts,
+          ts
+        ).run();
+        actionMessage = action === 'revoice_demo'
+          ? `Đã xếp lệnh đổi giọng sang "${selectedVoicePreset}" (VieNeu-TTS 48kHz · $0 API · ~30s) cho Antigravity Agent Hub (Job: ${queuedJobId}).`
+          : `Đã xếp lệnh dựng Demo 15–17s theo mẫu "${tpl?.title || selectedTemplateId}" + giọng "${selectedVoicePreset}"${explainerStyleId ? ` + Style ${explainerStyleId}` : ''} (Job: ${queuedJobId} · $0 API).`;
       } else if (action === 'lock_demo_17s') {
         const demoId = cleanStr(body.demoVideoId || body.demo_video_id || body.videoId || '', 96);
         if (!demoId) {
@@ -775,6 +857,7 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         projectId,
         conceptId,
         queuedJobId,
+        message: actionMessage,
         flow: {
           id: flowId,
           currentStage,
@@ -789,7 +872,8 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
           updatedAt: ts
         },
         stage1Versions: STAGE1_TEMPLATE_VERSIONS,
-        voiceCatalog: VIENEU_TVC_VOICES
+        voiceCatalog: VIENEU_TVC_VOICES,
+        explainerMeta: EXPLAINER_REPO_META
       });
     }
 

@@ -27,6 +27,7 @@ import {
   MUSE_CINEMATOGRAPHY_RULES,
   MUSE_REPO_META
 } from '../integrations/muse-video-prompts.mjs';
+import { searchExplainerStyles } from '../integrations/explainer-styles-catalog.mjs';
 import '../prototype-v2/deliverables-export.js';
 
 const DEFAULT_BASE_URL = (process.env.HOOKLAB_BASE_URL || process.env.CHL_BASE_URL || 'https://100videosaday.happy-candlevn.workers.dev').replace(/\/+$/, '');
@@ -542,13 +543,56 @@ export const TOOLS = [
       properties: {
         project_id: { type: 'string', description: 'Project ID in Creative Hook Lab.' },
         concept_id: { type: 'string', description: 'Concept ID (default C02).' },
-        action: { type: 'string', enum: ['get', 'select_template', 'lock_demo_17s', 'plan_chain', 'reset_stage1'], description: 'Workflow step action (default get).' },
+        action: { type: 'string', enum: ['get', 'select_template', 'revoice_demo', 'build_demo', 'lock_demo_17s', 'plan_chain', 'reset_stage1'], description: 'Workflow step action (default get). Use revoice_demo or build_demo to trigger a real Antigravity revoice/rebuild job.' },
         template_id: { type: 'string', description: 'Selected Stage 1 template ID (e.g. tpl-split-compare, tpl-product-demo-3d).' },
-        voice_preset: { type: 'string', description: 'Selected VieNeu-TTS v3 Turbo voice preset (Ngọc Huyền, Trúc Ly, Thục Đoan, Thùy Dung).' },
+        voice_preset: { type: 'string', description: 'Selected VieNeu-TTS v3 Turbo voice preset (4 female: Ngọc Huyền, Trúc Ly, Thục Đoan, Thùy Dung; 3 male: Hải Đăng, Adam, Quang Sơn).' },
+        explainer_style_id: { type: 'string', description: 'Optional doorlessai/explainer-video style ID for build_demo.' },
         demo_video_id: { type: 'string', description: 'CD-approved 15-17s demo deliverable ID to lock at Stage 2.' },
         target_chain_duration_s: { type: 'integer', enum: [30, 45, 60], description: 'Target chain length in seconds for Stage 3 (30, 45, or 60).' },
         queue_job: { type: 'boolean', description: 'Queue a video_auto_edit chain expansion job when action=plan_chain.' },
         baseUrl: { type: 'string' }
+      }
+    }
+  },
+  {
+    name: 'chl_video_clone_run',
+    description: 'Manage 8-Node Winning Video Clone Studio runs (01 Video Gốc -> 02 Sản Phẩm S0 -> 03 Phân Tích -> 04 Nhân Vật -> 05 Ảnh Khung -> 06 Clip Video -> 07 Ghép + Phụ Đề -> 08 Bản Làm Lại + Side-by-Side comparison).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['list', 'create', 'update_node'], description: 'Operation to perform (default list).' },
+        project_id: { type: 'string', description: 'Project ID (required for list and create).' },
+        run_id: { type: 'string', description: 'Clone run ID (required for update_node).' },
+        source_url: { type: 'string', description: 'Source winning video URL (TikTok, Instagram, Facebook, Douyin, YouTube).' },
+        source_title: { type: 'string', description: 'Display title for the source winning clip.' },
+        source_thumb_url: { type: 'string', description: 'Optional thumbnail URL for node 01.' },
+        product_url: { type: 'string', description: 'Product landing page URL.' },
+        product_name: { type: 'string', description: 'Product name for S0 lock.' },
+        clone_count: { type: 'integer', description: 'Number of video clones (1-10).' },
+        hook_variants: { type: 'integer', description: 'Number of fresh hooks to test (0-10).' },
+        video_model_id: { type: 'string', description: 'Video model ID (e.g. gemini-omni-1.2-flash, minimax-h3, seedance-2.5).' },
+        voice_preset: { type: 'string', description: 'VieNeu-TTS voice preset (default Thục Đoan).' },
+        explainer_style_id: { type: 'string', description: 'Optional Explainer YouTube style ID.' },
+        node_key: { type: 'string', description: 'Node key to patch on update_node (analyze, character, keyframes, video_clips, assemble_sub, final_clone).' },
+        node_patch: { type: 'object', description: 'Fields to merge into the target node.' },
+        status: { type: 'string', enum: ['queued', 'running', 'done', 'failed', 'cancelled'], description: 'Run status on update_node.' },
+        progress_label: { type: 'string', description: 'Human-readable progress status.' },
+        final_video_id: { type: 'string', description: 'Ready edited_video_deliverables ID for node 08.' },
+        final_video_url: { type: 'string', description: 'Stream URL for node 08.' },
+        baseUrl: { type: 'string' }
+      }
+    }
+  },
+  {
+    name: 'chl_search_explainer_styles',
+    description: 'Search the 132 MIT-licensed Three.js/Canvas YouTube Explainer Video styles from doorlessai/explainer-video (Vox, Kurzgesagt, Fern, 3Blue1Brown, TED-Ed, Alan Becker across 8 stations, 16:9 and 9:16).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        station: { type: 'string', description: 'Filter by station ID (e.g. 01-product-launch, 02-viral-shorts, 06-science-3d) or all.' },
+        query: { type: 'string', description: 'Search keyword (e.g. vox, kurzgesagt, 3blue1brown, fern, cutaway, map, chart).' },
+        aspect: { type: 'string', enum: ['16:9', '9:16', ''], description: 'Optional aspect ratio filter.' },
+        limit: { type: 'integer', description: 'Maximum styles to return (1-132, default 24).' }
       }
     }
   }
@@ -1197,11 +1241,83 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         action,
         templateId: args?.template_id ?? args?.templateId,
         voicePreset: args?.voice_preset ?? args?.voicePreset,
+        explainerStyleId: args?.explainer_style_id ?? args?.explainerStyleId,
         demoVideoId: args?.demo_video_id ?? args?.demoVideoId,
         targetChainDurationS: args?.target_chain_duration_s ?? args?.targetChainDurationS,
         queueJob: Boolean(args?.queue_job ?? args?.queueJob)
       }
     });
+  }
+
+  if (name === 'chl_video_clone_run') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const action = String(args?.action || 'list').trim().toLowerCase();
+    if (action === 'list') {
+      const projectId = String(args?.project_id || args?.projectId || '').trim();
+      if (!projectId) throw new Error('project_id is required for list.');
+      return await callHookLabApi(
+        fetchImpl,
+        base,
+        `/api/integrations/mcp/video-clone?projectId=${encodeURIComponent(projectId)}`,
+        { method: 'GET', token }
+      );
+    }
+    if (action === 'create') {
+      const projectId = String(args?.project_id || args?.projectId || '').trim();
+      if (!projectId) throw new Error('project_id is required for create.');
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/video-clone', {
+        method: 'POST',
+        token,
+        body: {
+          projectId,
+          sourceUrl: args?.source_url ?? args?.sourceUrl,
+          sourceTitle: args?.source_title ?? args?.sourceTitle,
+          sourceThumbUrl: args?.source_thumb_url ?? args?.sourceThumbUrl,
+          productUrl: args?.product_url ?? args?.productUrl,
+          productName: args?.product_name ?? args?.productName,
+          cloneCount: args?.clone_count ?? args?.cloneCount ?? 1,
+          hookVariants: args?.hook_variants ?? args?.hookVariants ?? 3,
+          videoModelId: args?.video_model_id ?? args?.videoModelId ?? 'gemini-omni-1.2-flash',
+          voicePreset: args?.voice_preset ?? args?.voicePreset ?? 'Thục Đoan',
+          explainerStyleId: args?.explainer_style_id ?? args?.explainerStyleId ?? null
+        }
+      });
+    }
+    if (action === 'update_node') {
+      const runId = String(args?.run_id || args?.runId || '').trim();
+      if (!runId) throw new Error('run_id is required for update_node.');
+      return await callHookLabApi(
+        fetchImpl,
+        base,
+        `/api/integrations/mcp/video-clone/${encodeURIComponent(runId)}/nodes`,
+        {
+          method: 'POST',
+          token,
+          body: {
+            nodeKey: args?.node_key ?? args?.nodeKey,
+            nodePatch: args?.node_patch ?? args?.nodePatch,
+            status: args?.status,
+            progressLabel: args?.progress_label ?? args?.progressLabel,
+            finalVideoId: args?.final_video_id ?? args?.finalVideoId,
+            finalVideoUrl: args?.final_video_url ?? args?.finalVideoUrl
+          }
+        }
+      );
+    }
+    throw new Error(`Invalid chl_video_clone_run action: ${action}`);
+  }
+
+  if (name === 'chl_search_explainer_styles') {
+    return {
+      ok: true,
+      ...searchExplainerStyles({
+        station: args?.station || 'all',
+        query: args?.query || '',
+        aspect: args?.aspect || '',
+        limit: Number(args?.limit || 24)
+      })
+    };
   }
 
   throw new Error(`Unknown tool: ${name}`);
