@@ -15,6 +15,16 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.39.1] — 2026-12-19
+
+- **Upgraded `C01` Hero Deliverable to Real 3D Motion Graphics (`HyperFrames 0.8.78` + `Three.js WebGL` + `video-motion-715:G203` + TikReel Word-by-Word Karaoke · `45/50 SHIP` · `\$0` API)**:
+  - Replaced flat FFmpeg `drawtext` cut with a genuine hardware-GPU-rendered `HyperFrames 0.8.78` (`444` frames, `1080×1920 @ 30fps`, `14.9s`, `3.46 MB`) 3-act commercial:
+    1. **Act 1 (`0.0–5.5s`):** Live sunlit macro tomato glide + deterministic WebGL golden bokeh motes + word-by-word kinetic TikReel karaoke captions (`karaoke-captions.js` `LESSON-09`) synced to real Vietnamese neural female VO (`vi-VN-HoaiMyNeural`) & real ASMR bristle audio.
+    2. **Act 2 (`5.5–11.3s`):** Real **Three.js WebGL 3D Product Composite Stage** (`product-composite-video`) mounting the real official `TM-SUONGMEM-PRO` transparent RGBA cutout (`Bamboo Bath Brush 1.png`) + contact shadow + 16-tap Golden-Angle Depth-of-Field shader + diagonal sunlit sweep shader + clean **`video-motion-715:G203` Circular Magnifying Inspection Loupe** + 3D-projected rotating SVG reticles & animated elbow callouts with live count-up (`0.00→0.08 mm` & `0→40 cm`, pointing directly to the braided jute grip, `CÁN TRE TỰ NHIÊN LIỀN KHỐI`).
+    3. **Act 3 (`11.3–14.9s`):** Smooth sunlit dissolve into the official 2-prop skylight `SƯƠNG MỀM` Hero Endcard + masked `Fraunces` editorial headline reveal + animated hairline + **3D perspective-flipped frosted glass CTA pill (`rotateX(-86deg→0deg)` + diagonal sheen)** + 8 synced tactile SFX (`sfx_synth.py`) mastered to **`-14.0 LUFS / TP -1.4 dBFS`** (`0` black/freeze).
+  - **2 Additional Blind Audit Rounds (`R3 → R4`)**: Round 3 caught 4 safe-zone edge overlaps on 2-line karaoke/top pill, blurry loupe micro-text, `5.55s` transition gap, and `"SẤY"` truth drift (`41/50 FIX` + `Kongming FIX_REQUIRED`) → fixed all 6 defects → **Round 4 approved at `✅ SHIP 45/50` (`ARC 9 · SEAM 9 · TEXT-LAYER 9 · BRAND-FIT 9 · CRAFT 9`, `0/5` Lỗi-Tử) + `Kongming PASS (6/6)`**.
+  - Uploaded via MCP `#31 chl_upload_edited_video` + submitted Round 4 verdict via MCP `#34 chl_submit_cd_review`, verified live `HTTP 206` streaming & live authenticated browser playback.
+
 ## [0.39.0] — 2026-12-19
 
 - **Blind Creative Director Approval Gate (`creative-taste-engine` Loại 4 Rubric + Kongming Product Truth) & Single-Concept End-to-End Commercial (`C01`) (`cloudflare/migrations/0023_edited_video_cd_gate.sql`, `cloudflare/edited-video-api.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `scripts/test-edited-videos.mjs`)**:
