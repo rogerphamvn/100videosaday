@@ -36,6 +36,7 @@ db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0014_agent_bridg
 db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0022_edited_video_deliverables.sql'), 'utf8'));
 db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0023_edited_video_cd_gate.sql'), 'utf8'));
 db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0024_video_production_stages.sql'), 'utf8'));
+db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0025_video_clone_studio.sql'), 'utf8'));
 db.prepare(
   'INSERT INTO production_projects (id, name, product, market, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
 ).run('proj_test_vid', 'Tinh Mơ Sương Mềm', 'Cây chà lưng', 'VN', 1700000000, 1700000000);
@@ -56,12 +57,14 @@ const mcpDeps = {
 assert.equal((await worker.fetch(new Request('https://studio.example/api/edited-videos?projectId=proj_test_vid'), env)).status, 401);
 assert.equal((await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos?projectId=proj_test_vid'), env)).status, 401);
 
-// 2. Verify MCP tools #31-#35 exist and upload a real multi-chunk binary file (> 600 KiB -> 2 chunks)
-assert.equal(TOOLS.length, 35);
+// 2. Verify MCP tools #31-#37 exist and upload a real multi-chunk binary file (> 600 KiB -> 2 chunks)
+assert.equal(TOOLS.length, 37);
 assert.ok(TOOLS.some((t) => t.name === 'chl_upload_edited_video'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_list_edited_videos'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_submit_cd_review'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_video_production_flow'));
+assert.ok(TOOLS.some((t) => t.name === 'chl_video_clone_run'));
+assert.ok(TOOLS.some((t) => t.name === 'chl_search_explainer_styles'));
 
 const tmpMp4 = join(tmpdir(), `chl_test_master_${Date.now()}.mp4`);
 const payloadBytes = Buffer.alloc(650 * 1024);
@@ -267,7 +270,30 @@ try {
   assert.equal(flowGetRpc.result.isError, undefined, flowGetRpc.result.content?.[0]?.text);
   const flowGet = JSON.parse(flowGetRpc.result.content[0].text);
   assert.equal(flowGet.stage1Versions.length, 4, 'Stage 1 must offer 4 curated template reference versions');
-  assert.equal(flowGet.voiceCatalog.length, 4, 'Stage 1 must offer 4 VieNeu-TTS 48kHz TVC voices');
+  assert.equal(flowGet.voiceCatalog.length, 7, 'Stage 1 must offer 7 VieNeu-TTS 48kHz TVC voices (4 female + 3 male)');
+  assert.equal(flowGet.voiceCatalog.filter((v) => v.gender === 'female').length, 4, 'Must include 4 female TVC voices');
+  assert.equal(flowGet.voiceCatalog.filter((v) => v.gender === 'male').length, 3, 'Must include 3 male TVC voices (Hải Đăng, Adam, Quang Sơn)');
+  assert.equal(flowGet.explainerMeta.totalStyles, 132, 'Must expose 132 MIT YouTube Explainer styles metadata');
+
+  // Verify revoice_demo queues a real video_revoice Antigravity job
+  const revoiceRpc = await handleJsonRpc({
+    id: 45,
+    method: 'tools/call',
+    params: {
+      name: 'chl_video_production_flow',
+      arguments: {
+        project_id: 'proj_test_vid',
+        concept_id: 'C02',
+        action: 'revoice_demo',
+        voice_preset: 'Hải Đăng',
+        demo_video_id: 'evid_test_master_01'
+      }
+    }
+  }, mcpDeps);
+  assert.equal(revoiceRpc.result.isError, undefined, revoiceRpc.result.content?.[0]?.text);
+  const revoiceData = JSON.parse(revoiceRpc.result.content[0].text);
+  assert.ok(revoiceData.queuedJobId && revoiceData.queuedJobId.startsWith('revoice_'), 'revoice_demo must enqueue a revoice job');
+  assert.equal(revoiceData.flow.selectedVoicePreset, 'Hải Đăng');
 
   const stage1Rpc = await handleJsonRpc({
     id: 5,
@@ -326,8 +352,87 @@ try {
   const stage3Data = JSON.parse(stage3PlanRpc.result.content[0].text);
   assert.equal(stage3Data.flow.chainPlan.clipCount, 4, '60s chain must produce 4 synchronized 15s clips');
   assert.ok(stage3Data.queuedJobId && stage3Data.queuedJobId.startsWith('chain_'), 'plan_chain with queue_job=true must enqueue antigravity job');
+
+  // 10. Verify 8-Node Winning Video Clone Studio API & MCP Tool #36 (chl_video_clone_run)
+  assert.equal((await worker.fetch(new Request('https://studio.example/api/video-clone?projectId=proj_test_vid'), env)).status, 401);
+  const cloneListRpc = await handleJsonRpc({
+    id: 8,
+    method: 'tools/call',
+    params: { name: 'chl_video_clone_run', arguments: { action: 'list', project_id: 'proj_test_vid' } }
+  }, mcpDeps);
+  assert.equal(cloneListRpc.result.isError, undefined, cloneListRpc.result.content?.[0]?.text);
+  const cloneList = JSON.parse(cloneListRpc.result.content[0].text);
+  assert.ok(cloneList.runs.length >= 1, 'Clone Studio must auto-seed showcase 8-node run for project');
+  assert.equal(cloneList.runs[0].nodes.length, 8, 'Each clone run must contain all 8 pipeline nodes');
+
+  const cloneCreateRpc = await handleJsonRpc({
+    id: 9,
+    method: 'tools/call',
+    params: {
+      name: 'chl_video_clone_run',
+      arguments: {
+        action: 'create',
+        project_id: 'proj_test_vid',
+        source_url: 'https://www.facebook.com/reel/1523611069683029',
+        source_title: 'FB Reel Winning Test',
+        product_name: 'Sương Mềm Pro',
+        clone_count: 2,
+        hook_variants: 4,
+        video_model_id: 'gemini-omni-1.2-flash',
+        voice_preset: 'Hải Đăng'
+      }
+    }
+  }, mcpDeps);
+  assert.equal(cloneCreateRpc.result.isError, undefined, cloneCreateRpc.result.content?.[0]?.text);
+  const cloneCreated = JSON.parse(cloneCreateRpc.result.content[0].text);
+  assert.equal(cloneCreated.run.sourcePlatform, 'facebook');
+  assert.equal(cloneCreated.run.cloneCount, 2);
+  assert.equal(cloneCreated.run.hookVariants, 4);
+  assert.equal(cloneCreated.run.voicePreset, 'Hải Đăng');
+  assert.ok(cloneCreated.queuedJobId && cloneCreated.queuedJobId.startsWith('clonejob_'));
+
+  const clonePatchRpc = await handleJsonRpc({
+    id: 10,
+    method: 'tools/call',
+    params: {
+      name: 'chl_video_clone_run',
+      arguments: {
+        action: 'update_node',
+        run_id: cloneCreated.run.id,
+        node_key: 'final_clone',
+        node_patch: { status: 'done', metric: 'CD 45/50 SHIP' },
+        status: 'done',
+        progress_label: '8/8 node · Hoàn tất',
+        final_video_id: 'evid_test_master_01',
+        final_video_url: '/api/edited-videos/evid_test_master_01/stream'
+      }
+    }
+  }, mcpDeps);
+  assert.equal(clonePatchRpc.result.isError, undefined, clonePatchRpc.result.content?.[0]?.text);
+  const clonePatched = JSON.parse(clonePatchRpc.result.content[0].text);
+  assert.equal(clonePatched.run.status, 'done');
+  assert.equal(clonePatched.run.finalVideoId, 'evid_test_master_01');
+
+  // 11. Verify 132 MIT YouTube Explainer Styles API & MCP Tool #37 (chl_search_explainer_styles)
+  const expRpc = await handleJsonRpc({
+    id: 11,
+    method: 'tools/call',
+    params: { name: 'chl_search_explainer_styles', arguments: { query: 'Vox', limit: 10 } }
+  }, mcpDeps);
+  assert.equal(expRpc.result.isError, undefined, expRpc.result.content?.[0]?.text);
+  const expData = JSON.parse(expRpc.result.content[0].text);
+  assert.equal(expData.meta.totalStyles, 132);
+  assert.equal(expData.stations.length, 8);
+  assert.ok(expData.totalMatched >= 1, 'Search for Vox must match >= 1 style');
+
+  const expHttpRes = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/explainer-styles?q=Kurzgesagt', {
+    headers: { Authorization: `Bearer ${TEST_TOKEN}` }
+  }), env);
+  assert.equal(expHttpRes.status, 200);
+  const expHttpData = await expHttpRes.json();
+  assert.ok(expHttpData.totalMatched >= 1, 'HTTP search for Kurzgesagt must match >= 1 style');
 } finally {
   try { unlinkSync(tmpMp4); } catch {}
 }
 
-console.log('EDITED VIDEO DELIVERABLES + RANGE STREAMING + 3-STAGE PRODUCTION FLOW TESTS PASSED');
+console.log('EDITED VIDEO + 7 VIENEU VOICES + 3-STAGE FLOW + 8-NODE CLONE STUDIO + 132 EXPLAINER STYLES TESTS PASSED');

@@ -276,6 +276,7 @@ export const VIENEU_TVC_VOICES = Object.freeze([
   {
     id: 'ngoc_huyen',
     presetName: 'Ngọc Huyền',
+    gender: 'female',
     label: '⭐ Ngọc Huyền — Nữ Bắc · TVC Tự Nhiên',
     region: 'Miền Bắc',
     tone: 'Ấm áp, tự nhiên, nhả chữ TVC cao cấp (Khuyên dùng cho Tinh Mơ)',
@@ -286,6 +287,7 @@ export const VIENEU_TVC_VOICES = Object.freeze([
   {
     id: 'truc_ly',
     presetName: 'Trúc Ly',
+    gender: 'female',
     label: '⭐ Trúc Ly — Nữ Bắc · Sáng Năng Động',
     region: 'Miền Bắc',
     tone: 'Tươi sáng, bắt tai 0–3s hook TikTok/Reels, nhịp nhanh tự nhiên',
@@ -296,6 +298,7 @@ export const VIENEU_TVC_VOICES = Object.freeze([
   {
     id: 'thuc_doan',
     presetName: 'Thục Đoan',
+    gender: 'female',
     label: 'Thục Đoan — Nữ Nam · Dịu Ấm Spa',
     region: 'Miền Nam',
     tone: 'Dịu nhẹ, kể chuyện gần gũi, rất hợp skincare / bodycare thư giãn',
@@ -306,10 +309,44 @@ export const VIENEU_TVC_VOICES = Object.freeze([
   {
     id: 'thuy_dung',
     presetName: 'Thùy Dung',
+    gender: 'female',
     label: '⭐ Thùy Dung — Nữ Nam · Chuẩn Nét TVC',
     region: 'Miền Nam',
     tone: 'Rõ chữ, nhấn thông số & giá 139k dứt khoát kiểu quảng cáo chốt đơn',
     sampleUrl: '/voice-samples/vieneu_thuy_dung.mp3',
+    sampleRateHz: 48000,
+    recommended: false
+  },
+  {
+    id: 'hai_dang',
+    presetName: 'Hải Đăng',
+    gender: 'male',
+    label: '⭐ Hải Đăng — Nam Bắc · TVC Trầm Ấm Tin Cậy',
+    region: 'Miền Bắc',
+    tone: 'Giọng nam quảng cáo trầm ấm, chuyên gia review & phân tích thông số',
+    sampleUrl: '/voice-samples/vieneu_hai_dang.mp3',
+    sampleRateHz: 48000,
+    recommended: false
+  },
+  {
+    id: 'adam',
+    presetName: 'Adam',
+    gender: 'male',
+    label: '⭐ Adam — Nam Nam · TVC Năng Động Hiện Đại',
+    region: 'Miền Nam',
+    tone: 'Nam miền Nam trẻ trung, năng lượng cao, hợp hook so sánh & chốt đơn nhanh',
+    sampleUrl: '/voice-samples/vieneu_adam.mp3',
+    sampleRateHz: 48000,
+    recommended: false
+  },
+  {
+    id: 'quang_son',
+    presetName: 'Quang Sơn',
+    gender: 'male',
+    label: '⭐ Quang Sơn — Nam Trung · Tự Nhiên Rõ Chữ',
+    region: 'Miền Trung',
+    tone: 'Giọng nam miền Trung chân thật, tạo độ tin cậy cao cho video kể chuyện & explainer',
+    sampleUrl: '/voice-samples/vieneu_quang_son.mp3',
     sampleRateHz: 48000,
     recommended: false
   }

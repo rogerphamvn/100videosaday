@@ -7,6 +7,7 @@ import { handleCloneBlueprints } from './clone-blueprint-api.mjs';
 import { handleBrandPerformancePlan } from './rnd-performance-api.mjs';
 import { handleGoldenPrompts } from './golden-prompt-api.mjs';
 import { handleEditedVideos } from './edited-video-api.mjs';
+import { handleVideoClone } from './video-clone-api.mjs';
 import { advanceCloudPipelines, handleCloudPipeline } from './cloud-pipeline.mjs';
 import { handleAgentBridge } from './agent-bridge.mjs';
 import { advanceAutopilot, handleAutopilot } from './autopilot.mjs';
@@ -61,6 +62,7 @@ const PRIVATE_ASSETS = new Map([
   ['/motion-stage.js', '/motion-stage.js'],
   ['/rust-motion-engine.wasm', '/rust-motion-engine.wasm'],
   ['/deliverables-export.js', '/deliverables-export.js'],
+  ['/video-clone-canvas.js', '/video-clone-canvas.js'],
   ['/brand-performance-ui.js', '/brand-performance-ui.js'],
   ['/', '/index.html'],
   ['/index.html', '/index.html'],
@@ -496,6 +498,11 @@ async function handleApi(request, env, pathname) {
     if (auth.error) return auth.error;
     return applyBaseHeaders(await handleEditedVideos(request, env, auth.authMode, pathname));
   }
+  if (pathname === '/api/integrations/mcp/video-clone' || pathname.startsWith('/api/integrations/mcp/video-clone/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleVideoClone(request, env, auth.authMode, pathname));
+  }
   if (pathname === '/api/integrations/mcp/projects' || pathname === '/api/integrations/mcp/concept-pack' || pathname === '/api/integrations/mcp/media' || pathname.startsWith('/api/integrations/mcp/media/')) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
@@ -639,6 +646,11 @@ async function handleApi(request, env, pathname) {
     if (!session) return json({ error: 'authentication_required' }, 401);
     if (!['GET', 'HEAD', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
     return applyBaseHeaders(await handleEditedVideos(request, env, 'session_ui', pathname));
+  }
+  if (pathname === '/api/video-clone' || pathname.startsWith('/api/video-clone/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleVideoClone(request, env, 'session_ui', pathname));
   }
   if (pathname === '/api/workflow' || pathname.startsWith('/api/workflow/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
