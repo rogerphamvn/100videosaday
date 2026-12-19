@@ -1468,34 +1468,57 @@
     ].join("\n");
   }
 
-  async function loadCloneData(force = false) {
+  async function loadCloneData(force = false, opts = {}) {
     const projectId = state.projectId || new URLSearchParams(location.search).get("projectId") || "";
     if (!projectId) return;
     if (state.cloneLoading && !force) return;
     state.cloneLoading = true;
     state.cloneError = "";
+    if (force && !opts.silent) {
+      state.cloneActionMessage = "⏳ Đang quét lại 4 nền tảng & chấm Fit Score theo chuẩn Tương tác Cao / Mega Viral…";
+      state.cloneActionTone = "";
+      if (state.data) render();
+    }
     try {
-      const res = await fetch(`/api/integrations/mcp/clone-blueprints?projectId=${encodeURIComponent(projectId)}`, {
-        credentials: "same-origin"
+      const bust = force ? `&t=${Date.now()}` : "";
+      const res = await fetch(`/api/integrations/mcp/clone-blueprints?projectId=${encodeURIComponent(projectId)}${bust}`, {
+        credentials: "same-origin",
+        cache: "no-store"
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = await res.json();
       if (payload?.ok) {
         state.cloneRecommendations = payload.recommendations || null;
         state.cloneBlueprints = asArray(payload.blueprints);
-        if (!state.selectedCloneKey) {
+        const stillExists = state.selectedCloneKey && (
+          state.cloneBlueprints.some((b) => `${b.sourcePlatform}:${b.sourceAdId}` === state.selectedCloneKey)
+          || asArray(state.cloneRecommendations?.recommendedAds).some((r) => `${r.platform}:${r.ad_id}` === state.selectedCloneKey)
+        );
+        if (!stillExists) {
           const firstBp = state.cloneBlueprints[0];
           const firstRec = asArray(state.cloneRecommendations?.recommendedAds)[0];
           if (firstBp) {
             state.selectedCloneKey = `${firstBp.sourcePlatform}:${firstBp.sourceAdId}`;
+            state.selectedCloneAd = null;
           } else if (firstRec) {
             state.selectedCloneKey = `${firstRec.platform}:${firstRec.ad_id}`;
             state.selectedCloneAd = firstRec;
           }
         }
+        if (force && !opts.silent) {
+          const ef = state.cloneRecommendations?.engagementFilter || {};
+          const nowStr = new Date().toLocaleTimeString("vi-VN");
+          const recCount = asArray(state.cloneRecommendations?.recommendedAds).length;
+          state.cloneActionMessage = `✅ Đã chấm lại Fit Score lúc ${nowStr} — chọn ${recCount} ad Tương tác Cao / Mega Viral (đã tự động lọc bỏ ${ef.rejectedLowEngagement || 0} bài tương tác thấp / ẩn like).`;
+          state.cloneActionTone = "ok";
+        }
       }
     } catch (err) {
       state.cloneError = err?.message || "Chưa tải được dữ liệu đề xuất Clone.";
+      if (force && !opts.silent) {
+        state.cloneActionMessage = `⛔ Chấm lại Fit Score thất bại: ${state.cloneError}`;
+        state.cloneActionTone = "err";
+      }
     } finally {
       state.cloneLoading = false;
       if (state.data) render();
@@ -1505,7 +1528,7 @@
   async function deployCloneBlueprint(bpId) {
     if (!bpId || state.cloneActionBusy) return;
     state.cloneActionBusy = true;
-    state.cloneActionMessage = "Đang kiểm AHMC Skill Gate & Deploy vào Concept Studio…";
+    state.cloneActionMessage = "⏳ Đang kiểm AHMC Skill Gate (Pass E++ & Product Truth S0) & Deploy vào Concept Studio…";
     state.cloneActionTone = "";
     render();
     try {
@@ -1517,11 +1540,12 @@
       });
       const out = await res.json().catch(() => ({}));
       if (!res.ok || !out.ok) {
-        throw new Error(out.message || out.error || `HTTP ${res.status}`);
+        const gateErrs = asArray(out?.gate?.errors).slice(0, 3).join(" | ");
+        throw new Error(gateErrs ? `${out.message || out.error}: ${gateErrs}` : (out.message || out.error || `HTTP ${res.status}`));
       }
       state.cloneActionMessage = `✅ Đã Deploy 100% Clone Blueprint thành Final Concept ${out.deployedConceptId} (AHMC Gate PASS · Pack ${out.packId}).`;
       state.cloneActionTone = "ok";
-      await loadCloneData(true);
+      await loadCloneData(true, { silent: true });
       // Refresh active workflow snapshot so 10-Concept Studio & Social Plan show the new concept immediately
       if (state.projectId) {
         try {
@@ -1612,13 +1636,27 @@
       el("p", "", "Agent Team đọc dữ liệu 4 nền tảng (TikTok VN · Douyin · IG Reels · FB Reels) + ảnh nguồn thật S0 → chấm Fit Score → bóc tách từng frame/scene → khóa S0 & Deploy thành Final Concept đạt AHMC Gate.")
     );
     const headBtns = el("div", "ar-actions-row");
-    const refreshBtn = el("button", "ar-btn", state.cloneLoading ? "Đang phân tích…" : "↻ Chấm lại Fit Score");
+    const refreshBtn = el("button", "ar-btn is-primary", state.cloneLoading ? "⏳ Đang chấm lại…" : "↻ Chấm lại Fit Score");
     refreshBtn.type = "button";
+    refreshBtn.dataset.arRefreshFit = "1";
     refreshBtn.disabled = state.cloneLoading;
     refreshBtn.addEventListener("click", () => loadCloneData(true));
     headBtns.append(refreshBtn);
     head.append(titleWrap, headBtns);
     card.append(head);
+
+    // Viral Engagement Quality Gate Transparency Bar
+    const ef = state.cloneRecommendations?.engagementFilter;
+    if (ef) {
+      const gateBar = el("div", "ar-note-banner");
+      const gateText = el("div");
+      gateText.append(
+        el("strong", "", `🔥 Viral Engagement Gate ĐANG BẬT (${ef.megaViralCount || 0} MEGA VIRAL · ${ef.highViralCount || 0} HIGH VIRAL · đã loại ${ef.rejectedLowEngagement || 0} bài tương tác thấp): `),
+        document.createTextNode("Chỉ chấm điểm & đề xuất bài có tương tác cao thật công khai (TikTok VN & Douyin ≥ 10.000 likes · IG Reels & FB Reels ≥ 5.000 likes). Mọi bài ẩn like hoặc tương tác thấp (như IG Reel 15 cmt) đều bị chặn tự động.")
+      );
+      gateBar.append(gateText);
+      card.append(gateBar);
+    }
 
     if (state.cloneActionMessage) {
       card.append(el("div", `ar-import-status${state.cloneActionTone === "ok" ? " is-ok" : state.cloneActionTone === "err" ? " is-err" : ""}`, state.cloneActionMessage));
@@ -1658,11 +1696,16 @@
 
     const combinedItems = [];
     const seenKeys = new Set();
-    // Saved blueprints first so analyzed/deployed ones are front-and-center
+    // Saved blueprints first (ONLY high-engagement verified blueprints!)
     state.cloneBlueprints.forEach((bp) => {
       const key = `${bp.sourcePlatform}:${bp.sourceAdId}`;
       seenKeys.add(key);
       const recMatch = recAds.find((r) => `${r.platform}:${r.ad_id}` === key);
+      const bpLike = Number(bp.engagement?.likes || bp.blueprint?.source_ad?.like || recMatch?.like || 0);
+      const bpViews = Number(bp.engagement?.views || bp.blueprint?.source_ad?.views || recMatch?.views || 0);
+      const bpTier = bp.engagement?.tier || recMatch?.engagement_tier || (bpLike >= 25000 ? "mega_viral" : "high_viral");
+      const bpTierLabel = bp.engagement?.tierLabel || recMatch?.engagement_label || (bpTier === "mega_viral" ? "🔥 MEGA VIRAL" : "⚡ HIGH VIRAL");
+      const bpEngProof = bp.engagement?.engagementProof || recMatch?.engagement_proof || (bpLike > 0 ? `❤️ ${formatNumber(bpLike)} likes` : "");
       combinedItems.push({
         key,
         ad_id: bp.sourceAdId,
@@ -1672,7 +1715,12 @@
         primary_angle_id: bp.sourceAngleId,
         fit_score: bp.fitScore || recMatch?.fit_score || 90,
         win_index: bp.blueprint?.source_ad?.win_index || recMatch?.win_index || 0,
-        why_it_fits: recMatch?.why_it_fits || [bp.blueprint?.product_fit?.why_cloneable].filter(Boolean),
+        like: bpLike,
+        views: bpViews,
+        engagement_tier: bpTier,
+        engagement_label: bpTierLabel,
+        engagement_proof: bpEngProof,
+        why_it_fits: recMatch?.why_it_fits || [bpEngProof, bp.blueprint?.product_fit?.why_cloneable].filter(Boolean),
         s0_evidence_used: bp.blueprint?.product_fit?.s0_truth_mapping || recMatch?.s0_evidence_used || [],
         blueprint: bp
       });
@@ -1717,6 +1765,12 @@
         el("span", "ar-pill is-full", `Fit ${item.fit_score}/100`),
         el("span", "ar-tag", item.primary_angle_id || "A9")
       );
+      if (item.like > 0 || item.engagement_label) {
+        const engTxt = item.like > 0
+          ? `${item.engagement_tier === "mega_viral" ? "🔥" : "⚡"} ${formatNumber(item.like)} likes`
+          : item.engagement_label;
+        badges.append(el("span", `ar-pill ${item.engagement_tier === "mega_viral" ? "is-full" : "is-partial"}`, engTxt));
+      }
       if (item.blueprint?.status === "deployed") {
         badges.append(el("span", "ar-pill is-full", `✅ Deployed → ${item.blueprint.deployedConceptId}`));
       } else if (item.blueprint) {
@@ -1750,6 +1804,7 @@
       badgeHost.append(
         el("span", `ar-platform-pill ${pMeta.badgeClass}`, pMeta.label),
         el("span", "ar-pill is-full", `Fit ${bpWrap.fitScore}/100`),
+        activeItem.like > 0 ? el("span", "ar-pill is-full", `${activeItem.engagement_tier === "mega_viral" ? "🔥 MEGA VIRAL" : "⚡ HIGH VIRAL"} · ❤️ ${formatNumber(activeItem.like)} likes`) : el("span", "ar-pill is-partial", "⚡ Viral Đã Kiểm"),
         el("span", "ar-pill", `${asArray(bp.scenes).length} scenes · ${bp.source_ad?.duration_s || 22}s`),
         el("span", `ar-pill ${bpWrap.status === "deployed" ? "is-full" : "is-partial"}`, bpWrap.status === "deployed" ? `✅ Đã Deploy → ${bpWrap.deployedConceptId}` : "🧪 Sẵn sàng Deploy AHMC")
       );
@@ -1907,17 +1962,17 @@
     head.append(headText, headMeta);
     root.append(head);
 
-    // 1.2 Latest Studio Update Quick-Jump Bar (so users never hunt for Edited Long Videos, 12 TikReel Templates, or Muse Prompts)
+    // 1.2 Latest Studio Update Quick-Jump Bar
     const latestBar = el("div", "ar-latest-bar");
     const latestCopy = el("div", "ar-latest-copy");
     latestCopy.append(
-      el("span", "ar-pill is-full", "✨ Cập nhật mới nhất · v0.38.1"),
-      el("strong", "", "2 Clip Dài Auto-Edit (34.6s & 30.1s · -14.4 LUFS) · 12 Mẫu Video TikReel · 126 Prompt Muse chống nhựa AI")
+      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.42.0 · Viral Gate ON"),
+      el("strong", "", `Radar lọc cứng tương tác cao (${data.meta?.captured_at || "2026-12-20"}) · 7 Giọng VieNeu-TTS · Canvas 8-Node Clone · 132 Style YouTube`)
     );
-    const jumpBtn = el("button", "ar-btn is-primary", "🎬 Mở Xem Clip Dài & 12 Mẫu TikReel →");
+    const jumpBtn = el("button", "ar-btn is-primary", "🧬 Mở Canvas 8-Node & 7 Giọng VieNeu →");
     jumpBtn.type = "button";
     jumpBtn.addEventListener("click", () => {
-      const navBtn = document.querySelector('[data-sv-nav="export"], [data-view-tab="export"]');
+      const navBtn = document.querySelector('[data-studio-view-btn="export"], [data-sv-nav="export"], [data-view-tab="export"]');
       if (navBtn) {
         navBtn.click();
       } else {
@@ -2363,6 +2418,11 @@
         topPart.append(el("p", "ar-ad-title", ad.title || `Ad #${ad.id}`));
         const tags = el("div", "ar-ad-tags");
         tags.append(el("span", `ar-platform-pill ${pMeta.badgeClass}`, pMeta.shortLabel));
+        if (ad.engagement_tier === "mega_viral" || Number(ad.like || 0) >= 50000) {
+          tags.append(el("span", "ar-pill is-full", "🔥 MEGA VIRAL"));
+        } else if (Number(ad.like || 0) >= 5000) {
+          tags.append(el("span", "ar-pill is-partial", "⚡ HIGH VIRAL"));
+        }
         tags.append(el("span", "ar-tag", ad.industry || "Khác"));
         asArray(ad.pos).forEach((code) => tags.append(el("span", "ar-tag", code)));
         topPart.append(tags);
