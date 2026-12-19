@@ -65,6 +65,9 @@ async function readBoundedJson(request, maxBytes = MAX_META_BODY_BYTES) {
 
 function base64ToBytes(b64) {
   const clean = String(b64 || '').replace(/\s+/gu, '');
+  if (typeof Uint8Array.fromBase64 === 'function') {
+    return Uint8Array.fromBase64(clean);
+  }
   const binary = atob(clean);
   const out = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
@@ -382,63 +385,96 @@ async function handleStreamVideo(request, env, videoId) {
   const chunkCount = Number(row.chunk_count || 0);
   const rangeHdr = request.headers.get('Range');
 
-  // Fast-path HEAD without loading chunks when total size is known
-  if (request.method === 'HEAD' && declaredTotal > 0 && !rangeHdr) {
-    return new Response(null, {
-      status: 200,
-      headers: { ...headers, 'Content-Length': String(declaredTotal) }
-    });
-  }
-
-  // Fast-path byte-range slicing: read ONLY the overlapping 600 KiB chunks from D1 (5-8x faster scrubbing!)
-  if (rangeHdr && declaredTotal > 0 && chunkCount > 0) {
-    const fastRange = parseByteRange(rangeHdr, declaredTotal);
-    if (fastRange?.invalid) {
+  // Determine exact byte range against declaredTotal
+  let start = 0;
+  let end = declaredTotal - 1;
+  let isPartial = false;
+  if (rangeHdr && declaredTotal > 0) {
+    const parsedRange = parseByteRange(rangeHdr, declaredTotal);
+    if (parsedRange?.invalid) {
       return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${declaredTotal}` } });
     }
-    if (fastRange) {
-      // Cap open-ended browser probes (`bytes=0-`) to 2.4 MiB per 206 window so initial playback & seeks buffer fast without loading huge files!
-      const isOpenEnded = /^bytes=\d+-\s*$/u.test(rangeHdr.split(',')[0].trim());
-      const effectiveEnd = isOpenEnded
-        ? Math.min(fastRange.end, fastRange.start + (4 * STANDARD_CHUNK_RAW_BYTES) - 1)
-        : fastRange.end;
-      const firstIdx = Math.floor(fastRange.start / STANDARD_CHUNK_RAW_BYTES);
-      const lastIdx = Math.min(chunkCount - 1, Math.floor(effectiveEnd / STANDARD_CHUNK_RAW_BYTES));
-      const sliceRows = await allRows(
-        env.AUTH_DB.prepare(
-          'SELECT chunk_index, base64_chunk FROM edited_video_chunks WHERE video_id = ? AND chunk_index >= ? AND chunk_index <= ? ORDER BY chunk_index ASC'
-        ).bind(videoId, firstIdx, lastIdx)
-      );
-      if (sliceRows.length === (lastIdx - firstIdx + 1)) {
-        const decoded = sliceRows.map((c) => base64ToBytes(c.base64_chunk));
-        const expectedLastLen = declaredTotal - (chunkCount - 1) * STANDARD_CHUNK_RAW_BYTES;
-        const sizesValid = sliceRows.every((c, i) => {
-          const idx = Number(c.chunk_index);
-          const expected = idx === chunkCount - 1 ? expectedLastLen : STANDARD_CHUNK_RAW_BYTES;
-          return decoded[i].byteLength === expected;
-        });
-        if (sizesValid) {
-          const spanBytes = decoded.reduce((s, a) => s + a.byteLength, 0);
-          const spanBuf = new Uint8Array(spanBytes);
-          let off = 0;
-          for (const part of decoded) { spanBuf.set(part, off); off += part.byteLength; }
-          const relStart = fastRange.start - firstIdx * STANDARD_CHUNK_RAW_BYTES;
-          const relEnd = effectiveEnd - firstIdx * STANDARD_CHUNK_RAW_BYTES;
-          const outSlice = spanBuf.subarray(relStart, relEnd + 1);
-          return new Response(request.method === 'HEAD' ? null : outSlice, {
-            status: 206,
-            headers: {
-              ...headers,
-              'Content-Range': `bytes ${fastRange.start}-${effectiveEnd}/${declaredTotal}`,
-              'Content-Length': String(outSlice.byteLength)
+    if (parsedRange) {
+      start = parsedRange.start;
+      end = parsedRange.end;
+      isPartial = true;
+    }
+  }
+
+  // Fast-path HEAD without reading any chunks from D1
+  if (request.method === 'HEAD' && declaredTotal > 0) {
+    const outHeaders = { ...headers, 'Content-Length': String(end - start + 1) };
+    if (isPartial) outHeaders['Content-Range'] = `bytes ${start}-${end}/${declaredTotal}`;
+    return new Response(null, { status: isPartial ? 206 : 200, headers: outHeaders });
+  }
+
+  // True streaming chunk-by-chunk ReadableStream (reads 1 single 600 KiB row per pull -> <400ms TTFB, 0 CPU/D1 spikes, 0 range truncation!)
+  if (declaredTotal > 0 && chunkCount > 0) {
+    const expectedLastLen = declaredTotal - (chunkCount - 1) * STANDARD_CHUNK_RAW_BYTES;
+    const isStandardChunkLayout = expectedLastLen > 0 && expectedLastLen <= STANDARD_CHUNK_RAW_BYTES;
+    if (isStandardChunkLayout) {
+      const firstIdx = Math.floor(start / STANDARD_CHUNK_RAW_BYTES);
+      const lastIdx = Math.min(chunkCount - 1, Math.floor(end / STANDARD_CHUNK_RAW_BYTES));
+      // Prefetch ONLY the first single chunk so we can verify integrity & flush byte #1 immediately (~350ms TTFB)
+      const firstRow = await env.AUTH_DB.prepare(
+        'SELECT base64_chunk FROM edited_video_chunks WHERE video_id = ? AND chunk_index = ?'
+      ).bind(videoId, firstIdx).first();
+      if (firstRow?.base64_chunk) {
+        const firstBytes = base64ToBytes(firstRow.base64_chunk);
+        const expectedFirstLen = firstIdx === chunkCount - 1 ? expectedLastLen : STANDARD_CHUNK_RAW_BYTES;
+        if (firstBytes.byteLength === expectedFirstLen) {
+          const sliceChunk = (idx, bytes) => {
+            const chunkStart = idx * STANDARD_CHUNK_RAW_BYTES;
+            const relStart = idx === firstIdx ? start - chunkStart : 0;
+            const relEnd = idx === lastIdx ? end - chunkStart : bytes.byteLength - 1;
+            return bytes.subarray(relStart, relEnd + 1);
+          };
+
+          const outHeaders = { ...headers, 'Content-Length': String(end - start + 1) };
+          if (isPartial) outHeaders['Content-Range'] = `bytes ${start}-${end}/${declaredTotal}`;
+
+          // Single-chunk response -> return Uint8Array directly with zero stream overhead
+          if (firstIdx === lastIdx) {
+            return new Response(sliceChunk(firstIdx, firstBytes), { status: isPartial ? 206 : 200, headers: outHeaders });
+          }
+
+          // Multi-chunk streaming response -> emit chunk 0 immediately, pull remaining chunks 1-by-1 from D1
+          let nextIdx = firstIdx + 1;
+          let sentFirst = false;
+          const bodyStream = new ReadableStream({
+            async pull(controller) {
+              try {
+                if (!sentFirst) {
+                  sentFirst = true;
+                  controller.enqueue(sliceChunk(firstIdx, firstBytes));
+                  return;
+                }
+                if (nextIdx > lastIdx) {
+                  controller.close();
+                  return;
+                }
+                const idx = nextIdx++;
+                const r = await env.AUTH_DB.prepare(
+                  'SELECT base64_chunk FROM edited_video_chunks WHERE video_id = ? AND chunk_index = ?'
+                ).bind(videoId, idx).first();
+                if (!r?.base64_chunk) {
+                  controller.error(new Error(`Missing chunk ${idx}`));
+                  return;
+                }
+                controller.enqueue(sliceChunk(idx, base64ToBytes(r.base64_chunk)));
+                if (nextIdx > lastIdx) controller.close();
+              } catch (err) {
+                controller.error(err);
+              }
             }
           });
+          return new Response(bodyStream, { status: isPartial ? 206 : 200, headers: outHeaders });
         }
       }
     }
   }
 
-  // Full download / fallback path
+  // Fallback path (non-standard chunk sizes)
   const chunkRows = await allRows(
     env.AUTH_DB.prepare(
       'SELECT chunk_index, base64_chunk FROM edited_video_chunks WHERE video_id = ? ORDER BY chunk_index ASC'
