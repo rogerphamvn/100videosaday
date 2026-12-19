@@ -55,6 +55,28 @@ BEAUTY_IND = {
 
 PLATFORM_ORDER = ("tiktok_vn", "douyin", "instagram_reels", "facebook_reels")
 
+VIRAL_ENGAGEMENT_THRESHOLDS = {
+    "tiktok_vn": {"min_likes": 10000, "alt_min_views": 300000, "alt_min_likes": 5000, "mega_likes": 50000, "mega_views": 1000000},
+    "douyin": {"min_likes": 10000, "alt_min_views": 300000, "alt_min_likes": 5000, "mega_likes": 50000, "mega_views": 1000000},
+    "instagram_reels": {"min_likes": 5000, "alt_min_views": 150000, "alt_min_likes": 3000, "mega_likes": 25000, "mega_views": 500000},
+    "facebook_reels": {"min_likes": 5000, "alt_min_views": 150000, "alt_min_likes": 2000, "alt_min_views_only": 300000, "mega_likes": 25000, "mega_views": 500000},
+}
+
+
+def evaluate_viral_engagement(like_val, views_val, comments_val=0, shares_val=0, platform="tiktok_vn"):
+    cfg = VIRAL_ENGAGEMENT_THRESHOLDS.get(platform, VIRAL_ENGAGEMENT_THRESHOLDS["tiktok_vn"])
+    passed = False
+    if like_val >= cfg["min_likes"]:
+        passed = True
+    elif views_val >= cfg["alt_min_views"] and like_val >= cfg["alt_min_likes"]:
+        passed = True
+    elif platform == "facebook_reels" and views_val >= cfg.get("alt_min_views_only", 300000) and (comments_val >= 100 or shares_val >= 100 or like_val >= 1000):
+        passed = True
+    if not passed:
+        return False, "rejected_low_engagement"
+    is_mega = like_val >= cfg["mega_likes"] or views_val >= cfg["mega_views"]
+    return True, ("mega_viral" if is_mega else "high_viral")
+
 PLATFORMS = {
     "tiktok_vn": {
         "id": "tiktok_vn",
@@ -613,9 +635,13 @@ def _ex_payload(r, thumbs_dir):
     cover = f"/angle-media/{rid}.jpg" if os.path.exists(fn) else (vid.get("cover") or r.get("cover") or "")
     platform = r.get("_platform") or r.get("platform") or "tiktok_vn"
     like_val = _to_int(r.get("like") if r.get("like") is not None else (r.get("likes") or r.get("digg_count")), 0)
+    views_val = _to_int(r.get("views") if r.get("views") is not None else (r.get("play_count") or r.get("playCount")), 0)
+    comments_val = _to_int(r.get("comments") if r.get("comments") is not None else r.get("comment_count"), 0)
+    shares_val = _to_int(r.get("shares") if r.get("shares") is not None else r.get("share_count"), 0)
     ctr_val = _to_float(r.get("ctr"), 0.0)
     dur_val = _to_float(vid.get("duration") if vid.get("duration") is not None else r.get("duration"), 0.0)
     ad_url = r.get("ad_url") or r.get("url") or PLATFORMS.get(platform, {}).get("default_url", "")
+    passed_viral, tier = evaluate_viral_engagement(like_val, views_val, comments_val, shares_val, platform)
     return {
         "id": rid,
         "platform": platform,
@@ -623,9 +649,14 @@ def _ex_payload(r, thumbs_dir):
         "brand": r.get("brand_name") or r.get("author") or r.get("page_name") or "",
         "industry": r.get("_industry"),
         "like": like_val,
+        "views": views_val,
+        "comments": comments_val,
+        "shares": shares_val,
         "ctr": ctr_val,
         "duration": round(dur_val, 1),
         "win": r["_win"],
+        "engagement_tier": tier,
+        "engagement_verified": passed_viral,
         "cover": cover,
         "video_url": ((vid.get("video_url") or {}).get("720p") or (vid.get("video_url") or {}).get("540p") or ""),
         "ad_url": ad_url,
@@ -647,7 +678,7 @@ def _read_jsonl(path):
     return rows
 
 
-def analyze(raw_path=None, home=None, thumbs=True, log=None):
+def analyze(raw_path=None, home=None, thumbs=True, strict_viral=True, log=None):
     log = log or (lambda s: print(s, file=sys.stderr, flush=True))
     P = paths(home)
     ROWS = []
@@ -693,12 +724,24 @@ def analyze(raw_path=None, home=None, thumbs=True, log=None):
         r["_industry"] = map_industry(ind_src)
         r["_labels"] = classify(r["_title"])
         r["_like_num"] = _to_int(r.get("like") if r.get("like") is not None else (r.get("likes") or r.get("digg_count")), 0)
+        r["_views_num"] = _to_int(r.get("views") if r.get("views") is not None else (r.get("play_count") or r.get("playCount")), 0)
+        r["_comments_num"] = _to_int(r.get("comments") if r.get("comments") is not None else r.get("comment_count"), 0)
+        r["_shares_num"] = _to_int(r.get("shares") if r.get("shares") is not None else r.get("share_count"), 0)
         r["_ctr_num"] = _to_float(r.get("ctr"), 0.0)
 
     rows = []
+    rejected_low_engagement = 0
     for r in ROWS:
         if _is_selfpromo(r):
             continue
+        if strict_viral:
+            v_ok, v_tier = evaluate_viral_engagement(
+                r["_like_num"], r["_views_num"], r["_comments_num"], r["_shares_num"], r["_platform"]
+            )
+            if not v_ok:
+                rejected_low_engagement += 1
+                continue
+            r["_engagement_tier"] = v_tier
         if r["_platform"] == "tiktok_vn":
             if r["_lang"] == "vi":
                 rows.append(r)
@@ -707,7 +750,8 @@ def analyze(raw_path=None, home=None, thumbs=True, log=None):
                 rows.append(r)
 
     if not rows:
-        raise RuntimeError("Không có ad hợp lệ nào trong dữ liệu.")
+        raise RuntimeError("Không có ad tương tác cao hợp lệ nào trong dữ liệu (đã bị Viral Gate lọc hết).")
+    log(f"viral_gate(strict={strict_viral}): kept={len(rows)} rejected_low_engagement={rejected_low_engagement}")
 
     # Compute win_score per platform so TikTok VN scores stay backward-compatible
     for pid in PLATFORM_ORDER:

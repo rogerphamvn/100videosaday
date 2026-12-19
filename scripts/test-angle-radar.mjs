@@ -4,23 +4,29 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../cloudflare/worker.mjs';
+import { evaluateViralEngagement } from '../integrations/viral-engagement-gate.mjs';
 import { handleJsonRpc, TOOLS } from '../mcp/creative-hook-lab-mcp.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const protoDir = resolve(root, 'prototype-v2');
 const distDir = resolve(root, 'dist');
 
-// 1. Validate sanitized winning-angles.json integrity & local thumbnails
+// 1. Validate sanitized winning-angles.json integrity, strict Viral Engagement Gate & local thumbnails
 const data = JSON.parse(readFileSync(resolve(protoDir, 'winning-angles.json'), 'utf8'));
 assert.equal(data.angles.length, 18, 'Expected 18 VN winning angles');
 assert.equal(data.agents.length, 5, 'Expected 5 radar agents');
-assert.equal(data.media_patterns.length, 5, 'Expected 5 duration buckets');
-assert.ok(data.top_ads.length >= 60, `Expected >=60 top ads across platforms, got ${data.top_ads.length}`);
+assert.ok(data.media_patterns.length >= 4, 'Expected >=4 duration buckets');
+assert.ok(data.top_ads.length >= 40, `Expected >=40 high-engagement viral top ads across platforms, got ${data.top_ads.length}`);
 const tiktokAds = data.top_ads.filter((ad) => !ad.platform || ad.platform === 'tiktok_vn');
-assert.equal(tiktokAds.length, 60, 'Expected 60 TikTok VN top ads');
-for (const pid of ['tiktok_vn', 'douyin', 'instagram_reels', 'facebook_reels']) {
-  assert.equal(data.platforms?.[pid]?.status, 'active', `Platform ${pid} must be active`);
+assert.ok(tiktokAds.length >= 35, `Expected >=35 TikTok VN high-viral ads (>=10K likes), got ${tiktokAds.length}`);
+for (const pid of ['tiktok_vn', 'douyin', 'instagram_reels']) {
+  assert.equal(data.platforms?.[pid]?.status, 'active', `Platform ${pid} must be active with verified viral ads`);
 }
+for (const ad of data.top_ads) {
+  const ev = evaluateViralEngagement(ad, ad.platform || 'tiktok_vn');
+  assert.equal(ev.pass, true, `Low-engagement ad leaked into top_ads: ${ad.platform}:${ad.id} (${ev.reason})`);
+}
+assert.ok(!data.top_ads.some((ad) => ad.id === 'DQhjuhvkb-K'), 'Low-engagement IG Reel DQhjuhvkb-K must be purged');
 assert.equal(data.framework.covered_full.length, 6);
 assert.equal(data.framework.covered_partial.length, 8);
 assert.equal(data.framework.gaps.length, 4);
@@ -143,10 +149,19 @@ if (existsSync(resolve(distDir, 'winning-angles.json'))) {
   const emptyBody = await emptyRes.json();
   assert.equal(emptyBody.source, 'static_fallback');
 
-  // Push via MCP tool chl_push_angle_radar (injecting dirty video_url & external tiktokcdn cover to prove server sanitization)
+  // Push via MCP tool chl_push_angle_radar (injecting dirty video_url, external tiktokcdn cover, AND a low-engagement 0-like IG Reel to prove Viral Gate rejection!)
   const dirtyData = structuredClone(data);
   dirtyData.top_ads[0].video_url = 'https://v16.tiktokcdn.com/signed-token';
   dirtyData.top_ads[0].cover = 'https://p16.tiktokcdn.com/external.jpg';
+  dirtyData.top_ads.push({
+    id: 'DQhjuhvkb-K',
+    platform: 'instagram_reels',
+    title: 'Low engagement dry brushing reel',
+    like: 0,
+    views: 0,
+    comments: 15,
+    pos: ['A15']
+  });
   const pushRpc = await handleJsonRpc({
     jsonrpc: '2.0',
     id: 21,
@@ -160,7 +175,7 @@ if (existsSync(resolve(distDir, 'winning-angles.json'))) {
   const pushOut = JSON.parse(pushRpc.result.content[0].text);
   assert.equal(pushOut.ok, true);
   assert.equal(pushOut.anglesCount, 18);
-  assert.equal(pushOut.topAdsCount, data.top_ads.length);
+  assert.equal(pushOut.topAdsCount, data.top_ads.length, 'Low-engagement IG Reel must be stripped by server Viral Gate');
 
   // Read back via MCP tool chl_get_angle_radar and confirm d1_live + stripped video_url/tiktokcdn
   const getRpc = await handleJsonRpc({

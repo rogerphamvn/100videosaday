@@ -1,3 +1,5 @@
+import { VIRAL_ENGAGEMENT_THRESHOLDS, filterViralAds } from '../integrations/viral-engagement-gate.mjs';
+
 const MAX_RADAR_BYTES = 2_097_152;
 const SAFE_THUMB_RE = /^\/angle-media\/[A-Za-z0-9_-]{4,60}\.(?:jpg|jpeg|webp|png|avif)$/u;
 
@@ -42,23 +44,28 @@ function sanitizePlatforms(rawPlatforms) {
     const rawCount = Math.max(0, Number(val.raw_count ?? val.raw_ads ?? 0) || 0);
     const classifiedCount = Math.max(0, Number(val.classified_count ?? val.labeled ?? 0) || 0);
     const sanitizedAds = Array.isArray(val.ads) ? val.ads.map(sanitizeAd).filter(Boolean) : undefined;
+    const viralAds = sanitizedAds ? filterViralAds(sanitizedAds, id) : null;
     const sanitizedAngles = Array.isArray(val.angles)
       ? val.angles
           .filter((a) => a && typeof a === 'object' && typeof a.id === 'string' && typeof a.name === 'string')
           .map((a) => ({
             ...a,
-            examples: Array.isArray(a.examples) ? a.examples.map(sanitizeAd).filter(Boolean) : []
+            examples: Array.isArray(a.examples) ? filterViralAds(a.examples.map(sanitizeAd).filter(Boolean), id).kept : []
           }))
       : undefined;
+    const keptAds = viralAds ? viralAds.kept : undefined;
+    const effectiveActive = val.status === 'active' && (keptAds ? keptAds.length > 0 : rawCount > 0);
     out[id] = {
       id,
       label: String(val.label || id).trim().slice(0, 120),
-      status: val.status === 'active' || rawCount > 0 || (sanitizedAds && sanitizedAds.length > 0) ? 'active' : 'pending_ingest',
+      status: effectiveActive ? 'active' : 'pending_ingest',
       raw_count: rawCount,
       raw_ads: rawCount,
       vi_ads: Math.max(0, Number(val.vi_ads ?? rawCount) || 0),
-      classified_count: classifiedCount,
-      labeled: classifiedCount,
+      classified_count: keptAds ? keptAds.length : classifiedCount,
+      labeled: keptAds ? keptAds.length : classifiedCount,
+      rejected_low_engagement: viralAds ? viralAds.rejectedCount : 0,
+      mega_viral_count: viralAds ? viralAds.megaCount : 0,
       beauty_ads: Math.max(0, Number(val.beauty_ads ?? 0) || 0),
       avg_win_index: Math.max(0, Math.min(100, Number(val.avg_win_index ?? 0) || 0)),
       top_angle_id: val.top_angle_id ? String(val.top_angle_id).trim().slice(0, 16) : null,
@@ -68,7 +75,7 @@ function sanitizePlatforms(rawPlatforms) {
       ...(sanitizedAngles ? { angles: sanitizedAngles } : {}),
       ...(Array.isArray(val.beauty_top) ? { beauty_top: val.beauty_top.slice(0, 10) } : {}),
       ...(Array.isArray(val.media_patterns) ? { media_patterns: val.media_patterns.slice(0, 10) } : {}),
-      ...(sanitizedAds ? { ads: sanitizedAds } : {})
+      ...(keptAds ? { ads: keptAds } : {})
     };
   }
   return Object.keys(out).length ? out : null;
@@ -103,16 +110,26 @@ export function sanitizeAngleRadarPayload(raw) {
     return { error: 'angle_radar_angles_invalid', message: 'Payload must include between 1 and 64 angle groups.' };
   }
   const sanitizedPlatforms = sanitizePlatforms(source.platforms);
+  const rawTopAds = Array.isArray(source.top_ads) ? source.top_ads.map(sanitizeAd).filter(Boolean) : [];
+  const filteredTop = filterViralAds(rawTopAds, 'tiktok_vn');
   const sanitized = {
     ...source,
     ...(sanitizedPlatforms ? { platforms: sanitizedPlatforms } : {}),
+    engagement_policy: {
+      strict_viral_gate: true,
+      kept_top_ads: filteredTop.keptCount,
+      rejected_low_engagement: filteredTop.rejectedCount,
+      mega_viral_count: filteredTop.megaCount,
+      high_viral_count: filteredTop.highCount,
+      thresholds: VIRAL_ENGAGEMENT_THRESHOLDS
+    },
     angles: source.angles
       .filter((a) => a && typeof a === 'object' && typeof a.id === 'string' && typeof a.name === 'string')
       .map((a) => ({
         ...a,
-        examples: Array.isArray(a.examples) ? a.examples.map(sanitizeAd).filter(Boolean) : []
+        examples: Array.isArray(a.examples) ? filterViralAds(a.examples.map(sanitizeAd).filter(Boolean), 'tiktok_vn').kept : []
       })),
-    top_ads: Array.isArray(source.top_ads) ? source.top_ads.map(sanitizeAd).filter(Boolean) : []
+    top_ads: filteredTop.kept
   };
   if (sanitized.angles.length < 1) {
     return { error: 'angle_radar_angles_invalid', message: 'At least one valid angle entry with id and name is required.' };
@@ -166,7 +183,9 @@ export async function handleAngleRadarApi(request, env, authMode = 'session_ui')
         'SELECT id, captured_at, source, raw_ads, vi_ads, labeled_ads, angles_count, top_ads_count, origin, payload_json, created_at FROM angle_radar_snapshots ORDER BY created_at DESC, rowid DESC LIMIT 1'
       ).first();
       if (!row) return json({ ok: true, source: 'static_fallback', data: null });
-      const payload = JSON.parse(row.payload_json);
+      const rawPayload = JSON.parse(row.payload_json);
+      const checked = sanitizeAngleRadarPayload(rawPayload);
+      const payload = checked.payload || rawPayload;
       return json({
         ok: true,
         source: 'd1_live',
@@ -174,12 +193,13 @@ export async function handleAngleRadarApi(request, env, authMode = 'session_ui')
         capturedAt: row.captured_at,
         origin: row.origin,
         createdAt: row.created_at,
+        engagementPolicy: VIRAL_ENGAGEMENT_THRESHOLDS,
         summary: {
           rawAds: row.raw_ads,
           viAds: row.vi_ads,
           labeledAds: row.labeled_ads,
           anglesCount: row.angles_count,
-          topAdsCount: row.top_ads_count
+          topAdsCount: Array.isArray(payload.top_ads) ? payload.top_ads.length : row.top_ads_count
         },
         platformsSummary: buildPlatformsSummary(payload),
         data: payload

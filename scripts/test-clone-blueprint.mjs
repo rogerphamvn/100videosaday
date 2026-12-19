@@ -5,26 +5,38 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../cloudflare/worker.mjs';
 import { evaluateAhmcPack } from '../integrations/ahmc-gate.mjs';
+import { evaluateViralEngagement } from '../integrations/viral-engagement-gate.mjs';
 import { recommendCloneAngles, validateCloneBlueprint, mergeClonedVariantIntoAhmcPack } from '../integrations/clone-blueprint.mjs';
 import { handleJsonRpc, TOOLS } from '../mcp/creative-hook-lab-mcp.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const radarData = JSON.parse(readFileSync(resolve(root, 'prototype-v2', 'winning-angles.json'), 'utf8'));
 
-// 1. Verify all 4 platforms are active with real URLs
-for (const pid of ['tiktok_vn', 'douyin', 'instagram_reels', 'facebook_reels']) {
+// 1. Verify active viral platforms hold ONLY high-engagement ads with real https:// URLs
+for (const pid of ['tiktok_vn', 'douyin', 'instagram_reels']) {
   const block = radarData.platforms?.[pid];
   assert.ok(block, `Missing platform block ${pid}`);
   assert.equal(block.status, 'active', `Platform ${pid} should be active`);
-  assert.ok(Array.isArray(block.ads) && block.ads.length >= 10, `Platform ${pid} should have >=10 real ads`);
+  assert.ok(Array.isArray(block.ads) && block.ads.length >= 3, `Platform ${pid} should have >=3 verified high-engagement ads`);
   for (const ad of block.ads) {
     assert.ok(String(ad.ad_url || '').startsWith('https://'), `${pid} ad ${ad.id} must have https:// ad_url`);
+    assert.equal(evaluateViralEngagement(ad, pid).pass, true, `${pid} ad ${ad.id} must satisfy strict Viral Engagement Gate`);
   }
 }
 
-// 2. Verify product-fit recommender picks Douyin bath-brush & IG dry-brushing winners for Suong Mem Pro
+// 2. Verify product-fit recommender picks ONLY HIGH/MEGA-VIRAL Douyin & IG dry-brushing winners and rejects low-engagement posts
+const testRadarWithJunk = structuredClone(radarData);
+testRadarWithJunk.platforms.instagram_reels.ads.push({
+  id: 'DQhjuhvkb-K',
+  platform: 'instagram_reels',
+  title: 'The only dry brushing routine you will ever need — body brush',
+  like: 0,
+  views: 0,
+  comments: 15,
+  pos: ['A15']
+});
 const rec = recommendCloneAngles({
-  radarData,
+  radarData: testRadarWithJunk,
   project: { id: 'proj_test', name: 'Sương Mềm Pro — Cây Chà Lưng & Chải Khô Tinh Mơ', product: 'TM-SUONGMEM-PRO' },
   sources: [{ id: 's1', kind: 'product', source_slot: 4 }],
   evgHandoff: {
@@ -43,10 +55,14 @@ const rec = recommendCloneAngles({
 });
 assert.ok(rec.topAngles.length >= 3, 'Should return >=3 top cloneable angles');
 assert.ok(rec.recommendedAds.length >= 6, 'Should return >=6 cloneable ads');
+assert.equal(rec.engagementFilter.strictViralMode, true);
+assert.ok(rec.engagementFilter.rejectedLowEngagement >= 1, 'Low-engagement IG Reel DQhjuhvkb-K must be counted as rejected');
+assert.ok(!rec.recommendedAds.some((a) => a.ad_id === 'DQhjuhvkb-K'), 'Low-engagement IG Reel DQhjuhvkb-K MUST NEVER be recommended');
 const platformsInRec = new Set(rec.recommendedAds.map((a) => a.platform));
-assert.ok(platformsInRec.has('douyin'), 'Recommendations must include Douyin ads');
-assert.ok(platformsInRec.has('instagram_reels'), 'Recommendations must include Instagram Reels ads');
-assert.ok(rec.recommendedAds.some((a) => a.ad_id === '7718500038913150271'), 'Douyin bath brush ad should rank in top recommendations');
+assert.ok(platformsInRec.has('douyin'), 'Recommendations must include high-viral Douyin ads');
+assert.ok(platformsInRec.has('instagram_reels'), 'Recommendations must include high-viral Instagram Reels ads');
+assert.ok(rec.recommendedAds.some((a) => a.ad_id === '7690541018457951538'), 'Douyin 78K-like back-care ad should rank in top recommendations');
+assert.ok(rec.recommendedAds.some((a) => a.ad_id === 'DNdkhSKRazA' || a.ad_id === 'DehXyJgRcV8'), 'Mega/High-viral IG dry-brushing Reel should rank in top recommendations');
 
 // 3. Validate full frame-by-frame Clone Blueprint & test D1 API + AHMC-gated deploy
 const samplePack = {
@@ -81,9 +97,9 @@ const samplePack = {
     { id: 'C2', what: 'Đặt ngay bộ Sương Mềm kèm dây treo cotton', why: 'Lông kem mịn dịu nhẹ, treo khô nhanh gọn gàng', when: 'Đợt hàng mới về hôm nay', easy: 'Chạm nút mua ngay bên dưới', next: 'Trải nghiệm cảm giác nhẹ lưng tối nay' }
   ],
   variants: [
-    { id: 'C01', hook_id: 'H01', concept: 'K1', meat_id: 'M1', cta_id: 'C1', awareness: 'Unaware', verbal_style: 'Statement', visual_hook: 'demonstration cut <=2s', visual_family: 'Macro Tomato Gentle Test', truc_doi: 'hook', psychology: ['to_mo'], subtitle: 'Test lông cọ trên vỏ cà chua chín', hook_text: 'Chà trực tiếp lên quả cà chua chín mà vỏ vẫn nguyên vẹn', reference_slots: [4, 6, 7], requires_unverified_claim: false, score: { S: 9, C: 9, O: 8, R: 9, E: 9 }, image_prompt: 'Full 41cm straight bamboo brush test on tomato', video_prompt: '0-3s tomato test', negative_constraints: ['no double-sided bristles'] },
+    { id: 'C01', hook_id: 'H01', concept: 'K1', meat_id: 'M1', cta_id: 'C1', awareness: 'Unaware', verbal_style: 'Statement', visual_hook: 'demonstration cut <=2s', visual_family: 'Macro Tomato Gentle Test', truc_doi: 'hook', psychology: ['to_mo'], subtitle: 'Test lông cọ trên vỏ cà chua chín', hook_text: 'Chà trực tiếp lên quả cà chua chín mà vỏ vẫn nguyên vẹn', reference_slots: [4, 6, 7], requires_unverified_claim: false, score: { S: 9, C: 9, O: 8, R: 9, E: 9 }, image_prompt: 'Side-profile 3/4 view of full 41cm straight bamboo brush pressing single-sided cream bristles downward onto ripe tomato while camera-facing smooth bare bamboo wood back remains completely smooth with zero bristles on top face', video_prompt: '0-3s side-profile tomato test showing smooth wood back facing camera and bristles downward', negative_constraints: ['no double-sided bristles', 'no bristles on top/opposite wood face'] },
     { id: 'C02', hook_id: 'H02', concept: 'K1', meat_id: 'M3', cta_id: 'C2', awareness: 'Problem Aware', verbal_style: 'Question', visual_hook: 'pattern-interrupt frame-1', visual_family: 'Back Reach Ergonomics', truc_doi: 'goc_hinh', psychology: ['dong_cam'], subtitle: 'Vùng giữa lưng tay không với tới', hook_text: 'Điểm giữa lưng nơi tay bạn không bao giờ chạm tới khi tắm', reference_slots: [4, 6, 7], requires_unverified_claim: false, score: { S: 8, C: 8, O: 8, R: 9, E: 8 }, image_prompt: 'Full 41cm bamboo brush reach demo', video_prompt: 'Full reach demo', negative_constraints: ['no short handle'] },
-    { id: 'C03', hook_id: 'H03', concept: 'K2', meat_id: 'M2', cta_id: 'C1', awareness: 'Solution Aware', verbal_style: 'Lists/Steps', visual_hook: 'hands-only POV', visual_family: 'Pre-Shower Dry Brush POV', truc_doi: 'meat', psychology: ['to_mo'], subtitle: 'Hai phút chải khô trước khi tắm', hook_text: 'Ba bước chải khô nhẹ nhàng trước khi bước vào vòi sen', reference_slots: [4, 6, 7], requires_unverified_claim: false, score: { S: 8, C: 9, O: 8, R: 8, E: 8 }, image_prompt: 'Hands-only dry brushing POV', video_prompt: '3-step routine', negative_constraints: ['no detachable head'] },
+    { id: 'C03', hook_id: 'H03', concept: 'K2', meat_id: 'M2', cta_id: 'C1', awareness: 'Solution Aware', verbal_style: 'Lists/Steps', visual_hook: 'hands-only POV', visual_family: 'Pre-Shower Dry Brush POV', truc_doi: 'meat', psychology: ['to_mo'], subtitle: 'Hai phút chải khô trước khi tắm', hook_text: 'Ba bước chải khô nhẹ nhàng trước khi bước vào vòi sen', reference_slots: [4, 6, 7], requires_unverified_claim: false, score: { S: 8, C: 9, O: 8, R: 8, E: 8 }, image_prompt: 'Side-profile hands-only POV pressing single-sided cream bristles inward against shoulder skin with visible contact-edge fringe while smooth bare bamboo back faces camera with zero bristles on top wood face', video_prompt: '3-step routine with bristles inward and smooth bamboo back facing camera', negative_constraints: ['no detachable head', 'no bristles on top/opposite wood face'] },
     { id: 'C04', hook_id: 'H04', concept: 'K3', meat_id: 'M4', cta_id: 'C2', awareness: 'Product Aware', verbal_style: 'Command', visual_hook: 'unboxing ASMR', visual_family: 'Retail Box Reveal ASMR', truc_doi: 'claim', psychology: ['tin_tuong'], subtitle: 'Mở hộp trắng xanh cam Sương Mềm', hook_text: 'Nghe tiếng mở hộp Sương Mềm và chạm thử đầu lông kem mịn', reference_slots: [3, 4, 6, 7], requires_unverified_claim: false, score: { S: 8, C: 8, O: 9, R: 8, E: 8 }, image_prompt: 'Unboxing white blue orange Suong Mem box', video_prompt: 'ASMR unboxing', negative_constraints: ['no kraft box'] },
     { id: 'C05', hook_id: 'H05', concept: 'K3', meat_id: 'M1', cta_id: 'C1', awareness: 'Most Aware', verbal_style: 'Exclamation', visual_hook: 'price reveal cuối', visual_family: 'Hanging Loop Bathroom Aesthetic', truc_doi: 'cta', psychology: ['hanh_dong'], subtitle: 'Treo gọn khô nhanh sau khi tắm', hook_text: 'Dây treo cotton + cán tre liền mảnh gọn gàng cho phòng tắm tối giản', reference_slots: [4, 6, 7], requires_unverified_claim: false, score: { S: 8, C: 8, O: 9, R: 8, E: 8 }, image_prompt: 'Brush hanging by cotton loop on warm stone wall', video_prompt: 'Hanging reveal + CTA', negative_constraints: ['no double bristles'] },
     { id: 'C06', hook_id: 'H06', concept: 'K2', meat_id: 'M2', cta_id: 'C2', awareness: 'Solution Aware', verbal_style: 'Narrative', visual_hook: 'before/after split', visual_family: 'Wet Jute Grip Control', truc_doi: 'goc_hinh', psychology: ['tin_tuong'], subtitle: 'Dây đay quấn đuôi chống trượt khi tắm', hook_text: 'Tay dính bọt xà phòng vẫn giữ chắc đuôi cán nhờ đoạn dây đay nhám', reference_slots: [4, 6, 7], requires_unverified_claim: false, score: { S: 8, C: 9, O: 8, R: 8, E: 8 }, image_prompt: 'Wet hand holding tail jute wrap', video_prompt: 'Jute grip demo', negative_constraints: ['no short handle'] }
@@ -150,9 +166,9 @@ const sampleBlueprint = {
     reference_slots: [4, 6, 7],
     requires_unverified_claim: false,
     score: { S: 9, C: 9, O: 9, R: 9, E: 9 },
-    image_prompt: 'Vertical 9:16 editorial real-test shot cloning Douyin bath brush proof framing: full uncropped 41cm straight honey-amber bamboo bath brush (handle ~3x head), 4mm matte white collar ring, hand gripping tail jute wrap with knotted cotton loop, single-sided velvety cream bristles gently touching intact ripe red tomato on wet travertine stone.',
-    video_prompt: '0-3s direct tactile tomato glide proof; 3-8s pull-back full 41cm one-piece bamboo handle & bare back; 8-14s wet tail jute grip stability; 14-19s macro cream bristle density; 19-22s hang by cotton loop.',
-    negative_constraints: ['no double-sided bristles', 'no short handle', 'no detachable head', 'no foreign bottle', 'no infographic text']
+    image_prompt: 'Side-profile 3/4 vertical 9:16 editorial real-test shot cloning Douyin bath brush proof framing: full uncropped 41cm straight honey-amber bamboo bath brush (handle ~3x head), 4mm matte white collar ring, hand gripping tail jute wrap with knotted cotton loop, single-sided velvety cream bristles pressed downward onto intact ripe red tomato with visible contact-edge fringe while camera-facing smooth bare bamboo wood back remains completely smooth with zero bristles on top face.',
+    video_prompt: '0-3s side-profile direct tactile tomato glide proof with smooth bare wood back facing camera and bristles downward; 3-8s pull-back full 41cm one-piece bamboo handle & bare back; 8-14s wet tail jute grip stability; 14-19s macro cream bristle density; 19-22s hang by cotton loop.',
+    negative_constraints: ['no double-sided bristles', 'no bristles on top/opposite wood face', 'no short handle', 'no detachable head', 'no foreign bottle', 'no infographic text']
   }
 };
 
@@ -205,8 +221,8 @@ const env = {
   }
 };
 
-// Verify 24 MCP tools registered
-assert.equal(TOOLS.length, 24, `Expected 24 MCP tools, got ${TOOLS.length}`);
+// Verify 37 MCP tools registered
+assert.equal(TOOLS.length, 37, `Expected 37 MCP tools, got ${TOOLS.length}`);
 
 const mockFetch = async (url, init) => worker.fetch(new Request(url, init), env);
 const deps = { fetchImpl: mockFetch, env: { EVG_TOKEN: TEST_TOKEN, HOOKLAB_BASE_URL: 'https://studio.example' } };

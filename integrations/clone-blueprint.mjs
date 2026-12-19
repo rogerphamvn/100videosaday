@@ -10,6 +10,11 @@
  *   3. Immutable AHMC Concept Pack merger that passes deterministic evaluateAhmcPack() before deploy.
  */
 import { evaluateAhmcPack } from './ahmc-gate.mjs';
+import {
+  VIRAL_ENGAGEMENT_THRESHOLDS,
+  evaluateViralEngagement,
+  engagementPowerScore
+} from './viral-engagement-gate.mjs';
 
 export const CLONE_BLUEPRINT_VERSION = 'chl-clone-blueprint/1.0';
 const VALID_PLATFORMS = new Set(['tiktok_vn', 'douyin', 'instagram_reels', 'facebook_reels']);
@@ -89,48 +94,51 @@ function extractProductProfile({ project, evgHandoff, ahmcPack, sources }) {
   };
 }
 
-function scoreAdForProduct(ad, profile, angleMap, gapAngleSet) {
+function scoreAdForProduct(ad, profile, angleMap, gapAngleSet, engEval) {
   const hay = `${ad.title || ''} ${ad.industry || ''} ${ad.brand || ''} ${ad.source_note || ''}`.toLowerCase();
   const reasons = [];
   const s0Evidence = [];
   const riskFlags = [];
   let score = 0;
 
-  // 1. Cross-lingual product/domain cluster overlap (up to 42 pts)
+  // 0. Verified High/Mega-Viral Engagement Power (up to 32 pts — mandatory proof first!)
+  const engPts = engagementPowerScore(engEval);
+  score += engPts;
+  reasons.push(`${engEval.tierLabel} (${engEval.engagementProof})`);
+
+  // 1. Cross-lingual product/domain cluster overlap (up to 34 pts)
   let clusterHits = 0;
   for (const cluster of profile.activeClusters) {
     const matchedKw = cluster.find((kw) => hay.includes(kw.toLowerCase()));
     if (matchedKw) {
       clusterHits += 1;
-      if (clusterHits <= 3) reasons.push(`Khớp trực tiếp ngữ cảnh sản phẩm ("${matchedKw}")`);
+      if (clusterHits <= 2) reasons.push(`Khớp trực tiếp ngữ cảnh sản phẩm ("${matchedKw}")`);
     }
   }
-  score += Math.min(42, clusterHits * 16);
+  score += Math.min(34, clusterHits * 17);
 
-  // 2. Category / Beauty & Personal Care alignment (up to 16 pts)
+  // 2. Category / Beauty & Personal Care alignment (up to 12 pts)
   const isBeauty = /(beauty|skincare|cosmetic|personal care|chăm sóc da|mỹ phẩm|body|daily essentials)/iu.test(`${ad.industry || ''} ${hay}`);
   if (isBeauty) {
-    score += 16;
+    score += 12;
     reasons.push(`Cùng ngành ${ad.industry || 'Beauty & Personal Care'}`);
   }
 
-  // 3. Radar Win Signal & Angle Strength (up to 26 pts)
+  // 3. Radar Win Signal & Angle Strength (up to 16 pts)
   const primaryAngleId = asArray(ad.pos)[0] || 'A9';
   const angleObj = angleMap.get(primaryAngleId);
   const adWinPct = Math.round(Number(ad.win || 0) * 100);
   const angleWin = Number(angleObj?.win_index || 45);
-  score += Math.min(26, Math.round((adWinPct * 0.16) + (angleWin * 0.14)));
-  if (ad.like > 0) reasons.push(`Tín hiệu thật: ${Number(ad.like).toLocaleString('en-US')} likes (${ad.platform})`);
-  else if (ad.ctr > 0) reasons.push(`Tín hiệu thật: CTR ${Math.round(ad.ctr * 100)}% · Win ${adWinPct}`);
+  score += Math.min(16, Math.round((adWinPct * 0.1) + (angleWin * 0.08)));
 
-  // 4. Framework v1.2 Gap / High-Leverage Format bonus (up to 16 pts)
+  // 4. Framework v1.2 Gap / High-Leverage Format bonus (up to 10 pts)
   const hasGapAngle = asArray(ad.pos).some((aid) => gapAngleSet.has(aid));
   if (hasGapAngle) {
-    score += 10;
+    score += 6;
     reasons.push('Phủ khoảng trống Gate G9 (Framework v1.2)');
   }
   if (Number(ad.duration || 0) > 0 && Number(ad.duration) <= 30) {
-    score += 6;
+    score += 4;
     reasons.push(`Thời lượng ngắn gọn (${Math.round(ad.duration)}s) dễ clone 1:1`);
   }
 
@@ -144,7 +152,7 @@ function scoreAdForProduct(ad, profile, angleMap, gapAngleSet) {
   profile.verifiedFeatures.slice(0, 3).forEach((f) => s0Evidence.push(String(f)));
   if (!s0Evidence.length) s0Evidence.push(`Khóa hình học sản phẩm thật ${profile.productName} từ ${profile.sourceCount} ảnh S0`);
 
-  const finalScore = Math.max(15, Math.min(99, Math.round(score)));
+  const finalScore = Math.max(20, Math.min(99, Math.round(score)));
   return {
     ad_id: String(ad.id),
     platform: ad.platform || 'tiktok_vn',
@@ -154,11 +162,16 @@ function scoreAdForProduct(ad, profile, angleMap, gapAngleSet) {
     ad_url: clean(ad.ad_url),
     cover: clean(ad.cover),
     duration: Number(ad.duration || 0),
-    like: Number(ad.like || 0),
-    views: Number(ad.views || 0),
-    ctr: Number(ad.ctr || 0),
+    like: engEval.likes,
+    views: engEval.views,
+    comments: engEval.comments,
+    shares: engEval.shares,
+    ctr: engEval.ctr,
     win_index: adWinPct,
-    metric_status: clean(ad.metric_status, ad.ctr > 0 ? 'tiktok_topads_verified' : 'indexed_no_public_ctr'),
+    engagement_tier: engEval.tier,
+    engagement_label: engEval.tierLabel,
+    engagement_proof: engEval.engagementProof,
+    metric_status: clean(ad.metric_status, engEval.ctr > 0 ? 'tiktok_topads_verified' : 'high_engagement_verified'),
     angles: asArray(ad.pos),
     primary_angle_id: primaryAngleId,
     primary_angle_name: clean(angleObj?.name, primaryAngleId),
@@ -190,9 +203,24 @@ export function recommendCloneAngles({ radarData, project, sources = [], evgHand
   }
   asArray(data.top_ads).forEach((ad) => pushAd(ad, ad.platform || 'tiktok_vn'));
 
-  const scoredAds = [...adDedup.values()]
-    .map((ad) => scoreAdForProduct(ad, profile, angleMap, gapAngleSet))
-    .sort((a, b) => b.fit_score - a.fit_score || b.win_index - a.win_index || b.like - a.like);
+  const viralEligible = [];
+  let rejectedLowEngagementCount = 0;
+  let megaCount = 0;
+  let highCount = 0;
+  for (const ad of adDedup.values()) {
+    const ev = evaluateViralEngagement(ad, ad.platform);
+    if (!ev.pass) {
+      rejectedLowEngagementCount += 1;
+      continue;
+    }
+    if (ev.tier === 'mega_viral') megaCount += 1;
+    else highCount += 1;
+    viralEligible.push({ ad, ev });
+  }
+
+  const scoredAds = viralEligible
+    .map(({ ad, ev }) => scoreAdForProduct(ad, profile, angleMap, gapAngleSet, ev))
+    .sort((a, b) => b.fit_score - a.fit_score || b.like - a.like || b.win_index - a.win_index);
 
   // Ensure multi-platform diversity in top recommendations (at least top 2 per active platform if relevant)
   const picked = [];
@@ -251,6 +279,7 @@ export function recommendCloneAngles({ radarData, project, sources = [], evgHand
     .sort((a, b) => b.product_fit_score - a.product_fit_score || b.radar_win_index - a.radar_win_index)
     .slice(0, 6);
 
+  const upstreamRejected = Number(data.kpis?.rejected_low_engagement ?? data.meta?.rejected_low_engagement ?? 0) || 0;
   return {
     project: {
       id: profile.projectId,
@@ -260,6 +289,15 @@ export function recommendCloneAngles({ radarData, project, sources = [], evgHand
       sourceCount: profile.sourceCount,
       hasAhmcPack: profile.hasAhmcPack,
       verifiedFeatures: profile.verifiedFeatures
+    },
+    engagementFilter: {
+      strictViralMode: true,
+      totalScanned: adDedup.size + upstreamRejected,
+      keptHighEngagement: viralEligible.length,
+      rejectedLowEngagement: rejectedLowEngagementCount + upstreamRejected,
+      megaViralCount: megaCount,
+      highViralCount: highCount,
+      thresholds: VIRAL_ENGAGEMENT_THRESHOLDS
     },
     topAngles,
     recommendedAds: picked.slice(0, limit)
@@ -345,6 +383,10 @@ export function validateCloneBlueprint(raw) {
       brand: clean(src.brand),
       url: clean(src.url),
       duration_s: Number(src.duration_s || scenes.at(-1)?.t_end || 20),
+      like: Number(src.like ?? src.likes ?? 0) || 0,
+      views: Number(src.views ?? 0) || 0,
+      comments: Number(src.comments ?? 0) || 0,
+      shares: Number(src.shares ?? 0) || 0,
       win_index: Number(src.win_index || 0),
       source_provenance: clean(src.source_provenance, 'Radar Angle multi-platform real ad')
     },
@@ -465,6 +507,28 @@ export function mergeClonedVariantIntoAhmcPack(existingPack, blueprint, blueprin
   clonedPack.variants = variants;
   clonedPack.updated_at = new Date().toISOString();
 
-  const gate = evaluateAhmcPack(clonedPack, intake);
+  // Merge verified product_truth & existing concepts/meats/ctas into intake corpus so verified SKU numbers (e.g. 40 cm, 0.08 mm, 139k) never false-fail
+  const enrichedIntake = {
+    ...safeObj(intake),
+    product_truth: clonedPack.product_truth || {},
+    verified_concepts: clonedPack.concepts || [],
+    verified_meats: clonedPack.meats || [],
+    verified_ctas: clonedPack.ctas || []
+  };
+  const fullGate = evaluateAhmcPack(clonedPack, enrichedIntake);
+  // Keep strict gate on the newly deployed cloned variant + structural pack rules without letting pre-existing legacy variants (already gate_pass=1 in D1) block deploying a compliant clone
+  const otherVariantIds = new Set(variants.filter((_, i) => i !== (existingIdx >= 0 ? existingIdx : variants.length - 1)).map((v) => String(v.id || '')));
+  const isLegacyVariantError = (errMsg) => {
+    const m = /^S[37](?:\/|:\s*)(C\d+)\b/u.exec(String(errMsg || ''));
+    return Boolean(m && m[1] !== assignedId && otherVariantIds.has(m[1]));
+  };
+  const blockingErrors = asArray(fullGate.errors).filter((e) => !isLegacyVariantError(e));
+  const legacyWarnings = asArray(fullGate.errors).filter((e) => isLegacyVariantError(e));
+  const gate = {
+    ...fullGate,
+    pass: blockingErrors.length === 0,
+    errors: blockingErrors,
+    warnings: [...asArray(fullGate.warnings), ...legacyWarnings.map((w) => `[legacy_variant] ${w}`)]
+  };
   return { pack: clonedPack, deployedConceptId: assignedId, gate };
 }

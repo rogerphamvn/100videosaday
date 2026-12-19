@@ -10,6 +10,10 @@ import {
   recommendCloneAngles,
   validateCloneBlueprint
 } from '../integrations/clone-blueprint.mjs';
+import {
+  VIRAL_ENGAGEMENT_THRESHOLDS,
+  evaluateViralEngagement
+} from '../integrations/viral-engagement-gate.mjs';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -87,6 +91,16 @@ async function loadProjectContext(env, projectId) {
 }
 
 function blueprintDto(row) {
+  const bp = parseJson(row.blueprint_json, {});
+  const srcAd = bp?.source_ad || {};
+  const eng = evaluateViralEngagement({
+    platform: row.source_platform,
+    like: srcAd.like ?? srcAd.likes ?? 0,
+    views: srcAd.views ?? 0,
+    comments: srcAd.comments ?? 0,
+    shares: srcAd.shares ?? 0,
+    ctr: srcAd.ctr ?? 0
+  }, row.source_platform);
   return {
     id: row.id,
     projectId: row.project_id,
@@ -99,9 +113,10 @@ function blueprintDto(row) {
     status: row.status,
     deployedConceptId: row.deployed_concept_id || null,
     authoredVia: row.authored_via,
+    engagement: eng,
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at),
-    blueprint: parseJson(row.blueprint_json, {})
+    blueprint: bp
   };
 }
 
@@ -132,6 +147,8 @@ export async function handleCloneBlueprints(request, env, authMode = 'session_ui
       ok: true,
       blueprintVersion: CLONE_BLUEPRINT_VERSION,
       projectId,
+      engagementPolicy: VIRAL_ENGAGEMENT_THRESHOLDS,
+      refreshedAt: new Date().toISOString(),
       recommendations,
       blueprints
     });
@@ -217,7 +234,12 @@ export async function handleCloneBlueprints(request, env, authMode = 'session_ui
     try {
       const hRow = await env.AUTH_DB.prepare('SELECT payload_json FROM evg_handoffs WHERE project_id = ? ORDER BY created_at DESC LIMIT 1').bind(bpRow.project_id).first();
       const hObj = hRow?.payload_json ? parseJson(hRow.payload_json) : null;
-      intake = hObj?.['01_nguon_that'] || hObj?.payload?.['01_nguon_that'] || {};
+      const rootPayload = hObj?.payload || hObj || {};
+      intake = {
+        ...(rootPayload['01_nguon_that'] || {}),
+        motivators: rootPayload['02_motivator'] || null,
+        concept_pack: rootPayload['03_concept_pack'] || null
+      };
     } catch { /* optional */ }
     const merged = mergeClonedVariantIntoAhmcPack(existingPack, checked.blueprint, bpId, intake);
     if (!merged.gate.pass) {
