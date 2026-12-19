@@ -788,8 +788,11 @@ export default {
   },
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil((async () => {
-      await advanceAutopilot(env);
-      await advanceCloudPipelines(env);
+      const autopilotResult = await advanceAutopilot(env);
+      if (String(env.WORKFLOW_AUTOPILOT_ENABLED ?? '').trim().toLowerCase() !== 'false') {
+        await advanceCloudPipelines(env).catch(() => {});
+      }
+      return autopilotResult;
     })());
   }
 };

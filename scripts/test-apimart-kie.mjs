@@ -219,7 +219,7 @@ for (const [mediaType, modelId] of kieExpected) {
   const apimartFallback = await discoverMediaModels('apimart', 'video', {}, { allowFallback: true });
   assert.equal(apimartFallback.source, 'curated_fallback');
   assert.equal(apimartFallback.warning, 'media_provider_not_configured');
-  assert.equal(apimartFallback.models.length, 7);
+  assert.equal(apimartFallback.models.length, 10);
   assert.ok(apimartFallback.models.some((m) => m.modelId === 'happywan-prime' && m.adapterImplemented));
   const apimartImgFallback = await discoverMediaModels('apimart', 'image', {}, { allowFallback: true });
   assert.ok(apimartImgFallback.models.some((m) => m.modelId === 'gpt-image-2.6-flare' && m.adapterImplemented));
@@ -228,7 +228,7 @@ for (const [mediaType, modelId] of kieExpected) {
     fetchImpl: async () => Response.json({ code: 200, data: 80 })
   });
   assert.equal(kieLive.source, 'live_provider_catalog');
-  assert.equal(kieLive.models.length, 3);
+  assert.equal(kieLive.models.length, 4);
 }
 
 // 4. APIMart image + video compile, submit, poll, extract & URL validation
@@ -304,18 +304,28 @@ for (const [mediaType, modelId] of kieExpected) {
 
   await assert.rejects(
     submitMedia('kie', 'image', 'nano-banana-3', imgInput, env, {
-      fetchImpl: async () => Response.json({ code: 402, msg: 'insufficient credits' })
+      fetchImpl: async (url) => {
+        if (String(url).includes('file-base64-upload')) {
+          return Response.json({ code: 200, data: { downloadUrl: 'https://tempfile.redpandaai.co/test-s0.png' } });
+        }
+        return Response.json({ code: 402, msg: 'insufficient credits' });
+      }
     }),
     (err) => err?.code === 'media_submit_rejected' && err?.details?.providerStatus === 402
   );
 
   const submitted = await submitMedia('kie', 'image', 'nano-banana-3', imgInput, env, {
     fetchImpl: async (url, init) => {
+      if (String(url).includes('file-base64-upload')) {
+        assert.equal(init.headers.Authorization, `Bearer ${KIE_SECRET}`);
+        return Response.json({ code: 200, data: { downloadUrl: 'https://tempfile.redpandaai.co/test-s0.png' } });
+      }
       assert.equal(url, 'https://api.kie.ai/api/v1/jobs/createTask');
       assert.equal(init.headers.Authorization, `Bearer ${KIE_SECRET}`);
       const parsed = JSON.parse(init.body);
       assert.equal(parsed.model, 'nano-banana-3');
       assert.equal(parsed.input.aspect_ratio, '9:16');
+      assert.deepEqual(parsed.input.image_input, ['https://tempfile.redpandaai.co/test-s0.png']);
       return Response.json({ code: 200, data: { taskId: 'kie_task_456' } });
     }
   });
@@ -357,7 +367,7 @@ for (const [mediaType, modelId] of kieExpected) {
   assert.equal(catalogRes.status, 200);
   const catalogBody = await catalogRes.json();
   assert.equal(catalogBody.provider, 'apimart');
-  assert.equal(catalogBody.models.length, 5);
+  assert.equal(catalogBody.models.length, 6);
 
   let called = 0;
   const blockedSubmit = await handleMedia(new Request('https://studio.example/api/media/jobs', {

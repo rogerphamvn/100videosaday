@@ -65,7 +65,7 @@ assert.equal(migrated.notes[0].title, "Giữ hook", "migration must preserve not
 assert.match(canvas, /đoạn planning · chưa tự render/, "45/60-second layouts must be labelled planning, not an automatic render claim");
 assert.match(html, /data-wc-mode="autopilot"/, "simple autopilot must be the default workflow mode");
 assert.match(html, /data-wc-mode-button="autopilot"[\s\S]*data-wc-mode-button="canvas"/, "canvas must remain an explicit advanced-mode choice");
-assert.match(html, /data-autopilot-form[\s\S]*value="image"[\s\S]*1 ảnh[\s\S]*value="video"[\s\S]*1 video 15 giây/, "autopilot v1 must offer exactly one image or one 15-second video segment");
+assert.match(html, /data-autopilot-form[\s\S]*value="image"[\s\S]*1 ảnh[\s\S]*value="video"[\s\S]*Video 15s/, "autopilot form must offer image or 15s+ video generation");
 assert.match(html, /data-auto-confirm[\s\S]*Model tạo creative[\s\S]*Trần tổng[\s\S]*Bộ ảnh đã khóa/, "paid autopilot start must show a concrete confirmation screen");
 assert.match(workflow, /changesGlobalProjectBudget[\s\S]*lượt tạo thủ công sau đó/, "confirmation must disclose a persistent project media budget increase");
 assert.match(html, /Giới hạn của ứng dụng không đảm bảo provider sẽ dừng tính phí đúng tại con số này/, "autopilot must disclose the provider hard-cap boundary in plain language");
