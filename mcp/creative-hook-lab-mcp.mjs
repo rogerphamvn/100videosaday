@@ -532,6 +532,25 @@ export const TOOLS = [
         baseUrl: { type: 'string' }
       }
     }
+  },
+  {
+    name: 'chl_video_production_flow',
+    description: 'Manage the 3-Stage Staged Video Production Workflow (Stage 1: pick 1 of 4 template versions + VieNeu-TTS 48kHz TVC voice -> Stage 2: lock CD-approved 15-17s Short Demo -> Stage 3: expand into 30s/45s/60s synchronized multi-clip chain).',
+    inputSchema: {
+      type: 'object',
+      required: ['project_id'],
+      properties: {
+        project_id: { type: 'string', description: 'Project ID in Creative Hook Lab.' },
+        concept_id: { type: 'string', description: 'Concept ID (default C02).' },
+        action: { type: 'string', enum: ['get', 'select_template', 'lock_demo_17s', 'plan_chain', 'reset_stage1'], description: 'Workflow step action (default get).' },
+        template_id: { type: 'string', description: 'Selected Stage 1 template ID (e.g. tpl-split-compare, tpl-product-demo-3d).' },
+        voice_preset: { type: 'string', description: 'Selected VieNeu-TTS v3 Turbo voice preset (Ngọc Huyền, Trúc Ly, Thục Đoan, Thùy Dung).' },
+        demo_video_id: { type: 'string', description: 'CD-approved 15-17s demo deliverable ID to lock at Stage 2.' },
+        target_chain_duration_s: { type: 'integer', enum: [30, 45, 60], description: 'Target chain length in seconds for Stage 3 (30, 45, or 60).' },
+        queue_job: { type: 'boolean', description: 'Queue a video_auto_edit chain expansion job when action=plan_chain.' },
+        baseUrl: { type: 'string' }
+      }
+    }
   }
 ];
 
@@ -1044,6 +1063,8 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         projectId,
         templateId,
         title: args?.title || undefined,
+        motionRecipeId: args?.motion_recipe_id || args?.motionRecipeId || undefined,
+        hubSkill: args?.hub_skill || args?.hubSkill || undefined,
         conceptId: args?.concept_id || args?.conceptId || 'C01',
         skuCode: args?.sku_code || args?.skuCode || undefined,
         durationS: args?.duration_s ?? args?.durationS ?? 30,
@@ -1148,6 +1169,37 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         notes: args?.notes || [],
         evidenceSheets: args?.evidence_sheets ?? args?.evidenceSheets ?? [],
         lessonCandidates: args?.lesson_candidates ?? args?.lessonCandidates ?? []
+      }
+    });
+  }
+
+  if (name === 'chl_video_production_flow') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    const conceptId = String(args?.concept_id || args?.conceptId || 'C02').trim() || 'C02';
+    const action = String(args?.action || 'get').trim().toLowerCase();
+    if (action === 'get') {
+      return await callHookLabApi(
+        fetchImpl,
+        base,
+        `/api/integrations/mcp/edited-videos/production-flow?projectId=${encodeURIComponent(projectId)}&conceptId=${encodeURIComponent(conceptId)}`,
+        { method: 'GET', token }
+      );
+    }
+    return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/edited-videos/production-flow', {
+      method: 'POST',
+      token,
+      body: {
+        projectId,
+        conceptId,
+        action,
+        templateId: args?.template_id ?? args?.templateId,
+        voicePreset: args?.voice_preset ?? args?.voicePreset,
+        demoVideoId: args?.demo_video_id ?? args?.demoVideoId,
+        targetChainDurationS: args?.target_chain_duration_s ?? args?.targetChainDurationS,
+        queueJob: Boolean(args?.queue_job ?? args?.queueJob)
       }
     });
   }

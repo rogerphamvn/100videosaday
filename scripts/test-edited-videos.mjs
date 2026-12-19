@@ -35,6 +35,7 @@ db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0002_production.
 db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0014_agent_bridge.sql'), 'utf8'));
 db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0022_edited_video_deliverables.sql'), 'utf8'));
 db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0023_edited_video_cd_gate.sql'), 'utf8'));
+db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0024_video_production_stages.sql'), 'utf8'));
 db.prepare(
   'INSERT INTO production_projects (id, name, product, market, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
 ).run('proj_test_vid', 'Tinh Mơ Sương Mềm', 'Cây chà lưng', 'VN', 1700000000, 1700000000);
@@ -55,11 +56,12 @@ const mcpDeps = {
 assert.equal((await worker.fetch(new Request('https://studio.example/api/edited-videos?projectId=proj_test_vid'), env)).status, 401);
 assert.equal((await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos?projectId=proj_test_vid'), env)).status, 401);
 
-// 2. Verify MCP tools #31-#34 exist and upload a real multi-chunk binary file (> 600 KiB -> 2 chunks)
-assert.equal(TOOLS.length, 34);
+// 2. Verify MCP tools #31-#35 exist and upload a real multi-chunk binary file (> 600 KiB -> 2 chunks)
+assert.equal(TOOLS.length, 35);
 assert.ok(TOOLS.some((t) => t.name === 'chl_upload_edited_video'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_list_edited_videos'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_submit_cd_review'));
+assert.ok(TOOLS.some((t) => t.name === 'chl_video_production_flow'));
 
 const tmpMp4 = join(tmpdir(), `chl_test_master_${Date.now()}.mp4`);
 const payloadBytes = Buffer.alloc(650 * 1024);
@@ -248,8 +250,84 @@ try {
   assert.equal(cdData.video.cdVerdict, 'SHIP');
   assert.equal(cdData.video.cdReview.round, 2);
   assert.equal(cdData.video.cdReview.kongmingVerdict, 'PASS');
+
+  // 9. Verify 3-Stage Staged Video Production Flow (Stage 1: 4 versions + 4 VieNeu voices -> Stage 2: 17s Lock -> Stage 3: 30s/45s/60s Chain)
+  const preLockPlanFail = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/production-flow', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${TEST_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projectId: 'proj_test_vid', conceptId: 'C02', action: 'plan_chain', targetChainDurationS: 45 })
+  }), env);
+  assert.equal(preLockPlanFail.status, 422, 'Stage 3 plan_chain must fail with 422 before locking Stage 2 17s Demo');
+
+  const flowGetRpc = await handleJsonRpc({
+    id: 4,
+    method: 'tools/call',
+    params: { name: 'chl_video_production_flow', arguments: { project_id: 'proj_test_vid', concept_id: 'C02', action: 'get' } }
+  }, mcpDeps);
+  assert.equal(flowGetRpc.result.isError, undefined, flowGetRpc.result.content?.[0]?.text);
+  const flowGet = JSON.parse(flowGetRpc.result.content[0].text);
+  assert.equal(flowGet.stage1Versions.length, 4, 'Stage 1 must offer 4 curated template reference versions');
+  assert.equal(flowGet.voiceCatalog.length, 4, 'Stage 1 must offer 4 VieNeu-TTS 48kHz TVC voices');
+
+  const stage1Rpc = await handleJsonRpc({
+    id: 5,
+    method: 'tools/call',
+    params: {
+      name: 'chl_video_production_flow',
+      arguments: {
+        project_id: 'proj_test_vid',
+        concept_id: 'C02',
+        action: 'select_template',
+        template_id: 'tpl-split-compare',
+        voice_preset: 'Ngọc Huyền'
+      }
+    }
+  }, mcpDeps);
+  assert.equal(stage1Rpc.result.isError, undefined, stage1Rpc.result.content?.[0]?.text);
+  const stage1Data = JSON.parse(stage1Rpc.result.content[0].text);
+  assert.equal(stage1Data.flow.currentStage, 'stage2_demo_17s');
+  assert.equal(stage1Data.flow.selectedVoicePreset, 'Ngọc Huyền');
+
+  const stage2LockRpc = await handleJsonRpc({
+    id: 6,
+    method: 'tools/call',
+    params: {
+      name: 'chl_video_production_flow',
+      arguments: {
+        project_id: 'proj_test_vid',
+        concept_id: 'C02',
+        action: 'lock_demo_17s',
+        demo_video_id: 'evid_test_master_01',
+        target_chain_duration_s: 45
+      }
+    }
+  }, mcpDeps);
+  assert.equal(stage2LockRpc.result.isError, undefined, stage2LockRpc.result.content?.[0]?.text);
+  const stage2Data = JSON.parse(stage2LockRpc.result.content[0].text);
+  assert.equal(stage2Data.flow.currentStage, 'stage3_chain_expand');
+  assert.equal(stage2Data.flow.lockedDemoVideoId, 'evid_test_master_01');
+  assert.equal(stage2Data.flow.chainPlan.clipCount, 3, '45s chain must produce 3 synchronized 15s clips');
+
+  const stage3PlanRpc = await handleJsonRpc({
+    id: 7,
+    method: 'tools/call',
+    params: {
+      name: 'chl_video_production_flow',
+      arguments: {
+        project_id: 'proj_test_vid',
+        concept_id: 'C02',
+        action: 'plan_chain',
+        target_chain_duration_s: 60,
+        queue_job: true
+      }
+    }
+  }, mcpDeps);
+  assert.equal(stage3PlanRpc.result.isError, undefined, stage3PlanRpc.result.content?.[0]?.text);
+  const stage3Data = JSON.parse(stage3PlanRpc.result.content[0].text);
+  assert.equal(stage3Data.flow.chainPlan.clipCount, 4, '60s chain must produce 4 synchronized 15s clips');
+  assert.ok(stage3Data.queuedJobId && stage3Data.queuedJobId.startsWith('chain_'), 'plan_chain with queue_job=true must enqueue antigravity job');
 } finally {
   try { unlinkSync(tmpMp4); } catch {}
 }
 
-console.log('EDITED VIDEO DELIVERABLES + RANGE STREAMING + TEMPLATE AUTO-EDIT TESTS PASSED');
+console.log('EDITED VIDEO DELIVERABLES + RANGE STREAMING + 3-STAGE PRODUCTION FLOW TESTS PASSED');
