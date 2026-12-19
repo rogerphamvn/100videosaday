@@ -2990,8 +2990,178 @@ html[data-theme="daylight"] .bp-tpl-cat {
 .bp-golden-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 .bp-btn-sm { padding: 7px 12px !important; font-size: 12px !important; border-radius: 9px !important; }
 
+/* ---------- Legacy Slide-Over Drawer Dark Contrast Fix ([data-wc-legacy]) ---------- */
+.workflow-shell[data-wc-legacy] {
+  background: var(--c-bg-2) !important;
+  color: var(--c-txt) !important;
+}
+.workflow-shell[data-wc-legacy] .wc-legacy-close {
+  background: var(--c-elev) !important;
+  color: var(--c-txt) !important;
+  border: 1px solid var(--c-line-strong) !important;
+  font-weight: 800 !important;
+}
+.workflow-shell[data-wc-legacy] .wc-legacy-close:hover {
+  background: var(--c-lime) !important;
+  color: var(--c-on-lime) !important;
+  border-color: var(--c-lime) !important;
+}
+.workflow-shell[data-wc-legacy] .workflow-panel {
+  background: var(--c-panel) !important;
+  border-color: var(--c-line) !important;
+  color: var(--c-txt) !important;
+}
+.workflow-shell[data-wc-legacy] .panel-head h2,
+.workflow-shell[data-wc-legacy] .panel-copy strong {
+  color: var(--c-txt) !important;
+}
+.workflow-shell[data-wc-legacy] .panel-copy,
+.workflow-shell[data-wc-legacy] .rights-check,
+.workflow-shell[data-wc-legacy] .field,
+.workflow-shell[data-wc-legacy] .form-status {
+  color: var(--c-txt-2) !important;
+}
+.workflow-shell[data-wc-legacy] .state-pill {
+  background: var(--c-elev) !important;
+  color: var(--c-lime) !important;
+  border: 1px solid var(--c-line-strong) !important;
+}
+.workflow-shell[data-wc-legacy] .upload-well {
+  background: var(--c-panel-2) !important;
+  border: 1.5px dashed var(--c-line-strong) !important;
+  color: var(--c-txt-2) !important;
+}
+.workflow-shell[data-wc-legacy] .upload-well:hover {
+  border-color: var(--c-lime) !important;
+  background: color-mix(in srgb, var(--c-lime) 7%, var(--c-panel-2)) !important;
+}
+.workflow-shell[data-wc-legacy] .upload-well strong {
+  color: var(--c-txt) !important;
+  font-size: 13px !important;
+}
+.workflow-shell[data-wc-legacy] .upload-well span,
+.workflow-shell[data-wc-legacy] .upload-well small {
+  color: var(--c-txt-2) !important;
+}
+.workflow-shell[data-wc-legacy] .upload-well input[type="file"] {
+  color: var(--c-txt-2) !important;
+}
+.workflow-shell[data-wc-legacy] .source-card-real {
+  background: var(--c-panel-2) !important;
+  border: 1px solid var(--c-line-strong) !important;
+}
+.workflow-shell[data-wc-legacy] .source-preview {
+  background: var(--c-bg) !important;
+}
+.workflow-shell[data-wc-legacy] .source-meta strong {
+  color: var(--c-txt) !important;
+}
+.workflow-shell[data-wc-legacy] .source-meta span,
+.workflow-shell[data-wc-legacy] .source-meta small {
+  color: var(--c-txt-2) !important;
+}
+.workflow-shell[data-wc-legacy] .text-danger {
+  background: color-mix(in srgb, var(--c-coral) 14%, var(--c-panel)) !important;
+  color: #fca5a5 !important;
+  border-top: 1px solid color-mix(in srgb, var(--c-coral) 35%, transparent) !important;
+}
+.workflow-shell[data-wc-legacy] .text-danger:hover {
+  background: color-mix(in srgb, var(--c-coral) 26%, var(--c-panel)) !important;
+  color: #ffffff !important;
+}
+.workflow-shell[data-wc-legacy] .create-project,
+.workflow-shell[data-wc-legacy] .stage-card,
+.workflow-shell[data-wc-legacy] .draft-card,
+.workflow-shell[data-wc-legacy] .job-card,
+.workflow-shell[data-wc-legacy] .lineage-item,
+.workflow-shell[data-wc-legacy] .provider-check,
+.workflow-shell[data-wc-legacy] .secret-list > div,
+.workflow-shell[data-wc-legacy] .step-rail li,
+.workflow-shell[data-wc-legacy] .secondary-button,
+.workflow-shell[data-wc-legacy] .field input,
+.workflow-shell[data-wc-legacy] .field select,
+.workflow-shell[data-wc-legacy] .field textarea {
+  background: var(--c-panel-2) !important;
+  border-color: var(--c-line) !important;
+  color: var(--c-txt) !important;
+}
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy],
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .workflow-panel {
+  background: #f6f4ec !important;
+  color: #142219 !important;
+}
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .upload-well,
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .source-card-real {
+  background: #ffffff !important;
+  border-color: #cbd5cd !important;
+  color: #142219 !important;
+}
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .upload-well strong,
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .source-meta strong,
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .panel-head h2 {
+  color: #142219 !important;
+}
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .upload-well span,
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .upload-well small,
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .source-meta span,
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .source-meta small {
+  color: #425247 !important;
+}
+html[data-theme="daylight"] .workflow-shell[data-wc-legacy] .text-danger {
+  background: #fff1f2 !important;
+  color: #be123c !important;
+}
+
+/* Unified Concept Media Asset Library Grid (.bp-assets-*) */
+.bp-assets-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.bp-asset-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--c-panel-2);
+  border: 1px solid var(--c-line-strong);
+  min-width: 0;
+}
+.bp-asset-media {
+  position: relative;
+  aspect-ratio: 9 / 14;
+  background: #070b09;
+  overflow: hidden;
+}
+.bp-asset-media video,
+.bp-asset-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bp-asset-info {
+  padding: 11px 12px;
+  display: grid;
+  gap: 6px;
+}
+.bp-asset-model {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--c-txt);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-assets-section a.bp-btn-outline {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
 @media (max-width: 1280px) {
   .bp-tpl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bp-assets-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 1180px) {
   .bp-kpi-grid, .bp-weeks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2999,7 +3169,7 @@ html[data-theme="daylight"] .bp-tpl-cat {
 @media (max-width: 767px) {
   .bp-root { padding: 12px; }
   .bp-kpi-grid, .bp-d6-grid, .bp-two-col, .bp-weeks-grid, .bp-policy-strip, .bp-golden-grid, .bp-cloud-steps { grid-template-columns: 1fr; }
-  .bp-tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bp-tpl-grid, .bp-assets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bp-kpi-mini-row { grid-template-columns: 90px 1fr; }
   .bp-auto-tpl-video-wrap { width: 100%; max-width: 220px; flex-basis: auto; margin: 0 auto; }
 }

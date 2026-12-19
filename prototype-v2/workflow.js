@@ -753,7 +753,7 @@
   }
 
   function renderSources(sources) {
-    $("[data-source-count]").textContent = `${sources.length} / 12 source`;
+    $("[data-source-count]").textContent = `${sources.length} / 20 source`;
     const hasProduct = sources.some((item) => item.kind === "product");
     state.hasProduct = hasProduct;
     updateRunButton();

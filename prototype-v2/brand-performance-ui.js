@@ -7,6 +7,7 @@
     videoTemplates: [],
     templateRecommendations: [],
     projectMedia: { videos: [], images: [], sources: [] },
+    assetFilter: "all",
     cloudRuns: [],
     cloudCronAlive: false,
     cloudBudget: null,
@@ -314,6 +315,122 @@
     heroActions.append(btnImport, btnApprove);
     hero.append(heroLeft, heroActions);
     wrap.append(hero);
+
+    // 1.5. Unified Generated Media Asset Library (ALL Videos & Images by Concept — never miss a finished Cloud clip!)
+    const allVideos = Array.isArray(state.projectMedia?.videos) ? state.projectMedia.videos : [];
+    const allImages = Array.isArray(state.projectMedia?.images) ? state.projectMedia.images : [];
+    const allAssets = [...allVideos, ...allImages].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+    const assetSec = make("section", "bp-section bp-assets-section");
+    const assetHead = make("div", "bp-cal-head");
+    const assetCopy = make("div");
+    assetCopy.append(
+      make("h3", "bp-sec-title", `🎬 Kho Media Assets Đã Tạo (${allVideos.length} Video · ${allImages.length} Ảnh đạt chuẩn)`),
+      make("p", "bp-sub", `Tất cả video & ảnh tạo từ Cloud Direct / MCP đều hiện tập trung tại đây (đã tự ẩn ${state.projectMedia?.archivedCount || 0} bản lỗi trước Pass E++). Bấm xem trực tiếp, tải file về hoặc lưu vào Thư viện Golden Prompt.`)
+    );
+    const aFilterRow = make("div", "bp-filter-pills");
+    const conceptIdsInAssets = [...new Set(allAssets.map((a) => a.conceptId).filter(Boolean))];
+    [
+      ["all", `Tất cả (${allAssets.length})`],
+      ["video", `🎬 Video (${allVideos.length})`],
+      ["image", `🖼️ Ảnh (${allImages.length})`],
+      ...conceptIdsInAssets.map((cid) => [`cid:${cid}`, cid])
+    ].forEach(([key, lbl]) => {
+      const b = make("button", `bp-pill-btn${state.assetFilter === key ? " is-active" : ""}`, lbl);
+      b.type = "button";
+      b.addEventListener("click", () => { state.assetFilter = key; render(); });
+      aFilterRow.append(b);
+    });
+    assetHead.append(assetCopy, aFilterRow);
+    assetSec.append(assetHead);
+
+    const visibleAssets = allAssets.filter((a) => {
+      if (state.assetFilter === "all") return true;
+      if (state.assetFilter === "video") return a.mediaType === "video";
+      if (state.assetFilter === "image") return a.mediaType === "image";
+      if (state.assetFilter.startsWith("cid:")) return a.conceptId === state.assetFilter.slice(4);
+      return true;
+    });
+
+    if (!visibleAssets.length) {
+      assetSec.append(make("p", "bp-empty", "Chưa có Media Asset trong bộ lọc này."));
+    } else {
+      const aGrid = make("div", "bp-assets-grid");
+      visibleAssets.forEach((a) => {
+        const card = make("article", "bp-asset-card");
+        const mediaBox = make("div", "bp-asset-media");
+        if (a.mediaType === "video") {
+          const v = document.createElement("video");
+          v.src = a.url;
+          v.controls = true;
+          v.playsInline = true;
+          v.preload = "metadata";
+          mediaBox.append(v);
+        } else {
+          const im = new Image();
+          im.src = a.url;
+          im.alt = `${a.conceptId} ${a.modelId}`;
+          im.loading = "lazy";
+          mediaBox.append(im);
+        }
+        const tags = make("div", "bp-post-tags");
+        const tagNodes = [
+          make("span", `bp-tag ${a.mediaType === "video" ? "is-mint" : "is-id"}`, a.mediaType === "video" ? "🎬 VIDEO" : "🖼️ ẢNH"),
+          make("span", "bp-tag is-id", a.conceptId || "C01"),
+          make("span", "bp-tag", a.resolution || "720p"),
+          a.usd != null ? make("span", "bp-tag is-mint", `$${Number(a.usd).toFixed(4)}`) : null,
+          a.goldenId ? make("span", "bp-tag is-sku", "⭐ Golden") : null
+        ].filter(Boolean);
+        tags.append(...tagNodes);
+
+        const dtStr = a.createdAt ? new Date(a.createdAt * 1000).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
+        const info = make("div", "bp-asset-info");
+        info.append(
+          tags,
+          make("strong", "bp-asset-model", `${a.provider} · ${a.modelId}`),
+          make("small", "bp-post-meta", `Tạo lúc: ${dtStr} · ${a.authoredVia === "cloud_provider_direct" ? "☁️ Cloud Direct" : "⚡ MCP"} · ${a.jobId.slice(0, 13)}`)
+        );
+
+        const actRow = make("div", "bp-golden-actions");
+        const openLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Mở / Tải về");
+        openLink.href = a.url;
+        openLink.target = "_blank";
+        openLink.rel = "noopener";
+        actRow.append(openLink);
+
+        if (!a.goldenId) {
+          const saveBtn = make("button", "bp-btn-primary bp-btn-sm", "⭐ Lưu Golden");
+          saveBtn.type = "button";
+          saveBtn.addEventListener("click", async () => {
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Đang lưu…";
+            try {
+              const r = await fetch("/api/golden-prompts", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({ projectId: state.projectId, jobId: a.jobId, conceptId: a.conceptId, resolution: a.resolution, qaVerdict: "pass" })
+              });
+              if (r.ok) {
+                saveBtn.textContent = "✅ Đã lưu";
+                fetchPlan(state.projectId);
+              } else {
+                saveBtn.disabled = false;
+                saveBtn.textContent = "Thử lại";
+              }
+            } catch {
+              saveBtn.disabled = false;
+              saveBtn.textContent = "Thử lại";
+            }
+          });
+          actRow.append(saveBtn);
+        }
+        info.append(actRow);
+        card.append(mediaBox, info);
+        aGrid.append(card);
+      });
+      assetSec.append(aGrid);
+    }
+    wrap.append(assetSec);
 
     if (state.statusMsg) {
       wrap.append(make("div", "bp-status-banner", state.statusMsg));

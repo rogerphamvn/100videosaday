@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.36.0] — 2026-12-19
+
+- **Legacy Source Drawer Dark Contrast Fix, `20`-Source Counter & Unified Concept Media Asset Library (`cloudflare/rnd-performance-api.mjs`, `prototype-v2/studio-nightlab.css`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/workflow.html`, `prototype-v2/workflow.js`, `prototype-v2/studio-views.js`)**:
+  - Fixed washed-out white-on-white upload boxes (`.upload-well`), S0 cards (`.source-card-real`, `.source-meta`, `.text-danger`), `.state-pill`, and close button (`.wc-legacy-close`) inside the `[data-wc-legacy]` slide-over drawer (`02 Ảnh & video tham chiếu sản phẩm`) in Studio Dark mode while preserving clean Daylight parity, and updated the UI counter from `/ 12 source` to `/ 20 source` matching D1 migration `0017`.
+  - Joined `media_quotes.request_json` + `golden_prompt_library` in `GET /api/brand-plan` so `projectMedia` surfaces every completed video and image with `conceptId`, `resolution`, `usd`, `authoredVia`, `createdAt`, and `goldenId` (excluding archived pre-Pass-E `needs_retest` runs).
+  - Added Section **1.5 `🎬 Kho Media Assets Đã Tạo`** near the top of `Social Plan HTML → Brand Performance` showing playable `<video controls>` cards for ALL completed clips (including `C02` `mjob_82d71dfe` Omni Flash 1.2 15s created `2026-12-18 14:49`, `C01` `mjob_5ee4f7a6` Omni Flash 1.2 15s, and `C01` `mjob_9e2b9143` MiniMax H3 Stereo) and all verified keyframes with filters by type/Concept, direct open/download, and 1-click `⭐ Lưu Golden`.
+  - Clarified in the Dual-Mode Cloud Sheet that `30s/45s/60s` durations generate `15s` per clip (`2×15s` / `3×15s` / `4×15s`) and land directly in `Kho Media Assets Đã Tạo`.
+
 ## [0.35.0] — 2026-12-18
 
 - **Root-Cause Fix for Double-Sided Bristle Defect — Pass E++ Physics Compiler & Mandatory Vision QA Gate (`integrations/pass-e-physics.mjs`, `integrations/media-providers.mjs`, `cloudflare/vision-qa-gate.mjs`, `cloudflare/media-runtime.mjs`, `cloudflare/cloud-pipeline.mjs`, `cloudflare/migrations/0021_cloud_pipeline_qa_gate.sql`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/brand-performance-ui.js`)**:

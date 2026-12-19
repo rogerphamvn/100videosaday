@@ -1201,7 +1201,7 @@
             "p",
             "nl-dual-stage-note",
             stateLocal.videoStage === "720p"
-              ? "Quy chuẩn test tiết kiệm: Chạy Omni Flash 1.2 ở độ phân giải 720p (~$0.30/15s) kiểm hình học sản phẩm & nhịp trước. Đạt chuẩn mới bấm ⭐ Lưu Golden Prompt và nâng sang GĐ 2 (2K)."
+              ? `Quy chuẩn test 720p (Omni Flash 1.2 · đo thật ~$0.84/15s · hoặc KIE MiniMax H3 768P ~$0.60/15s có stereo).${stateLocal.duration > 15 ? ` Lưu ý: gói ${stateLocal.duration}s gồm ${stateLocal.duration / 15} clip × 15s — mỗi lần xác nhận sẽ tạo 1 clip 15s và tự lưu vào Kho Media Assets (Social Plan HTML → Brand Performance).` : " Video tạo xong sẽ tự lưu vào Kho Media Assets (Social Plan HTML → Brand Performance)."}`
               : `Chế độ xuất bản 2K / Cao cấp (${resolvedResolution()}): Tái sử dụng Mega Prompt JSON & Negative Prompt JSON đã kiểm duyệt lên MiniMax H3 2K (KIE ~$0.065/s rẻ nhất 2K) hoặc model điện ảnh.`
           );
           body.append(stageNote);

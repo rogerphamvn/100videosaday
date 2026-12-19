@@ -170,31 +170,47 @@ export async function handleBrandPerformancePlan(request, env, authMode = 'sessi
         };
       });
 
-      const [jobRows, retestRows, srcRows] = await Promise.all([
-        allRows(env.AUTH_DB.prepare("SELECT id, media_type, provider, model_id, actual_microusd, reserved_microusd, created_at FROM media_runtime_jobs WHERE project_id=? AND status='complete' ORDER BY created_at DESC LIMIT 30").bind(projectId)).catch(() => []),
-        allRows(env.AUTH_DB.prepare("SELECT source_job_id FROM golden_prompt_library WHERE project_id=? AND qa_verdict='needs_retest' AND source_job_id IS NOT NULL").bind(projectId)).catch(() => []),
-        allRows(env.AUTH_DB.prepare('SELECT id, source_slot, kind, filename, data_url FROM workflow_sources WHERE project_id=? ORDER BY source_slot ASC LIMIT 12').bind(projectId)).catch(() => [])
+      const [jobRows, goldenRows, srcRows] = await Promise.all([
+        allRows(env.AUTH_DB.prepare(
+          `SELECT j.id, j.media_type, j.provider, j.model_id, j.actual_microusd, j.reserved_microusd, j.created_at,
+                  q.request_json AS quote_req_json
+             FROM media_runtime_jobs j
+             LEFT JOIN media_quotes q ON q.id = j.quote_id
+            WHERE j.project_id=? AND j.status='complete'
+            ORDER BY j.created_at DESC LIMIT 40`
+        ).bind(projectId)).catch(() => []),
+        allRows(env.AUTH_DB.prepare(
+          'SELECT id, source_job_id, concept_id, qa_verdict, stage_tier, resolution FROM golden_prompt_library WHERE project_id=? AND source_job_id IS NOT NULL'
+        ).bind(projectId)).catch(() => []),
+        allRows(env.AUTH_DB.prepare('SELECT id, source_slot, kind, filename, data_url FROM workflow_sources WHERE project_id=? ORDER BY source_slot ASC LIMIT 20').bind(projectId)).catch(() => [])
       ]);
-      const archivedIds = new Set(retestRows.map((r) => r.source_job_id));
+      const goldenByJob = new Map(goldenRows.map((g) => [g.source_job_id, g]));
+      const archivedIds = new Set(goldenRows.filter((g) => g.qa_verdict === 'needs_retest').map((g) => g.source_job_id));
       const cleanJobs = jobRows.filter((j) => !archivedIds.has(j.id));
+      const mapMediaJob = (j) => {
+        const qMeta = safeParse(j.quote_req_json, {}) || {};
+        const g = goldenByJob.get(j.id) || null;
+        return {
+          jobId: j.id,
+          conceptId: String(g?.concept_id || qMeta.conceptId || 'C01'),
+          mediaType: j.media_type,
+          provider: j.provider,
+          modelId: j.model_id,
+          resolution: g?.resolution || qMeta.resolution || (j.media_type === 'video' ? (/minimax-h3/i.test(j.model_id) ? '768P' : '720p') : '1k'),
+          authoredVia: qMeta.authoredVia || 'mcp_antigravity',
+          goldenId: g?.id || null,
+          stageTier: g?.stage_tier || null,
+          qaVerdict: g?.qa_verdict || null,
+          usd: j.actual_microusd != null ? Number((Number(j.actual_microusd) / 1e6).toFixed(4)) : null,
+          url: `/api/media/assets/${encodeURIComponent(j.id)}/0`,
+          createdAt: Number(j.created_at)
+        };
+      };
       const projectMedia = {
-        videos: cleanJobs.filter((j) => j.media_type === 'video').map((j) => ({
-          jobId: j.id,
-          provider: j.provider,
-          modelId: j.model_id,
-          usd: j.actual_microusd != null ? Number((Number(j.actual_microusd) / 1e6).toFixed(4)) : null,
-          url: `/api/media/assets/${encodeURIComponent(j.id)}/0`,
-          createdAt: Number(j.created_at)
-        })),
-        images: cleanJobs.filter((j) => j.media_type === 'image').map((j) => ({
-          jobId: j.id,
-          provider: j.provider,
-          modelId: j.model_id,
-          usd: j.actual_microusd != null ? Number((Number(j.actual_microusd) / 1e6).toFixed(4)) : null,
-          url: `/api/media/assets/${encodeURIComponent(j.id)}/0`,
-          createdAt: Number(j.created_at)
-        })),
-        sources: srcRows.slice(0, 6).map((s) => ({
+        videos: cleanJobs.filter((j) => j.media_type === 'video').map(mapMediaJob),
+        images: cleanJobs.filter((j) => j.media_type === 'image').map(mapMediaJob),
+        archivedCount: archivedIds.size,
+        sources: srcRows.slice(0, 8).map((s) => ({
           slot: Number(s.source_slot),
           kind: s.kind,
           filename: s.filename,
