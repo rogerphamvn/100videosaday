@@ -4,7 +4,7 @@ const allowed = ['index.html', 'styles.css', 'app.js', 'login.html', 'account.ht
 const images = ['01-insight.png', '02-creative-lab.png', '03-remix.png', '04-video-studio.png'];
 await mkdir(new URL('dist/', root), { recursive: true });
 for (const name of await readdir(new URL('dist/', root))) {
-  if (!allowed.includes(name) && name !== 'mockups' && name !== 'angle-media' && name !== 'fonts') throw new Error(`Unexpected deploy asset: ${name}`);
+  if (!allowed.includes(name) && name !== 'mockups' && name !== 'angle-media' && name !== 'fonts' && name !== 'voice-samples') throw new Error(`Unexpected deploy asset: ${name}`);
 }
 for (const name of allowed) {
   await copyFile(new URL(`prototype-v2/${name}`, root), new URL(`dist/${name}`, root));
@@ -32,4 +32,13 @@ for (const name of await readdir(new URL('dist/fonts/', root))) {
 for (const name of fontFiles) {
   await copyFile(new URL(`prototype-v2/fonts/${name}`, root), new URL(`dist/fonts/${name}`, root));
 }
-console.log(`Prepared ${allowed.length} UI files, ${images.length} design concepts, ${angleThumbs.length} local angle thumbnails, and ${fontFiles.length} self-hosted woff2 fonts; no source docs or secrets.`);
+await mkdir(new URL('dist/voice-samples/', root), { recursive: true });
+const voiceSamples = (await readdir(new URL('prototype-v2/voice-samples/', root)).catch(() => []))
+  .filter((name) => /^[a-z0-9_-]{3,60}\.(?:mp3|wav)$/u.test(name));
+for (const name of await readdir(new URL('dist/voice-samples/', root))) {
+  if (!voiceSamples.includes(name)) throw new Error(`Unexpected voice sample asset: ${name}`);
+}
+for (const name of voiceSamples) {
+  await copyFile(new URL(`prototype-v2/voice-samples/${name}`, root), new URL(`dist/voice-samples/${name}`, root));
+}
+console.log(`Prepared ${allowed.length} UI files, ${images.length} design concepts, ${angleThumbs.length} local angle thumbnails, ${fontFiles.length} self-hosted woff2 fonts, and ${voiceSamples.length} VieNeu voice samples; no source docs or secrets.`);

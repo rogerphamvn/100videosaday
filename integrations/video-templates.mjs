@@ -110,10 +110,10 @@ export const VIDEO_TEMPLATES = Object.freeze([
     badgeTone: 'coral',
     category: 'Chốt đơn / Offer',
     durationRangeS: [15, 30],
-    previewCaption: 'Lẻ 402K vs Combo 329K',
+    previewCaption: 'Lẻ 245K vs Bản Chuẩn 139K',
     previewAccent: 'linear-gradient(160deg, #283c34 0%, #0f1714 100%)',
-    hubSkill: 'video-motion-715 + product-composite-video',
-    motionRecipeId: 'prompt-230:PM-089',
+    hubSkill: 'hyperframes + product-composite-video + video-motion-715',
+    motionRecipeId: 'prompt-230:PM-096',
     editPipeline: 'Chia đôi khung trên/dưới hoặc trái/phải · so lỗi 1★ (mốc/rát) vs S0 thật · lật bảng giá chốt đơn',
     captionStyle: 'Thẻ so sánh X đỏ vs Tick xanh + badge tiết kiệm nổi bật',
     bestForAngles: ['A4', 'A5', 'A7', 'A13'],
@@ -265,5 +265,162 @@ export function autoSelectVideoTemplate(concept = {}, skuContext = {}) {
       motionRecipeId: x.template.motionRecipeId,
       score: x.score
     }))
+  };
+}
+
+/**
+ * Curated VieNeu-TTS v3 Turbo (48 kHz local Apache-2.0, $0 API) TVC Voice Presets
+ * backed by real synthesized MP3 audition samples under /voice-samples/.
+ */
+export const VIENEU_TVC_VOICES = Object.freeze([
+  {
+    id: 'ngoc_huyen',
+    presetName: 'Ngọc Huyền',
+    label: '⭐ Ngọc Huyền — Nữ Bắc · TVC Tự Nhiên',
+    region: 'Miền Bắc',
+    tone: 'Ấm áp, tự nhiên, nhả chữ TVC cao cấp (Khuyên dùng cho Tinh Mơ)',
+    sampleUrl: '/voice-samples/vieneu_ngoc_huyen.mp3',
+    sampleRateHz: 48000,
+    recommended: true
+  },
+  {
+    id: 'truc_ly',
+    presetName: 'Trúc Ly',
+    label: '⭐ Trúc Ly — Nữ Bắc · Sáng Năng Động',
+    region: 'Miền Bắc',
+    tone: 'Tươi sáng, bắt tai 0–3s hook TikTok/Reels, nhịp nhanh tự nhiên',
+    sampleUrl: '/voice-samples/vieneu_truc_ly.mp3',
+    sampleRateHz: 48000,
+    recommended: false
+  },
+  {
+    id: 'thuc_doan',
+    presetName: 'Thục Đoan',
+    label: 'Thục Đoan — Nữ Nam · Dịu Ấm Spa',
+    region: 'Miền Nam',
+    tone: 'Dịu nhẹ, kể chuyện gần gũi, rất hợp skincare / bodycare thư giãn',
+    sampleUrl: '/voice-samples/vieneu_thuc_doan.mp3',
+    sampleRateHz: 48000,
+    recommended: false
+  },
+  {
+    id: 'thuy_dung',
+    presetName: 'Thùy Dung',
+    label: '⭐ Thùy Dung — Nữ Nam · Chuẩn Nét TVC',
+    region: 'Miền Nam',
+    tone: 'Rõ chữ, nhấn thông số & giá 139k dứt khoát kiểu quảng cáo chốt đơn',
+    sampleUrl: '/voice-samples/vieneu_thuy_dung.mp3',
+    sampleRateHz: 48000,
+    recommended: false
+  }
+]);
+
+/**
+ * Stage 1 — 4 Curated Template Reference Versions so Owner picks 1 direction
+ * BEFORE building the 15-17s Short Demo (Stage 2) and expanding to 30s/45s/60s chain (Stage 3).
+ */
+export const STAGE1_TEMPLATE_VERSIONS = Object.freeze([
+  {
+    versionCode: 'Ver A',
+    templateId: 'tpl-product-demo-3d',
+    title: 'Demo Vật Lý & Kính Lúp Soi 3D',
+    motionRecipeId: 'portable-485:G203',
+    hubSkill: 'hyperframes + product-composite-video + video-motion-715',
+    demoTargetS: 15,
+    visualHook: 'Cold-start cận cảnh vật lý 0–3s → Sân khấu 3D WebGL + kính lúp G203 soi lông 0.08mm → Skylight S0 Box',
+    bestFor: 'Hook tò mò Unaware / Chứng minh độ êm trực quan (VD: C01 Test cà chua)',
+    rhythm: '3 hồi nhanh · Karaoke từng chữ · 8 SFX khớp nhịp'
+  },
+  {
+    versionCode: 'Ver B',
+    templateId: 'tpl-split-compare',
+    title: 'So Sánh Nỗi Đau & Thẻ Lật Giá 3D',
+    motionRecipeId: 'prompt-230:PM-096',
+    hubSkill: 'hyperframes + product-composite-video + video-motion-715',
+    demoTargetS: 17,
+    visualHook: 'Cảnh nỗi đau ẩn danh (0 mặt U5) → Wipe nắng sang S0 macro → Split-Compare 2 cột + Thẻ lật giá 3D 139k',
+    bestFor: 'Problem Aware / So sánh thay thế & chốt đơn mạnh (VD: C02 Cán ngắn vs Tre 40cm)',
+    rhythm: '5 nhịp sắc nét · Không giá ảo trung gian · 11 SFX'
+  },
+  {
+    versionCode: 'Ver C',
+    templateId: 'tpl-story-broll',
+    title: 'Kể Chuyện KOC 5-Pass + Chèn B-Roll',
+    motionRecipeId: 'portable-485:G045',
+    hubSkill: 'video-content-factory (L4 5-Pass) + hyperframes',
+    demoTargetS: 17,
+    visualHook: 'Lời kể đồng cảm 0–3s → Đan xen B-Roll S0 mỗi 2.5s + punch-in nhấn lợi ích → Quote card KOC & CTA',
+    bestFor: 'Góc Radar A12 Đồng cảm / Trải nghiệm 7 ngày thực tế (nhân chuỗi 30–60s cực mượt)',
+    rhythm: 'Nhịp trò chuyện tự nhiên VieNeu-TTS · Karaoke mềm'
+  },
+  {
+    versionCode: 'Ver D',
+    templateId: 'tpl-lookbook-beat',
+    title: 'Spa Lookbook Editorial theo Beat',
+    motionRecipeId: 'portable-485:G112',
+    hubSkill: 'hyperframes + motion-video (Beat-Cut)',
+    demoTargetS: 15,
+    visualHook: 'Ánh nắng phòng tắm tinh giản + cắt cảnh theo beat chậm sang trọng + typography Fraunces cỡ lớn',
+    bestFor: 'Định vị thương hiệu cao cấp / Quà tặng / Retargeting khách Product Aware',
+    rhythm: 'Beat chậm tinh tế · Tối giản chữ · Giọng VieNeu ấm'
+  }
+]);
+
+export function buildChainExpansionPlan({
+  conceptId = 'C02',
+  templateId = 'tpl-split-compare',
+  voicePreset = 'Ngọc Huyền',
+  targetDurationS = 30,
+  lockedDemoVideoId = null
+} = {}) {
+  const validDur = [30, 45, 60].includes(Number(targetDurationS)) ? Number(targetDurationS) : 30;
+  const clipCount = Math.round(validDur / 15);
+  const tpl = VIDEO_TEMPLATES.find((t) => t.id === templateId) || VIDEO_TEMPLATES[0];
+  const clips = [
+    {
+      clipIndex: 1,
+      range: '0–15s',
+      role: 'Clip 1 · Hook & Chứng Minh Lõi (Khóa 100% từ Demo 17s đã chốt)',
+      continuityAnchor: `Kế thừa nguyên khung hình, bảng màu, style ${tpl.motionRecipeId} và giọng VieNeu-TTS (${voicePreset}) từ Demo ${lockedDemoVideoId || 'đã chốt'}.`,
+      audioNotes: `VieNeu-TTS v3 Turbo 48kHz (${voicePreset}) · 1.00× tự nhiên · -14.0 LUFS`
+    },
+    {
+      clipIndex: 2,
+      range: '15–30s',
+      role: 'Clip 2 · Đào Sâu Cấu Tạo Thật & Thao Tác Hằng Ngày',
+      continuityAnchor: 'Nối mượt từ cảnh sản phẩm cuối Clip 1 → Zoom chi tiết vòng cổ 4mm, 1 mặt lông 0.08mm, quấn đay đuôi chống trượt & treo dây cotton ráo thoáng sau tắm.',
+      audioNotes: `Giữ đồng bộ giọng ${voicePreset} + SFX tách lớp & ambient nước nhẹ`
+    }
+  ];
+  if (clipCount >= 3) {
+    clips.push({
+      clipIndex: 3,
+      range: '30–45s',
+      role: 'Clip 3 · Gỡ Rào Cản Giá & Gợi Ý Routine / Combo Tinh Mơ',
+      continuityAnchor: 'Nối từ cảnh treo khô cuối Clip 2 → So sánh mặt bằng giá 245.000đ vs Bản Chuẩn 139.000đ (tiết kiệm hơn 40%) hoặc ghép bộ đôi Sương Mềm + Xà Bông pH 5.5 (0 từ cấm TT 06/2011).',
+      audioNotes: `Thẻ lật giá 3D không nhảy số ảo · Giọng ${voicePreset} nhấn rõ 139.000đ`
+    });
+  }
+  if (clipCount >= 4) {
+    clips.push({
+      clipIndex: 4,
+      range: '45–60s',
+      role: 'Clip 4 · Bằng Chứng Thực Tế & Hero Endcard Hộp Trắng S0',
+      continuityAnchor: 'Nối sang toàn cảnh bàn tắm nắng xiên với hộp trắng Tinh Mơ SƯƠNG MỀM (1 chiếc, đúng S0 #13/#14) + CTA đa sàn TikTok/Shopee/Reels.',
+      audioNotes: `Kết nhạc ấm + chime TVC · Master tổng 60s chuẩn -14.0 LUFS / TP <= -1.0 dBTP`
+    });
+  }
+  return {
+    conceptId,
+    templateId: tpl.id,
+    templateTitle: tpl.title,
+    motionRecipeId: tpl.motionRecipeId,
+    voiceEngine: 'VieNeu-TTS v3 Turbo (48 kHz local · $0 API)',
+    voicePreset,
+    lockedDemoVideoId,
+    targetDurationS: validDur,
+    clipCount,
+    continuityRule: 'Khóa đồng bộ 100% Product Fidelity S0 + Giọng VieNeu-TTS + Typography + Ánh sáng (Frame cuối Clip N = Frame đầu Clip N+1)',
+    clips
   };
 }

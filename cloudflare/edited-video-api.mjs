@@ -1,4 +1,9 @@
-import { listVideoTemplates } from '../integrations/video-templates.mjs';
+import {
+  listVideoTemplates,
+  VIENEU_TVC_VOICES,
+  STAGE1_TEMPLATE_VERSIONS,
+  buildChainExpansionPlan
+} from '../integrations/video-templates.mjs';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -137,6 +142,25 @@ export async function ensureEditedVideoTables(env) {
     base64_chunk TEXT NOT NULL,
     PRIMARY KEY (video_id, chunk_index)
   )`).run();
+  await env.AUTH_DB.prepare(`CREATE TABLE IF NOT EXISTS video_production_flows (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL,
+    concept_id TEXT NOT NULL DEFAULT 'C02',
+    current_stage TEXT NOT NULL DEFAULT 'stage1_template_pick',
+    selected_template_id TEXT,
+    selected_voice_engine TEXT NOT NULL DEFAULT 'vieneu-tts-v3-turbo',
+    selected_voice_preset TEXT NOT NULL DEFAULT 'Ngọc Huyền',
+    locked_demo_video_id TEXT,
+    locked_demo_at INTEGER,
+    target_chain_duration_s INTEGER NOT NULL DEFAULT 30,
+    chain_plan_json TEXT,
+    updated_by TEXT NOT NULL DEFAULT 'owner',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`).run();
+  await env.AUTH_DB.prepare(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_video_prod_flow_proj_concept ON video_production_flows(project_id, concept_id)'
+  ).run();
 }
 
 const CD_STATUS_BY_VERDICT = {
@@ -538,6 +562,235 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         listPendingEditRequests(env, projectId)
       ]);
       return json({ ok: true, projectId, count: videos.length, videos, editRequests });
+    }
+
+    // 2b. 3-Stage Staged Video Production Flow (Stage 1: 4 Template Previews + VieNeu-TTS -> Stage 2: 15-17s Demo Lock -> Stage 3: 30s/45s/60s Chain)
+    if (subPath === '/production-flow' && request.method === 'GET') {
+      await ensureEditedVideoTables(env);
+      const projectId = requiredId(url.searchParams.get('projectId') || url.searchParams.get('project_id'), 'projectId');
+      const conceptId = cleanStr(url.searchParams.get('conceptId') || url.searchParams.get('concept_id') || 'C02', 40) || 'C02';
+      const row = await env.AUTH_DB.prepare(
+        'SELECT * FROM video_production_flows WHERE project_id = ? AND concept_id = ?'
+      ).bind(projectId, conceptId).first();
+      const videos = await listReadyEditedVideos(env, projectId, 24);
+      const matchingDemo = videos.find((v) => v.id === row?.locked_demo_video_id)
+        || videos.find((v) => v.conceptId === conceptId && v.cdStatus === 'cd_approved')
+        || videos.find((v) => v.cdStatus === 'cd_approved')
+        || null;
+      const selectedTemplateId = row?.selected_template_id || matchingDemo?.templateId || 'tpl-split-compare';
+      const selectedVoicePreset = row?.selected_voice_preset || 'Ngọc Huyền';
+      const targetChainDurationS = [30, 45, 60].includes(Number(row?.target_chain_duration_s)) ? Number(row.target_chain_duration_s) : 30;
+      const chainPlan = safeParse(row?.chain_plan_json, null) || buildChainExpansionPlan({
+        conceptId,
+        templateId: selectedTemplateId,
+        voicePreset: selectedVoicePreset,
+        targetDurationS: targetChainDurationS,
+        lockedDemoVideoId: row?.locked_demo_video_id || matchingDemo?.id || null
+      });
+      return json({
+        ok: true,
+        projectId,
+        conceptId,
+        flow: {
+          id: row?.id || `flow_${projectId}_${conceptId}`,
+          currentStage: row?.current_stage || (matchingDemo ? 'stage2_demo_17s' : 'stage1_template_pick'),
+          selectedTemplateId,
+          selectedVoiceEngine: row?.selected_voice_engine || 'vieneu-tts-v3-turbo',
+          selectedVoicePreset,
+          lockedDemoVideoId: row?.locked_demo_video_id || null,
+          lockedDemoAt: row?.locked_demo_at != null ? Number(row.locked_demo_at) : null,
+          targetChainDurationS,
+          chainPlan,
+          updatedBy: row?.updated_by || 'system',
+          updatedAt: row?.updated_at != null ? Number(row.updated_at) : null
+        },
+        stage1Versions: STAGE1_TEMPLATE_VERSIONS,
+        voiceCatalog: VIENEU_TVC_VOICES,
+        matchingDemo
+      });
+    }
+
+    if (subPath === '/production-flow' && request.method === 'POST') {
+      await ensureEditedVideoTables(env);
+      const body = await readBoundedJson(request, MAX_META_BODY_BYTES);
+      const projectId = requiredId(body.projectId || body.project_id, 'projectId');
+      const proj = await env.AUTH_DB.prepare('SELECT id, name FROM production_projects WHERE id = ?').bind(projectId).first();
+      if (!proj) return json({ error: 'project_not_found', message: 'Project was not found.' }, 404);
+      const conceptId = cleanStr(body.conceptId || body.concept_id || 'C02', 40) || 'C02';
+      const action = cleanStr(body.action || 'select_template', 40).toLowerCase();
+      const ts = nowSeconds();
+      const flowId = `flow_${projectId}_${conceptId}`;
+      const existing = await env.AUTH_DB.prepare(
+        'SELECT * FROM video_production_flows WHERE project_id = ? AND concept_id = ?'
+      ).bind(projectId, conceptId).first();
+
+      let currentStage = existing?.current_stage || 'stage1_template_pick';
+      let selectedTemplateId = existing?.selected_template_id || 'tpl-split-compare';
+      let selectedVoiceEngine = existing?.selected_voice_engine || 'vieneu-tts-v3-turbo';
+      let selectedVoicePreset = existing?.selected_voice_preset || 'Ngọc Huyền';
+      let lockedDemoVideoId = existing?.locked_demo_video_id || null;
+      let lockedDemoAt = existing?.locked_demo_at != null ? Number(existing.locked_demo_at) : null;
+      let targetChainDurationS = [30, 45, 60].includes(Number(existing?.target_chain_duration_s)) ? Number(existing.target_chain_duration_s) : 30;
+      let queuedJobId = null;
+
+      if (action === 'reset_stage1') {
+        currentStage = 'stage1_template_pick';
+      } else if (action === 'select_template') {
+        const reqTpl = cleanStr(body.templateId || body.template_id || selectedTemplateId, 80);
+        if (!tplById.has(reqTpl)) {
+          return json({ error: 'invalid_template_id', message: `Mẫu dựng không hợp lệ: ${reqTpl}` }, 400);
+        }
+        selectedTemplateId = reqTpl;
+        const reqVoice = cleanStr(body.voicePreset || body.voice_preset || selectedVoicePreset, 60);
+        if (reqVoice) selectedVoicePreset = reqVoice;
+        selectedVoiceEngine = cleanStr(body.voiceEngine || body.voice_engine || 'vieneu-tts-v3-turbo', 60) || 'vieneu-tts-v3-turbo';
+        currentStage = 'stage2_demo_17s';
+      } else if (action === 'lock_demo_17s') {
+        const demoId = cleanStr(body.demoVideoId || body.demo_video_id || body.videoId || '', 96);
+        if (!demoId) {
+          return json({ error: 'demo_video_id_required', message: 'Cần chọn 1 bản Demo 15–17s đã duyệt CD trước khi chốt.' }, 400);
+        }
+        const vid = await env.AUTH_DB.prepare(
+          'SELECT id, project_id, template_id, cd_status, cd_score, status FROM edited_video_deliverables WHERE id = ?'
+        ).bind(demoId).first();
+        if (!vid || vid.project_id !== projectId || vid.status !== 'ready') {
+          return json({ error: 'demo_video_not_found', message: 'Không tìm thấy bản Demo 17s hợp lệ trong dự án.' }, 404);
+        }
+        if (vid.cd_status !== 'cd_approved') {
+          return json({
+            error: 'cd_gate_required_before_lock',
+            message: 'Demo 15–17s bắt buộc phải đạt cổng Creative Director (cd_approved ≥ 40/50 SHIP) trước khi chốt mở chuỗi 30s/45s/60s.'
+          }, 422);
+        }
+        lockedDemoVideoId = vid.id;
+        lockedDemoAt = ts;
+        selectedTemplateId = vid.template_id || selectedTemplateId;
+        const reqVoice = cleanStr(body.voicePreset || body.voice_preset, 60);
+        if (reqVoice) selectedVoicePreset = reqVoice;
+        const rawDur = Number(body.targetChainDurationS ?? body.target_chain_duration_s ?? targetChainDurationS);
+        if ([30, 45, 60].includes(rawDur)) targetChainDurationS = rawDur;
+        currentStage = 'stage3_chain_expand';
+      } else if (action === 'plan_chain') {
+        if (!lockedDemoVideoId) {
+          return json({
+            error: 'demo_lock_required',
+            message: 'Cần chốt Demo 15–17s ở Bước 2 trước khi lập kế hoạch mở chuỗi 30s/45s/60s.'
+          }, 422);
+        }
+        const rawDur = Number(body.targetChainDurationS ?? body.target_chain_duration_s ?? 30);
+        if (![30, 45, 60].includes(rawDur)) {
+          return json({ error: 'invalid_chain_duration', message: 'Chuỗi clip dài phải chọn 30, 45 hoặc 60 giây.' }, 400);
+        }
+        targetChainDurationS = rawDur;
+        const reqVoice = cleanStr(body.voicePreset || body.voice_preset, 60);
+        if (reqVoice) selectedVoicePreset = reqVoice;
+        currentStage = 'stage3_chain_expand';
+      } else {
+        return json({ error: 'invalid_action', message: `Action không hợp lệ: ${action}` }, 400);
+      }
+
+      const chainPlan = buildChainExpansionPlan({
+        conceptId,
+        templateId: selectedTemplateId,
+        voicePreset: selectedVoicePreset,
+        targetDurationS: targetChainDurationS,
+        lockedDemoVideoId
+      });
+
+      if (action === 'plan_chain' && (body.queueJob === true || body.queue_job === true)) {
+        queuedJobId = `chain_${crypto.randomUUID().slice(0, 12)}`;
+        await env.AUTH_DB.prepare(
+          `CREATE TABLE IF NOT EXISTS agent_bridge_jobs (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            concept_id TEXT,
+            target_agent TEXT NOT NULL,
+            task_type TEXT NOT NULL,
+            model_hint TEXT,
+            prompt_text TEXT,
+            payload_json TEXT,
+            status TEXT NOT NULL DEFAULT 'queued',
+            origin TEXT NOT NULL DEFAULT 'session_ui',
+            claimed_by TEXT,
+            result_json TEXT,
+            error_message TEXT,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            completed_at INTEGER
+          )`
+        ).run();
+        await env.AUTH_DB.prepare(
+          `INSERT INTO agent_bridge_jobs
+            (id, project_id, concept_id, target_agent, task_type, model_hint, prompt_text, payload_json, status, origin, created_at, updated_at)
+           VALUES (?, ?, ?, 'antigravity', 'video_auto_edit', ?, ?, ?, 'queued', ?, ?, ?)`
+        ).bind(
+          queuedJobId,
+          projectId,
+          conceptId,
+          `${chainPlan.motionRecipeId} · VieNeu-TTS (${selectedVoicePreset})`,
+          `Expand locked 17s demo (${lockedDemoVideoId}) into ${targetChainDurationS}s (${chainPlan.clipCount}x15s) TVC chain for ${proj.name} using VieNeu-TTS ${selectedVoicePreset}`,
+          JSON.stringify({ ...chainPlan, zeroPaidApiSpend: true, audioTargetLufs: -14 }),
+          authMode === 'api_token' ? 'api_token' : 'session_ui',
+          ts,
+          ts
+        ).run();
+      }
+
+      const updatedBy = cleanStr(body.updatedBy || body.updated_by, 60) || (authMode === 'api_token' ? 'mcp_agent' : 'owner');
+      await env.AUTH_DB.prepare(
+        `INSERT INTO video_production_flows
+          (id, project_id, concept_id, current_stage, selected_template_id, selected_voice_engine, selected_voice_preset,
+           locked_demo_video_id, locked_demo_at, target_chain_duration_s, chain_plan_json, updated_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(project_id, concept_id) DO UPDATE SET
+           current_stage = excluded.current_stage,
+           selected_template_id = excluded.selected_template_id,
+           selected_voice_engine = excluded.selected_voice_engine,
+           selected_voice_preset = excluded.selected_voice_preset,
+           locked_demo_video_id = excluded.locked_demo_video_id,
+           locked_demo_at = excluded.locked_demo_at,
+           target_chain_duration_s = excluded.target_chain_duration_s,
+           chain_plan_json = excluded.chain_plan_json,
+           updated_by = excluded.updated_by,
+           updated_at = excluded.updated_at`
+      ).bind(
+        flowId,
+        projectId,
+        conceptId,
+        currentStage,
+        selectedTemplateId,
+        selectedVoiceEngine,
+        selectedVoicePreset,
+        lockedDemoVideoId,
+        lockedDemoAt,
+        targetChainDurationS,
+        JSON.stringify(chainPlan),
+        updatedBy,
+        ts,
+        ts
+      ).run();
+
+      return json({
+        ok: true,
+        projectId,
+        conceptId,
+        queuedJobId,
+        flow: {
+          id: flowId,
+          currentStage,
+          selectedTemplateId,
+          selectedVoiceEngine,
+          selectedVoicePreset,
+          lockedDemoVideoId,
+          lockedDemoAt,
+          targetChainDurationS,
+          chainPlan,
+          updatedBy,
+          updatedAt: ts
+        },
+        stage1Versions: STAGE1_TEMPLATE_VERSIONS,
+        voiceCatalog: VIENEU_TVC_VOICES
+      });
     }
 
     // 3. Init chunked upload of an auto-edited long-form video deliverable

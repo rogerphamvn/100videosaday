@@ -10,6 +10,12 @@
     editedVideos: [],
     editRequests: [],
     activeEditedVideoId: null,
+    prodFlow: null,
+    stage1Versions: [],
+    voiceCatalog: [],
+    flowViewStage: null,
+    flowBusy: false,
+    flowMsg: "",
     editTargetDurS: 30,
     editBusy: false,
     editStatusMsg: "",
@@ -61,7 +67,7 @@
     state.error = null;
     render();
     try {
-      const [res, goldRes, cloudRes, editedRes] = await Promise.all([
+      const [res, goldRes, cloudRes, editedRes, flowRes] = await Promise.all([
         fetch(`/api/brand-plan?projectId=${encodeURIComponent(projectId)}`, {
           credentials: "same-origin",
           headers: { Accept: "application/json" }
@@ -75,6 +81,10 @@
           headers: { Accept: "application/json" }
         }).catch(() => null),
         fetch(`/api/edited-videos?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }).catch(() => null),
+        fetch(`/api/edited-videos/production-flow?projectId=${encodeURIComponent(projectId)}&conceptId=C02`, {
           credentials: "same-origin",
           headers: { Accept: "application/json" }
         }).catch(() => null)
@@ -91,6 +101,15 @@
         const eData = await editedRes.json().catch(() => ({}));
         if (Array.isArray(eData.videos)) state.editedVideos = eData.videos;
         state.editRequests = Array.isArray(eData.editRequests) ? eData.editRequests : [];
+      }
+      if (flowRes && flowRes.ok) {
+        const fData = await flowRes.json().catch(() => ({}));
+        if (fData.flow) state.prodFlow = fData.flow;
+        if (Array.isArray(fData.stage1Versions)) state.stage1Versions = fData.stage1Versions;
+        if (Array.isArray(fData.voiceCatalog)) state.voiceCatalog = fData.voiceCatalog;
+        if (!state.flowViewStage && fData.flow?.currentStage) {
+          state.flowViewStage = fData.flow.currentStage;
+        }
       }
       if (state.editedVideos.length && !state.editedVideos.some((v) => v.id === state.activeEditedVideoId)) {
         state.activeEditedVideoId = state.editedVideos[0].id;
@@ -148,6 +167,41 @@
       render();
       scheduleCloudPollIfActive();
     } catch {}
+  }
+
+  async function updateProductionFlow(payload, okMsg) {
+    if (!state.projectId || state.flowBusy) return;
+    state.flowBusy = true;
+    state.flowMsg = "Đang lưu cấu hình quy trình 3 bước…";
+    render();
+    try {
+      const res = await fetch("/api/edited-videos/production-flow", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          projectId: state.projectId,
+          conceptId: payload.conceptId || "C02",
+          ...payload
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      if (data.flow) {
+        state.prodFlow = data.flow;
+        state.flowViewStage = data.flow.currentStage;
+      }
+      if (Array.isArray(data.stage1Versions)) state.stage1Versions = data.stage1Versions;
+      if (Array.isArray(data.voiceCatalog)) state.voiceCatalog = data.voiceCatalog;
+      state.flowMsg = data.queuedJobId
+        ? `✅ ${okMsg || "Đã xếp lệnh dựng chuỗi clip dài"} (Job: ${data.queuedJobId})`
+        : `✅ ${okMsg || "Đã cập nhật bước sản xuất thành công!"}`;
+    } catch (err) {
+      state.flowMsg = `Lỗi quy trình 3 bước: ${err.message}`;
+    } finally {
+      state.flowBusy = false;
+      render();
+    }
   }
 
   async function requestTemplateAutoEdit(tpl, targetDurationS) {
@@ -423,6 +477,241 @@
       const heroVideo = allVideos[0] || null;
       const topRec = state.templateRecommendations[0] || null;
 
+      // 3-Stage Staged Video Production Workflow (Stage 1: 4 Template Versions + VieNeu-TTS 48kHz -> Stage 2: 15-17s Demo Lock -> Stage 3: 30s/45s/60s Chain)
+      if (state.prodFlow || state.stage1Versions.length) {
+        const flow = state.prodFlow || {
+          currentStage: "stage1_template_pick",
+          selectedTemplateId: "tpl-split-compare",
+          selectedVoicePreset: "Ngọc Huyền",
+          lockedDemoVideoId: null,
+          targetChainDurationS: 30,
+          chainPlan: null
+        };
+        const viewStage = state.flowViewStage || flow.currentStage || "stage1_template_pick";
+        const isLocked17 = Boolean(flow.lockedDemoVideoId);
+
+        const stageBox = make("div", "bp-stage-flow");
+        stageBox.dataset.bpStageFlow = "1";
+
+        const stageHead = make("div", "bp-stage-head");
+        const stageHeadCopy = make("div");
+        stageHeadCopy.append(
+          make("small", "bp-edited-kicker", "🎬 QUY TRÌNH DỰNG CHUẨN 3 BƯỚC · VIENEU-TTS 48KHZ TVC ($0 API)"),
+          make("h4", "bp-stage-title", "Bước 1: Tham khảo 4 Bản Mẫu & Giọng TVC → Bước 2: Chốt Demo 17s → Bước 3: Mở Chuỗi 30s / 45s / 60s")
+        );
+        stageHead.append(stageHeadCopy);
+
+        const stepper = make("div", "bp-stage-stepper");
+        [
+          { key: "stage1_template_pick", num: "1", lbl: "Chọn 1/4 Mẫu & Giọng VieNeu", done: Boolean(flow.selectedTemplateId) && flow.currentStage !== "stage1_template_pick" },
+          { key: "stage2_demo_17s", num: "2", lbl: "Duyệt & Chốt Demo 15–17s", done: isLocked17 },
+          { key: "stage3_chain_expand", num: "3", lbl: isLocked17 ? `Chuỗi ${flow.targetChainDurationS}s (${Math.round(flow.targetChainDurationS / 15)}×15s)` : "🔒 Chuỗi 30s / 45s / 60s", done: false }
+        ].forEach((st) => {
+          const btn = make("button", `bp-stage-tab${viewStage === st.key ? " is-active" : ""}${st.done ? " is-done" : ""}`, `${st.done ? "✅ " : `${st.num}. `}${st.lbl}`);
+          btn.type = "button";
+          btn.addEventListener("click", () => {
+            state.flowViewStage = st.key;
+            render();
+          });
+          stepper.append(btn);
+        });
+        stageBox.append(stageHead, stepper);
+
+        // STAGE 1 PANEL: 4 Real VieNeu-TTS Voice Auditions + 4 Template Preview Versions
+        if (viewStage === "stage1_template_pick") {
+          const vWrap = make("div", "bp-voice-audition-box");
+          vWrap.append(
+            make("strong", "bp-voice-head", `🎙️ Giọng đọc TVC tự nhiên — VieNeu-TTS v3 Turbo (48 kHz local · 0 phí API · Đang chọn: ${flow.selectedVoicePreset})`),
+            make("p", "bp-sub", "Bấm ▶ nghe thử trực tiếp 4 giọng TVC Việt bản địa (bỏ giọng edge-tts đều đều) rồi chọn 1 giọng ưng nhất:")
+          );
+          const vGrid = make("div", "bp-voice-grid");
+          (state.voiceCatalog || []).forEach((vc) => {
+            const isSel = flow.selectedVoicePreset === vc.presetName;
+            const vcCard = make("div", `bp-voice-card${isSel ? " is-selected" : ""}`);
+            const vcTop = make("div", "bp-voice-top");
+            vcTop.append(
+              make("strong", "", vc.label),
+              make("span", `bp-tag ${isSel ? "is-mint" : "is-id"}`, isSel ? "✅ Đang chọn" : vc.region)
+            );
+            const aud = document.createElement("audio");
+            aud.className = "bp-voice-audio";
+            aud.controls = true;
+            aud.preload = "none";
+            aud.src = vc.sampleUrl;
+            const pickVBtn = make("button", isSel ? "bp-btn-primary bp-btn-sm" : "bp-btn-outline bp-btn-sm", isSel ? `✅ Đang dùng giọng ${vc.presetName}` : `Chọn giọng ${vc.presetName}`);
+            pickVBtn.type = "button";
+            pickVBtn.disabled = state.flowBusy || isSel;
+            pickVBtn.addEventListener("click", () => updateProductionFlow({
+              action: "select_template",
+              templateId: flow.selectedTemplateId || "tpl-split-compare",
+              voicePreset: vc.presetName
+            }, `Đã chọn giọng TVC VieNeu-TTS: ${vc.presetName} (48 kHz)`));
+            vcCard.append(vcTop, make("small", "bp-voice-tone", vc.tone), aud, pickVBtn);
+            vGrid.append(vcCard);
+          });
+          vWrap.append(vGrid);
+
+          const verGrid = make("div", "bp-stage1-grid");
+          (state.stage1Versions || []).forEach((ver, idx) => {
+            const isPicked = flow.selectedTemplateId === ver.templateId;
+            const readyVer = editedByTpl.get(ver.templateId) || null;
+            const vCard = make("article", `bp-ver-card${isPicked ? " is-selected" : ""}`);
+            const vHead = make("div", "bp-ver-head");
+            vHead.append(
+              make("span", "bp-chip is-lime", `${ver.versionCode} · ${ver.motionRecipeId}`),
+              readyVer ? make("span", "bp-chip is-mint", `✅ Có Demo ${Math.round(readyVer.durationS)}s`) : make("span", "bp-chip", `Demo ${ver.demoTargetS}s`)
+            );
+            const posterSrc = readyVer
+              ? posterForConcept(readyVer.conceptId || "C02", idx)
+              : (visualPool[idx % Math.max(1, visualPool.length)] || "");
+            const vThumb = make("div", "bp-ver-thumb");
+            if (posterSrc) {
+              const im = new Image();
+              im.src = posterSrc;
+              im.alt = ver.title;
+              im.loading = "lazy";
+              vThumb.append(im);
+            }
+            const pickBtn = make("button", isPicked ? "bp-btn-primary bp-btn-sm" : "bp-btn-outline bp-btn-sm", isPicked ? "✅ Đang chọn Ver này → Xem Demo 17s" : `Chọn ${ver.versionCode} → Dựng Demo ${ver.demoTargetS}s`);
+            pickBtn.type = "button";
+            pickBtn.disabled = state.flowBusy;
+            pickBtn.addEventListener("click", () => {
+              state.selectedTplId = ver.templateId;
+              if (readyVer) state.activeEditedVideoId = readyVer.id;
+              updateProductionFlow({
+                action: "select_template",
+                templateId: ver.templateId,
+                voicePreset: flow.selectedVoicePreset || "Ngọc Huyền"
+              }, `Đã chọn ${ver.versionCode} (${ver.title}) + Giọng ${flow.selectedVoicePreset} → chuyển sang Bước 2 duyệt Demo ngắn!`);
+            });
+            vCard.append(
+              vHead,
+              vThumb,
+              make("strong", "bp-ver-title", ver.title),
+              make("p", "bp-ver-copy", ver.visualHook),
+              make("small", "bp-post-meta", `🎯 ${ver.bestFor} · ${ver.rhythm}`),
+              pickBtn
+            );
+            verGrid.append(vCard);
+          });
+          stageBox.append(vWrap, verGrid);
+        }
+
+        // STAGE 2 SUMMARY BANNER (points right down to the CD-Approved 15-17s Player!)
+        if (viewStage === "stage2_demo_17s") {
+          const activeDemo = editedList.find((v) => v.id === state.activeEditedVideoId) || editedList[0] || null;
+          const s2Bar = make("div", "bp-stage2-bar");
+          const s2Info = make("div");
+          s2Info.append(
+            make("strong", "", `Bước 2 · Xem & Chốt Demo Ngắn 15–17s (Giọng TVC: VieNeu-TTS 48kHz · ${flow.selectedVoicePreset})`),
+            make("p", "bp-sub", activeDemo
+              ? `Đang xem ${activeDemo.conceptId} (${Number(activeDemo.durationS).toFixed(1)}s · CD ${activeDemo.cdScore ?? 0}/50). Sau khi anh nghe giọng TVC & duyệt hình bên dưới, bấm "Chốt Demo 17s" để mở khóa nhân chuỗi 30s / 45s / 60s.`
+              : "Chọn 1 bản mẫu ở Bước 1 để dựng Demo 15–17s qua cổng Creative Director.")
+          );
+          const s2Btns = make("div", "bp-stage-actions");
+          const backBtn = make("button", "bp-btn-outline bp-btn-sm", "↩ Xem lại 4 Mẫu & Nghe Giọng (Bước 1)");
+          backBtn.type = "button";
+          backBtn.addEventListener("click", () => { state.flowViewStage = "stage1_template_pick"; render(); });
+          s2Btns.append(backBtn);
+          if (activeDemo && activeDemo.cdStatus === "cd_approved") {
+            const lockBtn = make(
+              "button",
+              "bp-btn-primary bp-btn-sm",
+              isLocked17 && flow.lockedDemoVideoId === activeDemo.id
+                ? "✅ Đã chốt Demo này → Mở Bước 3 (Chuỗi 30–60s)"
+                : `✅ Chốt Demo ${Math.round(activeDemo.durationS)}s này → Mở Chuỗi 30s / 45s / 60s`
+            );
+            lockBtn.type = "button";
+            lockBtn.disabled = state.flowBusy;
+            lockBtn.addEventListener("click", () => updateProductionFlow({
+              action: "lock_demo_17s",
+              conceptId: activeDemo.conceptId || "C02",
+              demoVideoId: activeDemo.id,
+              voicePreset: flow.selectedVoicePreset || "Ngọc Huyền",
+              targetChainDurationS: flow.targetChainDurationS || 30
+            }, `Đã chốt Demo ${activeDemo.conceptId} (${Math.round(activeDemo.durationS)}s) — mở khóa chuỗi 30s / 45s / 60s!`));
+            s2Btns.append(lockBtn);
+          }
+          s2Bar.append(s2Info, s2Btns);
+          stageBox.append(s2Bar);
+        }
+
+        // STAGE 3 PANEL: Locked 17s Demo -> Synchronized 30s / 45s / 60s Multi-Clip Chain Expansion + Next Step (Clone Winning Angle)
+        if (viewStage === "stage3_chain_expand") {
+          const s3Box = make("div", "bp-stage3-box");
+          if (!isLocked17) {
+            const lockNotice = make("div", "bp-stage-lock-notice");
+            lockNotice.append(
+              make("strong", "", "🔒 Bước 3 đang khóa — Cần duyệt & chốt Demo 15–17s ở Bước 2 trước"),
+              make("p", "bp-sub", "Quy tắc chống lãng phí render: chỉ nhân rộng thành chuỗi 30s / 45s / 60s sau khi anh đã nghe giọng VieNeu-TTS và chốt 1 bản Demo 15–17s đạt cổng CD (≥40/50).")
+            );
+            const goS2Btn = make("button", "bp-btn-primary bp-btn-sm", "↩ Quay lại Bước 2 để Chốt Demo 17s");
+            goS2Btn.type = "button";
+            goS2Btn.addEventListener("click", () => { state.flowViewStage = "stage2_demo_17s"; render(); });
+            lockNotice.append(goS2Btn);
+            s3Box.append(lockNotice);
+          } else {
+            const cPlan = flow.chainPlan || {};
+            const durRow = make("div", "bp-stage-actions");
+            [30, 45, 60].forEach((d) => {
+              const b = make("button", `bp-pill-btn${flow.targetChainDurationS === d ? " is-active" : ""}`, `🎬 Chuỗi ${d}s (${Math.round(d / 15)}×15s)`);
+              b.type = "button";
+              b.disabled = state.flowBusy;
+              b.addEventListener("click", () => updateProductionFlow({
+                action: "plan_chain",
+                targetChainDurationS: d,
+                voicePreset: flow.selectedVoicePreset || "Ngọc Huyền",
+                queueJob: false
+              }, `Đã cập nhật kịch bản chuỗi đồng bộ ${d}s (${Math.round(d / 15)}×15s)!`));
+              durRow.append(b);
+            });
+            const queueBtn = make("button", "bp-btn-primary bp-btn-sm", `🚀 Xếp Lệnh Dựng Chuỗi ${flow.targetChainDurationS}s (VieNeu-TTS · $0 API)`);
+            queueBtn.type = "button";
+            queueBtn.disabled = state.flowBusy;
+            queueBtn.addEventListener("click", () => updateProductionFlow({
+              action: "plan_chain",
+              targetChainDurationS: flow.targetChainDurationS || 30,
+              voicePreset: flow.selectedVoicePreset || "Ngọc Huyền",
+              queueJob: true
+            }, `Đã xếp lệnh dựng chuỗi ${flow.targetChainDurationS}s đồng bộ theo Demo ${flow.lockedDemoVideoId}`));
+            durRow.append(queueBtn);
+
+            s3Box.append(
+              make("strong", "", `✅ Đã khóa Demo ${flow.lockedDemoVideoId} · Giọng VieNeu-TTS (${flow.selectedVoicePreset}) · Mẫu ${cPlan.motionRecipeId || "PM-096"}`),
+              make("p", "bp-sub", cPlan.continuityRule || "Khóa đồng bộ 100% Product Fidelity S0 + Giọng VieNeu-TTS + Ánh sáng giữa các clip 15s."),
+              durRow
+            );
+
+            if (Array.isArray(cPlan.clips) && cPlan.clips.length) {
+              const clGrid = make("div", "bp-chain-clips");
+              cPlan.clips.forEach((cl) => {
+                const row = make("div", "bp-edited-scene-row");
+                row.append(
+                  make("span", "bp-tag is-id", cl.range),
+                  make("strong", "", cl.role),
+                  make("span", "bp-edited-scene-desc", `${cl.continuityAnchor} · ${cl.audioNotes}`)
+                );
+                clGrid.append(row);
+              });
+              s3Box.append(clGrid);
+            }
+
+            const nextBar = make("div", "bp-next-radar-bar");
+            nextBar.append(
+              make("span", "bp-chip is-lime", "🎯 BƯỚC TIẾP THEO SAU KHI ỔN"),
+              make("span", "", "Clone 1 Winning Angle từ Radar Angle VN (bóc tách từng frame → nạp 4 bản mẫu Bước 1 → chốt Demo 17s → chuỗi 30–60s).")
+            );
+            s3Box.append(nextBar);
+          }
+          stageBox.append(s3Box);
+        }
+
+        if (state.flowMsg) {
+          stageBox.append(make("p", "bp-status", state.flowMsg));
+        }
+        tplSec.append(stageBox);
+      }
+
       // Master Auto-Edited Deliverable Showcase (ONLY 1 active <video> player — zero connection storm!)
       if (editedList.length) {
         const activeEdited = editedList.find((v) => v.id === state.activeEditedVideoId) || editedList[0];
@@ -483,7 +772,9 @@
           make("span", "bp-chip is-mint", `🎯 ${activeEdited.conceptId || "C01"}`),
           make("span", "bp-chip is-mint", `⏱️ ${Number(activeEdited.durationS).toFixed(1)}s · ${activeEdited.width}×${activeEdited.height} · ${activeEdited.fps}fps`),
           activeEdited.lufsMeasured != null ? make("span", "bp-chip is-mint", `🔊 ${Number(activeEdited.lufsMeasured).toFixed(1)} LUFS · TP ${Number(activeEdited.truePeakDb ?? -1).toFixed(1)} dBTP`) : null,
-          qa.vietnameseNeuralVo ? make("span", "bp-chip is-mint", "🎙️ Giọng đọc nữ Việt thật") : null,
+          qa.ttsEngine
+            ? make("span", "bp-chip is-lime", `🎙️ ${qa.ttsEngine}`)
+            : (qa.vietnameseNeuralVo ? make("span", "bp-chip is-mint", "🎙️ Giọng đọc nữ Việt thật") : null),
           qa.zeroHallucinatedBox ? make("span", "bp-chip is-mint", "✅ 0 lỗi hộp giả (S0 chính hãng)") : null,
           qa.zeroDoubleSidedBristles ? make("span", "bp-chip is-mint", "✅ 0 lỗi lông 2 mặt") : null,
           qa.tt06Compliant ? make("span", "bp-chip is-mint", "✅ Chuẩn TT 06/2011") : null
