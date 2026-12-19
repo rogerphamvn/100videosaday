@@ -277,8 +277,8 @@ export function serializeEditedVideo(row) {
     cdReviewer: row.cd_reviewer || null,
     cdReview: safeParse(row.cd_review_json, null),
     cdReviewedAt: row.cd_reviewed_at != null ? Number(row.cd_reviewed_at) : null,
-    streamUrl: `/api/edited-videos/${encodeURIComponent(id)}/stream`,
-    downloadUrl: `/api/edited-videos/${encodeURIComponent(id)}/stream?download=1`,
+    streamUrl: `/api/edited-videos/${encodeURIComponent(id)}/stream?v=${Number(row.updated_at || 0)}`,
+    downloadUrl: `/api/edited-videos/${encodeURIComponent(id)}/stream?download=1&v=${Number(row.updated_at || 0)}`,
     createdAt: Number(row.created_at || 0),
     updatedAt: Number(row.updated_at || 0)
   };
@@ -360,7 +360,7 @@ const STANDARD_CHUNK_RAW_BYTES = 600 * 1024;
 async function handleStreamVideo(request, env, videoId) {
   await ensureEditedVideoTables(env);
   const row = await env.AUTH_DB.prepare(
-    'SELECT id, title, template_id, mime_type, size_bytes, chunk_count, status FROM edited_video_deliverables WHERE id = ?'
+    'SELECT id, title, template_id, mime_type, size_bytes, chunk_count, status, updated_at FROM edited_video_deliverables WHERE id = ?'
   ).bind(videoId).first();
   if (!row || row.status !== 'ready') {
     return json({ error: 'edited_video_not_found', message: 'Edited video deliverable was not found.' }, 404);
@@ -371,7 +371,8 @@ async function handleStreamVideo(request, env, videoId) {
   const headers = {
     'Content-Type': row.mime_type || 'video/mp4',
     'Accept-Ranges': 'bytes',
-    'Cache-Control': 'private, max-age=300'
+    'Cache-Control': 'private, no-store, max-age=0',
+    ETag: `"ev-${row.id}-${Number(row.updated_at || 0)}-${Number(row.size_bytes || 0)}"`
   };
   if (url.searchParams.get('download') === '1') {
     headers['Content-Disposition'] = `attachment; filename="${safeSlug}.mp4"`;
@@ -396,10 +397,10 @@ async function handleStreamVideo(request, env, videoId) {
       return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${declaredTotal}` } });
     }
     if (fastRange) {
-      // Cap open-ended browser probes (`bytes=0-`) to 1.2 MiB per 206 response so initial playback starts instantly!
+      // Cap open-ended browser probes (`bytes=0-`) to 2.4 MiB per 206 window so initial playback & seeks buffer fast without loading huge files!
       const isOpenEnded = /^bytes=\d+-\s*$/u.test(rangeHdr.split(',')[0].trim());
       const effectiveEnd = isOpenEnded
-        ? Math.min(fastRange.end, fastRange.start + (2 * STANDARD_CHUNK_RAW_BYTES) - 1)
+        ? Math.min(fastRange.end, fastRange.start + (4 * STANDARD_CHUNK_RAW_BYTES) - 1)
         : fastRange.end;
       const firstIdx = Math.floor(fastRange.start / STANDARD_CHUNK_RAW_BYTES);
       const lastIdx = Math.min(chunkCount - 1, Math.floor(effectiveEnd / STANDARD_CHUNK_RAW_BYTES));

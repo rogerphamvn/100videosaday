@@ -99,7 +99,7 @@ try {
   assert.equal(upData.uploadedBytes, payloadBytes.length);
   assert.equal(upData.video.id, 'evid_test_master_01');
   assert.equal(upData.video.agentRecommended, true);
-  assert.equal(upData.video.streamUrl, '/api/edited-videos/evid_test_master_01/stream');
+  assert.match(upData.video.streamUrl, /^\/api\/edited-videos\/evid_test_master_01\/stream\?v=\d+$/);
 
   // 3. Stream full 200 OK, HEAD, 206 Partial Content Range, 416 Invalid Range & ?download=1
   const authHeaders = { Authorization: `Bearer ${TEST_TOKEN}` };
