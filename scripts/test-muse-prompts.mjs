@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import assert from 'node:assert/strict';
 import {
   autoSelectMusePreset,
@@ -8,16 +11,46 @@ import {
   MUSE_CINEMATOGRAPHY_RULES,
   MUSE_REPO_META
 } from '../integrations/muse-video-prompts.mjs';
+import { EXPLAINER_STYLES, recommendExplainerStyles, searchExplainerStyles } from '../integrations/explainer-styles-catalog.mjs';
 import { compileCanonicalPrompt } from '../integrations/media-providers.mjs';
 import { handleJsonRpc, TOOLS } from '../mcp/creative-hook-lab-mcp.mjs';
 
-// 1. Catalog metadata, 9 topics, 6 rules, 18 product-safe commercial presets
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// 1. Catalog metadata, 9 topics, 6 rules, 18 product-agnostic visual presets
 assert.equal(MUSE_REPO_META.license, 'MIT');
 assert.equal(MUSE_REPO_META.totalPrompts, 126);
 assert.equal(listMuseTopics().length, 9);
 assert.equal(MUSE_CINEMATOGRAPHY_RULES.length, 6);
 const allPresets = listMusePresets();
-assert.ok(allPresets.length >= 16, `Expected >= 16 curated Muse presets, got ${allPresets.length}`);
+assert.equal(allPresets.length, 18, `Expected 18 curated Muse presets, got ${allPresets.length}`);
+
+// Zero product-bias check + 18/18 real local visual previews present on disk
+for (const p of allPresets) {
+  const combined = `${p.titleVi} ${p.visualCueVi} ${p.commercialUseCase} ${p.cameraGrammar} ${p.lightingRealism} ${p.microBeatCadence}`;
+  assert.doesNotMatch(
+    combined,
+    /Tinh Mơ|Sương Mềm|cây chà lưng|chà lưng|40cm|0\.08mm|vỏ cà chua|xà bông pH 5\.5|dây đay/iu,
+    `Muse preset ${p.slug} must stay 100% product-agnostic (zero single-product bias)`
+  );
+  assert.ok(p.previewUrl && p.previewUrl.startsWith('/style-previews/muse/'), `Preset ${p.slug} must expose previewUrl`);
+  const localFile = path.join(REPO_ROOT, 'prototype-v2', p.previewUrl.replace(/^\//, ''));
+  assert.ok(existsSync(localFile), `Missing local animated preview file for Muse preset ${p.slug}: ${localFile}`);
+}
+
+// All 132 Explainer styles must expose previewUrl + exist on disk + adapt recommendations to any product
+assert.equal(EXPLAINER_STYLES.length, 132);
+const expSearch = searchExplainerStyles({ limit: 132 });
+for (const st of expSearch.styles) {
+  assert.ok(st.previewUrl && st.previewUrl.startsWith('/style-previews/explainer/'));
+  const localFile = path.join(REPO_ROOT, 'prototype-v2', st.previewUrl.replace(/^\//, ''));
+  assert.ok(existsSync(localFile), `Missing local animated preview file for Explainer style ${st.id}: ${localFile}`);
+}
+const recSaas = recommendExplainerStyles({ productName: 'AI Cloud CRM SaaS Dashboard', limit: 3 });
+const recCookware = recommendExplainerStyles({ productName: 'Chảo gang chống dính cao cấp gia dụng bếp', limit: 3 });
+assert.equal(recSaas.length, 3);
+assert.equal(recCookware.length, 3);
+assert.notEqual(recSaas[0].id, recCookware[0].id, 'Explainer recommender must adapt dynamically to different product domains');
 
 // Ensure every single one of the 9 topics has >= 1 curated commercial preset
 for (const t of listMuseTopics()) {

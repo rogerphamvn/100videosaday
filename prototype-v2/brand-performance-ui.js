@@ -17,9 +17,11 @@
     explainerMeta: null,
     explainerStations: [],
     explainerStyles: [],
+    explainerRecommended: [],
     explainerTotalMatched: 132,
     explainerStation: "all",
     explainerQuery: "",
+    explainerLimit: 24,
     explainerLoading: false,
     selectedExplainerStyleId: null,
     cloneHostEl: null,
@@ -33,6 +35,8 @@
     editStatusMsg: "",
     musePromptKit: null,
     selectedMuseTopic: "all",
+    selectedMusePresetSlug: null,
+    musePickMsg: "",
     playingRawIds: {},
     assetFilter: "all",
     cloudRuns: [],
@@ -100,7 +104,7 @@
           credentials: "same-origin",
           headers: { Accept: "application/json" }
         }).catch(() => null),
-        fetch(`/api/edited-videos/explainer-styles?station=all&limit=18`, {
+        fetch(`/api/edited-videos/explainer-styles?projectId=${encodeURIComponent(projectId)}&station=all&limit=${state.explainerLimit || 24}`, {
           credentials: "same-origin",
           headers: { Accept: "application/json" }
         }).catch(() => null)
@@ -113,6 +117,12 @@
       state.projectMedia = data.projectMedia || { videos: [], images: [], sources: [] };
       state.editedVideos = Array.isArray(data.editedVideos) ? data.editedVideos : [];
       state.musePromptKit = data.musePromptKit || null;
+      try {
+        const savedMuse = localStorage.getItem(`chl_muse_pick_${projectId}`);
+        state.selectedMusePresetSlug = savedMuse || state.musePromptKit?.autoMatch?.presetSlug || null;
+      } catch {
+        state.selectedMusePresetSlug = state.musePromptKit?.autoMatch?.presetSlug || null;
+      }
       if (editedRes && editedRes.ok) {
         const eData = await editedRes.json().catch(() => ({}));
         if (Array.isArray(eData.videos)) state.editedVideos = eData.videos;
@@ -133,6 +143,7 @@
         if (exData.meta) state.explainerMeta = exData.meta;
         if (Array.isArray(exData.stations)) state.explainerStations = exData.stations;
         if (Array.isArray(exData.styles)) state.explainerStyles = exData.styles;
+        if (Array.isArray(exData.recommended)) state.explainerRecommended = exData.recommended;
         if (typeof exData.totalMatched === "number") state.explainerTotalMatched = exData.totalMatched;
       }
       if (state.editedVideos.length && !state.editedVideos.some((v) => v.id === state.activeEditedVideoId)) {
@@ -197,17 +208,19 @@
     } catch {}
   }
 
-  async function fetchExplainerStyles(station = state.explainerStation, query = state.explainerQuery) {
+  async function fetchExplainerStyles(station = state.explainerStation, query = state.explainerQuery, limit = state.explainerLimit) {
     state.explainerStation = station || "all";
     state.explainerQuery = query || "";
+    state.explainerLimit = Math.max(12, Math.min(132, Number(limit) || 24));
     state.explainerLoading = true;
     render();
     try {
       const qs = new URLSearchParams({
         station: state.explainerStation,
         q: state.explainerQuery,
-        limit: "18"
+        limit: String(state.explainerLimit)
       });
+      if (state.projectId) qs.set("projectId", state.projectId);
       const r = await fetch(`/api/edited-videos/explainer-styles?${qs.toString()}`, {
         credentials: "same-origin",
         headers: { Accept: "application/json" }
@@ -216,6 +229,7 @@
       if (r.ok) {
         if (d.meta) state.explainerMeta = d.meta;
         if (Array.isArray(d.stations)) state.explainerStations = d.stations;
+        if (Array.isArray(d.recommended)) state.explainerRecommended = d.recommended;
         state.explainerStyles = Array.isArray(d.styles) ? d.styles : [];
         state.explainerTotalMatched = typeof d.totalMatched === "number" ? d.totalMatched : state.explainerStyles.length;
       }
@@ -223,6 +237,109 @@
       state.explainerLoading = false;
       render();
     }
+  }
+
+  function composeMusePrompt(p, brandLabel) {
+    return [
+      `=== PASS E++ PRODUCT TRUTH PRIORITY (Brand: ${brandLabel || "Active Project"}) ===`,
+      `Keep 100% authentic S0 geometry, materials, proportions, and official packaging lock. Do NOT copy unrelated demo clothing/characters/locations.`,
+      `=== MUSE CINEMATOGRAPHY GRAMMAR (${p.topicSlug}:${p.slug} · ${p.ratio}) ===`,
+      `1. PERSPECTIVE & 1X REAL-TIME: All left/right are from viewer's perspective. Real-time 1x speed, use first frame as frame 0.`,
+      `2. CAMERA: ${p.cameraGrammar}`,
+      `3. LIGHTING: ${p.lightingRealism}`,
+      `4. MICRO-BEAT CADENCE: ${p.microBeatCadence}`,
+      `NEGATIVE ANTI-PLASTIC: no digital zoom, no whip pans, no speed ramps, no teleporting, no HDR sharpening, no plastic skin, no glossy CGI look, no extra fingers, no flickering, no subtitles, no text watermark.`
+    ].join("\n");
+  }
+
+  function openStylePreviewModal({ kind, item, brandName, isSelected, onPick }) {
+    const prev = document.querySelector("[data-bp-style-modal]");
+    if (prev) prev.remove();
+    const backdrop = make("div", "bp-style-modal-backdrop");
+    backdrop.dataset.bpStyleModal = "1";
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) backdrop.remove(); });
+
+    const dialog = make("div", "bp-style-modal");
+    const head = make("div", "vc-compare-head");
+    const hCopy = make("div");
+    hCopy.append(
+      make(
+        "small",
+        "bp-edited-kicker",
+        kind === "muse"
+          ? `🎬 XEM TRỰC QUAN PRESET QUAY THẬT MUSE · TRUNG LẬP SẢN PHẨM (${item.ratio || "9:16"})`
+          : `📺 XEM TRỰC QUAN STYLE EXPLAINER 3D/CANVAS · TRUNG LẬP SẢN PHẨM (#${item.order || ""})`
+      ),
+      make("h4", "vc-compare-title", kind === "muse" ? item.titleVi : item.title)
+    );
+    const closeBtn = make("button", "vc-close-btn", "✕ Đóng");
+    closeBtn.type = "button";
+    closeBtn.addEventListener("click", () => backdrop.remove());
+    head.append(hCopy, closeBtn);
+
+    const mediaStage = make("div", `bp-style-modal-media${kind === "muse" && item.ratio === "9:16" ? " is-vertical" : ""}`);
+    if (item.previewUrl) {
+      const im = new Image();
+      im.src = item.previewUrl;
+      im.alt = kind === "muse" ? item.titleVi : item.title;
+      mediaStage.append(im);
+    }
+    mediaStage.append(make("span", "bp-visual-live-pill", "▶ LOOP ĐỘNG THẬT · KHÔNG GẮN SẢN PHẨM CỐ ĐỊNH"));
+
+    const info = make("div", "bp-style-modal-info");
+    if (kind === "muse") {
+      info.append(
+        make("p", "bp-sub", `🎯 ${item.commercialUseCase || item.visualCueVi || ""}`),
+        make("div", "bp-post-tags", "")
+      );
+      const tagBar = info.lastChild;
+      (item.bestForCategories || []).forEach((c) => tagBar.append(make("span", "bp-tag is-mint", c)));
+      (item.bestForAngles || []).slice(0, 3).forEach((a) => tagBar.append(make("span", "bp-tag is-sku", `Góc ${a}`)));
+
+      const det = document.createElement("details");
+      det.className = "bp-style-tech-details";
+      det.append(make("summary", "", "📐 Xem thông số kỹ thuật máy quay / ánh sáng / nhịp cắt (tự động nạp cho Agent)"));
+      det.append(
+        make("small", "bp-post-meta", `🎥 Camera: ${item.cameraGrammar}`),
+        make("small", "bp-post-meta", `💡 Ánh sáng: ${item.lightingRealism}`),
+        make("small", "bp-post-meta", `⏱️ Nhịp cắt: ${item.microBeatCadence}`)
+      );
+      info.append(det);
+    } else {
+      info.append(
+        make("p", "bp-sub", item.tagline || ""),
+        make("small", "bp-post-meta", `🎯 Hợp cho: ${(item.bestFor || []).join(" · ")}${item.channel ? ` · Kênh tham chiếu: ${item.channel} (${item.subscribers || ""})` : ""}`)
+      );
+    }
+
+    const actions = make("div", "bp-stage-actions");
+    const pickBtn = make("button", "bp-btn-primary bp-btn-sm", isSelected ? "✅ Đang chọn cho dự án hiện tại" : (kind === "muse" ? "📌 Chọn Preset Quay Này Cho Dự Án" : "🎬 Chọn & Dựng Demo Style Này ($0)"));
+    pickBtn.type = "button";
+    pickBtn.addEventListener("click", () => {
+      if (typeof onPick === "function") onPick();
+      backdrop.remove();
+    });
+    actions.append(pickBtn);
+
+    if (kind === "muse") {
+      const copyBtn = make("button", "bp-btn-outline bp-btn-sm", "📋 Chép Prompt Muse + Pass E++");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(composeMusePrompt(item, brandName));
+          copyBtn.textContent = "✅ Đã chép Prompt!";
+        } catch {}
+      });
+      const ext = make("a", "bp-btn-outline bp-btn-sm", "↗ Trang Muse gốc");
+      ext.href = item.urlEn;
+      ext.target = "_blank";
+      ext.rel = "noopener noreferrer";
+      actions.append(copyBtn, ext);
+    }
+
+    dialog.append(head, mediaStage, info, actions);
+    backdrop.append(dialog);
+    document.body.append(backdrop);
   }
 
   async function updateProductionFlow(payload, okMsg, opts = {}) {
@@ -1560,53 +1677,91 @@
     calSec.append(weekGrid);
     wrap.append(calSec);
 
-    // 6.2. Muse Video Prompts — Cinematography & Anti-Plastic Realism Engine (MIT awesome-muse-prompts)
+    // 6.2. Visual-First Product-Agnostic Muse Cinematography Gallery (18 Real Animated Motion Previews · Zero Bias)
     if (state.musePromptKit && Array.isArray(state.musePromptKit.presets) && state.musePromptKit.presets.length) {
       const kit = state.musePromptKit;
+      const activeMuseSlug = state.selectedMusePresetSlug || kit.autoMatch?.presetSlug || kit.presets[0]?.slug;
+      const selectMusePreset = (p) => {
+        state.selectedMusePresetSlug = p.slug;
+        state.musePickMsg = `✅ Đã chọn thủ công preset quay thật "${p.titleVi}" (${p.ratio}) cho dự án hiện tại — Agent sẽ áp ngữ pháp máy quay & ánh sáng này (vẫn khóa Pass E++ S0 số 1).`;
+        try { if (state.projectId) localStorage.setItem(`chl_muse_pick_${state.projectId}`, p.slug); } catch {}
+        render();
+      };
+
       const museSec = make("section", "bp-section bp-muse-section");
+      museSec.dataset.bpMuseGallery = "1";
       const mHead = make("div", "bp-cal-head");
       const mCopy = make("div");
       mCopy.append(
-        make("h3", "bp-sec-title", `✨ Thư Viện Đạo Diễn Video — Muse Prompts (${kit.meta?.totalPrompts || 126} mẫu MIT · ${kit.meta?.topicCount || 9} chủ đề · Tự động nạp vào Agent)`),
-        make("p", "bp-sub", "Tự động nhúng 6 luật quay thật chống nhựa AI (1x real-time · neo tọa độ % · micro-beat từng giây · ánh sáng handheld high-ISO · khóa negative chống CGI nhựa) vào mọi lệnh tạo video Omni Flash / MiniMax H3 / Seedance — luôn giữ Pass E++ S0 & TT 06/2011 ở quyền ưu tiên số 1.")
+        make("h3", "bp-sec-title", `✨ Kho Trực Quan Đạo Diễn Quay Thật — Muse Cinematography (${kit.presets.length} Video Động · Trung Lập Sản Phẩm)`),
+        make("p", "bp-sub", "Xem trực quan chuyển động máy quay & ánh sáng thật (KHÔNG gắn cố định 1 sản phẩm nào để tránh bias). Đổi sang sản phẩm khác → Agent tự đề xuất Top 3 phù hợp, hoặc anh bấm chọn trực tiếp bằng mắt bất kỳ thẻ nào bên dưới.")
       );
       const mBadgeRow = make("div", "bp-badge-row");
       mBadgeRow.append(
-        make("span", "bp-chip is-mint", "✅ Đang bật tự động trong trình tạo Video"),
-        make("span", "bp-chip is-lime", `${kit.meta?.totalVideos || 115} Video · ${kit.meta?.vertical916Count || 72} mẫu 9:16`),
+        make("span", "bp-chip is-mint", "✅ 18/18 Video Động Thật ($0)"),
+        make("span", "bp-chip is-lime", "Trung lập mọi ngành hàng"),
         make("span", "bp-chip", "MIT · awesome-muse-prompts")
       );
       mHead.append(mCopy, mBadgeRow);
       museSec.append(mHead);
 
-      if (kit.autoMatch) {
-        const am = kit.autoMatch;
-        const autoStrip = make("div", "bp-muse-automatch");
-        autoStrip.append(
-          make("span", "bp-chip is-lime", `🤖 Agent gợi ý (${am.score}/100)`),
-          make("strong", "", `Phong cách Muse khớp nhất cho ${am.conceptId}${am.skuCode ? ` (${am.skuCode})` : ""}: ${am.titleVi}`),
-          make("small", "bp-post-meta", `${(am.reasons || []).join(" · ")} · Preset: ${am.topicSlug}:${am.presetSlug}`)
-        );
-        museSec.append(autoStrip);
-      }
-
+      // Compact 1-line collapsible for 6 Muse Realism Rules (no more giant text wall!)
       if (Array.isArray(kit.rules) && kit.rules.length) {
+        const det = document.createElement("details");
+        det.className = "bp-muse-rules-toggle";
+        det.append(make("summary", "", "📐 6 Luật Chống Nhựa AI Tự Động Bật (M1–M6: 1x real-time · tọa độ % · micro-beat · ánh sáng handheld · Pass E++ số 1) — bấm mở chi tiết"));
         const ruleGrid = make("div", "bp-muse-rules-grid");
         kit.rules.forEach((r) => {
           const box = make("div", "bp-muse-rule-box");
-          box.append(
-            make("strong", "", `${r.id} · ${r.title}`),
-            make("small", "", r.viBenefit)
-          );
+          box.append(make("strong", "", `${r.id} · ${r.title}`), make("small", "", r.viBenefit));
           ruleGrid.append(box);
         });
-        museSec.append(ruleGrid);
+        det.append(ruleGrid);
+        museSec.append(det);
+      }
+
+      // Agent Top-3 Visual Recommendations Strip (adapts dynamically to ANY active project!)
+      const topRecs = Array.isArray(kit.topRecommendations) && kit.topRecommendations.length
+        ? kit.topRecommendations
+        : (kit.autoMatch ? [kit.autoMatch] : []);
+      if (topRecs.length) {
+        const recWrap = make("div", "bp-visual-rec-box");
+        recWrap.append(make("strong", "bp-visual-rec-head", `🤖 Agent Đề Xuất Top ${topRecs.length} Cho Dự Án Hiện Tại (${mp.brandName || "Sản phẩm đang mở"}) — bấm chọn nhanh hoặc lướt kho 18 mẫu bên dưới:`));
+        const recStrip = make("div", "bp-visual-rec-strip");
+        topRecs.forEach((rec, idx) => {
+          const fullObj = kit.presets.find((x) => x.slug === rec.presetSlug);
+          const isPicked = activeMuseSlug === rec.presetSlug;
+          const rc = make("button", `bp-visual-rec-card${isPicked ? " is-selected" : ""}`);
+          rc.type = "button";
+          const th = make("div", "bp-visual-rec-thumb");
+          const pUrl = rec.previewUrl || fullObj?.previewUrl || `/style-previews/muse/${rec.presetSlug}.webp`;
+          const im = new Image();
+          im.src = pUrl;
+          im.alt = rec.titleVi;
+          im.loading = "lazy";
+          th.append(im);
+          const tx = make("div", "bp-visual-rec-copy");
+          tx.append(
+            make("span", "bp-tag is-mint", `#${idx + 1} · Khớp ${rec.score || 80}/100${isPicked ? " · ✅ Đang chọn" : ""}`),
+            make("strong", "", rec.titleVi),
+            make("small", "", (rec.reasons || []).slice(0, 2).join(" · "))
+          );
+          rc.append(th, tx);
+          rc.addEventListener("click", () => { if (fullObj) selectMusePreset(fullObj); });
+          recStrip.append(rc);
+        });
+        recWrap.append(recStrip);
+        museSec.append(recWrap);
+      }
+
+      if (state.musePickMsg) {
+        museSec.append(make("p", "bp-status", state.musePickMsg));
       }
 
       const topicPills = make("div", "bp-filter-pills");
       const allTopics = [
-        { slug: "all", label: `Tất cả (${kit.presets.length} preset thương mại)` },
-        ...(kit.topics || []).map((t) => ({ slug: t.slug, label: `${t.titleVi} (${t.repoCount})` }))
+        { slug: "all", label: `Tất cả (${kit.presets.length} mẫu trực quan)` },
+        ...(kit.topics || []).map((t) => ({ slug: t.slug, label: `${t.titleVi} (${kit.presets.filter((p) => p.topicSlug === t.slug).length})` }))
       ];
       allTopics.forEach((tp) => {
         const btn = make("button", `bp-pill-btn${state.selectedMuseTopic === tp.slug ? " is-active" : ""}`, tp.label);
@@ -1617,152 +1772,237 @@
       museSec.append(topicPills);
 
       const visiblePresets = kit.presets.filter((p) => state.selectedMuseTopic === "all" || p.topicSlug === state.selectedMuseTopic);
-      const pGrid = make("div", "bp-muse-grid");
+      const pGrid = make("div", "bp-muse-visual-grid");
       visiblePresets.forEach((p) => {
         const isAuto = kit.autoMatch && kit.autoMatch.presetSlug === p.slug;
-        const card = make("article", `bp-muse-card${isAuto ? " is-auto" : ""}`);
-        const tags = make("div", "bp-post-tags");
-        const tagNodes = [
-          isAuto ? make("span", "bp-tag is-mint", "🤖 Agent chọn") : null,
-          make("span", "bp-tag is-id", p.ratio),
-          make("span", "bp-tag", p.topicSlug),
-          ...(p.bestForAngles || []).slice(0, 3).map((a) => make("span", "bp-tag is-sku", a))
-        ].filter(Boolean);
-        tags.append(...tagNodes);
+        const isPicked = activeMuseSlug === p.slug;
+        const card = make("article", `bp-muse-visual-card${isPicked ? " is-selected" : isAuto ? " is-auto" : ""}`);
 
-        card.append(
-          tags,
+        // Visual-First Animated Motion Preview Box (click to open large Lightbox!)
+        const pBox = make("div", "bp-muse-preview-box");
+        pBox.title = "Bấm xem lớn hiệu ứng quay thật & thông số máy quay";
+        pBox.addEventListener("click", () => openStylePreviewModal({
+          kind: "muse",
+          item: p,
+          brandName: mp.brandName,
+          isSelected: isPicked,
+          onPick: () => selectMusePreset(p)
+        }));
+        const pImg = new Image();
+        pImg.src = p.previewUrl || `/style-previews/muse/${p.slug}.webp`;
+        pImg.alt = p.titleVi;
+        pImg.loading = "lazy";
+        pBox.append(pImg);
+        if (isPicked) {
+          pBox.append(make("span", "bp-preview-badge-tl is-selected", "✅ Đang chọn"));
+        } else if (isAuto) {
+          pBox.append(make("span", "bp-preview-badge-tl is-agent", "🤖 Agent gợi ý"));
+        }
+        pBox.append(make("span", "bp-preview-badge-tr", `▶ ${p.ratio}`));
+        pBox.append(make("span", "bp-preview-hover-hint", "🔍 Xem lớn"));
+
+        const body = make("div", "bp-visual-card-body");
+        body.append(
           make("strong", "bp-muse-card-title", p.titleVi),
-          make("p", "bp-muse-card-use", `🎯 ${p.commercialUseCase}`),
-          make("small", "bp-post-meta", `🎥 Camera: ${p.cameraGrammar}`),
-          make("small", "bp-post-meta", `💡 Ánh sáng: ${p.lightingRealism}`),
-          make("small", "bp-post-meta", `⏱️ Nhịp cắt: ${p.microBeatCadence}`)
+          make("p", "bp-visual-cue", p.visualCueVi || p.commercialUseCase)
         );
+        const cats = make("div", "bp-post-tags");
+        (p.bestForCategories || []).slice(0, 3).forEach((c) => cats.append(make("span", "bp-tag", c)));
+        body.append(cats);
 
-        const actRow = make("div", "bp-golden-actions");
-        const copyBtn = make("button", "bp-btn-primary bp-btn-sm", "📋 Chép Prompt Muse + Pass E++");
-        copyBtn.type = "button";
-        copyBtn.addEventListener("click", async () => {
-          const composed = [
-            `=== PASS E++ PRODUCT TRUTH PRIORITY (Brand: ${mp.brandName || "Tinh Mơ"}) ===`,
-            `Keep 100% authentic S0 geometry, materials, proportions, and official packaging lock. Do NOT copy unrelated demo clothing/characters/locations.`,
-            `=== MUSE CINEMATOGRAPHY GRAMMAR (${p.topicSlug}:${p.slug} · ${p.ratio}) ===`,
-            `1. PERSPECTIVE & 1X REAL-TIME: All left/right are from viewer's perspective. Real-time 1x speed, use first frame as frame 0.`,
-            `2. CAMERA: ${p.cameraGrammar}`,
-            `3. LIGHTING: ${p.lightingRealism}`,
-            `4. MICRO-BEAT CADENCE: ${p.microBeatCadence}`,
-            `NEGATIVE ANTI-PLASTIC: no digital zoom, no whip pans, no speed ramps, no teleporting, no HDR sharpening, no plastic skin, no glossy CGI look, no extra fingers, no flickering, no subtitles, no text watermark.`
-          ].join("\n");
-          try {
-            await navigator.clipboard.writeText(composed);
-            copyBtn.textContent = "✅ Đã chép Prompt Muse!";
-            setTimeout(() => { copyBtn.textContent = "📋 Chép Prompt Muse + Pass E++"; }, 1800);
-          } catch {}
-        });
+        const actRow = make("div", "bp-visual-card-actions");
+        const pickBtn = make("button", isPicked ? "bp-btn-primary bp-btn-sm" : "bp-btn-outline bp-btn-sm", isPicked ? "✅ Đang chọn" : "📌 Chọn Preset");
+        pickBtn.type = "button";
+        pickBtn.addEventListener("click", () => selectMusePreset(p));
 
-        const srcLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Demo gốc Muse");
-        srcLink.href = p.urlEn;
-        srcLink.target = "_blank";
-        srcLink.rel = "noopener noreferrer";
+        const zoomBtn = make("button", "bp-btn-outline bp-btn-sm", "🔍 Xem & Prompt");
+        zoomBtn.type = "button";
+        zoomBtn.addEventListener("click", () => openStylePreviewModal({
+          kind: "muse",
+          item: p,
+          brandName: mp.brandName,
+          isSelected: isPicked,
+          onPick: () => selectMusePreset(p)
+        }));
 
-        actRow.append(copyBtn, srcLink);
-        card.append(actRow);
+        actRow.append(pickBtn, zoomBtn);
+        body.append(actRow);
+        card.append(pBox, body);
         pGrid.append(card);
       });
       museSec.append(pGrid);
       wrap.append(museSec);
     }
 
-    // 6.3. 132 MIT YouTube Explainer Video Styles Catalog (doorlessai/explainer-video · Vox, Kurzgesagt, Fern, 3Blue1Brown...)
+    // 6.3. Visual-First 132 MIT YouTube Explainer Video Styles Gallery (132 Real Animated Motion WebPs · Zero Bias · $0 API)
     if (state.explainerStations.length || state.explainerStyles.length) {
       const expSec = make("section", "bp-section bp-explainer-section");
       expSec.dataset.bpExplainerSection = "1";
+      const pickExplainerStyle = (st) => {
+        state.selectedExplainerStyleId = st.id;
+        updateProductionFlow({
+          action: "build_demo",
+          conceptId: "C02",
+          templateId: state.prodFlow?.selectedTemplateId || "tpl-split-compare",
+          voicePreset: state.prodFlow?.selectedVoicePreset || "Thục Đoan",
+          explainerStyleId: st.id
+        }, `Đã chọn style Explainer "${st.title}" (${st.id}) + Giọng ${state.prodFlow?.selectedVoicePreset || "Thục Đoan"}!`, { keepViewStage: true });
+      };
+
       const expHead = make("div", "bp-cal-head");
       const expCopy = make("div");
       const totalExp = state.explainerMeta?.totalStyles || 132;
       expCopy.append(
-        make("h3", "bp-sec-title", `📺 Kho ${totalExp} Style Video Explainer YouTube Triệu Sub (doorlessai/explainer-video · MIT · $0 API)`),
-        make("p", "bp-sub", "Đã nạp vào Local Skill Hub (explainer-video-100) + MCP #37 (chl_search_explainer_styles). Hỗ trợ cả 16:9 YouTube & 9:16 Reels/TikTok bằng Three.js/Canvas thuần code + giọng VieNeu-TTS 48kHz — Vox, Kurzgesagt, Fern, 3Blue1Brown, TED-Ed, Alan Becker…")
+        make("h3", "bp-sec-title", `📺 Kho Trực Quan ${totalExp} Style Video Explainer 3D & YouTube (132 Video Động · Trung Lập Sản Phẩm · $0 API)`),
+        make("p", "bp-sub", "100% hiển thị bằng ảnh động thật của từng style (Vox, Kurzgesagt, Fern, 3Blue1Brown, TED-Ed, 3D Cutaway…) — không thiên vị sản phẩm nào. Agent tự đề xuất Top 3 theo sản phẩm đang mở, hoặc anh chọn trực tiếp bằng mắt bất kỳ style nào trong 132 mẫu.")
       );
       const searchForm = make("div", "bp-exp-search-row");
       const qInput = document.createElement("input");
       qInput.type = "search";
       qInput.className = "vc-input bp-exp-search";
-      qInput.placeholder = "Tìm style: Vox, Kurzgesagt, Fern, 3Blue1Brown, TED-Ed, cutaway, map…";
+      qInput.placeholder = "Tìm style: Vox, Kurzgesagt, Fern, 3Blue1Brown, cutaway, map…";
       qInput.value = state.explainerQuery;
       qInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") fetchExplainerStyles(state.explainerStation, qInput.value);
+        if (e.key === "Enter") fetchExplainerStyles(state.explainerStation, qInput.value, 24);
       });
       const qBtn = make("button", "bp-btn-primary bp-btn-sm", state.explainerLoading ? "Đang tìm…" : "🔍 Tìm Style");
       qBtn.type = "button";
-      qBtn.addEventListener("click", () => fetchExplainerStyles(state.explainerStation, qInput.value));
+      qBtn.addEventListener("click", () => fetchExplainerStyles(state.explainerStation, qInput.value, 24));
       searchForm.append(qInput, qBtn);
       expHead.append(expCopy, searchForm);
       expSec.append(expHead);
 
+      // Agent Top-3 Visual Explainer Recommendations Strip
+      if (state.explainerRecommended.length) {
+        const recWrap = make("div", "bp-visual-rec-box");
+        recWrap.append(make("strong", "bp-visual-rec-head", `🤖 Agent Đề Xuất Top ${state.explainerRecommended.length} Style Explainer Cho Dự Án Hiện Tại — bấm chọn nhanh hoặc lướt cả ${totalExp} mẫu bên dưới:`));
+        const recStrip = make("div", "bp-visual-rec-strip");
+        state.explainerRecommended.forEach((st, idx) => {
+          const isSel = state.selectedExplainerStyleId === st.id;
+          const rc = make("button", `bp-visual-rec-card${isSel ? " is-selected" : ""}`);
+          rc.type = "button";
+          const th = make("div", "bp-visual-rec-thumb is-wide");
+          const im = new Image();
+          im.src = st.previewUrl || `/style-previews/explainer/${st.id}.webp`;
+          im.alt = st.title;
+          im.loading = "lazy";
+          th.append(im);
+          const tx = make("div", "bp-visual-rec-copy");
+          tx.append(
+            make("span", "bp-tag is-mint", `#${idx + 1} · ${st.channel || st.stationTitle}${isSel ? " · ✅ Đang chọn" : ""}`),
+            make("strong", "", st.title),
+            make("small", "", st.recommendReason || st.tagline)
+          );
+          rc.append(th, tx);
+          rc.addEventListener("click", () => openStylePreviewModal({
+            kind: "explainer",
+            item: st,
+            brandName: mp.brandName,
+            isSelected: isSel,
+            onPick: () => pickExplainerStyle(st)
+          }));
+          recStrip.append(rc);
+        });
+        recWrap.append(recStrip);
+        expSec.append(recWrap);
+      }
+
       const stRow = make("div", "bp-filter-pills");
       const allStBtn = make("button", `bp-pill-btn${state.explainerStation === "all" ? " is-active" : ""}`, `Tất cả (${totalExp})`);
       allStBtn.type = "button";
-      allStBtn.addEventListener("click", () => fetchExplainerStyles("all", qInput.value));
+      allStBtn.addEventListener("click", () => fetchExplainerStyles("all", qInput.value, 24));
       stRow.append(allStBtn);
       state.explainerStations.forEach((st) => {
         const sb = make("button", `bp-pill-btn${state.explainerStation === st.id ? " is-active" : ""}`, `${st.title} (${st.count})`);
         sb.type = "button";
-        sb.addEventListener("click", () => fetchExplainerStyles(st.id, qInput.value));
+        sb.addEventListener("click", () => fetchExplainerStyles(st.id, qInput.value, 36));
         stRow.append(sb);
       });
       expSec.append(stRow);
 
-      expSec.append(make("small", "bp-post-meta", `Đang hiển thị ${state.explainerStyles.length} / ${state.explainerTotalMatched} style khớp · Repo MIT: github.com/doorlessai/explainer-video · Kết hợp trực tiếp với giọng VieNeu-TTS 48kHz (${state.prodFlow?.selectedVoicePreset || "Thục Đoan"})`));
+      expSec.append(make("small", "bp-post-meta", `Đang hiển thị ${state.explainerStyles.length} / ${state.explainerTotalMatched} style có ảnh động trực quan · Hỗ trợ 16:9 & 9:16 + Giọng VieNeu-TTS 48kHz (${state.prodFlow?.selectedVoicePreset || "Thục Đoan"})`));
 
       const expGrid = make("div", "bp-exp-grid");
       state.explainerStyles.forEach((st) => {
         const isSel = state.selectedExplainerStyleId === st.id;
-        const card = make("article", `bp-exp-card${isSel ? " is-selected" : ""}`);
-        const swRow = make("div", "bp-exp-swatches");
-        (st.palette || []).slice(0, 4).forEach((hex) => {
-          const sw = make("span", "bp-exp-swatch");
-          sw.style.background = hex;
-          sw.title = hex;
-          swRow.append(sw);
-        });
-        const topRow = make("div", "bp-post-tags");
-        topRow.append(
-          make("span", "bp-tag is-id", `#${st.order} · ${st.id}`),
-          st.channel ? make("span", "bp-tag is-mint", `▶ ${st.channel}${st.subscribers ? ` (${st.subscribers})` : ""}`) : make("span", "bp-tag", st.stationTitle),
-          make("span", "bp-tag", (st.supports || ["16:9", "9:16"]).join(" / "))
+        const isRec = state.explainerRecommended.some((r) => r.id === st.id);
+        const card = make("article", `bp-exp-card bp-exp-visual-card${isSel ? " is-selected" : ""}`);
+
+        // Visual-First Animated 16:9 Motion Preview (click to open Lightbox!)
+        const eBox = make("div", "bp-exp-preview-box");
+        eBox.title = "Bấm xem lớn hoạt ảnh 3D/Canvas của style này";
+        eBox.addEventListener("click", () => openStylePreviewModal({
+          kind: "explainer",
+          item: st,
+          brandName: mp.brandName,
+          isSelected: isSel,
+          onPick: () => pickExplainerStyle(st)
+        }));
+        const eImg = new Image();
+        eImg.src = st.previewUrl || `/style-previews/explainer/${st.id}.webp`;
+        eImg.alt = st.title;
+        eImg.loading = "lazy";
+        eBox.append(eImg);
+        eBox.append(make(
+          "span",
+          `bp-preview-badge-tl${isSel ? " is-selected" : isRec ? " is-agent" : ""}`,
+          isSel ? "✅ Đang chọn" : isRec ? "🤖 Agent gợi ý" : (st.channel ? `▶ ${st.channel}${st.subscribers ? ` · ${st.subscribers}` : ""}` : `#${st.order}`)
+        ));
+        eBox.append(make("span", "bp-preview-badge-tr", (st.supports || ["16:9", "9:16"]).join(" / ")));
+        eBox.append(make("span", "bp-preview-hover-hint", "🔍 Xem lớn"));
+
+        const body = make("div", "bp-visual-card-body");
+        body.append(
+          make("strong", "bp-exp-title", `#${st.order} · ${st.title}`),
+          make("p", "bp-visual-cue", st.tagline)
         );
+
+        const actRow = make("div", "bp-visual-card-actions");
         const useBtn = make(
           "button",
           isSel ? "bp-btn-primary bp-btn-sm" : "bp-btn-outline bp-btn-sm",
-          isSel ? "✅ Đã xếp lệnh Style này" : `🎬 Dựng Demo Style Này ($0)`
+          isSel ? "✅ Đã chọn Style" : "🎬 Chọn & Dựng ($0)"
         );
         useBtn.type = "button";
         useBtn.disabled = state.flowBusy;
-        useBtn.addEventListener("click", () => {
-          state.selectedExplainerStyleId = st.id;
-          updateProductionFlow({
-            action: "build_demo",
-            conceptId: "C02",
-            templateId: state.prodFlow?.selectedTemplateId || "tpl-split-compare",
-            voicePreset: state.prodFlow?.selectedVoicePreset || "Thục Đoan",
-            explainerStyleId: st.id
-          }, `Đã xếp lệnh dựng video Explainer theo style "${st.title}" (${st.id}) + Giọng ${state.prodFlow?.selectedVoicePreset || "Thục Đoan"}!`, { keepViewStage: true });
-        });
-        card.append(
-          swRow,
-          topRow,
-          make("strong", "bp-exp-title", st.title),
-          make("p", "bp-exp-tagline", st.tagline),
-          make("small", "bp-post-meta", `🎯 ${(st.bestFor || []).slice(0, 2).join(" · ")}`),
-          useBtn
-        );
+        useBtn.addEventListener("click", () => pickExplainerStyle(st));
+
+        const zoomBtn = make("button", "bp-btn-outline bp-btn-sm", "🔍 Xem lớn");
+        zoomBtn.type = "button";
+        zoomBtn.addEventListener("click", () => openStylePreviewModal({
+          kind: "explainer",
+          item: st,
+          brandName: mp.brandName,
+          isSelected: isSel,
+          onPick: () => pickExplainerStyle(st)
+        }));
+
+        actRow.append(useBtn, zoomBtn);
+        body.append(actRow);
+        card.append(eBox, body);
         expGrid.append(card);
       });
       if (!state.explainerStyles.length) {
         expGrid.append(make("p", "bp-empty", "Không tìm thấy style khớp từ khóa — thử tìm \"Vox\", \"Kurzgesagt\", \"Fern\", hoặc \"3Blue1Brown\"."));
       }
       expSec.append(expGrid);
+
+      if (state.explainerStyles.length < state.explainerTotalMatched) {
+        const moreRow = make("div", "bp-exp-more-row");
+        const nextLimit = Math.min(state.explainerTotalMatched, state.explainerStyles.length + 36);
+        const moreBtn = make("button", "bp-btn-outline bp-btn-sm", `⬇ Xem thêm style (${state.explainerStyles.length}/${state.explainerTotalMatched})`);
+        moreBtn.type = "button";
+        moreBtn.disabled = state.explainerLoading;
+        moreBtn.addEventListener("click", () => fetchExplainerStyles(state.explainerStation, state.explainerQuery, nextLimit));
+
+        const allBtn = make("button", "bp-btn-outline bp-btn-sm", `👁️ Xem trọn bộ ${state.explainerTotalMatched} style`);
+        allBtn.type = "button";
+        allBtn.disabled = state.explainerLoading;
+        allBtn.addEventListener("click", () => fetchExplainerStyles(state.explainerStation, state.explainerQuery, 132));
+        moreRow.append(moreBtn, allBtn);
+        expSec.append(moreRow);
+      }
+
       wrap.append(expSec);
     }
 

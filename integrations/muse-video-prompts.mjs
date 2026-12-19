@@ -152,24 +152,30 @@ export const MUSE_PRESETS = Object.freeze([
   {
     slug: 'snowfield-white-hat-rack-focus-turn',
     topicSlug: 'fashion-closeup-video',
+    previewUrl: '/style-previews/muse/snowfield-white-hat-rack-focus-turn.webp',
     titleVi: 'Macro Đổi Nét Rack Focus & Xoay Chi Tiết',
     titleEn: 'Rack Focus & Continuous Optical Turn',
+    visualCueVi: 'Đổi nét quang học mượt dọc bề mặt & vật liệu thật',
+    bestForCategories: ['Skincare & Bodycare', 'Gia dụng', 'Thời trang', 'Phụ kiện', 'F&B'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/snowfield-white-hat-rack-focus-turn',
     tags: ['Macro', 'Rack Focus', '9:16', 'First-Frame Lock'],
-    cameraGrammar: 'Frame 0 exact first-frame reference lock; single continuous optical move shifting rack focus cleanly across surface texture (bristles/wood/packaging) at eye-level 3/4 side profile, zero digital zoom.',
-    lightingRealism: 'Crisp natural directional daylight with authentic micro-shadows, real material fibers and wood grain clearly visible, zero HDR oversharpening.',
-    microBeatCadence: '0–3s locked macro proof on contact point → 3–7s smooth rack-focus reveal along full 40cm length → 7–15s steady natural hold.',
-    commercialUseCase: 'Hoàn hảo cho cảnh test vật lý (vỏ cà chua 0.08mm, bọt xà bông pH 5.5, soi cận đầu cọ liền khối).',
+    cameraGrammar: 'Frame 0 exact first-frame reference lock; single continuous optical move shifting rack focus cleanly across real surface texture and structural details at eye-level 3/4 side profile, zero digital zoom.',
+    lightingRealism: 'Crisp natural directional daylight with authentic micro-shadows, real material grain and surface fibers clearly visible, zero HDR oversharpening.',
+    microBeatCadence: '0–3s locked macro proof on tactile contact point → 3–7s smooth rack-focus reveal across full product silhouette → 7–15s steady natural hold.',
+    commercialUseCase: 'Demo vật lý cận cảnh chất liệu, độ mịn/độ bền bề mặt, hoặc xoay kiểm cấu tạo chi tiết của mọi sản phẩm vật lý.',
     bestForAngles: ['A9', 'A11', 'A3', 'A8'],
     bestForTemplates: ['tpl-product-demo-3d', 'tpl-spec-counter']
   },
   {
     slug: 'subway-car-realistic-storyboard-short',
     topicSlug: 'fashion-closeup-video',
+    previewUrl: '/style-previews/muse/subway-car-realistic-storyboard-short.webp',
     titleVi: 'Storyboard 5 Cảnh Handheld Cắt Đúng Beat',
     titleEn: '5-Shot Handheld Realistic Storyboard',
+    visualCueVi: '5 cú máy cầm tay cắt nhanh đa góc đúng nhịp beat',
+    bestForCategories: ['Gia dụng', 'Công nghệ', 'Thời trang', 'Mẹ & Bé', 'F&B'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/subway-car-realistic-storyboard-short',
@@ -177,15 +183,18 @@ export const MUSE_PRESETS = Object.freeze([
     cameraGrammar: 'Vertical 9:16 smartphone handheld footage, eye-level and gentle 3/4 angles; 5 crisp hard-cut shots with subtle natural handheld micro-shake, strictly locking identical subject/product across all 5 cuts.',
     lightingRealism: 'Even realistic practical interior lighting with authentic everyday smartphone texture, natural color roll-off, no glossy commercial CGI sheen.',
     microBeatCadence: 'Shot 1 (0–2.0s) hook frame → Shot 2 (2.0–3.4s) side-profile close-up → Shot 3 (3.4–5.3s) slow push-in proof → Shot 4–5 (5.3–10s) real-use hold, cuts aligned to beat.',
-    commercialUseCase: 'Dựng kịch bản 5 cú máy thật nhịp nhanh cho review công dụng đa góc hoặc bảng kiểm 5 chi tiết sản phẩm.',
+    commercialUseCase: 'Review công dụng đa góc nhịp nhanh hoặc checklist 5 chi tiết nổi bật của bất kỳ sản phẩm thương mại nào.',
     bestForAngles: ['A3', 'A11', 'A9'],
     bestForTemplates: ['tpl-rhythm-switch', 'tpl-top-list']
   },
   {
     slug: 'snowfield-white-beret-slow-glance-back',
     topicSlug: 'fashion-closeup-video',
+    previewUrl: '/style-previews/muse/snowfield-white-beret-slow-glance-back.webp',
     titleVi: 'Một Cú Máy Liền Mạch Nhịp Thở Tự Nhiên',
     titleEn: 'Breathing-Pace Continuous Push-In',
+    visualCueVi: 'One-take tiến máy chậm nhẹ, ánh sáng dịu tinh tế',
+    bestForCategories: ['Skincare & Spa', 'Nước hoa', 'Đồ gia dụng tinh giản', 'Thời trang'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/snowfield-white-beret-slow-glance-back',
@@ -193,7 +202,7 @@ export const MUSE_PRESETS = Object.freeze([
     cameraGrammar: '9:16 continuous single take at real breathing pace; camera operator steps in steadily by half a step while keeping focal subject around upper-third/center ~65% width; zero whip pans or cuts.',
     lightingRealism: 'Soft diffused natural side lighting with authentic organic skin/surface texture and subtle depth separation.',
     microBeatCadence: '0–1.7s calm establishing angle → 1.7–3.8s steady half-step push-in → 4s onward tranquil holding composition with natural micro-movement.',
-    commercialUseCase: 'Cực hợp cảnh spa phòng tắm thư giãn, cảm giác êm dịu tự nhiên của thương hiệu Tinh Mơ.',
+    commercialUseCase: 'Không khí thư giãn, tối giản, tạo cảm giác cao cấp êm dịu cho mỹ phẩm, wellness, đồ nội thất hoặc lifestyle.',
     bestForAngles: ['A10', 'A16', 'A12'],
     bestForTemplates: ['tpl-lookbook-beat', 'tpl-unboxing-asmr']
   },
@@ -202,24 +211,30 @@ export const MUSE_PRESETS = Object.freeze([
   {
     slug: 'pajamas-to-black-dress-hard-cut-outfit-change',
     topicSlug: 'transitions-outfit-change',
+    previewUrl: '/style-previews/muse/pajamas-to-black-dress-hard-cut-outfit-change.webp',
     titleVi: 'Khóa Máy Cố Định + Hard Cut Trước/Sau Đúng Beat',
     titleEn: 'Fixed-Camera Wipe Hard-Cut Comparison',
+    visualCueVi: 'Khóa tripod cố định · cắt cứng 1 nhịp đổi Trước → Sau',
+    bestForCategories: ['Gia dụng', 'Thời trang', 'Skincare', 'Công nghệ', 'Đồ bếp'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/pajamas-to-black-dress-hard-cut-outfit-change',
     tags: ['Fixed Camera', 'Hard Cut', 'Before/After', '9:16'],
     cameraGrammar: 'All left/right from viewer perspective. Real-time 1x speed. Fixed locked vertical 9:16 camera throughout — zero digital zoom, zero pan/tilt; identical background & coordinates before and after one crisp hard cut.',
     lightingRealism: 'Phone vertical direct-output look, warm indoor directional light from upper left, slight high-ISO grain in shadows, NO HDR sharpening.',
-    microBeatCadence: '0–1.6s problem state → 1.6–2.0s natural foreground wipe across lens → 2.0s hard cut on beat into upgraded S0 product solution → 2.5–5s crisp clean hold.',
-    commercialUseCase: 'Chuẩn vàng cho clip đổi cây cọ ngắn/mốc sang Sương Mềm 40cm hoặc so sánh lẻ vs Combo 2 bước.',
+    microBeatCadence: '0–1.6s problem state → 1.6–2.0s natural foreground wipe across lens → 2.0s hard cut on beat into upgraded hero product solution → 2.5–5s crisp clean hold.',
+    commercialUseCase: 'Chuẩn vàng cho clip so sánh thay thế (đồ cũ vs phiên bản nâng cấp), Before/After hoặc nâng cấp combo.',
     bestForAngles: ['A2', 'A5', 'A7', 'A13'],
     bestForTemplates: ['tpl-split-compare', 'tpl-result-first', 'tpl-combo-upsell']
   },
   {
     slug: 'red-lit-kitchen-makeover-transition',
     topicSlug: 'transitions-outfit-change',
+    previewUrl: '/style-previews/muse/red-lit-kitchen-makeover-transition.webp',
     titleVi: 'Chuyển Cảnh Giấu Vết Cắt 1-Take (Concealed Cut)',
     titleEn: 'Concealed Hand-Wipe 1-Take Transition',
+    visualCueVi: 'Quét tay che ống kính nối mượt 2 bối cảnh 1-take',
+    bestForCategories: ['Đồ bếp & Gia dụng', 'F&B', 'Skincare', 'Nội thất', 'Unboxing'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/red-lit-kitchen-makeover-transition',
@@ -227,15 +242,18 @@ export const MUSE_PRESETS = Object.freeze([
     cameraGrammar: '10-second 9:16 vertical realistic phone-video transition connecting two scenes with ONE concealed cut when hand/product briefly fills the lens; smooth real-time handheld motion.',
     lightingRealism: 'Authentic everyday indoor practical lighting, natural smartphone exposure shift without artificial HDR bloom.',
     microBeatCadence: '0–3.9s candid routine setup → 3.9s concealed lens transition → 4.0–10.0s crisp product reveal & tactile demonstration.',
-    commercialUseCase: 'Chuyển cảnh tự nhiên từ phòng tắm đời thường sang cận cảnh chà lưng / khui hộp S0 mượt không khựng.',
+    commercialUseCase: 'Chuyển cảnh tự nhiên từ bối cảnh sinh hoạt đời thường sang cận cảnh sử dụng hoặc mở hộp sản phẩm không bị khựng.',
     bestForAngles: ['A2', 'A5', 'A18'],
     bestForTemplates: ['tpl-result-first', 'tpl-rhythm-switch']
   },
   {
     slug: 'hair-flip-outfit-change-seaside-red-dress',
     topicSlug: 'transitions-outfit-change',
+    previewUrl: '/style-previews/muse/hair-flip-outfit-change-seaside-red-dress.webp',
     titleVi: 'Biến Hình Nhịp Nhanh 1-Take (10s Dọc)',
     titleEn: 'Dynamic Motion Whip-Reveal One-Take',
+    visualCueVi: 'Nhịp lật chuyển động dứt khoát lộ kết quả trong 10s',
+    bestForCategories: ['Thời trang', 'Làm đẹp', 'Lifestyle', 'Combo quà tặng'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/hair-flip-outfit-change-seaside-red-dress',
@@ -243,7 +261,7 @@ export const MUSE_PRESETS = Object.freeze([
     cameraGrammar: 'Vertical 9:16, 10s, natural smartphone handheld tracking with a single organic motion beat revealing the clean result frame without teleporting.',
     lightingRealism: 'Warm natural daylight with realistic skin tone and soft shadow transitions, zero plastic smoothing.',
     microBeatCadence: '0–2.5s opening hook → 2.5–3.2s motion beat reveal → 3.2–10s confident tactile showcase.',
-    commercialUseCase: 'Hook biến hình gọn gàng cho Combo Chà Lưng + Xà Bông pH 5.5 hoặc kết quả trước/sau routine tắm.',
+    commercialUseCase: 'Hook biến hình năng lượng cao cho Before/After, lộ diện combo nhiều món hoặc diện mạo mới sau trải nghiệm.',
     bestForAngles: ['A2', 'A4', 'A18'],
     bestForTemplates: ['tpl-combo-upsell', 'tpl-result-first']
   },
@@ -252,8 +270,11 @@ export const MUSE_PRESETS = Object.freeze([
   {
     slug: 'dim-room-handheld-selfie-timeline',
     topicSlug: 'selfie-vlog-video',
+    previewUrl: '/style-previews/muse/dim-room-handheld-selfie-timeline.webp',
     titleVi: 'KOC Quay Điện Thoại Thật (Timeline Từng Giây)',
     titleEn: 'Authentic Handheld Phone Vlog Timeline',
+    visualCueVi: 'KOC cầm máy tự quay cận mặt nói chuyện đời thường',
+    bestForCategories: ['Mọi ngành FMCG', 'Skincare', 'Thực phẩm chức năng', 'Gia dụng', 'Mẹ & Bé'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/dim-room-handheld-selfie-timeline',
@@ -261,39 +282,45 @@ export const MUSE_PRESETS = Object.freeze([
     cameraGrammar: 'Handheld front/rear phone view, 9:16 vertical, 10-second single take at arm’s length with subtle natural hand tremor and authentic eye-line.',
     lightingRealism: 'Soft neutral indoor room light, honest smartphone sensor grain, unretouched real skin and product material texture.',
     microBeatCadence: '0–3s direct candid hook to lens → 3–7s holding & tilting real product close to camera → 7–10s relaxed genuine nod & hold.',
-    commercialUseCase: 'KOC kể chuyện thật 7 ngày trải nghiệm hoặc giải thích nỗi đau lưng khó với mà không bị cảm giác "quảng cáo cứng".',
+    commercialUseCase: 'KOC kể chuyện trải nghiệm thực tế, giải thích vấn đề đời thường tự nhiên mà không mang cảm giác quảng cáo cứng.',
     bestForAngles: ['A12', 'A6', 'A1'],
     bestForTemplates: ['tpl-story-broll', 'tpl-step-by-step']
   },
   {
     slug: 'luxury-closet-mirror-selfie',
     topicSlug: 'selfie-vlog-video',
-    titleVi: 'Phòng Tắm / Gương Ánh Vàng Sang Trọng',
+    previewUrl: '/style-previews/muse/luxury-closet-mirror-selfie.webp',
+    titleVi: 'Không Gian Gương / Nội Thất Ánh Vàng Sang Trọng',
     titleEn: 'Warm Golden Interior Mirror Vlog',
+    visualCueVi: 'Khung hình gương & đá nội thất ánh vàng ấm boutique',
+    bestForCategories: ['Thời trang', 'Mỹ phẩm cao cấp', 'Nước hoa', 'Trang sức', 'Nội thất'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/luxury-closet-mirror-selfie',
-    tags: ['Warm Gold', 'Bathroom/Spa', 'Editorial', '9:16'],
+    tags: ['Warm Gold', 'Boutique Interior', 'Editorial', '9:16'],
     cameraGrammar: 'Vertical 9:16 handheld editorial vlog framed cleanly in warm stone/marble interior with gentle natural framing shift.',
-    lightingRealism: 'Warm golden practical lighting on natural travertine/ceramic surfaces, crisp highlights on bamboo wood & white matte box without overexposure.',
-    microBeatCadence: '0–3s ambient luxury bathroom reveal → 3–8s graceful product presentation → 8–12s calm premium close-up.',
-    commercialUseCase: 'Đúng chất thẩm mỹ Tinh Mơ Sương Mềm (đá travertine, nắng sáng ấm, phòng tắm spa chuẩn boutique).',
+    lightingRealism: 'Warm golden practical lighting on natural stone/ceramic surfaces, crisp highlights on product textures and matte packaging without overexposure.',
+    microBeatCadence: '0–3s ambient boutique interior reveal → 3–8s graceful product presentation → 8–12s calm premium close-up.',
+    commercialUseCase: 'Nâng tầm cảm nhận cao cấp chuẩn boutique / khách sạn cho sản phẩm định vị trung-cao cấp.',
     bestForAngles: ['A10', 'A16', 'A9'],
     bestForTemplates: ['tpl-lookbook-beat', 'tpl-unboxing-asmr']
   },
   {
     slug: 'overhead-chin-rest-selfie-micro-expression',
     topicSlug: 'selfie-vlog-video',
+    previewUrl: '/style-previews/muse/overhead-chin-rest-selfie-micro-expression.webp',
     titleVi: 'Cận Mặt Biểu Cảm Vi Mô Tự Nhiên',
     titleEn: 'Micro-Expression Authentic Close-Up',
+    visualCueVi: 'Cận ánh mắt & biểu cảm vi mô cực thật tăng đồng cảm',
+    bestForCategories: ['Skincare', 'Chăm sóc cá nhân', 'Sức khỏe', 'Giáo dục & App'],
     ratio: '9:16',
     kind: 'video',
-    urlEn: 'https://www.museaigen.com/gallery/overhead-chin-rest-selfie-micro-expression',
+    urlEn: 'https://www.museaigen.com/gallery/overhead-chin-rest-selfie-micro-expression-closeup',
     tags: ['Micro-Expression', 'Close-Up', 'UGC', '9:16'],
     cameraGrammar: 'Intimate 9:16 smartphone close-up with locked camera distance, focus crisp on natural eyes and genuine subtle micro-expressions (natural blinking, light breathing, zero exaggerated cartoon acting).',
     lightingRealism: 'Soft diffused daylight from window, visible natural skin texture and pores, warm low-saturation filmic tone.',
     microBeatCadence: '0–2.5s relatable subtle reaction → 2.5–6s calm demonstration → 6–10s reassuring authentic smile.',
-    commercialUseCase: 'Giữ diễn xuất nhân vật cực thật cho hook đồng cảm nỗi đau lưng nhạy cảm / da dễ khô rít.',
+    commercialUseCase: 'Giữ diễn xuất nhân vật cực thật cho hook đồng cảm nỗi đau, tâm sự chân thành hoặc review thuyết phục.',
     bestForAngles: ['A12', 'A1', 'A6'],
     bestForTemplates: ['tpl-story-broll', 'tpl-pov-meme']
   },
@@ -302,24 +329,30 @@ export const MUSE_PRESETS = Object.freeze([
   {
     slug: 'warm-smile-by-breezy-white-curtains',
     topicSlug: 'boyfriend-pov-video',
+    previewUrl: '/style-previews/muse/warm-smile-by-breezy-white-curtains.webp',
     titleVi: 'Nắng Sáng & Rèm Trắng Gió Nhẹ (POV Thật)',
     titleEn: 'Soft Natural Daylight Handheld POV',
+    visualCueVi: 'Góc POV nắng mai qua rèm trắng, chuyển động nhẹ nhàng',
+    bestForCategories: ['Chăm sóc cơ thể', 'Nội thất & Decor', 'Thời trang', 'F&B sáng'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/warm-smile-by-breezy-white-curtains',
     tags: ['Daylight', 'POV', 'Natural Breeze', '9:16'],
     cameraGrammar: 'Photorealistic 9:16 handheld smartphone POV in soft morning daylight, gentle breathing sway, natural focus lock on subject and product in hand.',
-    lightingRealism: 'Airy morning sunlight diffused through sheer white curtains, soft organic highlights on bamboo & cream bristles, zero artificial color cast.',
-    microBeatCadence: '0–3s airy daylight hook → 3–8s tactile gesture showing softness → 8–12s effortless calm hold.',
-    commercialUseCase: 'Ánh sáng buổi sáng mềm mại tự nhiên cực hợp chủ đề "Sương Mềm" & chăm sóc cơ thể hàng ngày.',
+    lightingRealism: 'Airy morning sunlight diffused through sheer white curtains, soft organic highlights on natural materials, zero artificial color cast.',
+    microBeatCadence: '0–3s airy daylight hook → 3–8s tactile gesture showing comfort/quality → 8–12s effortless calm hold.',
+    commercialUseCase: 'Ánh sáng buổi sáng mềm mại tự nhiên cho thói quen hàng ngày, đồ dùng cá nhân, gia dụng tinh giản và lifestyle.',
     bestForAngles: ['A10', 'A12', 'A9'],
     bestForTemplates: ['tpl-lookbook-beat', 'tpl-product-demo-3d']
   },
   {
     slug: 'christmas-car-toe-tap-fashion-video',
     topicSlug: 'boyfriend-pov-video',
+    previewUrl: '/style-previews/muse/christmas-car-toe-tap-fashion-video.webp',
     titleVi: '60fps Siêu Mượt + 1 Cú Cắt Giấu Ống Kính',
     titleEn: 'High-End Rear-Camera 60fps Hidden Cut',
+    visualCueVi: 'Camera sau siêu mượt + 1 cú quét vật thể chuyển cảnh kín',
+    bestForCategories: ['Công nghệ & Gadget', 'Thời trang', 'Gia dụng', 'Unboxing'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/christmas-car-toe-tap-fashion-video',
@@ -327,7 +360,7 @@ export const MUSE_PRESETS = Object.freeze([
     cameraGrammar: 'High-end phone rear-camera vertical 9:16 look; continuous fluid camera motion with ONLY one hidden cut when a foreground pass briefly fills the frame, zero jarring jump cuts.',
     lightingRealism: 'Rich practical lighting with crisp specular reflections and clean shadow depth, true smartphone optical look.',
     microBeatCadence: '0–4s smooth tracking approach → 4s foreground wipe hidden cut → 4–11s uninterrupted hero product showcase.',
-    commercialUseCase: 'Chuyển mạch mượt từ cảnh đặt hộp lên kệ sang cảnh xoay cận đầu cọ và tay cầm dây đay.',
+    commercialUseCase: 'Chuyển mạch mượt từ mở hộp / đặt lên bàn sang xoay cận chi tiết nổi bật của sản phẩm không hề giật cục.',
     bestForAngles: ['A9', 'A18', 'A11'],
     bestForTemplates: ['tpl-unboxing-asmr', 'tpl-rhythm-switch']
   },
@@ -336,24 +369,30 @@ export const MUSE_PRESETS = Object.freeze([
   {
     slug: 'cinematic-single-tear-snow-closeup',
     topicSlug: 'cinematic-story-drama',
+    previewUrl: '/style-previews/muse/cinematic-single-tear-snow-closeup.webp',
     titleVi: 'Cận Cảnh Điện Ảnh Giữ Nhịp 3 Giây Đầu',
     titleEn: 'Locked Extreme Close-Up Emotional Hold',
+    visualCueVi: 'Cực cận 3 giây đầu tạo tò mò trước khi hành động xảy ra',
+    bestForCategories: ['Mỹ phẩm', 'F&B', 'Đồ gia dụng', 'Phim thương hiệu'],
     ratio: '16:9',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/cinematic-single-tear-snow-closeup',
     tags: ['Extreme Close-Up', '3s Hook Hold', 'Cinematic'],
     cameraGrammar: 'Locked extreme close-up maintaining absolute frame-0 fidelity for the first 3 seconds before one deliberate micro-action shifts audience attention.',
     lightingRealism: 'Cinema-grade natural directional key light, rich tonal latitude, fine organic 35mm film grain.',
-    microBeatCadence: '0–3s taut silent tension on macro surface (water droplet / ripe tomato skin) → 3–7s deliberate gentle contact → 7–10s clean aftermath proof.',
-    commercialUseCase: 'Hook 0–3s giữ chân cực mạnh: cận cảnh giọt nước / vỏ cà chua chín trước khi đầu cọ chạm xuống.',
+    microBeatCadence: '0–3s taut silent tension on macro surface or sensory detail → 3–7s deliberate gentle contact → 7–10s clean aftermath proof.',
+    commercialUseCase: 'Hook 0–3s giữ chân mạnh bằng khoảnh khắc cực cận (giọt nước, kết cấu vật liệu, thử nghiệm chạm trực diện).',
     bestForAngles: ['A1', 'A9', 'A12'],
     bestForTemplates: ['tpl-product-demo-3d', 'tpl-story-broll']
   },
   {
     slug: 'blue-hour-snow-mountain-cinematic-portrait',
     topicSlug: 'cinematic-story-drama',
+    previewUrl: '/style-previews/muse/blue-hour-snow-mountain-cinematic-portrait.webp',
     titleVi: 'Chất Phim 35mm Điện Ảnh & Không Khí Sâu',
     titleEn: '35mm Film Grain Atmospheric Short',
+    visualCueVi: 'Khung rộng điện ảnh 35mm · khoảng thở chữ sang trọng',
+    bestForCategories: ['Brand Film', 'Banner sàn TMĐT', 'Du lịch', 'Thời trang', 'Đồ cao cấp'],
     ratio: '16:9',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/blue-hour-snow-mountain-cinematic-portrait',
@@ -361,7 +400,7 @@ export const MUSE_PRESETS = Object.freeze([
     cameraGrammar: 'Live-action cinema prime framing with gentle handheld drift, deliberate negative space for clean editorial typography, natural depth of field.',
     lightingRealism: 'Authentic 35mm film grain, balanced ambient-to-key lighting ratio, soft highlight roll-off with zero synthetic digital sharpening.',
     microBeatCadence: '0–3s atmospheric mood opening → 3–8s hero product ritual → 8–12s brand signature hold.',
-    commercialUseCase: 'Phim định vị thương hiệu Tinh Mơ hoặc video banner mở đầu trên Shopee Mall / trang đích.',
+    commercialUseCase: 'Phim định vị thương hiệu, hero banner mở đầu landing page / gian hàng Mall cho mọi ngành hàng.',
     bestForAngles: ['A16', 'A12', 'A10'],
     bestForTemplates: ['tpl-lookbook-beat', 'tpl-story-broll']
   },
@@ -370,32 +409,38 @@ export const MUSE_PRESETS = Object.freeze([
   {
     slug: 'swiss-snowy-night-drive-pov',
     topicSlug: 'documentary-landscapes',
+    previewUrl: '/style-previews/muse/swiss-snowy-night-drive-pov.webp',
     titleVi: 'Ghép 4 Đoạn 30s Liền Mạch Không Đứt Màu',
     titleEn: '4-Segment Stitched 30s Vertical Documentary',
+    visualCueVi: 'Chuỗi 4 đoạn nối liền màu & tiêu cự cho clip dài 30–60s',
+    bestForCategories: ['Mọi ngành hàng', 'Clip dài 30–60s', 'Review sâu', 'Du lịch & Ngoài trời'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/swiss-snowy-night-drive-pov',
     tags: ['30s Multi-Segment', '9:16', 'Documentary', 'Continuity'],
     cameraGrammar: 'Vertical 9:16 multi-segment continuity protocol (30s generated in seamless segments): lock identical focal length, exposure, color temperature, and camera height across every segment.',
     lightingRealism: 'Authentic photographic live-action texture, consistent practical ambient lighting across all stitched clips, zero text or watermarks.',
-    microBeatCadence: 'Seg 1 (0–8s) hook → Seg 2 (8–16s) deep tactile demo → Seg 3 (16–24s) real-use proof → Seg 4 (24–30s) official S0 packaging & offer.',
-    commercialUseCase: 'Khuôn mẫu chuẩn cho quy trình dựng clip dài 30s–45s–60s ghép từ các đoạn 15s (Omni Flash / MiniMax H3).',
+    microBeatCadence: 'Seg 1 (0–8s) hook → Seg 2 (8–16s) deep tactile demo → Seg 3 (16–24s) real-use proof → Seg 4 (24–30s) official packaging & offer.',
+    commercialUseCase: 'Khuôn mẫu chuẩn cho quy trình dựng clip dài 30s–45s–60s ghép liền mạch từ các đoạn 15s (Omni Flash / MiniMax H3).',
     bestForAngles: ['A9', 'A11', 'A16'],
     bestForTemplates: ['tpl-step-by-step', 'tpl-story-broll', 'tpl-top-list']
   },
   {
     slug: 'african-elder-documentary-portrait',
     topicSlug: 'documentary-landscapes',
+    previewUrl: '/style-previews/muse/african-elder-documentary-portrait.webp',
     titleVi: 'Ống Kính Prime 85mm Siêu Thực Chuẩn Tài Liệu',
     titleEn: '85mm Prime Shallow-DOF Documentary Realism',
+    visualCueVi: 'Ống kính 85mm xóa phông tài liệu · soi siêu thực chất liệu',
+    bestForCategories: ['Thủ công mỹ nghệ', 'Đồ bếp & Gia dụng', 'Mỹ phẩm tự nhiên', 'Nông sản/F&B'],
     ratio: '16:9',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/african-elder-documentary-portrait',
     tags: ['85mm Prime', 'Shallow DOF', 'Ultra-Real Texture'],
     cameraGrammar: '85mm documentary portrait prime lens, creamy shallow depth of field isolating tactile foreground details cleanly from soft background.',
-    lightingRealism: 'BBC/National Geographic-grade natural available light, every micro-fiber, water bead, and natural bamboo grain rendered honestly without retouching.',
+    lightingRealism: 'BBC/National Geographic-grade natural available light, every micro-fiber, water bead, and authentic surface texture rendered honestly without retouching.',
     microBeatCadence: '0–3s razor-sharp texture detail → 3–8s gentle natural movement within focal plane → 8–12s dignified calm frame.',
-    commercialUseCase: 'Soi siêu thực từng sợi lông 0.08mm, vân tre sấy carbon & bọt mịn xà bông pH 5.5 để tạo niềm tin tuyệt đối.',
+    commercialUseCase: 'Soi siêu thực cấu trúc nguyên liệu, đường nét chế tác thủ công hoặc thành phần tự nhiên để tăng niềm tin tuyệt đối.',
     bestForAngles: ['A9', 'A3', 'A11'],
     bestForTemplates: ['tpl-product-demo-3d', 'tpl-spec-counter']
   },
@@ -404,8 +449,11 @@ export const MUSE_PRESETS = Object.freeze([
   {
     slug: '1995-courtyard-well-chilled-watermelon',
     topicSlug: '80s-90s-retro-video',
+    previewUrl: '/style-previews/muse/1995-courtyard-well-chilled-watermelon.webp',
     titleVi: 'Nắng Chiều Đổ Bóng & Chất Cảm Gần Gũi Gia Đình',
     titleEn: 'Golden Dappled Sunlight Tactile Nostalgia',
+    visualCueVi: 'Nắng chiều bóng lá hoài niệm · giọt nước & không khí ấm áp',
+    bestForCategories: ['Quà tặng', 'F&B', 'Gia dụng gia đình', 'Chăm sóc sức khỏe'],
     ratio: '16:9',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/1995-courtyard-well-chilled-watermelon',
@@ -413,7 +461,7 @@ export const MUSE_PRESETS = Object.freeze([
     cameraGrammar: 'Unrushed observational camera framing dappled golden afternoon sunlight across cool stone, water droplets, and natural organic textures.',
     lightingRealism: '4:30 PM golden late sunlight casting soft dappled leaf shadows, natural glistening water droplets, warm nostalgic film tone.',
     microBeatCadence: '0–3s sensory sunlit water/texture hook → 3–8s tactile everyday ritual → 8–12s warm nostalgic closing hold.',
-    commercialUseCase: 'Cực hợp video kể chuyện quà tặng cho mẹ/gia đình hoặc trải nghiệm tắm thư giãn cuối ngày.',
+    commercialUseCase: 'Kể chuyện quà tặng gia đình, đồ dùng chăm sóc tổ ấm hoặc F&B thiên nhiên mang cảm giác thân thuộc cuối ngày.',
     bestForAngles: ['A14', 'A16', 'A12'],
     bestForTemplates: ['tpl-unboxing-asmr', 'tpl-lookbook-beat']
   },
@@ -422,8 +470,11 @@ export const MUSE_PRESETS = Object.freeze([
   {
     slug: 'vietnamese-drum-beat-upper-body-dance',
     topicSlug: 'dance-choreography',
+    previewUrl: '/style-previews/muse/vietnamese-drum-beat-upper-body-dance.webp',
     titleVi: 'Nhịp Trống Việt 140 BPM · Máy Tĩnh Chuẩn TikTok',
     titleEn: '140 BPM Static-Camera Beat-Locked Vertical',
+    visualCueVi: 'Khóa máy tĩnh 140 BPM · chuyển động giật nhịp bắt trend',
+    bestForCategories: ['Thời trang', 'F&B', 'Phụ kiện', 'Clip bắt trend TikTok'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/vietnamese-drum-beat-upper-body-dance',
@@ -431,7 +482,7 @@ export const MUSE_PRESETS = Object.freeze([
     cameraGrammar: '9:16 vertical, 24fps, 140 BPM. Static eye-level smartphone camera maintaining crisp framing with clean 1/5 top headroom for safe-zone captions, single continuous take.',
     lightingRealism: 'Clean bright natural everyday lighting, sharp motion without smearing or background warping.',
     microBeatCadence: 'Snappy rhythmic micro-gestures hitting exact beat transients every 0.43s (140 BPM) for high-energy scroll-stopping hooks.',
-    commercialUseCase: 'Clip POV hài hước, bắt trend nhạc Việt 140 BPM hoặc giới thiệu 3 điểm ăn tiền nhanh dưới 15 giây.',
+    commercialUseCase: 'Clip POV hài hước, bắt trend nhạc nhịp nhanh 140 BPM hoặc giới thiệu nhanh 3 lợi ích ăn tiền dưới 15 giây.',
     bestForAngles: ['A17', 'A18'],
     bestForTemplates: ['tpl-pov-meme', 'tpl-rhythm-switch']
   },
@@ -440,16 +491,19 @@ export const MUSE_PRESETS = Object.freeze([
   {
     slug: 'china-in-a-drop-of-ink',
     topicSlug: 'ancient-chinese-aesthetics',
-    titleVi: 'Chuyển Động Hơi Nước / Giọt Bọt Thơ Mộng',
+    previewUrl: '/style-previews/muse/china-in-a-drop-of-ink.webp',
+    titleVi: 'Chuyển Động Giọt Lỏng / Hơi Nước Thơ Mộng',
     titleEn: 'Poetic Fluid Bloom & Oriental Elegance',
+    visualCueVi: 'Giọt chất lỏng / hơi nước loang mềm đậm mỹ học phương Đông',
+    bestForCategories: ['Trà & Thảo mộc', 'Mỹ phẩm thiên nhiên', 'Nước hoa', 'Gốm sứ & Quà tặng'],
     ratio: '16:9',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/china-in-a-drop-of-ink',
     tags: ['Fluid Bloom', 'Botanical', 'Poetic Motion'],
-    cameraGrammar: 'Fluid slow-blooming macro perspective where a single drop/lather bloom flows organically into the hero product reveal with poetic poise.',
-    lightingRealism: 'Luminous soft diffused lighting, silky water/foam translucency, refined minimalist Asian botanical aesthetic.',
-    microBeatCadence: '0–3s single sensory drop/lather bloom → 3–8s graceful morph/pan onto real bamboo & soap → 8–12s serene signature hold.',
-    commercialUseCase: 'Rất hợp Xà Bông pH 5.5 Tinh Mơ (cảnh giọt nước tạo bọt tơ mịn) và mở đầu brand film thuần tự nhiên.',
+    cameraGrammar: 'Fluid slow-blooming macro perspective where a single liquid/mist bloom flows organically into the hero product reveal with poetic poise.',
+    lightingRealism: 'Luminous soft diffused lighting, silky fluid translucency, refined minimalist Asian botanical aesthetic.',
+    microBeatCadence: '0–3s single sensory liquid/mist bloom → 3–8s graceful pan onto real hero product → 8–12s serene signature hold.',
+    commercialUseCase: 'Mở đầu giàu chất thơ cho trà/thảo mộc, serum/mỹ phẩm thiên nhiên, nước hoa hoặc quà tặng thủ công Á Đông.',
     bestForAngles: ['A10', 'A14', 'A16'],
     bestForTemplates: ['tpl-lookbook-beat', 'tpl-product-demo-3d']
   }
@@ -467,7 +521,7 @@ export function listMusePresets({ topicSlug = '', ratio = '', query = '' } = {})
     if (t && t !== 'all' && p.topicSlug !== t) return false;
     if (r && r !== 'all' && p.ratio !== r) return false;
     if (q) {
-      const hay = `${p.slug} ${p.titleVi} ${p.titleEn} ${p.topicSlug} ${p.cameraGrammar} ${p.commercialUseCase} ${(p.tags || []).join(' ')}`.toLowerCase();
+      const hay = `${p.slug} ${p.titleVi} ${p.titleEn} ${p.visualCueVi || ''} ${p.topicSlug} ${p.cameraGrammar} ${p.commercialUseCase} ${(p.tags || []).join(' ')} ${(p.bestForCategories || []).join(' ')}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -481,22 +535,15 @@ export function getMusePresetBySlug(slug) {
 }
 
 /**
- * Deterministically match a concept / prompt / Radar angle / TikReel template
- * to the strongest product-safe Muse Cinematography preset.
+ * Deterministically score all 18 product-agnostic Muse presets for ANY product / concept / Radar angle.
+ * Returns ranked list so both Agents and Users see top-3 recommendations + can freely pick any of the 18.
  */
-export function autoSelectMusePreset(input = {}, context = {}) {
-  const explicit = getMusePresetBySlug(input.museStyleSlug || input.musePreset || context.museStyleSlug);
-  if (explicit) {
-    return {
-      preset: explicit,
-      score: 100,
-      reasons: [`Dùng đúng preset Muse được chỉ định (${explicit.slug})`]
-    };
-  }
-
+export function rankMusePresets(input = {}, context = {}) {
   const hay = [
     input.title,
     input.subtitle,
+    input.productName,
+    input.category,
     input.hook_text || input.hookText,
     input.visual_hook || input.visualHook,
     input.visual_family || input.visualFamily,
@@ -504,6 +551,8 @@ export function autoSelectMusePreset(input = {}, context = {}) {
     input.scene,
     input.promptText,
     input.radar_inspiration?.angle_id,
+    context.productName,
+    context.category,
     context.templateId,
     context.angleId
   ].filter(Boolean).join(' ').toLowerCase();
@@ -513,49 +562,69 @@ export function autoSelectMusePreset(input = {}, context = {}) {
   const targetRatio = String(input.ratio || context.ratio || '9:16').trim();
 
   const scored = MUSE_PRESETS.map((preset) => {
-    let score = 15;
+    let score = 18;
     const reasons = [];
     if (templateId && (preset.bestForTemplates || []).includes(templateId)) {
-      score += 36;
+      score += 34;
       reasons.push(`Khớp trực tiếp mẫu dựng ${templateId}`);
     }
     if (angleId && (preset.bestForAngles || []).includes(angleId)) {
-      score += 28;
+      score += 26;
       reasons.push(`Khớp góc Radar ${angleId}`);
     }
     if (preset.ratio === targetRatio) {
       score += 12;
-      reasons.push(`Chuẩn khung dọc ${targetRatio}`);
+      reasons.push(`Chuẩn khung ${targetRatio}`);
     }
-    if (/(cà chua|macro|0\.08|lông|bọt|ph 5\.5|cận|soi|texture|bristle)/iu.test(hay) && preset.topicSlug === 'fashion-closeup-video') {
+    if (/(macro|cận|soi|chất liệu|vật lý|bề mặt|test|texture|demo|độ bền|sợi|bọt|nước|lưỡi|chảo|gỗ|vải)/iu.test(hay) && preset.topicSlug === 'fashion-closeup-video') {
       score += 20;
-      reasons.push('Cận cảnh vật liệu / demo vật lý');
+      reasons.push('Cận cảnh vật liệu / demo vật lý trực quan');
     }
-    if (/(so sánh|trước|sau|before|after|cán ngắn|đổi|combo|402k|329k)/iu.test(hay) && preset.topicSlug === 'transitions-outfit-change') {
+    if (/(so sánh|trước|sau|before|after|thay thế|đổi|nâng cấp|combo|vs)/iu.test(hay) && preset.topicSlug === 'transitions-outfit-change') {
       score += 22;
       reasons.push('Cấu trúc chuyển cảnh so sánh Trước/Sau');
     }
-    if (/(koc|kể chuyện|7 ngày|review|trải nghiệm|đồng cảm)/iu.test(hay) && preset.topicSlug === 'selfie-vlog-video') {
+    if (/(koc|kể chuyện|trải nghiệm|review|đồng cảm|tâm sự|ugc|ngày)/iu.test(hay) && preset.topicSlug === 'selfie-vlog-video') {
       score += 20;
       reasons.push('Cầm máy KOC UGC tự nhiên');
     }
-    if (/(pov|hài|yoga|trend|bpm|nhịp)/iu.test(hay) && (preset.topicSlug === 'dance-choreography' || preset.topicSlug === 'boyfriend-pov-video')) {
+    if (/(pov|hài|trend|bpm|nhịp|biến hình|giật)/iu.test(hay) && (preset.topicSlug === 'dance-choreography' || preset.topicSlug === 'boyfriend-pov-video')) {
       score += 20;
       reasons.push('Nhịp POV / bắt trend thực tế');
     }
-    if (/(30s|45s|60s|segment|ghép)/iu.test(hay) && preset.slug === 'swiss-snowy-night-drive-pov') {
+    if (/(30s|45s|60s|segment|ghép|chuỗi)/iu.test(hay) && preset.slug === 'swiss-snowy-night-drive-pov') {
       score += 18;
       reasons.push('Khuôn ghép nhiều đoạn 30s–60s liền màu');
     }
-    return { preset, score, reasons: reasons.length ? reasons : ['Tối ưu quay thật chống nhựa AI'] };
+    if (/(quà|gia đình|mẹ|hoài niệm|ấm|tổ ấm|truyền thống)/iu.test(hay) && preset.topicSlug === '80s-90s-retro-video') {
+      score += 18;
+      reasons.push('Ánh sáng nắng ấm gần gũi gia đình');
+    }
+    if (/(trà|thảo mộc|serum|tinh chất|nước hoa|thủ công|gốm|bọt|tơ)/iu.test(hay) && preset.topicSlug === 'ancient-chinese-aesthetics') {
+      score += 18;
+      reasons.push('Chuyển động chất lỏng & thảo mộc giàu thẩm mỹ');
+    }
+    return {
+      preset,
+      score: Math.min(99, score),
+      reasons: reasons.length ? reasons : ['Tối ưu quay thật chống nhựa AI']
+    };
   });
 
   scored.sort((a, b) => b.score - a.score);
-  return {
-    preset: scored[0].preset,
-    score: Math.min(99, scored[0].score),
-    reasons: scored[0].reasons
-  };
+  return scored;
+}
+
+export function autoSelectMusePreset(input = {}, context = {}) {
+  const explicit = getMusePresetBySlug(input.museStyleSlug || input.musePreset || context.museStyleSlug);
+  if (explicit) {
+    return {
+      preset: explicit,
+      score: 100,
+      reasons: [`Dùng đúng preset Muse được chỉ định (${explicit.slug})`]
+    };
+  }
+  return rankMusePresets(input, context)[0];
 }
 
 /**
@@ -595,22 +664,36 @@ export function buildMuseCinematographyBlock({
   };
 }
 
-export function buildMusePromptKitSummary(concepts = []) {
+export function buildMusePromptKitSummary(concepts = [], projectMeta = {}) {
   const firstConcept = Array.isArray(concepts) && concepts.length ? concepts[0] : {};
-  const autoMatch = autoSelectMusePreset(firstConcept, { ratio: '9:16' });
+  const ranked = rankMusePresets(firstConcept, { ratio: '9:16', ...projectMeta });
+  const top1 = ranked[0];
+  const topRecommendations = ranked.slice(0, 3).map((r) => ({
+    presetSlug: r.preset.slug,
+    topicSlug: r.preset.topicSlug,
+    titleVi: r.preset.titleVi,
+    visualCueVi: r.preset.visualCueVi,
+    previewUrl: r.preset.previewUrl,
+    ratio: r.preset.ratio,
+    score: r.score,
+    reasons: r.reasons
+  }));
   return {
     meta: MUSE_REPO_META,
+    productAgnostic: true,
     rules: MUSE_CINEMATOGRAPHY_RULES,
     topics: MUSE_TOPICS,
     presets: MUSE_PRESETS,
+    topRecommendations,
     autoMatch: {
       conceptId: firstConcept.id || 'C01',
       skuCode: firstConcept.skuCode || null,
-      presetSlug: autoMatch.preset.slug,
-      topicSlug: autoMatch.preset.topicSlug,
-      titleVi: autoMatch.preset.titleVi,
-      score: autoMatch.score,
-      reasons: autoMatch.reasons
+      presetSlug: top1.preset.slug,
+      topicSlug: top1.preset.topicSlug,
+      titleVi: top1.preset.titleVi,
+      previewUrl: top1.preset.previewUrl,
+      score: top1.score,
+      reasons: top1.reasons
     }
   };
 }

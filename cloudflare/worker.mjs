@@ -761,7 +761,8 @@ async function handleRequest(request, env) {
 
   const angleThumb = /^\/angle-media\/(?:\d{10,25}\.jpg|(?:dy|ig|fb)_[A-Za-z0-9_-]{4,48}\.(?:jpg|jpeg|webp|png|avif))$/u.test(pathname) ? pathname : null;
   const voiceSample = /^\/voice-samples\/[a-z0-9_-]{3,60}\.(?:mp3|wav)$/u.test(pathname) ? pathname : null;
-  const privateAsset = PRIVATE_ASSETS.get(pathname) || angleThumb || voiceSample;
+  const stylePreview = /^\/style-previews\/(?:muse|explainer)\/[a-z0-9_-]{3,90}\.(?:webp|jpg|mp4)$/u.test(pathname) ? pathname : null;
+  const privateAsset = PRIVATE_ASSETS.get(pathname) || angleThumb || voiceSample || stylePreview;
   if (!privateAsset) return text('Not found', 404);
   const session = await authenticate(request, env);
   if (!session) {

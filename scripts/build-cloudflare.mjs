@@ -4,7 +4,7 @@ const allowed = ['index.html', 'styles.css', 'app.js', 'login.html', 'account.ht
 const images = ['01-insight.png', '02-creative-lab.png', '03-remix.png', '04-video-studio.png'];
 await mkdir(new URL('dist/', root), { recursive: true });
 for (const name of await readdir(new URL('dist/', root))) {
-  if (!allowed.includes(name) && name !== 'mockups' && name !== 'angle-media' && name !== 'fonts' && name !== 'voice-samples') throw new Error(`Unexpected deploy asset: ${name}`);
+  if (!allowed.includes(name) && name !== 'mockups' && name !== 'angle-media' && name !== 'fonts' && name !== 'voice-samples' && name !== 'style-previews') throw new Error(`Unexpected deploy asset: ${name}`);
 }
 for (const name of allowed) {
   await copyFile(new URL(`prototype-v2/${name}`, root), new URL(`dist/${name}`, root));
@@ -41,4 +41,17 @@ for (const name of await readdir(new URL('dist/voice-samples/', root))) {
 for (const name of voiceSamples) {
   await copyFile(new URL(`prototype-v2/voice-samples/${name}`, root), new URL(`dist/voice-samples/${name}`, root));
 }
-console.log(`Prepared ${allowed.length} UI files, ${images.length} design concepts, ${angleThumbs.length} local angle thumbnails, ${fontFiles.length} self-hosted woff2 fonts, and ${voiceSamples.length} VieNeu voice samples; no source docs or secrets.`);
+let stylePreviewCount = 0;
+for (const sub of ['muse', 'explainer']) {
+  await mkdir(new URL(`dist/style-previews/${sub}/`, root), { recursive: true });
+  const files = (await readdir(new URL(`prototype-v2/style-previews/${sub}/`, root)).catch(() => []))
+    .filter((name) => /^[a-z0-9_-]{3,90}\.(?:webp|jpg|mp4)$/u.test(name));
+  for (const existing of await readdir(new URL(`dist/style-previews/${sub}/`, root))) {
+    if (!files.includes(existing)) throw new Error(`Unexpected style preview asset: ${sub}/${existing}`);
+  }
+  for (const name of files) {
+    await copyFile(new URL(`prototype-v2/style-previews/${sub}/${name}`, root), new URL(`dist/style-previews/${sub}/${name}`, root));
+    stylePreviewCount += 1;
+  }
+}
+console.log(`Prepared ${allowed.length} UI files, ${images.length} design concepts, ${angleThumbs.length} local angle thumbnails, ${fontFiles.length} self-hosted woff2 fonts, ${voiceSamples.length} VieNeu voice samples, and ${stylePreviewCount} product-agnostic style previews; no source docs or secrets.`);
