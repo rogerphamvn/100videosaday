@@ -570,11 +570,20 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
 
     // 2a. Search 132 MIT YouTube Explainer Video Styles (doorlessai/explainer-video)
     if (subPath === '/explainer-styles' && request.method === 'GET') {
+      const projectId = cleanStr(url.searchParams.get('projectId') || url.searchParams.get('project_id') || '', 128);
+      let productContext = null;
+      if (projectId && env?.AUTH_DB) {
+        const proj = await env.AUTH_DB.prepare(
+          'SELECT name, product FROM production_projects WHERE id = ?'
+        ).bind(projectId).first().catch(() => null);
+        if (proj) productContext = { productName: proj.name || '', product: proj.product || '' };
+      }
       const result = searchExplainerStyles({
         station: url.searchParams.get('station') || 'all',
         query: url.searchParams.get('q') || url.searchParams.get('query') || '',
         aspect: url.searchParams.get('aspect') || '',
-        limit: Number(url.searchParams.get('limit') || 36)
+        limit: Number(url.searchParams.get('limit') || 36),
+        productContext
       });
       return json({ ok: true, ...result });
     }

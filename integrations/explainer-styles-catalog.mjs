@@ -3493,7 +3493,55 @@ export const EXPLAINER_STYLES = Object.freeze([
   }
 ]);
 
-export function searchExplainerStyles({ station = 'all', query = '', aspect = '', limit = 24 } = {}) {
+function withPreview(item) {
+  return {
+    ...item,
+    previewUrl: `/style-previews/explainer/${item.id}.webp`
+  };
+}
+
+export function recommendExplainerStyles({ productName = '', product = '', category = '', goal = '', limit = 3 } = {}) {
+  const hay = `${productName} ${product} ${category} ${goal}`.toLowerCase();
+  const picks = [];
+  const add = (id, reason) => {
+    const found = EXPLAINER_STYLES.find((s) => s.id === id);
+    if (found && !picks.some((p) => p.id === id)) {
+      picks.push({ ...withPreview(found), recommendReason: reason });
+    }
+  };
+
+  if (/(saas|app|software|ai|code|platform|tool|cloud|web|dashboard|crm|fintech|laptop|mobile)/iu.test(hay)) {
+    add('saas-spatial-tour', 'Phù hợp giới thiệu giao diện phần mềm, SaaS & quy trình số');
+    add('bento-keynote', 'Bố cục Bento kiểu Apple trình bày thông số & tính năng cực gọn');
+    add('before-after-ux-slider', 'So sánh trực quan luồng cũ vs giải pháp mới chỉ trong 1 cú gạt');
+  } else if (/(skincare|body|da|mỹ phẩm|xà bông|chà lưng|tắm|serum|sức khỏe|thực phẩm chức năng|supplement|y tế|bio|collagen)/iu.test(hay)) {
+    add('exploded-3d', 'Mổ xẻ 3D cấu tạo vật lý / lớp bề mặt chứng minh công dụng trực quan');
+    add('before-after-ux-slider', 'So sánh trực quan Trước / Sau & đối chiếu giải pháp cũ vs mới');
+    add('bio-cellular-micro', 'Minh họa cơ chế tác động vi mô lên bề mặt da/chất liệu chuẩn khoa học');
+    add('vox-halftone', 'Nhịp kể chuyện báo chí trực quan giải thích rõ "tại sao nên dùng"');
+  } else if (/(gia dụng|bếp|nồi|chảo|dao|điện tử|máy|thiết bị|phụ kiện|đồ chơi|xe|hardware)/iu.test(hay)) {
+    add('exploded-3d', 'Tách lớp 3D cấu tạo & vật liệu giúp khách hiểu ngay điểm hơn đối thủ');
+    add('industrial-flow-cutaway', 'Mặt cắt kỹ thuật minh họa cơ chế hoạt động thực tế bên trong');
+    add('before-after-ux-slider', 'So sánh trực tiếp sản phẩm thường vs sản phẩm nâng cấp');
+  } else if (/(tài chính|đầu tư|kinh doanh|khóa học|sách|bất động sản|marketing|b2b)/iu.test(hay)) {
+    add('vox-halftone', 'Phong cách giải thích dữ liệu & câu chuyện thương hiệu triệu view kiểu Vox');
+    add('finance-diorama-3d', 'Mô hình 3D trực quan hóa con số, chi phí & lợi ích đầu tư');
+    add('wealth-compounding', 'Biểu đồ tăng trưởng động rõ ràng, giữ chân người xem xuyên suốt');
+  } else {
+    // Universal product-agnostic commercial defaults
+    add('before-after-ux-slider', 'Mạnh nhất cho video so sánh Trước/Sau & chuyển đổi đa ngành');
+    add('exploded-3d', 'Bóc tách cấu tạo sản phẩm 3D sắc nét, áp dụng được cho mọi sản phẩm vật lý');
+    add('viral-retention-hook', 'Nhịp Shorts/Reels giữ chân 3 giây đầu cực cao cho mọi chiến dịch');
+  }
+  // Ensure at least 3 picks
+  for (const fallbackId of ['vox-halftone', 'kurzgesagt-cosmos', 'kinetic-stomp-drums']) {
+    if (picks.length >= limit) break;
+    add(fallbackId, 'Phong cách giải thích thị giác đa dụng, dễ áp dụng cho nhiều ngành hàng');
+  }
+  return picks.slice(0, Math.max(1, Math.min(6, Number(limit) || 3)));
+}
+
+export function searchExplainerStyles({ station = 'all', query = '', aspect = '', limit = 24, productContext = null } = {}) {
   const st = String(station || 'all').trim().toLowerCase();
   const q = String(query || '').trim().toLowerCase();
   const asp = String(aspect || '').trim();
@@ -3509,8 +3557,10 @@ export function searchExplainerStyles({ station = 'all', query = '', aspect = ''
   });
   return {
     meta: EXPLAINER_REPO_META,
+    productAgnostic: true,
     stations: EXPLAINER_STATIONS,
     totalMatched: filtered.length,
-    styles: filtered.slice(0, cap)
+    recommended: recommendExplainerStyles(productContext || {}),
+    styles: filtered.slice(0, cap).map(withPreview)
   };
 }
