@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "angle-radar": {
+      "command": "python3",
+      "args": ["/opt/angle-radar/server.py"],
+      "env": {
+        "ANGLE_RADAR_HOME": "/opt/angle-radar/data",
+        "ANGLE_RADAR_PUBLISH_DIR": "/opt/evg-mkt-os/public"
+      }
+    }
+  }
+}

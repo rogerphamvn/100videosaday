@@ -1,0 +1,1462 @@
+(() => {
+  const state = {
+    projectId: null,
+    loading: false,
+    error: null,
+    masterPlan: null,
+    videoTemplates: [],
+    templateRecommendations: [],
+    projectMedia: { videos: [], images: [], sources: [] },
+    editedVideos: [],
+    editRequests: [],
+    activeEditedVideoId: null,
+    editTargetDurS: 30,
+    editBusy: false,
+    editStatusMsg: "",
+    musePromptKit: null,
+    selectedMuseTopic: "all",
+    playingRawIds: {},
+    assetFilter: "all",
+    cloudRuns: [],
+    cloudCronAlive: false,
+    cloudBudget: null,
+    cloudConceptId: "C01",
+    cloudBusy: false,
+    cloudMsg: "",
+    cloudPollTimer: null,
+    selectedTplCategory: "all",
+    selectedTplId: "tpl-product-demo-3d",
+    selectedSku: "all",
+    selectedPhaseIdx: 0,
+    goldenEntries: [],
+    goldenSummary: null,
+    goldenPolicy: null,
+    goldenFilter: "all",
+    goldenBusy: false,
+    goldenStatusMsg: "",
+    importOpen: false,
+    busyAction: false,
+    statusMsg: ""
+  };
+
+  const make = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = String(text);
+    return el;
+  };
+  const vnd = (n) => {
+    const num = Number(n);
+    if (!Number.isFinite(num)) return "—";
+    if (Math.abs(num) >= 1_000_000) return `${(num / 1_000_000).toFixed(2).replace(/\.00$/, "")}M đ`;
+    return `${Math.round(num).toLocaleString("vi-VN")} đ`;
+  };
+  const vndFull = (n) => (Number.isFinite(Number(n)) ? `${Math.round(Number(n)).toLocaleString("vi-VN")}đ` : "—");
+  const getMount = () => document.querySelector("[data-sv-live-brand-mount]");
+
+  async function fetchPlan(projectId) {
+    if (!projectId) return;
+    state.projectId = projectId;
+    state.loading = true;
+    state.error = null;
+    render();
+    try {
+      const [res, goldRes, cloudRes, editedRes] = await Promise.all([
+        fetch(`/api/brand-plan?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }),
+        fetch(`/api/golden-prompts?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }).catch(() => null),
+        fetch(`/api/cloud-pipeline/status?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }).catch(() => null),
+        fetch(`/api/edited-videos?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }).catch(() => null)
+      ]);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      state.masterPlan = data.masterPlan || null;
+      state.videoTemplates = Array.isArray(data.videoTemplates) ? data.videoTemplates : [];
+      state.templateRecommendations = Array.isArray(data.templateRecommendations) ? data.templateRecommendations : [];
+      state.projectMedia = data.projectMedia || { videos: [], images: [], sources: [] };
+      state.editedVideos = Array.isArray(data.editedVideos) ? data.editedVideos : [];
+      state.musePromptKit = data.musePromptKit || null;
+      if (editedRes && editedRes.ok) {
+        const eData = await editedRes.json().catch(() => ({}));
+        if (Array.isArray(eData.videos)) state.editedVideos = eData.videos;
+        state.editRequests = Array.isArray(eData.editRequests) ? eData.editRequests : [];
+      }
+      if (state.editedVideos.length && !state.editedVideos.some((v) => v.id === state.activeEditedVideoId)) {
+        state.activeEditedVideoId = state.editedVideos[0].id;
+      }
+      if (state.templateRecommendations[0]?.templateId) {
+        state.selectedTplId = state.templateRecommendations[0].templateId;
+      }
+      if (goldRes && goldRes.ok) {
+        const gData = await goldRes.json().catch(() => ({}));
+        state.goldenEntries = Array.isArray(gData.entries) ? gData.entries : [];
+        state.goldenSummary = gData.summary || null;
+        state.goldenPolicy = gData.policy || null;
+      }
+      if (cloudRes && cloudRes.ok) {
+        const cData = await cloudRes.json().catch(() => ({}));
+        state.cloudRuns = Array.isArray(cData.runs) ? cData.runs : [];
+        state.cloudCronAlive = Boolean(cData.cronAlive);
+        state.cloudBudget = cData.budget || null;
+        scheduleCloudPollIfActive();
+      }
+    } catch (err) {
+      state.error = err.message || "Không tải được Brand Performance Plan.";
+    } finally {
+      state.loading = false;
+      render();
+    }
+  }
+
+  function scheduleCloudPollIfActive() {
+    if (state.cloudPollTimer) { clearTimeout(state.cloudPollTimer); state.cloudPollTimer = null; }
+    const active = state.cloudRuns.some((r) => ["queued", "submitting_image", "polling_image", "submitting_video_720p", "polling_video_720p"].includes(r.status));
+    if (active && state.projectId) {
+      state.cloudPollTimer = setTimeout(() => {
+        if (state.projectId) refreshCloudStatusOnly(state.projectId);
+      }, 15000);
+    }
+  }
+
+  async function refreshCloudStatusOnly(projectId) {
+    try {
+      const r = await fetch(`/api/cloud-pipeline/status?projectId=${encodeURIComponent(projectId)}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" }
+      });
+      if (!r.ok) return;
+      const cData = await r.json().catch(() => ({}));
+      const prevTop = state.cloudRuns[0]?.status;
+      state.cloudRuns = Array.isArray(cData.runs) ? cData.runs : [];
+      state.cloudCronAlive = Boolean(cData.cronAlive);
+      state.cloudBudget = cData.budget || null;
+      if (prevTop && prevTop !== "complete" && state.cloudRuns[0]?.status === "complete") {
+        fetchPlan(projectId);
+        return;
+      }
+      render();
+      scheduleCloudPollIfActive();
+    } catch {}
+  }
+
+  async function requestTemplateAutoEdit(tpl, targetDurationS) {
+    if (!state.projectId || !tpl || state.editBusy) return;
+    state.editBusy = true;
+    state.editStatusMsg = `Đang gửi lệnh Auto-Edit clip dài ${targetDurationS}s theo mẫu "${tpl.title}" (${tpl.motionRecipeId})…`;
+    render();
+    try {
+      const res = await fetch("/api/edited-videos/request-edit", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          projectId: state.projectId,
+          templateId: tpl.id,
+          targetDurationS,
+          conceptId: state.cloudConceptId || "C01"
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      state.editStatusMsg = `✅ ${data.message || `Đã xếp lệnh ${data.requestId}`} (Job: ${data.requestId})`;
+      const refRes = await fetch(`/api/edited-videos?projectId=${encodeURIComponent(state.projectId)}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" }
+      }).catch(() => null);
+      if (refRes && refRes.ok) {
+        const eData = await refRes.json().catch(() => ({}));
+        if (Array.isArray(eData.videos)) state.editedVideos = eData.videos;
+        if (Array.isArray(eData.editRequests)) state.editRequests = eData.editRequests;
+      }
+    } catch (err) {
+      state.editStatusMsg = `Lỗi xếp lệnh Auto-Edit: ${err.message}`;
+    } finally {
+      state.editBusy = false;
+      render();
+    }
+  }
+
+  async function startCloudFullProcess(conceptId) {
+    if (!state.projectId || state.cloudBusy) return;
+    state.cloudBusy = true;
+    state.cloudMsg = `Đang khởi chạy Cloud Full-Process cho ${conceptId} (GPT Image 2.5 1K → Omni Flash 1.2 720p → Golden Prompt)…`;
+    render();
+    try {
+      const res = await fetch("/api/cloud-pipeline/start", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          projectId: state.projectId,
+          conceptId,
+          imageProvider: "apimart",
+          imageModelId: "gpt-image-2.5-flare",
+          imageResolution: "1k",
+          videoProvider: "apimart",
+          videoModelId: "gemini-omni-1.2-flash",
+          videoResolution: "720p",
+          videoDurationS: 15,
+          explicitConfirmation: true
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      state.cloudMsg = `✅ Đã đẩy phiên ${data.run?.id} lên Cloudflare Cloud! Anh có thể tắt máy/đóng trình duyệt — Cloudflare Cron tự chạy tiếp mỗi 1 phút và lưu kết quả + Golden Prompt.`;
+      await refreshCloudStatusOnly(state.projectId);
+    } catch (err) {
+      state.cloudMsg = `Không khởi chạy được Cloud Process: ${err.message}`;
+    } finally {
+      state.cloudBusy = false;
+      render();
+    }
+  }
+
+  async function runGoldenBackfill() {
+    if (!state.projectId || state.goldenBusy) return;
+    state.goldenBusy = true;
+    state.goldenStatusMsg = "Đang quét các job đã hoàn tất trong D1 để back-fill Mega JSON + Negative JSON ($0)…";
+    render();
+    try {
+      const res = await fetch("/api/golden-prompts/backfill", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ projectId: state.projectId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      state.goldenEntries = Array.isArray(data.entries) ? data.entries : state.goldenEntries;
+      state.goldenSummary = data.summary || state.goldenSummary;
+      state.goldenPolicy = data.policy || state.goldenPolicy;
+      state.goldenStatusMsg = `✅ Back-fill xong: quét ${data.scannedCompletedJobs || 0} job hoàn tất · thêm mới ${data.insertedCount || 0} · đã có sẵn ${data.skippedExistingCount || 0} Golden Prompt.`;
+    } catch (err) {
+      state.goldenStatusMsg = `Lỗi Back-fill: ${err.message}`;
+    } finally {
+      state.goldenBusy = false;
+      render();
+    }
+  }
+
+  async function submitHandoffJson(rawText) {
+    if (!state.projectId) return;
+    let parsed;
+    try { parsed = JSON.parse(rawText); } catch {
+      state.statusMsg = "JSON không hợp lệ — vui lòng kiểm tra lại file R&D handoff.";
+      render();
+      return;
+    }
+    state.busyAction = true;
+    state.statusMsg = "Đang tính toán Unit Economics, MER 4 pha & Compliance TT 06/2011…";
+    render();
+    try {
+      const res = await fetch("/api/brand-plan/handoff", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ projectId: state.projectId, handoff: parsed })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      state.masterPlan = data.masterPlan || state.masterPlan;
+      state.importOpen = false;
+      state.statusMsg = `Đã nạp SKU ${data.skuCode} thành công & cập nhật Master Plan!`;
+    } catch (err) {
+      state.statusMsg = `Lỗi nhập R&D JSON: ${err.message}`;
+    } finally {
+      state.busyAction = false;
+      render();
+    }
+  }
+
+  async function submitApproval(status) {
+    if (!state.projectId) return;
+    state.busyAction = true;
+    state.statusMsg = status === "approved" ? "Đang lưu phê duyệt Marketing Staff…" : "Đang cập nhật trạng thái…";
+    render();
+    try {
+      const res = await fetch("/api/brand-plan/approve", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          projectId: state.projectId,
+          status,
+          approvedBy: "marketing_staff",
+          note: status === "approved" ? "Marketing Staff đã duyệt Master Brand Plan & mở khóa sản xuất Media Assets." : "Yêu cầu chỉnh sửa trước khi chạy Media."
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      state.masterPlan = data.masterPlan || state.masterPlan;
+      state.statusMsg = status === "approved"
+        ? "✅ Đã duyệt Master Brand Plan — sẵn sàng bấm sản xuất Media Assets!"
+        : "Đã chuyển trạng thái yêu cầu chỉnh sửa.";
+    } catch (err) {
+      state.statusMsg = `Lỗi cập nhật duyệt: ${err.message}`;
+    } finally {
+      state.busyAction = false;
+      render();
+    }
+  }
+
+  function render() {
+    const mount = getMount();
+    if (!mount) return;
+    mount.replaceChildren();
+
+    const wrap = make("div", "bp-root");
+    if (state.loading && !state.masterPlan) {
+      wrap.append(make("p", "bp-empty", "Đang tải Master Brand Performance & Multi-SKU Plan…"));
+      mount.append(wrap);
+      return;
+    }
+    if (state.error) {
+      wrap.append(make("p", "bp-alert is-critical", state.error));
+      mount.append(wrap);
+      return;
+    }
+
+    const mp = state.masterPlan;
+    if (!mp) {
+      wrap.append(make("p", "bp-empty", "Chọn dự án để xem Master Brand Performance & Multi-SKU Plan."));
+      mount.append(wrap);
+      return;
+    }
+
+    // 1. Top Hero + Human-in-the-Loop Staff Approval Bar
+    const approved = mp.overallApprovalStatus === "approved_for_production";
+    const hero = make("section", "bp-hero");
+    const heroLeft = make("div", "bp-hero-info");
+    const badgeRow = make("div", "bp-badge-row");
+    badgeRow.append(
+      make("span", "bp-chip is-lime", `Brand: ${mp.brandName} · ${mp.shopUsername}`),
+      make("span", "bp-chip", `${mp.skuCount} SKU trong Brand`),
+      make("span", "bp-chip", `${mp.totalConcepts} Concept Demo`),
+      make("span", `bp-chip ${mp.complianceSummary?.pass ? "is-mint" : "is-coral"}`,
+        mp.complianceSummary?.pass
+          ? `✅ ${mp.complianceSummary.regulation} · 0 vi phạm`
+          : `⛔ ${mp.complianceSummary.violationCount} lỗi compliance`),
+      make("span", `bp-chip ${approved ? "is-mint" : "is-amber"}`,
+        approved ? "✅ Đã duyệt · Sẵn sàng Production Media" : "⏳ Chờ Marketing Staff duyệt Plan")
+    );
+    heroLeft.append(
+      badgeRow,
+      make("h2", "bp-title", `Master Brand Performance & Multi-SKU Social Plan — ${mp.brandName}`),
+      make("p", "bp-sub", "Tự động hợp nhất kế hoạch R&D (HF-SKU-DETAIL-V9.0), ngưỡng tài chính cứng, ngân sách MER 4 pha, khóa pháp lý TT 06/2011 và lịch nội dung đa sản phẩm. Nhân sự Marketing chỉ cần kiểm tra → Duyệt Plan → Bấm sản xuất Media Assets.")
+    );
+
+    const heroActions = make("div", "bp-hero-actions");
+    const btnImport = make("button", "bp-btn-outline", state.importOpen ? "✕ Đóng nhập R&D JSON" : "+ Nhập R&D Handoff JSON");
+    btnImport.type = "button";
+    btnImport.addEventListener("click", () => { state.importOpen = !state.importOpen; render(); });
+
+    const btnApprove = make("button", `bp-btn-primary${approved ? " is-approved" : ""}`,
+      approved ? "✅ Đã duyệt Plan · Mở Studio Sản Xuất →" : "✅ Duyệt Plan & Mở Sản Xuất Media");
+    btnApprove.type = "button";
+    btnApprove.disabled = state.busyAction;
+    btnApprove.addEventListener("click", () => {
+      if (approved) {
+        document.querySelector('[data-sv-live-studio-tab="concept"]')?.click();
+      } else {
+        submitApproval("approved");
+      }
+    });
+    const btnMuse = make("button", "bp-btn-outline", "✨ 126 Prompt Muse ↓");
+    btnMuse.type = "button";
+    btnMuse.addEventListener("click", () => {
+      document.querySelector(".bp-muse-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    heroActions.append(btnMuse, btnImport, btnApprove);
+    hero.append(heroLeft, heroActions);
+    wrap.append(hero);
+
+    // 1.2. PROMOTED TO TOP: Master Auto-Edited Long-Form Deliverables (2 Cuts Ready) + 12 TikReel Video Templates Gallery
+    const allVideos = Array.isArray(state.projectMedia?.videos) ? state.projectMedia.videos : [];
+    const allImages = Array.isArray(state.projectMedia?.images) ? state.projectMedia.images : [];
+    const allSources = Array.isArray(state.projectMedia?.sources) ? state.projectMedia.sources : [];
+    const visualPool = [
+      ...allImages.map((im) => im.url),
+      ...allSources.map((s) => s.dataUrl)
+    ].filter(Boolean);
+    const posterForConcept = (cid, fallbackIdx = 0) => {
+      const exact = allImages.find((im) => im.conceptId === cid);
+      return exact?.url || visualPool[fallbackIdx % Math.max(1, visualPool.length)] || "";
+    };
+
+    if (state.videoTemplates.length) {
+      const tplSec = make("section", "bp-section bp-tpl-section");
+      const tplHead = make("div", "bp-cal-head");
+      const headCopy = make("div");
+      const cdApprovedCount = (Array.isArray(state.editedVideos) ? state.editedVideos : []).filter((v) => v.cdStatus === "cd_approved").length;
+      headCopy.append(
+        make("h3", "bp-sec-title", `🎬 Thành Phẩm Video Hoàn Chỉnh (${cdApprovedCount} bản ✅ CD Duyệt / ${state.editedVideos.length} bản) & ${state.videoTemplates.length} Mẫu Dựng TikReel`),
+        make("p", "bp-sub", "Mọi clip thành phẩm theo từng concept đều qua cổng kiểm định mù của Creative Director (creative-taste-engine 50đ · 0 Lỗi-Tử) & Kongming Product Truth S0 trước khi gắn nhãn ✅ CD Duyệt. Bấm phát trực tiếp bên dưới hoặc chọn mẫu TikReel để dựng thêm ($0 API).")
+      );
+      const cats = ["all", ...new Set(state.videoTemplates.map((t) => t.category))];
+      const catRow = make("div", "bp-filter-pills");
+      cats.forEach((cat) => {
+        const b = make("button", `bp-pill-btn${state.selectedTplCategory === cat ? " is-active" : ""}`, cat === "all" ? `Tất cả (${state.videoTemplates.length})` : cat);
+        b.type = "button";
+        b.addEventListener("click", () => { state.selectedTplCategory = cat; render(); });
+        catRow.append(b);
+      });
+      tplHead.append(headCopy, catRow);
+      tplSec.append(tplHead);
+
+      const editedList = Array.isArray(state.editedVideos) ? state.editedVideos : [];
+      const editedByTpl = new Map();
+      editedList.forEach((ev) => {
+        if (!editedByTpl.has(ev.templateId)) editedByTpl.set(ev.templateId, ev);
+      });
+      const heroVideo = allVideos[0] || null;
+      const topRec = state.templateRecommendations[0] || null;
+
+      // Master Auto-Edited Deliverable Showcase (ONLY 1 active <video> player — zero connection storm!)
+      if (editedList.length) {
+        const activeEdited = editedList.find((v) => v.id === state.activeEditedVideoId) || editedList[0];
+        const showcase = make("div", "bp-edited-showcase");
+        showcase.dataset.bpEditedShowcase = "1";
+
+        const playerCol = make("div", "bp-edited-player-col");
+        const vEl = document.createElement("video");
+        vEl.className = "bp-edited-main-video";
+        vEl.src = activeEdited.streamUrl;
+        const pImg = posterForConcept(activeEdited.conceptId || "C01", 0);
+        if (pImg) vEl.poster = pImg;
+        vEl.controls = true;
+        vEl.playsInline = true;
+        vEl.preload = "metadata";
+        const playerFoot = make("div", "bp-edited-player-foot");
+        const dlLink = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải MP4 thành phẩm (${activeEdited.sizeMb} MB)`);
+        dlLink.href = activeEdited.downloadUrl;
+        dlLink.download = `${activeEdited.templateId}-${activeEdited.id}.mp4`;
+        const openLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Mở tab mới");
+        openLink.href = activeEdited.streamUrl;
+        openLink.target = "_blank";
+        openLink.rel = "noopener";
+        playerFoot.append(dlLink, openLink);
+        playerCol.append(vEl, playerFoot);
+
+        const infoCol = make("div", "bp-edited-info-col");
+        const switchRow = make("div", "bp-edited-switcher");
+        editedList.forEach((ev, i) => {
+          const isAct = ev.id === activeEdited.id;
+          const cdPrefix = ev.cdStatus === "cd_approved"
+            ? `✅ CD ${ev.cdScore ?? 0}/50 · `
+            : (ev.cdStatus === "cd_killed" || ev.cdStatus === "cd_fix_required" ? "⚠️ CD Sửa · " : "⏳ Chờ CD · ");
+          const conceptTag = ev.conceptId ? `${ev.conceptId} · ` : "";
+          const label = `${cdPrefix}${conceptTag}${ev.templateTitle} (${Math.round(ev.durationS)}s)`;
+          const swBtn = make("button", `bp-pill-btn${isAct ? " is-active" : ""}`, label);
+          swBtn.type = "button";
+          swBtn.addEventListener("click", () => {
+            state.activeEditedVideoId = ev.id;
+            state.selectedTplId = ev.templateId;
+            render();
+          });
+          switchRow.append(swBtn);
+        });
+
+        const qa = activeEdited.qaSummary || {};
+        const cdStatus = activeEdited.cdStatus || "pending_cd_review";
+        const cdReview = activeEdited.cdReview || null;
+        const cdChip = cdStatus === "cd_approved"
+          ? make("span", "bp-chip is-lime", `🛡️ CD Đã Duyệt · ✅ SHIP (${activeEdited.cdScore ?? cdReview?.totalScore ?? 0}/50 · 0 Lỗi-Tử)`)
+          : (cdStatus === "cd_fix_required" || cdStatus === "cd_killed"
+            ? make("span", "bp-chip is-coral", `🛡️ CD Chặn: ${activeEdited.cdVerdict || "FIX"} (${activeEdited.cdScore ?? 0}/50)`)
+            : make("span", "bp-chip is-amber", "⏳ Chờ Creative Director Duyệt (Bản ghép đa-clip cũ)"));
+
+        const qaRow = make("div", "bp-badge-row");
+        const qaBadges = [
+          cdChip,
+          make("span", "bp-chip is-mint", `🎯 ${activeEdited.conceptId || "C01"}`),
+          make("span", "bp-chip is-mint", `⏱️ ${Number(activeEdited.durationS).toFixed(1)}s · ${activeEdited.width}×${activeEdited.height} · ${activeEdited.fps}fps`),
+          activeEdited.lufsMeasured != null ? make("span", "bp-chip is-mint", `🔊 ${Number(activeEdited.lufsMeasured).toFixed(1)} LUFS · TP ${Number(activeEdited.truePeakDb ?? -1).toFixed(1)} dBTP`) : null,
+          qa.vietnameseNeuralVo ? make("span", "bp-chip is-mint", "🎙️ Giọng đọc nữ Việt thật") : null,
+          qa.zeroHallucinatedBox ? make("span", "bp-chip is-mint", "✅ 0 lỗi hộp giả (S0 chính hãng)") : null,
+          qa.zeroDoubleSidedBristles ? make("span", "bp-chip is-mint", "✅ 0 lỗi lông 2 mặt") : null,
+          qa.tt06Compliant ? make("span", "bp-chip is-mint", "✅ Chuẩn TT 06/2011") : null
+        ].filter(Boolean);
+        qaRow.append(...qaBadges);
+
+        infoCol.append(
+          make("small", "bp-edited-kicker", cdStatus === "cd_approved"
+            ? `🛡️ THÀNH PHẨM CONCEPT ĐÃ QUA CỔNG DUYỆT CREATIVE DIRECTOR (${editedList.length} PHIÊN BẢN · $0 API)`
+            : `🎬 THÀNH PHẨM VIDEO ĐÃ AUTO-EDIT (${editedList.length} PHIÊN BẢN · $0 API)`),
+          switchRow,
+          make("h4", "bp-edited-title", activeEdited.title),
+          qaRow,
+          make("p", "bp-sub", `Mẫu dựng: ${activeEdited.templateTitle} (${activeEdited.motionRecipeId || "G203"}) · Skill: ${activeEdited.hubSkill || "video-motion-715"} · Nguồn ghép: ${(activeEdited.sourceJobIds || []).length} clip/ảnh S0 thật`)
+        );
+
+        // Creative Director & Kongming Red-Team Scorecard Panel
+        if (cdReview && cdReview.scores) {
+          const cdBox = make("div", `bp-cd-card${cdStatus === "cd_approved" ? " is-approved" : " is-warn"}`);
+          const cdHead = make("div", "bp-cd-head");
+          cdHead.append(
+            make("strong", "bp-cd-title", `🛡️ Phiếu Duyệt Creative Director · Vòng ${cdReview.round || 1} — ${cdReview.verdict} (${cdReview.totalScore}/50)`),
+            make("span", "bp-cd-meta", `Người chấm: ${cdReview.reviewer || activeEdited.cdReviewer || "Blind CD"} · Kongming S0/TT06: ${cdReview.kongmingVerdict || "PASS"} · ${cdReview.fatalDefectCount ?? 0} Lỗi-Tử`)
+          );
+          const scoreGrid = make("div", "bp-cd-scores");
+          [
+            ["ARC", cdReview.scores.arc],
+            ["SEAM", cdReview.scores.seam],
+            ["TEXT-LAYER", cdReview.scores.textLayer],
+            ["BRAND-FIT", cdReview.scores.brandFit],
+            ["CRAFT", cdReview.scores.craft]
+          ].forEach(([lbl, val]) => {
+            const cell = make("div", "bp-cd-score-cell");
+            cell.append(
+              make("span", "bp-cd-score-lbl", lbl),
+              make("strong", `bp-cd-score-val${Number(val) >= 8 ? " is-high" : (Number(val) < 7 ? " is-low" : "")}`, `${val}/10`)
+            );
+            scoreGrid.append(cell);
+          });
+          cdBox.append(cdHead, scoreGrid);
+          if (cdReview.priorRoundSummary) {
+            cdBox.append(make("p", "bp-cd-prior", `🔄 Lịch sử sửa lỗi bắt buộc: ${cdReview.priorRoundSummary}`));
+          }
+          if (Array.isArray(cdReview.notes) && cdReview.notes.length) {
+            const noteUl = make("ul", "bp-cd-notes");
+            cdReview.notes.slice(0, 4).forEach((nt) => noteUl.append(make("li", "", nt)));
+            cdBox.append(noteUl);
+          }
+          infoCol.append(cdBox);
+        }
+
+        if (Array.isArray(activeEdited.scenes) && activeEdited.scenes.length) {
+          const tlWrap = make("div", "bp-edited-timeline");
+          tlWrap.append(make("strong", "bp-edited-tl-head", "📋 Kịch bản phân cảnh đã ghép & kiểm định 2-Pass QA:"));
+          activeEdited.scenes.forEach((sc) => {
+            const row = make("div", "bp-edited-scene-row");
+            row.append(
+              make("span", "bp-tag is-id", sc.range || `${sc.tStart ?? 0}–${sc.tEnd ?? 0}s`),
+              make("strong", "", sc.role || "Cảnh"),
+              make("span", "bp-edited-scene-desc", sc.detail || sc.source || "")
+            );
+            tlWrap.append(row);
+          });
+          infoCol.append(tlWrap);
+        }
+
+        showcase.append(playerCol, infoCol);
+        tplSec.append(showcase);
+      } else if (topRec) {
+        const autoBar = make("div", "bp-auto-tpl-bar");
+        const autoInfo = make("div", "bp-auto-tpl-copy");
+        autoInfo.append(
+          make("span", "bp-chip is-lime", `🤖 Agent tự chọn · Khớp ${topRec.confidenceScore}/100`),
+          make("strong", "", `Đề xuất cho ${topRec.conceptId} (${topRec.skuCode}): ${topRec.templateTitle} · ${topRec.motionRecipeId}`),
+          make("p", "", `${(topRec.reasons || []).join(" · ")} · Skill dựng: ${topRec.hubSkill}`)
+        );
+        autoBar.append(autoInfo);
+        tplSec.append(autoBar);
+      }
+
+      // 12 TikReel Template Cards — crisp instant <img> posters (ZERO background <video autoplay> storm!)
+      const visibleTpls = state.videoTemplates.filter((t) => state.selectedTplCategory === "all" || t.category === state.selectedTplCategory);
+      const tplGrid = make("div", "bp-tpl-grid");
+      visibleTpls.forEach((tpl, idx) => {
+        const isPicked = state.selectedTplId === tpl.id;
+        const readyEdited = editedByTpl.get(tpl.id) || null;
+        const isAutoTop = (readyEdited && readyEdited.agentRecommended) || (topRec && topRec.templateId === tpl.id);
+        const card = make("article", `bp-tpl-card${isPicked ? " is-selected" : ""}`);
+        const poster = make("div", "bp-tpl-poster");
+        poster.style.background = tpl.previewAccent || "linear-gradient(160deg,#253328,#101612)";
+
+        const posterSrc = readyEdited
+          ? posterForConcept(readyEdited.conceptId || "C01", idx)
+          : (visualPool[idx % Math.max(1, visualPool.length)] || "");
+        if (posterSrc) {
+          const img = new Image();
+          img.className = "bp-tpl-media";
+          img.src = posterSrc;
+          img.alt = tpl.title;
+          img.loading = "lazy";
+          poster.append(img);
+        }
+
+        const scrim = make("div", "bp-tpl-scrim");
+        const pillNode = readyEdited
+          ? make("span", "bp-tpl-auto-pill", `${readyEdited.agentRecommended ? "🤖 Agent chọn · " : ""}▶ Xem ${Math.round(readyEdited.durationS)}s`)
+          : isAutoTop
+            ? make("span", "bp-tpl-auto-pill", "🤖 Agent đề xuất")
+            : make("span", "bp-tpl-dur", `${tpl.durationRangeS[0]}–${tpl.durationRangeS[1]}s`);
+        poster.append(
+          scrim,
+          make("span", "bp-tpl-recipe", tpl.motionRecipeId),
+          pillNode,
+          make("div", "bp-tpl-caption-mock", tpl.previewCaption)
+        );
+        const meta = make("div", "bp-tpl-meta");
+        const titleRow = make("div", "bp-tpl-title-row");
+        titleRow.append(
+          make("strong", "bp-tpl-name", tpl.title),
+          make("span", `bp-tpl-badge is-${tpl.badgeTone || "coral"}`, readyEdited ? "Có MP4" : tpl.badge)
+        );
+        meta.append(
+          titleRow,
+          make("small", "bp-tpl-cat", `${tpl.category} · ${tpl.hubSkill}`)
+        );
+        card.append(poster, meta);
+        card.addEventListener("click", () => {
+          state.selectedTplId = tpl.id;
+          if (readyEdited) {
+            state.activeEditedVideoId = readyEdited.id;
+            render();
+            document.querySelector("[data-bp-edited-showcase]")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          } else {
+            render();
+          }
+        });
+        tplGrid.append(card);
+      });
+      tplSec.append(tplGrid);
+
+      const activeTpl = state.videoTemplates.find((t) => t.id === state.selectedTplId) || state.videoTemplates[0];
+      if (activeTpl) {
+        const readyForActive = editedByTpl.get(activeTpl.id) || null;
+        const detail = make("div", "bp-tpl-detail");
+        detail.append(
+          make("strong", "", `Cấu trúc Auto-Edit đang chọn: ${activeTpl.title} (${activeTpl.motionRecipeId} · ${activeTpl.hubSkill})`),
+          make("p", "", `• Quy trình dựng: ${activeTpl.editPipeline}`),
+          make("p", "", `• Typography & Phụ đề: ${activeTpl.captionStyle}`),
+          make("p", "", `• Phù hợp các góc Radar: ${(activeTpl.bestForAngles || []).join(", ")}`)
+        );
+
+        const editCtrlRow = make("div", "bp-tpl-action-bar");
+        const durSel = document.createElement("select");
+        durSel.className = "bp-cloud-select";
+        [
+          [15, "Thời lượng: 15s (Hook nhanh)"],
+          [30, "Thời lượng: 30s (Khuyên dùng)"],
+          [45, "Thời lượng: 45s (Story + Proof)"],
+          [60, "Thời lượng: 60s (Full Advertorial)"]
+        ].forEach(([val, lbl]) => durSel.add(new Option(lbl, String(val))));
+        durSel.value = String(state.editTargetDurS || 30);
+        durSel.addEventListener("change", () => { state.editTargetDurS = Number(durSel.value) || 30; });
+
+        const reqBtn = make(
+          "button",
+          "bp-btn-primary bp-btn-sm",
+          state.editBusy
+            ? "Đang gửi lệnh Auto-Edit…"
+            : (readyForActive ? `🔄 Dựng thêm bản mới (${state.editTargetDurS}s · $0)` : `🎬 Tự động Edit Clip Dài theo mẫu này (${state.editTargetDurS}s · $0)`)
+        );
+        reqBtn.type = "button";
+        reqBtn.disabled = state.editBusy;
+        reqBtn.addEventListener("click", () => requestTemplateAutoEdit(activeTpl, Number(durSel.value) || 30));
+
+        const actionNodes = [durSel, reqBtn];
+        if (readyForActive) {
+          const playBtn = make("button", "bp-btn-outline bp-btn-sm", `▶ Xem ngay bản đã dựng (${Math.round(readyForActive.durationS)}s)`);
+          playBtn.type = "button";
+          playBtn.addEventListener("click", () => {
+            state.activeEditedVideoId = readyForActive.id;
+            render();
+            document.querySelector("[data-bp-edited-showcase]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          const dlBtn = make("a", "bp-btn-outline bp-btn-sm", `⬇️ Tải MP4 (${readyForActive.sizeMb} MB)`);
+          dlBtn.href = readyForActive.downloadUrl;
+          dlBtn.download = `${readyForActive.templateId}-${readyForActive.id}.mp4`;
+          actionNodes.push(playBtn, dlBtn);
+        }
+        editCtrlRow.append(...actionNodes);
+        detail.append(editCtrlRow);
+
+        if (state.editStatusMsg) {
+          detail.append(make("p", "bp-status", state.editStatusMsg));
+        }
+
+        if (state.editRequests.length) {
+          const reqList = make("div", "bp-edit-req-list");
+          state.editRequests.slice(0, 4).forEach((rq) => {
+            const dt = rq.createdAt ? new Date(rq.createdAt * 1000).toLocaleTimeString("vi-VN") : "";
+            reqList.append(
+              make("small", "bp-post-meta", `• [${dt}] ${rq.status.toUpperCase()} · ${rq.templateTitle || rq.templateId} (${rq.targetDurationS}s · ${rq.motionRecipeId || "hub"}) · Job ${rq.jobId}`)
+            );
+          });
+          detail.append(reqList);
+        }
+
+        tplSec.append(detail);
+      }
+      wrap.append(tplSec);
+    }
+
+    // 1.5. Unified Generated Media Asset Library (Click-to-play Video Poster -> ZERO spinning stalls!)
+    const allAssets = [...allVideos, ...allImages].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+    const assetSec = make("section", "bp-section bp-assets-section");
+    const assetHead = make("div", "bp-cal-head");
+    const assetCopy = make("div");
+    assetCopy.append(
+      make("h3", "bp-sec-title", `🎬 Kho Media Assets Gốc (${allVideos.length} Clip AI · ${allImages.length} Ảnh đạt chuẩn)`),
+      make("p", "bp-sub", `Bấm "▶ Phát Video" trên từng clip AI gốc để stream trực tiếp (HTTP 206 Range mượt, không tải tràn cùng lúc — đã tự ẩn ${state.projectMedia?.archivedCount || 0} bản lỗi trước Pass E++).`)
+    );
+    const aFilterRow = make("div", "bp-filter-pills");
+    const conceptIdsInAssets = [...new Set(allAssets.map((a) => a.conceptId).filter(Boolean))];
+    [
+      ["all", `Tất cả (${allAssets.length})`],
+      ["video", `🎬 Video AI (${allVideos.length})`],
+      ["image", `🖼️ Ảnh (${allImages.length})`],
+      ...conceptIdsInAssets.map((cid) => [`cid:${cid}`, cid])
+    ].forEach(([key, lbl]) => {
+      const b = make("button", `bp-pill-btn${state.assetFilter === key ? " is-active" : ""}`, lbl);
+      b.type = "button";
+      b.addEventListener("click", () => { state.assetFilter = key; render(); });
+      aFilterRow.append(b);
+    });
+    assetHead.append(assetCopy, aFilterRow);
+    assetSec.append(assetHead);
+
+    const visibleAssets = allAssets.filter((a) => {
+      if (state.assetFilter === "all") return true;
+      if (state.assetFilter === "video") return a.mediaType === "video";
+      if (state.assetFilter === "image") return a.mediaType === "image";
+      if (state.assetFilter.startsWith("cid:")) return a.conceptId === state.assetFilter.slice(4);
+      return true;
+    });
+
+    if (!visibleAssets.length) {
+      assetSec.append(make("p", "bp-empty", "Chưa có Media Asset trong bộ lọc này."));
+    } else {
+      const aGrid = make("div", "bp-assets-grid");
+      visibleAssets.forEach((a, idx) => {
+        const card = make("article", "bp-asset-card");
+        const mediaBox = make("div", "bp-asset-media");
+        if (a.mediaType === "video") {
+          const isPlaying = Boolean(state.playingRawIds[a.jobId]);
+          const pImg = posterForConcept(a.conceptId || "C01", idx);
+          if (isPlaying) {
+            const v = document.createElement("video");
+            v.src = a.url;
+            if (pImg) v.poster = pImg;
+            v.controls = true;
+            v.autoplay = true;
+            v.playsInline = true;
+            v.preload = "auto";
+            mediaBox.append(v);
+          } else {
+            const cover = make("div", "bp-video-poster-cover");
+            if (pImg) {
+              const im = new Image();
+              im.src = pImg;
+              im.alt = `${a.conceptId} ${a.modelId}`;
+              im.loading = "lazy";
+              cover.append(im);
+            }
+            const playOverlay = make("button", "bp-video-play-btn", "▶ Phát Video AI");
+            playOverlay.type = "button";
+            playOverlay.addEventListener("click", () => {
+              state.playingRawIds[a.jobId] = true;
+              render();
+            });
+            cover.append(playOverlay);
+            mediaBox.append(cover);
+          }
+        } else {
+          const im = new Image();
+          im.src = a.url;
+          im.alt = `${a.conceptId} ${a.modelId}`;
+          im.loading = "lazy";
+          mediaBox.append(im);
+        }
+        const tags = make("div", "bp-post-tags");
+        const tagNodes = [
+          make("span", `bp-tag ${a.mediaType === "video" ? "is-mint" : "is-id"}`, a.mediaType === "video" ? "🎬 VIDEO" : "🖼️ ẢNH"),
+          make("span", "bp-tag is-id", a.conceptId || "C01"),
+          make("span", "bp-tag", a.resolution || "720p"),
+          a.usd != null ? make("span", "bp-tag is-mint", `$${Number(a.usd).toFixed(4)}`) : null,
+          a.goldenId ? make("span", "bp-tag is-sku", "⭐ Golden") : null
+        ].filter(Boolean);
+        tags.append(...tagNodes);
+
+        const dtStr = a.createdAt ? new Date(a.createdAt * 1000).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
+        const info = make("div", "bp-asset-info");
+        info.append(
+          tags,
+          make("strong", "bp-asset-model", `${a.provider} · ${a.modelId}`),
+          make("small", "bp-post-meta", `Tạo lúc: ${dtStr} · ${a.authoredVia === "cloud_provider_direct" ? "☁️ Cloud Direct" : "⚡ MCP"} · ${a.jobId.slice(0, 13)}`)
+        );
+
+        const actRow = make("div", "bp-golden-actions");
+        const openLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Mở / Tải về");
+        openLink.href = a.url;
+        openLink.target = "_blank";
+        openLink.rel = "noopener";
+        actRow.append(openLink);
+
+        if (!a.goldenId) {
+          const saveBtn = make("button", "bp-btn-primary bp-btn-sm", "⭐ Lưu Golden");
+          saveBtn.type = "button";
+          saveBtn.addEventListener("click", async () => {
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Đang lưu…";
+            try {
+              const r = await fetch("/api/golden-prompts", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({ projectId: state.projectId, jobId: a.jobId, conceptId: a.conceptId, resolution: a.resolution, qaVerdict: "pass" })
+              });
+              if (r.ok) {
+                saveBtn.textContent = "✅ Đã lưu";
+                fetchPlan(state.projectId);
+              } else {
+                saveBtn.disabled = false;
+                saveBtn.textContent = "Thử lại";
+              }
+            } catch {
+              saveBtn.disabled = false;
+              saveBtn.textContent = "Thử lại";
+            }
+          });
+          actRow.append(saveBtn);
+        }
+        info.append(actRow);
+        card.append(mediaBox, info);
+        aGrid.append(card);
+      });
+      assetSec.append(aGrid);
+    }
+    wrap.append(assetSec);
+
+    if (state.statusMsg) {
+      wrap.append(make("div", "bp-status-banner", state.statusMsg));
+    }
+
+    // Optional R&D JSON Importer Drawer
+    if (state.importOpen) {
+      const box = make("section", "bp-import-box");
+      box.append(make("strong", "", "Nạp file R&D Handoff JSON (chuẩn HF-SKU-DETAIL-V9.0) — hỗ trợ nhiều SKU trong cùng 1 Brand"));
+      const fileRow = make("div", "bp-import-row");
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = ".json,application/json";
+      const ta = document.createElement("textarea");
+      ta.rows = 6;
+      ta.placeholder = "Chọn file .json từ team R&D hoặc dán thẳng nội dung HF-SKU-DETAIL-V9.0 JSON vào đây…";
+      fileInput.addEventListener("change", async () => {
+        const f = fileInput.files?.[0];
+        if (f) ta.value = await f.text();
+      });
+      const goBtn = make("button", "bp-btn-primary", "Tính toán & Thêm SKU vào Master Plan");
+      goBtn.type = "button";
+      goBtn.disabled = state.busyAction;
+      goBtn.addEventListener("click", () => submitHandoffJson(ta.value));
+      fileRow.append(fileInput, goBtn);
+      box.append(fileRow, ta);
+      wrap.append(box);
+    }
+
+    // 2. Brand Rollup KPI Strip (All SKUs Combined)
+    const kpiGrid = make("section", "bp-kpi-grid");
+    const r1 = mp.brandRollup?.phase1 || {};
+    const r2 = mp.brandRollup?.phase2 || {};
+    [
+      ["Tổng Brand Pha 1 (M1–M2)", `${(r1.units || 0).toLocaleString("vi-VN")} sp/tháng`, `GMV ${vnd(r1.gmvVnd)} · MKT ${vnd(r1.mktBudgetVnd)} (MER ${r1.mer || "—"}×)`],
+      ["Tổng Brand Pha 2 Base (M3–M6)", `${(r2.units || 0).toLocaleString("vi-VN")} sp/tháng`, `GMV ${vnd(r2.gmvVnd)} · MKT ${vnd(r2.mktBudgetVnd)} (MER ${r2.mer || "—"}×)`],
+      ["Danh mục dưới 1 Brand", `${mp.skuCount} SKU đồng bộ`, (mp.skus || []).map((s) => s.skuCode).join(" + ") || "—"],
+      ["Compliance TT 06/2011/TT-BYT", mp.complianceSummary?.pass ? "PASS · 0 từ cấm" : `${mp.complianceSummary?.violationCount} cảnh báo`, `Đã quét tự động ${mp.complianceSummary?.checkedConcepts || 0}/${mp.totalConcepts} concept`]
+    ].forEach(([lbl, val, sub]) => {
+      const card = make("article", "bp-kpi-card");
+      card.append(make("span", "bp-kpi-lbl", lbl), make("strong", "bp-kpi-val", val), make("small", "bp-kpi-sub", sub));
+      kpiGrid.append(card);
+    });
+    wrap.append(kpiGrid);
+
+    // 3. Multi-SKU Portfolio Cards + Cross-SKU Combo Banner
+    const skuSection = make("section", "bp-section");
+    skuSection.append(make("h3", "bp-sec-title", `Danh mục sản phẩm thuộc Brand ${mp.brandName} (${mp.skuCount} SKU)`));
+    const skuGrid = make("div", "bp-sku-grid");
+    (mp.skus || []).forEach((s) => {
+      const card = make("article", `bp-sku-card${state.selectedSku === s.skuCode ? " is-active" : ""}`);
+      card.append(
+        make("div", "bp-sku-head", `${s.skuCode} · ${s.verdict}`),
+        make("strong", "bp-sku-name", s.skuName),
+        make("div", "bp-sku-metrics", `Giá bán: ${vndFull(s.retailPriceVnd)}${s.cogsVnd ? ` · COGS: ${vndFull(s.cogsVnd)}` : ""}${s.cmOnPlatformPct != null ? ` · CM sàn: ${s.cmOnPlatformPct}%` : ""}`),
+        make("div", "bp-sku-metrics", `Pha 1: ${s.phase1Units} u (${vnd(s.phase1GmvVnd)}) · Pha 2: ${s.phase2Units} u (${vnd(s.phase2GmvVnd)}) · ${s.conceptCount} concepts`),
+        s.roasTarget ? make("div", "bp-sku-guard", `ROAS_BE ${s.roasBe}× · Target ${s.roasTarget}× · CPA ≤ ${vndFull(s.cpaMaxVnd)} · CPC ≤ ${vndFull(s.cpcCapVnd)}`) : make("div", "bp-sku-guard", "Hero SKU đang hoạt động trong 12-Concept Studio + S0 thật")
+      );
+      card.addEventListener("click", () => {
+        state.selectedSku = state.selectedSku === s.skuCode ? "all" : s.skuCode;
+        render();
+      });
+      skuGrid.append(card);
+    });
+    skuSection.append(skuGrid);
+
+    (mp.combos || []).forEach((cb) => {
+      const comboBar = make("div", "bp-combo-bar");
+      comboBar.append(
+        make("strong", "", `🔥 Chiến lược Cross-SKU: ${cb.name} — ${vndFull(cb.comboPriceVnd)} (tiết kiệm ${vndFull(cb.savingsVnd)} so với mua lẻ ${vndFull(cb.standaloneSumVnd)})`),
+        make("p", "", cb.strategicRole)
+      );
+      skuSection.append(comboBar);
+    });
+    wrap.append(skuSection);
+
+    // 4. D6.1 — 7 Khối Dữ Liệu Bàn Giao R&D (for every imported R&D SKU)
+    (mp.handoffs || []).forEach((hf) => {
+      const p = hf.plan;
+      if (!p) return;
+      const d6 = make("section", "bp-section");
+      d6.append(make("h3", "bp-sec-title", `D6.1 — 7 Khối Performance & Compliance cho ${p.skuName} (${p.schemaVersion})`));
+
+      // Critical Baseline Alerts
+      if (p.alerts?.length) {
+        const alertGrid = make("div", "bp-alerts-grid");
+        p.alerts.forEach((a) => {
+          const box = make("div", `bp-alert is-${a.severity}`);
+          box.append(make("strong", "", a.title), make("p", "", a.action));
+          alertGrid.append(box);
+        });
+        d6.append(alertGrid);
+      }
+
+      // 7-Block Grid
+      const grid7 = make("div", "bp-d6-grid");
+      const addBlock = (title, lines, extraCls = "") => {
+        const b = make("article", `bp-d6-card ${extraCls}`.trim());
+        b.append(make("h4", "", title));
+        lines.forEach((ln) => b.append(make("p", "", ln)));
+        grid7.append(b);
+      };
+
+      const ue = p.unitEconomics;
+      const hg = p.hardGuardrails;
+      const uLines = [
+        `${p.skuName} · Verdict: ${p.verdict}`,
+        `Giá bán: ${vndFull(ue.retailPriceVnd)} · COGS: ${vndFull(ue.cogsVnd)} · Biến phí khác: ${vndFull(ue.otherVarVnd)}`,
+        `Phí sàn (${ue.platformFeePct}%): ${vndFull(ue.platformFeeVnd)} · CM_Pre: ${ue.cmPrePct}% (${vndFull(ue.cmPreVnd)})`,
+        `CM_On_Platform: ${ue.cmOnPlatformPct}% (${vndFull(ue.cmOnPlatformVnd)}) · Lãi ròng mục tiêu ${ue.targetNetPct}% (${vndFull(ue.targetNetVnd)}) → Trần MKT/đơn: ${vndFull(ue.allowableMktPerOrderVnd)}`
+      ];
+      if (p.cogsScenarios) {
+        const sc = p.cogsScenarios;
+        if (sc.batch_100u_current) uLines.push(`• Lô 100u hiện tại: COGS ${vndFull(sc.batch_100u_current.cogs_vnd)} → Giá an toàn ${vndFull(sc.batch_100u_current.safe_price_vnd)} (${sc.batch_100u_current.note || ""})`);
+        if (sc.batch_500u_1688_scale) uLines.push(`• Lô 500u Scale 1688: COGS ${vndFull(sc.batch_500u_1688_scale.cogs_vnd)} → Giá ${vndFull(sc.batch_500u_1688_scale.retail_price_vnd)} (Net ${sc.batch_500u_1688_scale.net_pct}% · ROAS_BE ${sc.batch_500u_1688_scale.roas_be_20pct}×)`);
+        if (sc.hero_combo_xabong) uLines.push(`• Hero Combo Xà Bông: COGS ${vndFull(sc.hero_combo_xabong.cogs_vnd)} → Giá ${vndFull(sc.hero_combo_xabong.retail_price_vnd)} (Ads BE ${sc.hero_combo_xabong.ads_breakeven_pct}%)`);
+      }
+      addBlock("1. Định danh SKU & Kịch bản COGS / Unit Economics", uLines);
+
+      addBlock("2. Ngưỡng Tài Chính Cứng (Hard Guardrails)", [
+        `ROAS_BE: ${hg.roasBe}× · ROAS_Target (Net ${ue.targetNetPct}%): ${hg.roasTarget}×`,
+        `CPA_Max: ${vndFull(hg.cpaMaxVnd)} · CPC_Cap: ≤ ${vndFull(hg.cpcCapVnd)} (Shopee hiện tại ${vndFull(p.shopBaseline.shopeeCpcVnd)})`,
+        `CVR mục tiêu: ≥ ${hg.cvrTargetPct}% (Baseline ${p.shopBaseline.shopeeCvrPct}%) · MER_Min: ≥ ${hg.merMin}.0× (Dừng < 2.4×)`,
+        `AOV tối thiểu: ≥ ${vndFull(hg.aovMinVnd)} · Tỷ lệ hoàn tối đa: ≤ ${hg.returnMaxPct}%`
+      ]);
+
+      const f1 = p.forecasts.phase1, f2 = p.forecasts.phase2, f3 = p.forecasts.phase3, fc = p.forecasts.ceiling;
+      addBlock("3. Forecast Traffic & Doanh Thu (Tháng / Tuần)", [
+        `Pha 1 (M1–M2): ${f1.units} u/tháng (~${f1.weeklyUnits} u/tuần) · GMV ${vnd(f1.gmvVnd)} · ~${f1.clicks.toLocaleString("vi-VN")} clicks`,
+        `Pha 2 Base (M3–M6): ${f2.units.toLocaleString("vi-VN")} u/tháng (~${f2.weeklyUnits} u/tuần) · GMV ${vnd(f2.gmvVnd)}`,
+        `Clicks Base cần: ${f2.clicks.toLocaleString("vi-VN")} clicks/tháng · Impressions: ${f2.impressions.toLocaleString("vi-VN")}/tháng`,
+        `Pha 3 Bull: ${f3.units.toLocaleString("vi-VN")} u (${vnd(f3.gmvVnd)}) · Trần phân khúc: ${fc.units.toLocaleString("vi-VN")} u (${vnd(fc.gmvVnd)})`
+      ]);
+
+      addBlock("5. Creative Brief & Compliance TT 06/2011/TT-BYT", [
+        `⛔ TỪ KHÓA CẤM TUYỆT ĐỐI: ${(p.legalCompliance.forbiddenKeywords || []).join(", ")}`,
+        `✅ ĐỊNH VỊ ĐƯỢC PHÉP: "${p.legalCompliance.approvedPositioning}"`,
+        `Yêu cầu pháp lý: ${p.legalCompliance.requirement}`
+      ], "is-compliance");
+
+      d6.append(grid7);
+
+      // 4-Phase MER Budget Taper Table (Exact VND)
+      const phWrap = make("div", "bp-table-wrap");
+      phWrap.append(make("h4", "bp-sub-h4", "4. Ngân Sách MKT 4 Pha & Phân Bổ 5 Đầu Mục MER (Tính ra VNĐ thực tế)"));
+      const tbl = make("table", "bp-table");
+      tbl.innerHTML = `<thead><tr>
+        <th>Pha</th><th>Sản lượng</th><th>GMV / tháng</th><th>% MKT / DT</th><th>Ngân sách MKT</th>
+        <th>Media</th><th>Creative</th><th>KOC</th><th>Voucher</th><th>Tools</th>
+      </tr></thead>`;
+      const tb = document.createElement("tbody");
+      (p.budgetPhases || []).forEach((ph) => {
+        const bMap = Object.fromEntries((ph.buckets || []).map((b) => [b.key, b]));
+        const tr = document.createElement("tr");
+        [
+          ph.phase,
+          `${ph.unitsMonthly.toLocaleString("vi-VN")} u`,
+          vnd(ph.gmvMonthlyVnd),
+          ph.mktPctRange,
+          `${vnd(ph.mktMinVnd)}–${vnd(ph.mktMaxVnd)}`,
+          `${bMap.media?.pct || 0}% (${vnd(bMap.media?.vndMid)})`,
+          `${bMap.creative?.pct || 0}% (${vnd(bMap.creative?.vndMid)})`,
+          `${bMap.koc?.pct || 0}% (${vnd(bMap.koc?.vndMid)})`,
+          `${bMap.voucher?.pct || 0}% (${vnd(bMap.voucher?.vndMid)})`,
+          `${bMap.tools?.pct || 0}% (${vnd(bMap.tools?.vndMid)})`
+        ].forEach((txt) => tr.append(make("td", "", txt)));
+        tb.append(tr);
+      });
+      tbl.append(tb);
+      phWrap.append(tbl);
+      d6.append(phWrap);
+
+      // Channels + 17 KPI Kill-Gate & 24M Lifecycle
+      const split = make("div", "bp-two-col");
+      const chBox = make("div", "bp-d6-card");
+      chBox.append(make("h4", "", "6. Kênh Ưu Tiên & Hành Động Cụ Thể"));
+      (p.channels || []).forEach((ch) => {
+        const item = make("div", "bp-ch-item");
+        item.append(
+          make("strong", "", `#${ch.priority} ${ch.channel} (${ch.sharePct}%) — ${ch.role}`),
+          make("small", "", ch.guardrail),
+          make("p", "", ch.action)
+        );
+        chBox.append(item);
+      });
+
+      const kpiBox = make("div", "bp-d6-card");
+      kpiBox.append(make("h4", "", `7. Bộ KPI Ngưỡng Dừng/Scale & Khóa Vòng Đời ${p.lifecycleLock.maxMonths} Tháng`));
+      const kList = make("div", "bp-kpi-mini-list");
+      (p.kpiGates || []).forEach((g) => {
+        const row = make("div", "bp-kpi-mini-row");
+        row.append(
+          make("strong", "", g.metric),
+          make("span", "bp-k-target", `Target: ${g.target}`),
+          make("span", "bp-k-kill", `Dừng: ${g.kill}`)
+        );
+        kList.append(row);
+      });
+      kpiBox.append(
+        kList,
+        make("p", "bp-life-note", `Soát xét Kill-Gate: ${(p.lifecycleLock.reviewGates || []).join(" · ")} · Điều kiện gia hạn Hero: ${(p.lifecycleLock.heroExtensionConditions || []).join(" · ")}`)
+      );
+      split.append(chBox, kpiBox);
+      d6.append(split);
+      wrap.append(d6);
+    });
+
+    // 5. Unified Multi-SKU 4-Week Social & Performance Calendar
+    const calSec = make("section", "bp-section");
+    const calHead = make("div", "bp-cal-head");
+    calHead.append(make("h3", "bp-sec-title", `Lịch Social & Performance Plan 4 Tuần — Đủ tất cả SKU trong Brand ${mp.brandName}`));
+    const filterRow = make("div", "bp-filter-pills");
+    [["all", `Tất cả (${mp.totalConcepts})`], ...(mp.skus || []).map((s) => [s.skuCode, `${s.skuCode} (${s.conceptCount})`])].forEach(([code, lbl]) => {
+      const b = make("button", `bp-pill-btn${state.selectedSku === code ? " is-active" : ""}`, lbl);
+      b.type = "button";
+      b.addEventListener("click", () => { state.selectedSku = code; render(); });
+      filterRow.append(b);
+    });
+    calHead.append(filterRow);
+    calSec.append(calHead);
+
+    const weekGrid = make("div", "bp-weeks-grid");
+    (mp.weeks || []).forEach((wk) => {
+      const items = (wk.items || []).filter((c) => state.selectedSku === "all" || c.skuCode === state.selectedSku);
+      const col = make("div", "bp-week-col");
+      const wHead = make("div", "bp-week-head");
+      wHead.append(make("strong", "", `${wk.label} (${items.length} bài)`), make("small", "", wk.focus));
+      col.append(wHead);
+      if (!items.length) {
+        col.append(make("p", "bp-empty-sm", "Không có bài thuộc SKU đang lọc trong tuần này."));
+      } else {
+        items.forEach((item) => {
+          const card = make("article", "bp-post-card");
+          const tags = make("div", "bp-post-tags");
+          tags.append(
+            make("span", "bp-tag is-id", item.id),
+            make("span", "bp-tag is-sku", item.skuCode),
+            make("span", "bp-tag", item.channel),
+            make("span", `bp-tag ${item.compliance?.pass ? "is-mint" : "is-coral"}`, item.compliance?.pass ? "TT06 OK" : "VI PHẠM")
+          );
+          card.append(
+            tags,
+            make("strong", "bp-post-title", item.title),
+            make("p", "bp-post-hook", `“${item.hookText}”`),
+            make("small", "bp-post-meta", `${item.awareness} · ${item.targetDurationS}s${item.kpiGate ? ` · ${item.kpiGate}` : ""}${item.requiresS0Upload ? " · 📷 Chờ ảnh S0 sản phẩm" : " · ✅ Sẵn sàng render"}`)
+          );
+          col.append(card);
+        });
+      }
+      weekGrid.append(col);
+    });
+    calSec.append(weekGrid);
+    wrap.append(calSec);
+
+    // 6.2. Muse Video Prompts — Cinematography & Anti-Plastic Realism Engine (MIT awesome-muse-prompts)
+    if (state.musePromptKit && Array.isArray(state.musePromptKit.presets) && state.musePromptKit.presets.length) {
+      const kit = state.musePromptKit;
+      const museSec = make("section", "bp-section bp-muse-section");
+      const mHead = make("div", "bp-cal-head");
+      const mCopy = make("div");
+      mCopy.append(
+        make("h3", "bp-sec-title", `✨ Thư Viện Đạo Diễn Video — Muse Prompts (${kit.meta?.totalPrompts || 126} mẫu MIT · ${kit.meta?.topicCount || 9} chủ đề · Tự động nạp vào Agent)`),
+        make("p", "bp-sub", "Tự động nhúng 6 luật quay thật chống nhựa AI (1x real-time · neo tọa độ % · micro-beat từng giây · ánh sáng handheld high-ISO · khóa negative chống CGI nhựa) vào mọi lệnh tạo video Omni Flash / MiniMax H3 / Seedance — luôn giữ Pass E++ S0 & TT 06/2011 ở quyền ưu tiên số 1.")
+      );
+      const mBadgeRow = make("div", "bp-badge-row");
+      mBadgeRow.append(
+        make("span", "bp-chip is-mint", "✅ Đang bật tự động trong trình tạo Video"),
+        make("span", "bp-chip is-lime", `${kit.meta?.totalVideos || 115} Video · ${kit.meta?.vertical916Count || 72} mẫu 9:16`),
+        make("span", "bp-chip", "MIT · awesome-muse-prompts")
+      );
+      mHead.append(mCopy, mBadgeRow);
+      museSec.append(mHead);
+
+      if (kit.autoMatch) {
+        const am = kit.autoMatch;
+        const autoStrip = make("div", "bp-muse-automatch");
+        autoStrip.append(
+          make("span", "bp-chip is-lime", `🤖 Agent gợi ý (${am.score}/100)`),
+          make("strong", "", `Phong cách Muse khớp nhất cho ${am.conceptId}${am.skuCode ? ` (${am.skuCode})` : ""}: ${am.titleVi}`),
+          make("small", "bp-post-meta", `${(am.reasons || []).join(" · ")} · Preset: ${am.topicSlug}:${am.presetSlug}`)
+        );
+        museSec.append(autoStrip);
+      }
+
+      if (Array.isArray(kit.rules) && kit.rules.length) {
+        const ruleGrid = make("div", "bp-muse-rules-grid");
+        kit.rules.forEach((r) => {
+          const box = make("div", "bp-muse-rule-box");
+          box.append(
+            make("strong", "", `${r.id} · ${r.title}`),
+            make("small", "", r.viBenefit)
+          );
+          ruleGrid.append(box);
+        });
+        museSec.append(ruleGrid);
+      }
+
+      const topicPills = make("div", "bp-filter-pills");
+      const allTopics = [
+        { slug: "all", label: `Tất cả (${kit.presets.length} preset thương mại)` },
+        ...(kit.topics || []).map((t) => ({ slug: t.slug, label: `${t.titleVi} (${t.repoCount})` }))
+      ];
+      allTopics.forEach((tp) => {
+        const btn = make("button", `bp-pill-btn${state.selectedMuseTopic === tp.slug ? " is-active" : ""}`, tp.label);
+        btn.type = "button";
+        btn.addEventListener("click", () => { state.selectedMuseTopic = tp.slug; render(); });
+        topicPills.append(btn);
+      });
+      museSec.append(topicPills);
+
+      const visiblePresets = kit.presets.filter((p) => state.selectedMuseTopic === "all" || p.topicSlug === state.selectedMuseTopic);
+      const pGrid = make("div", "bp-muse-grid");
+      visiblePresets.forEach((p) => {
+        const isAuto = kit.autoMatch && kit.autoMatch.presetSlug === p.slug;
+        const card = make("article", `bp-muse-card${isAuto ? " is-auto" : ""}`);
+        const tags = make("div", "bp-post-tags");
+        const tagNodes = [
+          isAuto ? make("span", "bp-tag is-mint", "🤖 Agent chọn") : null,
+          make("span", "bp-tag is-id", p.ratio),
+          make("span", "bp-tag", p.topicSlug),
+          ...(p.bestForAngles || []).slice(0, 3).map((a) => make("span", "bp-tag is-sku", a))
+        ].filter(Boolean);
+        tags.append(...tagNodes);
+
+        card.append(
+          tags,
+          make("strong", "bp-muse-card-title", p.titleVi),
+          make("p", "bp-muse-card-use", `🎯 ${p.commercialUseCase}`),
+          make("small", "bp-post-meta", `🎥 Camera: ${p.cameraGrammar}`),
+          make("small", "bp-post-meta", `💡 Ánh sáng: ${p.lightingRealism}`),
+          make("small", "bp-post-meta", `⏱️ Nhịp cắt: ${p.microBeatCadence}`)
+        );
+
+        const actRow = make("div", "bp-golden-actions");
+        const copyBtn = make("button", "bp-btn-primary bp-btn-sm", "📋 Chép Prompt Muse + Pass E++");
+        copyBtn.type = "button";
+        copyBtn.addEventListener("click", async () => {
+          const composed = [
+            `=== PASS E++ PRODUCT TRUTH PRIORITY (Brand: ${mp.brandName || "Tinh Mơ"}) ===`,
+            `Keep 100% authentic S0 geometry, materials, proportions, and official packaging lock. Do NOT copy unrelated demo clothing/characters/locations.`,
+            `=== MUSE CINEMATOGRAPHY GRAMMAR (${p.topicSlug}:${p.slug} · ${p.ratio}) ===`,
+            `1. PERSPECTIVE & 1X REAL-TIME: All left/right are from viewer's perspective. Real-time 1x speed, use first frame as frame 0.`,
+            `2. CAMERA: ${p.cameraGrammar}`,
+            `3. LIGHTING: ${p.lightingRealism}`,
+            `4. MICRO-BEAT CADENCE: ${p.microBeatCadence}`,
+            `NEGATIVE ANTI-PLASTIC: no digital zoom, no whip pans, no speed ramps, no teleporting, no HDR sharpening, no plastic skin, no glossy CGI look, no extra fingers, no flickering, no subtitles, no text watermark.`
+          ].join("\n");
+          try {
+            await navigator.clipboard.writeText(composed);
+            copyBtn.textContent = "✅ Đã chép Prompt Muse!";
+            setTimeout(() => { copyBtn.textContent = "📋 Chép Prompt Muse + Pass E++"; }, 1800);
+          } catch {}
+        });
+
+        const srcLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Demo gốc Muse");
+        srcLink.href = p.urlEn;
+        srcLink.target = "_blank";
+        srcLink.rel = "noopener noreferrer";
+
+        actRow.append(copyBtn, srcLink);
+        card.append(actRow);
+        pGrid.append(card);
+      });
+      museSec.append(pGrid);
+      wrap.append(museSec);
+    }
+
+    // 6.5. Autonomous Cloud Full-Process Control Center (Runs 100% on Cloudflare Cron even when laptop is off)
+    const cloudSec = make("section", "bp-section bp-cloud-section");
+    const cloudHead = make("div", "bp-cal-head");
+    const cloudCopy = make("div");
+    const remBudget = state.cloudBudget ? `$${Number(state.cloudBudget.remainingUsd || 0).toFixed(3)} / $${Number(state.cloudBudget.totalUsd || 5).toFixed(2)}` : "—";
+    cloudCopy.append(
+      make("h3", "bp-sec-title", "☁️ Chạy Full Process Tự Động Trên Cloud (Tắt laptop vẫn tự chạy xong)"),
+      make("p", "bp-sub", `Cloudflare Cron (* * * * *) ${state.cloudCronAlive ? "🟢 ĐANG CHẠY LIVE" : "🟡 Sẵn sàng"} · Ngân sách Media còn: ${remBudget}. Tự chạy trọn chuỗi: ① Ảnh GPT Image 2.5 (1K) → ② Tự lưu Golden Prompt Ảnh → ③ Video Omni Flash 1.2 (720p 15s) → ④ Tự lưu Golden Prompt Video & gắn vào Template.`)
+    );
+    const cloudCtrl = make("div", "bp-hero-actions");
+    const cSel = document.createElement("select");
+    cSel.className = "bp-cloud-select";
+    const conceptOpts = (mp.concepts || []).filter((c) => !c.requiresS0Upload).map((c) => c.id);
+    const uniqueConceptIds = conceptOpts.length ? [...new Set(conceptOpts)] : ["C01", "C02", "C04", "C07", "C08", "C11"];
+    if (!uniqueConceptIds.includes(state.cloudConceptId)) state.cloudConceptId = uniqueConceptIds[0];
+    uniqueConceptIds.forEach((cid) => cSel.add(new Option(`Concept ${cid}`, cid)));
+    cSel.value = state.cloudConceptId;
+    cSel.addEventListener("change", () => { state.cloudConceptId = cSel.value; });
+
+    const startCloudBtn = make("button", "bp-btn-primary", state.cloudBusy ? "Đang gửi lên Cloud…" : "🚀 Bắt đầu chạy Full Process Cloud (~$0.34)");
+    startCloudBtn.type = "button";
+    startCloudBtn.disabled = state.cloudBusy;
+    startCloudBtn.addEventListener("click", () => startCloudFullProcess(state.cloudConceptId));
+
+    const refreshCloudBtn = make("button", "bp-btn-outline", "↻ Làm mới trạng thái");
+    refreshCloudBtn.type = "button";
+    refreshCloudBtn.addEventListener("click", () => refreshCloudStatusOnly(state.projectId));
+
+    cloudCtrl.append(cSel, startCloudBtn, refreshCloudBtn);
+    cloudHead.append(cloudCopy, cloudCtrl);
+    cloudSec.append(cloudHead);
+
+    if (state.cloudMsg) {
+      cloudSec.append(make("p", "bp-status", state.cloudMsg));
+    }
+
+    const latestRun = state.cloudRuns[0] || null;
+    if (latestRun) {
+      const rCard = make("div", "bp-cloud-run-card");
+      const statusMap = {
+        queued: "⏳ Đã xếp hàng trên Cloudflare",
+        submitting_image: "🖼️ Đang gửi Ảnh GPT Image 2.5…",
+        polling_image: "🖼️ Đang tạo Ảnh GPT Image 2.5 (Cloud Cron tự poll)…",
+        submitting_video_720p: "🎬 Đang gửi Video Omni Flash 1.2 (720p 15s)…",
+        polling_video_720p: "🎬 Đang render Video Omni Flash 1.2 720p (tắt máy vẫn chạy)…",
+        complete: "✅ Hoàn tất Full Process trên Cloud!",
+        failed: "❌ Dừng có lỗi"
+      };
+      const headRow = make("div", "bp-post-tags");
+      headRow.append(
+        make("span", `bp-tag ${latestRun.status === "complete" ? "is-mint" : latestRun.status === "failed" ? "is-coral" : "is-id"}`, statusMap[latestRun.status] || latestRun.status),
+        make("span", "bp-tag is-id", latestRun.conceptId),
+        make("span", "bp-tag", latestRun.id),
+        make("span", "bp-tag is-mint", `Tổng chi: $${Number(latestRun.totalUsd || 0).toFixed(4)}`)
+      );
+      rCard.append(headRow);
+
+      const stepRow = make("div", "bp-cloud-steps");
+      const imgDone = Boolean(latestRun.image?.assetUrl);
+      const vidDone = Boolean(latestRun.video?.assetUrl);
+      const qaBadge = latestRun.qaStatus === "passed"
+        ? `🛡️ Vision QA PASS (${latestRun.imageQa?.score ?? "?"}/100)`
+        : latestRun.qaStatus === "rejected"
+          ? `🛑 Vision QA CHẶN (${(latestRun.imageQa?.hardFails || []).join(", ") || "lỗi sản phẩm"})`
+          : (latestRun.image?.goldenPromptId ? `⭐ Đã lưu (${latestRun.image.goldenPromptId.slice(0, 10)})` : "Chờ Vision QA");
+      [
+        ["① Ảnh GPT Image 2.5 (1K)", imgDone ? `✅ Xong ($${latestRun.image.usd ?? "?"})` : (latestRun.image?.jobId ? `⏳ Đang chạy (${latestRun.image.jobId.slice(0, 11)})` : "Chờ")],
+        ["② Cổng Vision QA + Golden", qaBadge],
+        ["③ Video Omni Flash 720p", latestRun.qaStatus === "rejected" ? "🛑 Đã chặn ($0 tốn video)" : (vidDone ? `✅ Xong ($${latestRun.video.usd ?? "?"})` : (latestRun.video?.jobId ? `⏳ Đang render (${latestRun.video.jobId.slice(0, 11)})` : "Chờ Vision QA PASS"))],
+        ["④ Golden Video + Mẫu dựng", latestRun.template ? `🎬 ${latestRun.template.title}` : "Chờ video xong"]
+      ].forEach(([t, s]) => {
+        const box = make("div", "bp-cloud-step-box");
+        box.append(make("strong", "", t), make("small", "", s));
+        stepRow.append(box);
+      });
+      rCard.append(stepRow);
+
+      if (latestRun.errorMessage) {
+        rCard.append(make("p", "bp-alert is-critical", `Lỗi: ${latestRun.errorMessage}`));
+      }
+
+      if (imgDone || vidDone) {
+        const prevRow = make("div", "bp-cloud-media-row");
+        if (imgDone) {
+          const imBox = make("div", "bp-cloud-media-item");
+          const im = new Image();
+          im.src = latestRun.image.assetUrl;
+          im.alt = `Keyframe ${latestRun.conceptId}`;
+          imBox.append(im, make("small", "", `🖼️ Ảnh Keyframe · ${latestRun.image.modelId} (${latestRun.image.resolution})`));
+          prevRow.append(imBox);
+        }
+        if (vidDone) {
+          const vBox = make("div", "bp-cloud-media-item");
+          const vid = document.createElement("video");
+          vid.src = latestRun.video.assetUrl;
+          if (latestRun.image?.assetUrl) vid.poster = latestRun.image.assetUrl;
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.preload = "none";
+          vBox.append(vid, make("small", "", `🎬 Video Draft · ${latestRun.video.modelId} (${latestRun.video.resolution} · ${latestRun.video.durationS}s)`));
+          prevRow.append(vBox);
+        }
+        rCard.append(prevRow);
+      }
+
+      if (Array.isArray(latestRun.logs) && latestRun.logs.length) {
+        const logBox = make("div", "bp-cloud-logs");
+        latestRun.logs.slice(-5).forEach((l) => {
+          const dt = new Date(Number(l.ts) * 1000).toLocaleTimeString("vi-VN");
+          logBox.append(make("small", "", `[${dt}] ${l.msg}`));
+        });
+        rCard.append(logBox);
+      }
+      cloudSec.append(rCard);
+    }
+    wrap.append(cloudSec);
+
+    // 7. Golden Prompt Library & Back-Fill Experience Vault (GPT Image 2.5 -> Omni Flash 1.2 720p -> Promote 2K)
+    const goldSec = make("section", "bp-section bp-golden-section");
+    const goldHead = make("div", "bp-cal-head");
+    const goldCopy = make("div");
+    goldCopy.append(
+      make("h3", "bp-sec-title", `⭐ Thư Viện Golden Prompt & Back-Fill Kinh Nghiệm (${state.goldenEntries.length} bộ JSON đạt chuẩn)`),
+      make("p", "bp-sub", "Quy chuẩn chạy hiện tại: Ảnh Keyframe dùng GPT Image 2.5 Flare · Video GĐ 1 test Omni Flash 1.2 (720p ~0.30$/15s) kiểm hình học & nhịp trước → Đạt chuẩn mới lưu Mega/Negative JSON vào thư viện để học kinh nghiệm và nâng cấp 1-click sang GĐ 2 (2K MiniMax H3 / Seedance 2.5 / HappyWan Prime).")
+    );
+    const goldActions = make("div", "bp-hero-actions");
+    const bfBtn = make("button", "bp-btn-primary", state.goldenBusy ? "Đang Back-Fill…" : "🔄 Back-Fill từ Jobs đã đạt ($0)");
+    bfBtn.type = "button";
+    bfBtn.disabled = state.goldenBusy;
+    bfBtn.addEventListener("click", () => runGoldenBackfill());
+    goldActions.append(bfBtn);
+    goldHead.append(goldCopy, goldActions);
+    goldSec.append(goldHead);
+
+    const policyStrip = make("div", "bp-policy-strip");
+    [
+      ["🖼️ Ảnh Keyframe Mặc Định", "GPT Image 2.5 Flare (APIMart · 1K · ~$0.034/ảnh)"],
+      ["🧪 Video GĐ 1 · Test Draft", "Omni Flash 1.2 (APIMart · 720p · ~$0.02/s ≈ $0.30/15s)"],
+      ["🚀 Video GĐ 2 · Xuất 2K / Cao Cấp", "MiniMax H3 2K (KIE ~$0.065/s rẻ nhất 2K) · Seedance 2.5 · HappyWan Prime"]
+    ].forEach(([k, v]) => {
+      const box = make("div", "bp-policy-box");
+      box.append(make("strong", "", k), make("small", "", v));
+      policyStrip.append(box);
+    });
+    goldSec.append(policyStrip);
+
+    if (state.goldenStatusMsg) {
+      goldSec.append(make("p", "bp-status", state.goldenStatusMsg));
+    }
+
+    const passEntries = state.goldenEntries.filter((e) => e.qaVerdict !== "needs_retest");
+    const antiCount = state.goldenEntries.length - passEntries.length;
+    const gFilterRow = make("div", "bp-filter-pills");
+    [
+      ["all", `✅ Đạt chuẩn (${passEntries.length})`],
+      ["image_verified", `Ảnh GPT Image (${passEntries.filter((e) => e.stageTier === "image_verified").length})`],
+      ["720p_verified", `Video 720p Đạt (${passEntries.filter((e) => e.stageTier === "720p_verified").length})`],
+      ["2k_or_premium", `Đã nâng 2K / Cao cấp (${passEntries.filter((e) => e.stageTier === "2k_promoted" || e.stageTier === "premium_promoted").length})`],
+      ...(antiCount > 0 ? [["needs_retest", `⚠️ Anti-pattern học lỗi (${antiCount})`]] : [])
+    ].forEach(([key, lbl]) => {
+      const b = make("button", `bp-pill-btn${state.goldenFilter === key ? " is-active" : ""}`, lbl);
+      b.type = "button";
+      b.addEventListener("click", () => { state.goldenFilter = key; render(); });
+      gFilterRow.append(b);
+    });
+    goldSec.append(gFilterRow);
+
+    const visibleGolden = state.goldenEntries.filter((e) => {
+      if (state.goldenFilter === "needs_retest") return e.qaVerdict === "needs_retest";
+      if (e.qaVerdict === "needs_retest") return false;
+      if (state.goldenFilter === "all") return true;
+      if (state.goldenFilter === "2k_or_premium") return e.stageTier === "2k_promoted" || e.stageTier === "premium_promoted";
+      return e.stageTier === state.goldenFilter;
+    });
+
+    if (!visibleGolden.length) {
+      goldSec.append(make("p", "bp-empty", "Chưa có Golden Prompt trong bộ lọc này. Bấm \"🔄 Back-Fill từ Jobs đã đạt ($0)\" để nạp toàn bộ Mega/Negative JSON từ các asset đã chạy thành công."));
+    } else {
+      const gGrid = make("div", "bp-golden-grid");
+      visibleGolden.forEach((entry) => {
+        const card = make("article", "bp-golden-card");
+        const topTags = make("div", "bp-post-tags");
+        const stageLabel = entry.stageTier === "image_verified"
+          ? "🖼️ Ảnh Chuẩn"
+          : entry.stageTier === "2k_promoted"
+            ? "🚀 2K Promoted"
+            : entry.stageTier === "premium_promoted"
+              ? "🎬 Premium"
+              : "🧪 720p Đạt";
+        const stageCls = entry.stageTier === "2k_promoted" || entry.stageTier === "premium_promoted" ? "is-mint" : entry.stageTier === "image_verified" ? "is-id" : "is-sku";
+        const topTagItems = [
+          make("span", `bp-tag ${stageCls}`, stageLabel),
+          make("span", "bp-tag is-id", entry.conceptId || "C01"),
+          entry.skuCode ? make("span", "bp-tag", entry.skuCode) : null,
+          make("span", "bp-tag", `${entry.provider} · ${entry.modelId}`),
+          make("span", "bp-tag", entry.resolution || "720p"),
+          entry.measuredUsd != null ? make("span", "bp-tag is-mint", `$${Number(entry.measuredUsd).toFixed(4)}`) : null
+        ].filter(Boolean);
+        topTags.append(...topTagItems);
+
+        card.append(
+          topTags,
+          make("p", "bp-golden-preview", entry.compiledPromptPreview || entry.notes || "Mega Prompt JSON đã kiểm duyệt"),
+          make("small", "bp-post-meta", `S0 refs: [${(entry.referenceSlots || []).join(", ")}] · Tái dùng 2K: ${entry.promotedCount || 0} lần${entry.sourceJobId ? ` · Job: ${entry.sourceJobId.slice(0, 14)}` : ""}`)
+        );
+
+        if (Array.isArray(entry.lessonsTags) && entry.lessonsTags.length) {
+          const lRow = make("div", "bp-golden-tags");
+          entry.lessonsTags.slice(0, 6).forEach((t) => lRow.append(make("span", "bp-lesson-chip", `#${t}`)));
+          card.append(lRow);
+        }
+
+        const jsonDetails = make("details", "bp-golden-json");
+        jsonDetails.append(make("summary", "", "Xem Mega Prompt JSON & Negative Prompt JSON (Back-fill Data)"));
+        const pre = make("pre", "bp-golden-pre", JSON.stringify({ megaPrompt: entry.megaPrompt, negativePrompt: entry.negativePrompt }, null, 2));
+        jsonDetails.append(pre);
+        card.append(jsonDetails);
+
+        const cActions = make("div", "bp-golden-actions");
+        if (entry.qaVerdict !== "needs_retest") {
+          const promoteBtn = make("button", "bp-btn-primary bp-btn-sm", "🚀 Nâng 2K / Model Cao Cấp");
+          promoteBtn.type = "button";
+          promoteBtn.addEventListener("click", () => {
+            window.dispatchEvent(new CustomEvent("studio:promote-golden-prompt", {
+              detail: { entry, preset: { provider: "kie", modelId: "minimax-h3/reference-to-video", resolution: "2K" } }
+            }));
+          });
+          cActions.append(promoteBtn);
+        } else {
+          cActions.append(make("span", "bp-tag is-coral", "⚠️ Bản học lỗi — không promote 2K"));
+        }
+        const copyBtn = make("button", "bp-btn-outline bp-btn-sm", "📋 Chép JSON");
+        copyBtn.type = "button";
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(JSON.stringify({ megaPrompt: entry.megaPrompt, negativePrompt: entry.negativePrompt }, null, 2));
+            copyBtn.textContent = "✅ Đã chép";
+            setTimeout(() => { copyBtn.textContent = "📋 Chép JSON"; }, 1800);
+          } catch {}
+        });
+        cActions.append(copyBtn);
+        card.append(cActions);
+
+        gGrid.append(card);
+      });
+      goldSec.append(gGrid);
+    }
+    wrap.append(goldSec);
+
+    mount.append(wrap);
+  }
+
+  window.addEventListener("golden-prompts:refresh", (ev) => {
+    const pid = ev.detail?.projectId || state.projectId;
+    if (pid) fetchPlan(pid);
+  });
+
+  window.BrandPerformanceUI = {
+    refresh: fetchPlan,
+    render
+  };
+})();

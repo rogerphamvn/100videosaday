@@ -2,7 +2,7 @@
   "use strict";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const state = { projects: [], projectId: "", projectSelectionEpoch: 0, snapshot: null, validatedPrompt: null, busy: false, runStarting: false, hasProduct: false, pipelineReady: false, pilotKeyReady: false, pilotKeyScope: "", pilotKeyExpiresAt: 0, pilotKeyTimer: 0, mediaExecutionEnabled: false, mediaModelChoices: [], mediaSettings: [], mediaBudget: null, mediaRuntimeJobs: [], mediaQuote: null, mediaCatalogRequest: 0, runtimePromptReady: false, autopilotReadiness: null, autopilotPlan: null, autopilotRun: null, autopilotRunConfirmationId: "", autopilotRefreshTimer: 0, autopilotMedia: { projectId: "", drafts: { image: { provider: "fal", modelId: "" }, video: { provider: "fal", modelId: "" } }, saved: { image: null, video: null }, models: [], source: "", fallbackUsed: false, warning: "", settingsRequest: 0, catalogRequest: 0, saveRequest: 0, draftRevision: 0, loading: false, saving: false, error: "" } };
+  const state = { projects: [], projectId: "", projectSelectionEpoch: 0, snapshot: null, evgHandoffs: [], validatedPrompt: null, busy: false, runStarting: false, hasProduct: false, pipelineReady: false, pilotKeyReady: false, pilotKeyScope: "", pilotKeyExpiresAt: 0, pilotKeyTimer: 0, mediaExecutionEnabled: false, mediaModelChoices: [], mediaSettings: [], mediaBudget: null, mediaRuntimeJobs: [], mediaQuote: null, mediaCatalogRequest: 0, runtimePromptReady: false, autopilotReadiness: null, autopilotPlan: null, autopilotRun: null, autopilotRunConfirmationId: "", autopilotRefreshTimer: 0, videoDuration: 15, priceMatrix: null, priceMatrixRequest: 0, autopilotMedia: { projectId: "", drafts: { image: { provider: "fal", modelId: "" }, video: { provider: "fal", modelId: "" } }, saved: { image: null, video: null }, models: [], source: "", fallbackUsed: false, warning: "", settingsRequest: 0, catalogRequest: 0, saveRequest: 0, draftRevision: 0, loading: false, saving: false, error: "" } };
   const live = $("[data-live-region]");
   const SOURCE_LIMIT = 256 * 1024;
   const PILOT_CAP_USD = 2;
@@ -63,6 +63,35 @@
   const firstFinite = (...values) => values.find((value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)));
   const isSafeUrl = (value) => { try { return ["http:", "https:"].includes(new URL(value, location.origin).protocol); } catch { return false; } };
   const isHttpsUrl = (value) => { try { return new URL(value).protocol === "https:"; } catch { return false; } };
+  const isMediaAssetPath = (value) => typeof value === "string" && /^\/api\/media\/assets\/[A-Za-z0-9._:-]+\/\d+$/u.test(value);
+  function getCompletedMediaAssets(snapshotJobs, runtimeJobs) {
+    const byId = new Map();
+    [...asArray(snapshotJobs), ...asArray(runtimeJobs)].forEach((job) => { if (job?.id) byId.set(job.id, job); });
+    const list = [];
+    const seenUrls = new Set();
+    [...byId.values()]
+      .filter((job) => job.status === "complete")
+      .sort((a, b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0))
+      .forEach((job) => {
+        asArray(job.assets).forEach((asset, index) => {
+          const url = typeof asset === "string" ? asset : asset?.url || "";
+          if ((!isMediaAssetPath(url) && !isHttpsUrl(url)) || seenUrls.has(url)) return;
+          seenUrls.add(url);
+          list.push({
+            id: `${job.id}_${index}`,
+            jobId: job.id,
+            provider: job.provider || "provider",
+            modelId: job.modelId || "model",
+            mediaType: job.mediaType === "video" ? "video" : "image",
+            actualUsd: job.actualUsd ?? null,
+            providerJobId: job.providerJobId || "",
+            url,
+            createdAt: job.updatedAt || job.createdAt || 0
+          });
+        });
+      });
+    return list;
+  }
   function sameAutopilotScope(expected, current) {
     return Boolean(expected?.projectId) && expected.projectId === current?.projectId && (expected.epoch === undefined || expected.epoch === current?.epoch) && (!expected.runId || expected.runId === current?.runId) && (!expected.planId || expected.planId === current?.planId);
   }
@@ -93,14 +122,14 @@
     if (!projectId) return null;
     try {
       const value = JSON.parse(localStorage.getItem(mediaPrefsKey(projectId)) || "null");
-      if (!["fal", "openrouter", "replicate"].includes(value?.provider) || !["image", "video"].includes(value?.mediaType)) return null;
+      if (!["apimart", "kie", "fal", "openrouter", "replicate"].includes(value?.provider) || !["image", "video"].includes(value?.mediaType)) return null;
       return { provider: value.provider, mediaType: value.mediaType, modelId: typeof value.modelId === "string" ? value.modelId : "" };
     } catch { return null; }
   }
   function saveMediaPreferences() {
     if (!state.projectId) return;
     const provider = $("[data-media-provider]")?.value, mediaType = $("[data-media-type]")?.value, modelId = $("[data-media-model]")?.value || "";
-    if (!["fal", "openrouter", "replicate"].includes(provider) || !["image", "video"].includes(mediaType)) return;
+    if (!["apimart", "kie", "fal", "openrouter", "replicate"].includes(provider) || !["image", "video"].includes(mediaType)) return;
     try { localStorage.setItem(mediaPrefsKey(state.projectId), JSON.stringify({ provider, mediaType, modelId })); } catch { /* preferences stay in the current tab */ }
   }
   function getRunRequestId(projectId) {
@@ -163,8 +192,9 @@
     $$('[data-requires-project]').forEach((panel) => panel.setAttribute("aria-disabled", "true"));
     renderSources([]); renderProviders({}, false); renderBudget(null, null); renderStages([], null); renderResearch([]); renderDrafts([]); renderJobs([]); renderResults([], [], [], [], []);
     clearRunError();
-    state.autopilotReadiness = null; state.autopilotPlan = null; state.autopilotRun = null; resetAutopilotMediaState(); renderAutopilotReadiness(null); renderAutopilotSources([]); renderAutopilotRun(null); closeAutopilotConfirm();
+    state.autopilotReadiness = null; state.autopilotPlan = null; state.autopilotRun = null; state.evgHandoffs = []; resetAutopilotMediaState(); renderAutopilotReadiness(null); renderAutopilotSources([]); renderAutopilotRun(null); closeAutopilotConfirm();
     updateProgress();
+    renderStudioWorkspace();
     window.dispatchEvent(new CustomEvent("workflow:snapshot", { detail: { projectId: "", snapshot: null } }));
   }
 
@@ -200,6 +230,7 @@
     updateProgress();
     window.dispatchEvent(new CustomEvent("workflow:snapshot", { detail: { projectId: state.projectId, snapshot } }));
     renderAutopilotSources(asArray(snapshot.sources));
+    renderStudioWorkspace();
     loadAutopilotMediaSettings();
     loadAutopilotReadiness();
   }
@@ -214,6 +245,8 @@
       media_node_type_mismatch: "Model đã lưu không đúng loại đầu ra",
       workflow_provider_not_configured: "OpenRouter chưa có key",
       openrouter_key_missing: "OpenRouter chưa có key",
+      apimart_key_missing: "APIMart chưa có key",
+      kie_key_missing: "KIE.ai chưa có key",
       fal_key_missing: "fal.ai chưa có key",
       replicate_key_missing: "Replicate chưa có key",
       autopilot_disabled: "Chế độ tự động chưa được bật trên máy chủ",
@@ -227,7 +260,10 @@
     }; return item.message || item.label || labels[code] || code || "Cấu hình chưa sẵn sàng";
   }
   function providerKeyLabel(code) {
-    return ({ openrouter_key_missing: "OpenRouter", fal_key_missing: "fal.ai", replicate_key_missing: "Replicate" })[String(code)] || String(code);
+    return ({ openrouter_key_missing: "OpenRouter", apimart_key_missing: "APIMart", kie_key_missing: "KIE.ai", fal_key_missing: "fal.ai", replicate_key_missing: "Replicate" })[String(code)] || String(code);
+  }
+  function providerDisplayName(id) {
+    return ({ apimart: "APIMart", kie: "KIE.ai", fal: "fal.ai", openrouter: "OpenRouter", replicate: "Replicate" })[String(id)] || String(id || "");
   }
   function selectedAutopilotOutput() {
     const form = $("[data-autopilot-form]"), mediaType = form ? new FormData(form).get("mediaType") : "image";
@@ -276,7 +312,7 @@
     else if (media.loading) setStatus(status, "Đang tải catalog model…");
     else if (media.saving) setStatus(status, "Đang lưu model cho dự án…");
     else if (media.error) setStatus(status, media.error, "error");
-    else if (media.warning === "media_provider_not_configured") setStatus(status, `Chưa có key ${draft.provider === "fal" ? "fal.ai" : draft.provider === "openrouter" ? "OpenRouter" : "Replicate"}. Đây là catalog dự phòng; không thể lưu trước khi nhập key.`, "warning");
+    else if (media.warning === "media_provider_not_configured") setStatus(status, `Chưa có key ${providerDisplayName(draft.provider)}. Đây là catalog dự phòng; không thể lưu trước khi nhập key.`, "warning");
     else if (media.fallbackUsed) setStatus(status, `Catalog dự phòng${media.warning ? ` · ${media.warning}` : ""}. Backend sẽ xác minh lại model khi lưu.`, "warning");
     else if (draft.modelId && !choice) setStatus(status, "Model đã lưu không còn trong catalog hiện tại. Hãy chọn model khả dụng khác.", "error");
     else if (choice && !runnable) setStatus(status, `Model này chưa thể chạy${choice.blockedReason ? `: ${choice.blockedReason}` : "."}`, "error");
@@ -285,6 +321,115 @@
     else if (saved?.modelId) setStatus(status, `Đã lưu ${saved.provider} · ${saved.modelId}${media.source ? ` · catalog ${media.source === "live_provider_catalog" || media.source === "live" ? "live từ provider" : media.source}` : ""}.`, "ready");
     else setStatus(status, "Chọn đúng provider và model, sau đó lưu cho dự án.");
     updateAutopilotStartState();
+    renderVideoDurationBar();
+    renderModelPriceComparison();
+  }
+  function renderVideoDurationBar() {
+    const bar = $("[data-video-duration-bar]");
+    if (!bar) return;
+    const isVideo = activeAutopilotMediaType() === "video";
+    bar.hidden = !isVideo;
+    const dur = [15, 30, 45, 60].includes(Number(state.videoDuration)) ? Number(state.videoDuration) : 15;
+    const clips = Math.ceil(dur / 15);
+    const badge = $("[data-video-duration-badge]");
+    const note = $("[data-video-duration-note]");
+    if (badge) badge.textContent = `${clips} clip × 15s`;
+    $$("[data-video-duration-pick]").forEach((btn) => {
+      const active = Number(btn.dataset.videoDurationPick) === dur;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    if (note) {
+      note.textContent = dur === 15
+        ? "Clip 15s tối ưu chạy trực tiếp bằng Omni Flash 1.2 (~$0.30/clip). Bấm Chọn trong bảng giá bên dưới."
+        : `Video ${dur}s tự chia thành ${clips} clip × 15s đồng bộ Continuity Bible (Frame cuối Clip N = Anchor Frame đầu Clip N+1). Xem chi tiết từng clip trong Prompt Studio → Video Prompt / Scenes.`;
+    }
+  }
+  function renderModelPriceComparison() {
+    const body = $("[data-price-compare-body]");
+    const summary = $("[data-price-compare-summary]");
+    if (!body) return;
+    const matrix = state.priceMatrix;
+    const mediaType = activeAutopilotMediaType();
+    const dur = mediaType === "video" ? (Number(state.videoDuration) || 15) : null;
+    if (!matrix || matrix.mediaType !== mediaType || (mediaType === "video" && Number(matrix.durationSeconds) !== dur)) {
+      if (summary) summary.textContent = "Đang tải…";
+      return;
+    }
+    const models = asArray(matrix.models);
+    const cheapest = matrix.cheapestModel;
+    if (summary) {
+      if (cheapest && cheapest.estimatedTotalUsd != null) {
+        const unitLabel = mediaType === "video" ? `${dur}s (${matrix.clipCount}×15s)` : "1 ảnh";
+        summary.textContent = `Từ ${money(cheapest.estimatedTotalUsd)} / ${unitLabel}`;
+      } else {
+        summary.textContent = `${models.length} model`;
+      }
+    }
+    body.replaceChildren();
+    if (!models.length) {
+      body.append(make("p", "wc-price-empty", "Chưa có dữ liệu bảng giá model cho đầu ra này."));
+      return;
+    }
+    const draft = autopilotMediaDraft();
+    models.forEach((m) => {
+      const selected = Boolean(draft && draft.provider === m.provider && draft.modelId === m.modelId);
+      const row = make("div", `wc-price-row${selected ? " is-selected" : ""}`);
+      const info = make("div", "wc-price-row-info");
+      info.append(
+        make("strong", "", `${m.name} · ${m.providerLabel}`),
+        make("small", "", m.bestFor || m.priceNote || "")
+      );
+      const cost = make("div", "wc-price-cost");
+      const totalLabel = m.estimatedTotalUsd != null ? money(m.estimatedTotalUsd) : "Quote";
+      const subLabel = mediaType === "video"
+        ? (m.perSecondUsd != null ? `~$${m.perSecondUsd}/s · ${matrix.clipCount}×15s` : "Xem quote")
+        : (m.measuredUnitUsd != null ? `Đo thật (${m.catalogUnitUsd != null ? `cat ~$${m.catalogUnitUsd}` : "S0 ref"})` : (m.catalogUnitUsd != null ? "Catalog /ảnh" : "Xem quote"));
+      cost.append(make("b", "", totalLabel), make("small", "", subLabel));
+      const pickBtn = make("button", "wc-price-pick-btn", selected ? "Đang chọn" : "Chọn");
+      pickBtn.type = "button";
+      pickBtn.dataset.pricePickProvider = m.provider;
+      pickBtn.dataset.pricePickModel = m.modelId;
+      pickBtn.addEventListener("click", () => pickModelFromPriceTable(m.provider, m.modelId));
+      row.append(info, cost, pickBtn);
+      body.append(row);
+    });
+    if (matrix.note) body.append(make("p", "wc-price-footnote", matrix.note));
+  }
+  async function loadModelPriceComparison() {
+    const mediaType = activeAutopilotMediaType();
+    const dur = mediaType === "video" ? (Number(state.videoDuration) || 15) : 15;
+    const reqNum = ++state.priceMatrixRequest;
+    const summary = $("[data-price-compare-summary]");
+    if (summary) summary.textContent = "Đang tải…";
+    try {
+      const payload = await request(`/api/media/pricing?mediaType=${encodeURIComponent(mediaType)}&duration=${dur}`);
+      if (reqNum !== state.priceMatrixRequest) return;
+      state.priceMatrix = safeObject(payload.comparison || payload);
+      renderModelPriceComparison();
+    } catch (error) {
+      if (reqNum !== state.priceMatrixRequest) return;
+      const body = $("[data-price-compare-body]");
+      if (body) { body.replaceChildren(make("p", "wc-price-empty", `Chưa tải được bảng giá: ${error.message}`)); }
+      if (summary) summary.textContent = "Lỗi tải giá";
+    }
+  }
+  async function pickModelFromPriceTable(provider, modelId) {
+    const draft = autopilotMediaDraft();
+    if (!draft) return;
+    const providerChanged = draft.provider !== provider;
+    draft.provider = provider;
+    draft.modelId = modelId;
+    if ($("[data-auto-media-search]")) $("[data-auto-media-search]").value = "";
+    state.autopilotMedia.draftRevision += 1;
+    state.autopilotMedia.error = "";
+    invalidateAutopilotMediaPlan("Đã chọn model từ bảng so sánh giá; bấm Lưu model cho dự án để áp dụng.");
+    renderAutopilotMediaControls();
+    if (providerChanged || !state.autopilotMedia.models.some((item) => item.modelId === modelId)) {
+      await loadAutopilotMediaCatalog();
+    }
+    renderAutopilotMediaControls();
+    window.dispatchEvent(new CustomEvent("workflow:video-duration-changed", { detail: { mediaType: activeAutopilotMediaType(), durationSeconds: state.videoDuration, provider, modelId } }));
   }
   async function loadAutopilotMediaCatalog() {
     const media = state.autopilotMedia, draft = autopilotMediaDraft(), mediaType = activeAutopilotMediaType(); if (!state.projectId || !draft) return renderAutopilotMediaControls();
@@ -332,6 +477,210 @@
     stateNode.textContent = `${visible.length} ảnh`;
     action.textContent = visible.length ? "Thêm / quản lý ảnh" : "Thêm ảnh sản phẩm";
     snapshotNode.textContent = state.autopilotReadiness?.sourceSnapshotId ? `Mã bộ ảnh ${state.autopilotReadiness.sourceSnapshotId} · phiên bản ${state.autopilotReadiness.sourceRevision ?? "—"}` : "Đang kiểm tra bộ ảnh với hệ thống.";
+    renderStudioWorkspace();
+  }
+
+  function renderStudioWorkspace() {
+    const titleNode = $("#wc-autopilot-title");
+    const project = state.snapshot?.project || state.projects.find((item) => item.id === state.projectId);
+    if (titleNode) titleNode.textContent = project ? project.name : "Creative mới";
+
+    const snapshot = state.snapshot || {};
+    const sources = asArray(snapshot.sources);
+    const stages = snapshot.activeRun?.id ? asArray(snapshot.stages).filter((item) => item.runId === snapshot.activeRun.id) : asArray(snapshot.stages);
+    const completeStages = new Set(stages.filter((item) => ["complete", "imported"].includes(item.status)).map((item) => item.stage));
+    const drafts = asArray(snapshot.drafts);
+    const jobs = asArray(snapshot.mediaJobs);
+    const eligibleCreatives = getEligibleCreativeDrafts(drafts, jobs);
+    const completedMediaAssets = getCompletedMediaAssets(jobs, state.mediaRuntimeJobs);
+
+    // 4-step studio rail
+    const stepDone = {
+      source: sources.some((s) => s.kind === "product"),
+      research: completeStages.has("analyze") || completeStages.has("research"),
+      hooks: completeStages.has("strategy") || state.evgHandoffs.length > 0,
+      creative: eligibleCreatives.length > 0 || completedMediaAssets.length > 0
+    };
+    $$("[data-studio-step]").forEach((el) => el.classList.toggle("is-complete", Boolean(stepDone[el.dataset.studioStep])));
+
+    // Environment pill in sidebar
+    const envPill = $("[data-studio-env-pill]");
+    if (envPill) {
+      envPill.textContent = state.autopilotRun?.id
+        ? `Run: ${state.autopilotRun.status || "đang xử lý"}`
+        : state.autopilotReadiness?.ready
+          ? "Sẵn sàng chuẩn bị run"
+          : "Bản thiết kế · Chưa chạy AI";
+    }
+
+    // Center preview stage (strictly real sources or verified creatives — never fake generated art)
+    const previewStage = $("[data-studio-preview-stage]");
+    const previewBadge = $("[data-studio-preview-badge]");
+    if (previewStage && previewBadge) {
+      previewStage.replaceChildren();
+      const firstCreative = eligibleCreatives[0];
+      const firstMediaAsset = completedMediaAssets[0];
+      const realProduct = sources.find((s) => s.kind === "product") || sources[0];
+      const creativeUrl = firstCreative?.payload?.artifact?.locator;
+      if (creativeUrl && (isHttpsUrl(creativeUrl) || isMediaAssetPath(creativeUrl))) {
+        const originLabel = firstCreative.payload.artifact.origin === "provider_output" ? "Output thật" : "Import đã gắn nguồn";
+        previewBadge.textContent = originLabel;
+        previewBadge.dataset.kind = "ready";
+        if (firstCreative.payload.artifact.mediaType === "video") {
+          const video = document.createElement("video");
+          video.src = creativeUrl;
+          video.controls = true;
+          video.preload = "metadata";
+          previewStage.append(video);
+        } else {
+          const img = new Image();
+          img.src = creativeUrl;
+          img.alt = firstCreative.title || "Creative của dự án";
+          previewStage.append(img);
+        }
+      } else if (firstMediaAsset) {
+        previewBadge.textContent = `Output AI thật · ${firstMediaAsset.provider} · ${firstMediaAsset.modelId}`;
+        previewBadge.dataset.kind = "ready";
+        if (firstMediaAsset.mediaType === "video") {
+          const video = document.createElement("video");
+          video.src = firstMediaAsset.url;
+          video.controls = true;
+          video.preload = "metadata";
+          previewStage.append(video);
+        } else {
+          const img = new Image();
+          img.src = firstMediaAsset.url;
+          img.alt = `Creative AI (${firstMediaAsset.provider} · ${firstMediaAsset.modelId})`;
+          previewStage.append(img);
+        }
+      } else if (realProduct) {
+        const src = realProduct.url || realProduct.previewUrl || realProduct.dataUrl;
+        previewBadge.textContent = "Minh họa · Ảnh nguồn thật (Chưa tạo)";
+        previewBadge.dataset.kind = "";
+        if (src && (src.startsWith("data:image/") || isSafeUrl(src))) {
+          const img = new Image();
+          img.src = src;
+          img.alt = realProduct.filename || "Ảnh sản phẩm thật";
+          previewStage.append(img);
+        } else {
+          const empty = make("div", "wc-studio-preview-empty");
+          empty.append(make("p", "", "Ảnh nguồn đã lưu nhưng API không trả dữ liệu xem trước."));
+          previewStage.append(empty);
+        }
+      } else {
+        previewBadge.textContent = "Minh họa · Chưa tạo";
+        previewBadge.dataset.kind = "";
+        const empty = make("div", "wc-studio-preview-empty");
+        empty.append(make("p", "", state.projectId ? "Dự án chưa có ảnh sản phẩm thật. Tải ảnh ở cột Thiết lập để làm nguồn tham chiếu." : "Chọn dự án có ảnh thật để xem khung tham chiếu sản phẩm. Output chỉ hiển thị sau khi tạo hoặc import hợp lệ."));
+        previewStage.append(empty);
+      }
+    }
+
+    // EVG summary bar
+    const evgBar = $("[data-evg-summary-bar]");
+    if (evgBar) {
+      const latestEvg = state.evgHandoffs[0];
+      if (!latestEvg) {
+        evgBar.hidden = true;
+      } else {
+        evgBar.hidden = false;
+        const payload = safeObject(latestEvg.payload);
+        const gates = safeObject(latestEvg.gates?.gates);
+        const passedCount = Object.values(gates).filter(Boolean).length;
+        const hookCount = asArray(payload["03_creative_hooks"]?.hooks).length;
+        const planCount = asArray(payload["04_video_plan"]?.plans).length;
+        $("[data-evg-summary-title]").textContent = `${latestEvg.sku} · ${payload["01_nguon_that"]?.name || "EVG Handoff"}`;
+        $("[data-evg-summary-meta]").textContent = `${hookCount} hooks · ${planCount} video plans 45–60s · Gates ${passedCount}/6 PASS`;
+      }
+    }
+
+    // Bottom asset strip
+    const assetGrid = $("[data-studio-asset-grid]");
+    const assetCount = $("[data-studio-asset-count]");
+    if (assetGrid && assetCount) {
+      assetGrid.replaceChildren();
+      const evgPlans = asArray(state.evgHandoffs[0]?.payload?.["04_video_plan"]?.plans);
+      const totalCreatives = completedMediaAssets.length + eligibleCreatives.length;
+      const totalItems = totalCreatives + evgPlans.length;
+      assetCount.textContent = `${totalCreatives} creative${evgPlans.length ? ` · ${evgPlans.length} EVG plan` : ""}`;
+
+      completedMediaAssets.slice(0, 6).forEach((asset) => {
+        const card = make("article", "wc-studio-asset-card is-ai-output");
+        if (asset.mediaType === "video") {
+          const video = document.createElement("video");
+          video.src = asset.url;
+          video.controls = true;
+          video.preload = "metadata";
+          card.append(video);
+        } else {
+          const img = new Image();
+          img.src = asset.url;
+          img.alt = `Creative AI · ${asset.provider} · ${asset.modelId}`;
+          img.loading = "lazy";
+          card.append(img);
+        }
+        const meta = make("div", "wc-studio-asset-meta");
+        const costText = asset.actualUsd != null ? ` · ${money(asset.actualUsd)}` : "";
+        const openLink = make("a", "wc-studio-asset-link", "Mở file gốc ↗");
+        openLink.href = asset.url;
+        openLink.target = "_blank";
+        openLink.rel = "noreferrer";
+        meta.append(
+          make("strong", "", `${asset.provider} · ${asset.modelId}`),
+          make("small", "", `${asset.mediaType === "video" ? "Video AI thật" : "Ảnh AI thật"}${costText} · ${asset.jobId.slice(0, 14)}`),
+          openLink
+        );
+        card.append(meta);
+        assetGrid.append(card);
+      });
+
+      eligibleCreatives.slice(0, 6).forEach((draft) => {
+        const artifact = safeObject(draft.payload?.artifact);
+        const card = make("article", "wc-studio-asset-card");
+        if (artifact.mediaType === "image" && (isHttpsUrl(artifact.locator) || isMediaAssetPath(artifact.locator))) {
+          const img = new Image();
+          img.src = artifact.locator;
+          img.alt = draft.title || "Creative asset";
+          card.append(img);
+        }
+        const meta = make("div", "wc-studio-asset-meta");
+        meta.append(
+          make("strong", "", draft.title || draft.id),
+          make("small", "", `${artifact.mediaType || "asset"} · ${artifact.origin || "unverified"}`)
+        );
+        card.append(meta);
+        assetGrid.append(card);
+      });
+
+      evgPlans.slice(0, 3).forEach((plan) => {
+        const card = make("article", "wc-studio-asset-card is-evg-plan");
+        const meta = make("div", "wc-studio-asset-meta");
+        meta.append(
+          make("strong", "", `${plan.asset_id} · ${plan.variant_id}`),
+          make("small", "", `EVG plan · ${plan.ratio || "9:16"} · ${plan.duration_s}s · chưa render`)
+        );
+        card.append(meta);
+        assetGrid.append(card);
+      });
+
+      if (totalItems === 0) {
+        for (let i = 0; i < 3; i += 1) {
+          const slot = make("article", "wc-studio-asset-empty");
+          slot.append(make("span", "", "Chưa có creative"));
+          assetGrid.append(slot);
+        }
+      }
+      const addBtn = make("button", "wc-studio-asset-add", "+ Thêm ý tưởng / Import EVG");
+      addBtn.type = "button";
+      addBtn.dataset.evgOpen = "import";
+      assetGrid.append(addBtn);
+    }
+
+    // Sync goal chips
+    const currentGoal = $("[data-autopilot-form] select[name='goal']")?.value;
+    $$("[data-studio-goal-chip]").forEach((chip) => {
+      chip.setAttribute("aria-pressed", String(chip.dataset.studioGoalChip === currentGoal));
+    });
   }
   function renderAutopilotModels(readiness = state.autopilotReadiness) {
     const root = $("[data-auto-models]"), summary = $("[data-auto-model-summary]"); if (!root) return;
@@ -404,7 +753,7 @@
   }
 
   function renderSources(sources) {
-    $("[data-source-count]").textContent = `${sources.length} / 4 source`;
+    $("[data-source-count]").textContent = `${sources.length} / 20 source`;
     const hasProduct = sources.some((item) => item.kind === "product");
     state.hasProduct = hasProduct;
     updateRunButton();
@@ -528,9 +877,11 @@
     setStatus($("[data-media-budget-status]"), budget?.state === "active" ? `${money(budget.remainingUsd)} còn lại · ${money(budget.maxPerJobUsd)} tối đa/job · provider không có hard cap.` : "0 USD · đang tạm dừng.", budget?.state === "active" ? "success" : "");
   }
   function renderMediaRuntimeJobs(jobs) {
-    state.mediaRuntimeJobs = asArray(jobs); const root = $("[data-media-runtime-jobs]"); if (!root) return; root.replaceChildren();
-    if (!state.mediaRuntimeJobs.length) { root.append(make("p", "empty-state", "Chưa có media runtime job.")); return; }
-    state.mediaRuntimeJobs.forEach((job) => { const card = make("article", "job-card"), title = make("strong", "", `${job.mediaType || "media"} · ${job.modelId || "model"}`), meta = make("p", "", `${job.status || "unknown"} · giữ ${money(job.reservedUsd)}${job.actualUsd == null ? "" : ` · thực ${money(job.actualUsd)}`}`); card.append(title, meta); if (["submitted", "processing"].includes(job.status)) { const poll = make("button", "secondary-button", "Cập nhật trạng thái"); poll.type = "button"; poll.dataset.mediaPoll = job.id; card.append(poll); } for (const url of asArray(job.assets)) { const link = make("a", "secondary-button", "Mở asset"); link.href = url; link.target = "_blank"; link.rel = "noreferrer"; card.append(link); } if (job.holdReason) card.append(make("small", "", `Hold: ${job.holdReason}`)); root.append(card); });
+    state.mediaRuntimeJobs = asArray(jobs); const root = $("[data-media-runtime-jobs]"); if (root) { root.replaceChildren();
+      if (!state.mediaRuntimeJobs.length) { root.append(make("p", "empty-state", "Chưa có media runtime job.")); }
+      else { state.mediaRuntimeJobs.forEach((job) => { const card = make("article", "job-card"), title = make("strong", "", `${job.mediaType || "media"} · ${job.modelId || "model"}`), meta = make("p", "", `${job.status || "unknown"} · giữ ${money(job.reservedUsd)}${job.actualUsd == null ? "" : ` · thực ${money(job.actualUsd)}`}`); card.append(title, meta); if (["submitted", "processing"].includes(job.status)) { const poll = make("button", "secondary-button", "Cập nhật trạng thái"); poll.type = "button"; poll.dataset.mediaPoll = job.id; card.append(poll); } for (const url of asArray(job.assets)) { const link = make("a", "secondary-button", "Mở asset"); link.href = url; link.target = "_blank"; link.rel = "noreferrer"; card.append(link); } if (job.holdReason) card.append(make("small", "", `Hold: ${job.holdReason}`)); root.append(card); }); }
+    }
+    if (state.snapshot) renderStudioWorkspace();
   }
   async function loadMediaRuntime(force = false) {
     const projectId = state.projectId; if (!projectId || (!force && state.mediaRuntimeProjectId === projectId)) return; state.mediaRuntimeProjectId = projectId;
@@ -595,9 +946,9 @@
     return ({ missing: "missing", configured_unverified: "configured_unverified", key_verified: "key_verified", key_rejected: "key_rejected", invalid_response: "invalid_response", network_error: "network_error", provider_unavailable: "provider_unavailable", timeout: "timeout", response_too_large: "response_too_large", redirect_blocked: "redirect_blocked", model_unavailable: "model_unavailable" })[value] || "configured_unverified";
   }
   function providerDetail(name, uiState, provider = {}) {
-    if (uiState === "missing") return name === "openrouter" ? "Thiếu OPENROUTER_API_KEY ở Worker Secrets." : name === "fal" ? "Thiếu FAL_KEY ở Worker Secrets." : "Connector chưa được cấu hình trên server.";
+    if (uiState === "missing") return name === "openrouter" ? "Thiếu OPENROUTER_API_KEY ở Worker Secrets." : name === "apimart" ? "Thiếu APIMART_API_KEY ở Vault hoặc Worker Secrets." : name === "kie" ? "Thiếu KIE_API_KEY ở Vault hoặc Worker Secrets." : name === "fal" ? "Thiếu FAL_KEY ở Worker Secrets." : "Connector chưa được cấu hình trên server.";
     if (uiState === "model_unavailable") return "Key đã được đọc nhưng model gán cho vai trò chưa có trong catalog hoặc sai policy.";
-    if (uiState === "key_verified") return name === "fal" || name === "replicate" ? "Trạng thái key do server trả về; preflight không thử tạo media." : name === "openrouter" ? "Key và catalog đã xác minh; cap pilot được kiểm tra riêng bên dưới. Chưa chạy inference." : "Kết nối đã được backend xác minh.";
+    if (uiState === "key_verified") return ["apimart", "kie", "fal", "replicate"].includes(name) ? "Trạng thái key do server trả về; preflight không thử tạo media." : name === "openrouter" ? "Key và catalog đã xác minh; cap pilot được kiểm tra riêng bên dưới. Chưa chạy inference." : "Kết nối đã được backend xác minh.";
     if (name === "openrouter" && uiState === "key_rejected") return provider.phase === "catalog" ? "Key đã qua bước xác minh nhưng bị từ chối khi đọc catalog." : "OpenRouter từ chối key ở bước xác minh.";
     if (name === "openrouter" && uiState === "invalid_response") return provider.phase === "catalog" ? "Key đã xác minh; catalog trả dữ liệu không đúng cấu trúc." : "Endpoint xác minh key trả dữ liệu không đúng cấu trúc.";
     if (name === "openrouter" && uiState === "response_too_large") return provider.phase === "catalog" ? "Key đã xác minh; catalog vượt giới hạn đọc an toàn 2 MiB." : "Phản hồi xác minh key vượt giới hạn đọc an toàn.";
@@ -605,10 +956,10 @@
     if (name === "openrouter" && uiState === "provider_unavailable") return provider.phase === "catalog" ? "Key đã xác minh; OpenRouter catalog đang không khả dụng." : "Endpoint xác minh key của OpenRouter đang không khả dụng.";
     if (name === "openrouter" && uiState === "network_error") return provider.phase === "catalog" ? "Key đã xác minh; Worker không kết nối được catalog OpenRouter." : "Worker không kết nối được endpoint xác minh key.";
     if (name === "openrouter" && uiState === "redirect_blocked") return provider.phase === "catalog" ? "Key đã xác minh; catalog chuyển hướng ngoài endpoint cố định nên đã bị chặn." : "Endpoint xác minh key chuyển hướng nên đã bị chặn.";
-    return name === "fal" || name === "replicate" ? "Secret hiện diện; chưa gọi generation để xác minh." : "Cấu hình hiện diện nhưng chưa được xác minh thành công.";
+    return ["apimart", "kie", "fal", "replicate"].includes(name) ? "Secret hiện diện; chưa gọi generation để xác minh." : "Cấu hình hiện diện nhưng chưa được xác minh thành công.";
   }
   function renderProviderPreflight(payload) {
-    const data = safeObject(payload), names = ["openrouter", "jev", "fal", "replicate"];
+    const data = safeObject(payload), names = ["openrouter", "apimart", "kie", "jev", "fal", "replicate"];
     const renderedStates = {};
     names.forEach((name) => {
       const provider = safeObject(data[name]), roles = name === "openrouter" ? safeObject(provider.roles) : null;
@@ -839,6 +1190,56 @@
     return { filename: file.name.replace(/\.[^.]+$/, "") + ".jpg", dataUrl: await fileToDataUrl(blob), bytes: blob.size };
   }
 
+  async function extractVideoKeyframes(file, maxFrames = 4) {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.src = url;
+    try {
+      await new Promise((resolve, reject) => {
+        const timer = window.setTimeout(() => reject(new Error(`Không đọc được metadata video ${file.name}.`)), 15000);
+        video.onloadedmetadata = () => { window.clearTimeout(timer); resolve(); };
+        video.onerror = () => { window.clearTimeout(timer); reject(new Error(`Trình duyệt không giải mã được video ${file.name}. Hãy thử MP4 (H.264) hoặc WebM.`)); };
+      });
+      const duration = Number(video.duration);
+      const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 1;
+      const ratios = safeDuration < 2 ? [0.2, 0.7] : maxFrames <= 3 ? [0.15, 0.5, 0.85] : [0.12, 0.38, 0.65, 0.88];
+      const baseName = file.name.replace(/\.[^.]+$/, "").slice(0, 72) || "video-ref";
+      const out = [];
+      const canvas = document.createElement("canvas"), context = canvas.getContext("2d", { alpha: false });
+      for (let i = 0; i < ratios.length; i += 1) {
+        const seekTime = Math.min(Math.max(0.05, safeDuration * ratios[i]), Math.max(0.05, safeDuration - 0.05));
+        await new Promise((resolve) => {
+          const timer = window.setTimeout(resolve, 4000);
+          video.onseeked = () => { window.clearTimeout(timer); resolve(); };
+          try { video.currentTime = seekTime; } catch { window.clearTimeout(timer); resolve(); }
+        });
+        const srcW = video.videoWidth || 720, srcH = video.videoHeight || 1280;
+        let width = Math.min(srcW, 1280), height = Math.max(1, Math.round(srcH * (width / srcW)));
+        if (height > 1280) { const s = 1280 / height; height = 1280; width = Math.max(1, Math.round(width * s)); }
+        let blob = null;
+        for (let pass = 0; pass < 7; pass += 1) {
+          canvas.width = width; canvas.height = height; context.fillStyle = "#ffffff"; context.fillRect(0, 0, width, height); context.drawImage(video, 0, 0, width, height);
+          blob = await canvasBlob(canvas, Math.max(.44, .84 - pass * .07));
+          if (blob && blob.size <= SOURCE_LIMIT) break;
+          width = Math.max(320, Math.round(width * .82)); height = Math.max(320, Math.round(height * .82));
+        }
+        if (blob && blob.size <= SOURCE_LIMIT) {
+          out.push({ filename: `${baseName}_frame-${String(i + 1).padStart(2, "0")}.jpg`, dataUrl: await fileToDataUrl(blob), bytes: blob.size });
+        }
+      }
+      if (!out.length) throw new Error(`Không trích được khung hình hợp lệ từ video ${file.name}.`);
+      return out;
+    } finally {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(url);
+    }
+  }
+
   function parseJson(text, label) { try { const value = JSON.parse(text); if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(); return value; } catch { throw new Error(`${label} không phải JSON object hợp lệ.`); } }
   function downloadJson(value, name) { const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" })); const link = document.createElement("a"); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 
@@ -871,13 +1272,60 @@
     catch (error) { setStatus(status, error.message, "error"); } finally { setBusy(form, false); }
   });
 
+  $$("[data-source-input]").forEach((input) => {
+    input.addEventListener("change", () => {
+      const hint = $(`[data-source-hint="${input.dataset.sourceInput}"]`);
+      if (!hint) return;
+      const list = [...(input.files || [])];
+      if (!list.length) { hint.textContent = input.dataset.sourceInput === "video" ? "Tự trích tối đa 4 góc ảnh/video · không tốn dung lượng nặng" : "Có thể chọn nhiều ảnh một lần"; return; }
+      hint.textContent = list.length === 1 ? `Đã chọn 1 file: ${list[0].name}` : `Đã chọn ${list.length} file: ${list.slice(0, 2).map((f) => f.name).join(", ")}${list.length > 2 ? ` +${list.length - 2}` : ""}`;
+    });
+  });
+
   $("[data-source-form]").addEventListener("submit", async (event) => {
     event.preventDefault(); const form = event.currentTarget, status = $("[data-source-status]"); if (!state.projectId) return setStatus(status, "Hãy chọn dự án.", "error"); if (!form.reportValidity()) return;
-    const files = [["product", $("[data-source-input='product']").files[0]], ["packaging", $("[data-source-input='packaging']").files[0]]].filter(([, file]) => file);
-    if (!files.length) return setStatus(status, "Hãy chọn ít nhất một ảnh.", "error");
-    invalidatePilotPreflight("source_upload"); updateRunButton(); setBusy(form, true, "Đang nén…");
-    try { for (const [kind, file] of files) { const compressed = await compressImage(file); setStatus(status, `Đang tải ${kind} (${Math.ceil(compressed.bytes / 1024)} KiB)…`); await workflowAction("source.put", { projectId: state.projectId, kind, filename: compressed.filename, dataUrl: compressed.dataUrl }); } clearRunRequestId(state.projectId); clearPromptEditor(); form.reset(); setStatus(status, "Source đã lưu; phân tích chưa tự chạy.", "success"); await refreshSnapshot(); }
-    catch (error) { setStatus(status, error.message, "error"); } finally { setBusy(form, false); }
+    const productFiles = [...($("[data-source-input='product']")?.files || [])];
+    const packagingFiles = [...($("[data-source-input='packaging']")?.files || [])];
+    const videoFiles = [...($("[data-source-input='video']")?.files || [])];
+    const imageJobs = [...productFiles.map((file) => ["product", file]), ...packagingFiles.map((file) => ["packaging", file])];
+    if (!imageJobs.length && !videoFiles.length) return setStatus(status, "Hãy chọn ít nhất một ảnh hoặc video tham chiếu.", "error");
+    const existingCount = asArray(state.snapshot?.sources).length;
+    const remainingSlots = Math.max(0, 20 - existingCount);
+    if (remainingSlots <= 0) return setStatus(status, "Dự án đã đạt tối đa 20 source. Hãy xóa bớt ảnh cũ nếu muốn thêm mới.", "error");
+    invalidatePilotPreflight("source_upload"); updateRunButton(); setBusy(form, true, "Đang xử lý…");
+    let uploaded = 0;
+    try {
+      const prepared = [];
+      for (const [kind, file] of imageJobs) {
+        if (prepared.length >= remainingSlots) break;
+        setStatus(status, `Đang nén ảnh ${file.name}…`);
+        const compressed = await compressImage(file);
+        prepared.push({ kind, ...compressed });
+      }
+      for (const vFile of videoFiles) {
+        const left = remainingSlots - prepared.length;
+        if (left <= 0) break;
+        setStatus(status, `Đang trích khung hình từ video ${vFile.name}…`);
+        const frames = await extractVideoKeyframes(vFile, Math.min(4, left));
+        frames.forEach((frame) => prepared.push({ kind: "product", ...frame }));
+      }
+      for (let i = 0; i < prepared.length; i += 1) {
+        const item = prepared[i];
+        setStatus(status, `Đang tải ${i + 1}/${prepared.length} · ${item.filename} (${Math.ceil(item.bytes / 1024)} KiB)…`);
+        try {
+          await workflowAction("source.put", { projectId: state.projectId, kind: item.kind, filename: item.filename, dataUrl: item.dataUrl });
+          uploaded += 1;
+        } catch (uploadError) {
+          if (uploadError?.code === "duplicate_source") continue;
+          throw uploadError;
+        }
+      }
+      clearRunRequestId(state.projectId); clearPromptEditor(); form.reset();
+      $$("[data-source-hint]").forEach((h) => { h.textContent = h.dataset.sourceHint === "video" ? "Tự trích tối đa 4 góc ảnh/video · không tốn dung lượng nặng" : "Có thể chọn nhiều ảnh một lần"; });
+      setStatus(status, uploaded > 0 ? `Đã lưu ${uploaded} source tham chiếu mới${videoFiles.length ? " (đã trích khung hình từ video)" : ""}; phân tích chưa tự chạy.` : "Các file này đã tồn tại trong dự án.", "success");
+      await refreshSnapshot();
+    }
+    catch (error) { setStatus(status, error.message, "error"); if (uploaded > 0) await refreshSnapshot(); } finally { setBusy(form, false); }
   });
   $("[data-source-grid]").addEventListener("click", async (event) => {
     const button = event.target.closest("[data-source-delete]"); if (!button || !state.projectId) return; button.disabled = true;
@@ -974,7 +1422,15 @@
   $("[data-auto-media-search]").addEventListener("keydown", (event) => { if (event.key === "Enter") event.preventDefault(); });
   $("[data-auto-media-save]").addEventListener("click", saveAutopilotMediaSettings);
   $("[data-auto-media-key]").addEventListener("click", () => $("[data-wc-provider-open-top]")?.click());
-  $$("[data-autopilot-form] input[name='mediaType']").forEach((input) => input.addEventListener("change", () => { $("[data-auto-media-search]").value = ""; state.autopilotMedia.models = []; state.autopilotMedia.source = ""; state.autopilotMedia.fallbackUsed = false; state.autopilotMedia.warning = ""; state.autopilotMedia.error = ""; renderAutopilotMediaControls(); loadAutopilotMediaSettings(true); }));
+  $$("[data-autopilot-form] input[name='mediaType']").forEach((input) => input.addEventListener("change", () => { $("[data-auto-media-search]").value = ""; state.autopilotMedia.models = []; state.autopilotMedia.source = ""; state.autopilotMedia.fallbackUsed = false; state.autopilotMedia.warning = ""; state.autopilotMedia.error = ""; renderAutopilotMediaControls(); loadAutopilotMediaSettings(true); loadModelPriceComparison(); }));
+  $$("[data-video-duration-pick]").forEach((btn) => btn.addEventListener("click", () => {
+    const dur = Number(btn.dataset.videoDurationPick);
+    if (![15, 30, 45, 60].includes(dur)) return;
+    state.videoDuration = dur;
+    renderVideoDurationBar();
+    loadModelPriceComparison();
+    window.dispatchEvent(new CustomEvent("workflow:video-duration-changed", { detail: { mediaType: activeAutopilotMediaType(), durationSeconds: dur } }));
+  }));
   $("[data-auto-source-action]").addEventListener("click", () => window.dispatchEvent(new CustomEvent("workflow:open-source-manager", { detail: { projectId: state.projectId } })));
   $("[data-autopilot-form]").addEventListener("change", () => {
     if (state.autopilotPlan) { state.autopilotPlan = null; closeAutopilotConfirm("Thiết lập Autopilot đã đổi; bấm Bắt đầu tự động để tạo kế hoạch mới."); }
@@ -1000,6 +1456,13 @@
     } finally { if (button.dataset.autopilotRequestEpoch === String(epoch)) { delete button.dataset.autopilotRequestEpoch; setBusy(button, false); updateAutopilotStartState(); } }
   });
   $$('[data-auto-confirm-close]').forEach((button) => button.addEventListener("click", () => closeAutopilotConfirm()));
+  $('[data-auto-confirm-change-model]')?.addEventListener("click", () => {
+    closeAutopilotConfirm();
+    const sel = $("[data-auto-media-selector]");
+    const modelSelect = $("[data-auto-media-model]");
+    if (sel) sel.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (modelSelect) setTimeout(() => modelSelect.focus(), 120);
+  });
   $("[data-auto-confirm-start]").addEventListener("click", async (event) => {
     const button = event.currentTarget, plan = state.autopilotPlan, status = $("[data-auto-confirm-status]"); if (!plan?.id || button.disabled) return;
     const projectId = state.projectId, epoch = state.projectSelectionEpoch, planId = plan.id, idempotencyKey = getAutopilotIntent(plan.id); button.dataset.autopilotRequestEpoch = String(epoch); setBusy(button, true, "Đang bắt đầu đúng một lần…");
@@ -1047,6 +1510,44 @@
     catch (error) { setStatus(status, error.message, "error"); } finally { setBusy(form, false); }
   });
 
+  $$("[data-studio-goal-chip]").forEach((chip) => chip.addEventListener("click", () => {
+    const select = $("[data-autopilot-form] select[name='goal']");
+    if (!select) return;
+    select.value = chip.dataset.studioGoalChip;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    renderStudioWorkspace();
+  }));
+  $$("[data-studio-ratio]").forEach((btn) => btn.addEventListener("click", () => {
+    $$("[data-studio-ratio]").forEach((item) => item.setAttribute("aria-pressed", String(item === btn)));
+  }));
+  $$("[data-studio-tab-btn]").forEach((btn) => btn.addEventListener("click", () => {
+    const tab = btn.dataset.studioTabBtn;
+    const host = $("[data-wc-autopilot]");
+    if (host) host.dataset.studioTab = tab;
+    $$("[data-studio-tab-btn]").forEach((item) => item.setAttribute("aria-selected", String(item === btn)));
+  }));
+  $$("[data-studio-nav]").forEach((btn) => btn.addEventListener("click", () => {
+    const target = btn.dataset.studioNav;
+    if (target === "projects") {
+      window.dispatchEvent(new CustomEvent("workflow:open-source-manager", { detail: { projectId: state.projectId } }));
+    } else if (target === "library") {
+      $(".wc-studio-assets")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (target === "settings") {
+      $("[data-wc-provider-open-top]")?.click();
+    }
+  }));
+  window.addEventListener("workflow:evg-handoffs", (event) => {
+    if (event.detail?.projectId !== state.projectId) return;
+    state.evgHandoffs = asArray(event.detail?.handoffs);
+    renderStudioWorkspace();
+  });
+  window.addEventListener("workflow:evg-imported", (event) => {
+    const projectId = event.detail?.projectId;
+    if (projectId) loadProjects(projectId);
+  });
+
   const initialProjectId = new URLSearchParams(location.search).get("projectId") || "";
+  renderVideoDurationBar();
+  loadModelPriceComparison();
   loadProjects(initialProjectId);
 })();

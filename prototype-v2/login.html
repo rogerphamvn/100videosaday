@@ -71,20 +71,20 @@
 
         <form id="auth-form" class="auth-form" data-login-form novalidate>
           <div class="field-group">
-            <label for="username">Tài khoản</label>
-            <div class="field-control field-control-fixed">
+            <label for="username">Tài khoản <span class="required-note">(bắt buộc)</span></label>
+            <div class="field-control">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg>
-              <input id="username" name="username" type="text" value="team" autocomplete="username" autocapitalize="none" spellcheck="false" readonly aria-describedby="username-help">
-              <span>Đã khóa</span>
+              <input id="username" name="username" type="text" value="" placeholder="Email Super Admin hoặc team" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus aria-describedby="username-help username-error">
             </div>
-            <small id="username-help">Tài khoản dùng chung cho đội ngũ nội bộ.</small>
+            <small id="username-help">Nhập email Super Admin hoặc tài khoản dùng chung <code>team</code>.</small>
+            <small class="field-error" id="username-error" data-field-error="username"></small>
           </div>
 
           <div class="field-group">
             <label for="password">Mật khẩu <span class="required-note">(bắt buộc)</span></label>
             <div class="field-control">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5V10Zm7 4v3"/></svg>
-              <input id="password" name="password" type="password" autocomplete="current-password" required autofocus aria-describedby="password-error">
+              <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="password-error">
               <button class="password-toggle" type="button" data-password-toggle="password" aria-controls="password" aria-pressed="false">Hiện</button>
             </div>
             <small class="field-error" id="password-error" data-field-error="password"></small>

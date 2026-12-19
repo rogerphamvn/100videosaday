@@ -298,4 +298,24 @@ for (const response of [login, session, changed, logout, oldPassword, newPasswor
   assert.match(response.headers.get('Cache-Control'), /no-store/u);
 }
 
-console.log('PASS: D1 bootstrap, PBKDF2 storage, streamed body cap, atomic concurrent rate limit, hashed 8h sessions and expiry, route protection including autopilot, scheduled autopilot export, password rotation, session invalidation and logout.');
+const superAdminEnv = {
+  ...createEnv(),
+  SUPER_ADMIN_USERNAME: 'admin@example.test',
+  SUPER_ADMIN_PASSWORD: 'SuperAdmin!Test9'
+};
+const badSuperLogin = await call('/api/auth/login', {
+  json: { username: 'admin@example.test', password: 'wrong-password' }
+}, superAdminEnv);
+assert.equal(badSuperLogin.status, 401, 'wrong super admin password must be rejected');
+const goodSuperLogin = await call('/api/auth/login', {
+  json: { username: 'Admin@Example.Test', password: 'SuperAdmin!Test9' }
+}, superAdminEnv);
+assert.equal(goodSuperLogin.status, 200, 'case-insensitive super admin email login must succeed');
+const superBody = await goodSuperLogin.json();
+assert.equal(superBody.authenticated, true);
+assert.equal(superBody.role, 'super_admin');
+const superCookie = cookieFrom(goodSuperLogin);
+assert.equal((await call('/api/auth/session', { cookie: superCookie }, superAdminEnv)).status, 200);
+assert.equal((await call('/workflow', { cookie: superCookie }, superAdminEnv)).status, 200);
+
+console.log('PASS: D1 bootstrap, PBKDF2 storage, streamed body cap, atomic concurrent rate limit, hashed 8h sessions and expiry, route protection including autopilot, scheduled autopilot export, password rotation, session invalidation, super admin secret login and logout.');

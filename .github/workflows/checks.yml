@@ -39,6 +39,18 @@ jobs:
           node --check prototype-v2/canvas-agent.js
           node --check prototype-v2/workflow.js
           node --check prototype-v2/workflow-canvas.js
+          node --check prototype-v2/rd-report-parser.js
+          node --check prototype-v2/evg-handoff-ui.js
+          node --check mcp/creative-hook-lab-mcp.mjs
+          node --check prototype-v2/studio-views.js
+          node --check prototype-v2/studio-guided.js
+          node --check prototype-v2/studio-nightlab.js
+          node --check prototype-v2/angle-radar.js
+          node --check prototype-v2/onboarding-guide.js
+          node --check prototype-v2/motion-stage.js
+          node --check prototype-v2/deliverables-export.js
+          node --check tools/evg-to-hooklab.mjs
+          node --check tools/test-media-api.mjs
       - name: Build isolated deployment and test access gate
         run: |
           node scripts/build-cloudflare.mjs
@@ -55,7 +67,13 @@ jobs:
           node scripts/test-provider-credentials.mjs
           node scripts/test-prompt-efficiency.mjs
           node scripts/test-media-runtime.mjs
+          node scripts/test-apimart-kie.mjs
           node scripts/test-media-budget.mjs
           node scripts/test-node-unification.cjs
           node scripts/test-autopilot-ui.cjs
           node scripts/test-autopilot.mjs
+          node scripts/test-evg-handoff.mjs
+          node scripts/test-rd-mcp-bridge.mjs
+          node scripts/test-deliverables-export.cjs
+          node scripts/test-rust-motion-engine.mjs
+          node scripts/test-angle-radar.mjs

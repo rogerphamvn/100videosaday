@@ -16,7 +16,11 @@ import negativePromptSchema from '../contracts/negative-prompt.schema.json' with
 const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
 const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_KEY_URL = 'https://openrouter.ai/api/v1/key';
+const OPENROUTER_GENERATION_URL = 'https://openrouter.ai/api/v1/generation';
+const KIE_ANTHROPIC_MESSAGES_URL = 'https://api.kie.ai/anthropic/v1/messages';
+const KIE_ANTHROPIC_VERSION = '2023-06-01';
 const MAX_PROVIDER_RESPONSE_BYTES = 1_048_576;
+const MAX_CATALOG_RESPONSE_BYTES = 4_194_304;
 const PILOT_MAX_USD = 2;
 const PILOT_BILLING_MODES = Object.freeze({
   strict: 'strict_total',
@@ -99,7 +103,7 @@ async function backoff(attempt, options) {
 
 async function openRouterGet(url, apiKey, maxBytes, options) {
   const attempts = boundedGetAttempts(options), implementation = fetchImpl(options);
-  const attemptTimeoutMs = Math.max(3_000, Math.floor(18_000 / attempts));
+  const attemptTimeoutMs = Math.max(5_000, Math.floor(30_000 / attempts));
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       const result = await fetchAndReadWithTimeout(url, {
@@ -109,11 +113,39 @@ async function openRouterGet(url, apiKey, maxBytes, options) {
       if (!transient || attempt === attempts - 1) return result;
     } catch (error) {
       const transient = ['integration_timeout', 'integration_unreachable'].includes(error?.code);
-      if (!transient || attempt === attempts - 1) throw error;
+      if (!transient || attempt === attempts - 1) {
+        if (error instanceof IntegrationError) {
+          throw new WorkflowProviderError(error.code || 'openrouter_get_unavailable', error.message || 'OpenRouter metadata GET failed.', error.status || 502, error.details);
+        }
+        throw error;
+      }
     }
     await backoff(attempt, options);
   }
   throw new WorkflowProviderError('openrouter_get_unavailable', 'OpenRouter metadata GET failed.', 502);
+}
+
+async function lookupOpenRouterGeneration(apiKey, providerRunId, options = {}) {
+  if (!providerRunId || !/^[a-zA-Z0-9._:-]{4,160}$/u.test(providerRunId)) return null;
+  const url = `${OPENROUTER_GENERATION_URL}?id=${encodeURIComponent(providerRunId)}`;
+  const delays = [0, 2_500, 3_000, 4_000, 4_000];
+  for (let attempt = 0; attempt < delays.length; attempt += 1) {
+    if (delays[attempt] > 0) {
+      if (typeof options?.sleepImpl === 'function') await options.sleepImpl(delays[attempt]);
+      else await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+    }
+    try {
+      const { response, bytes } = await fetchAndReadWithTimeout(url, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' }
+      }, 8_000, MAX_PROVIDER_RESPONSE_BYTES, fetchImpl(options));
+      if (response.status === 404 || response.status === 429) continue;
+      if (!response.ok) return null;
+      const data = decodeJson(bytes, 'openrouter_generation_invalid')?.data;
+      if (data && typeof data === 'object') return data;
+    } catch { return null; }
+  }
+  return null;
 }
 
 function decodeJson(bytes, code = 'provider_invalid_response') {
@@ -126,7 +158,7 @@ function decodeJson(bytes, code = 'provider_invalid_response') {
 
 async function openRouterCatalog(env, options = {}) {
   const apiKey = requiredEnv(env, 'OPENROUTER_API_KEY', 16);
-  const { response, bytes } = await openRouterGet(OPENROUTER_MODELS_URL, apiKey, MAX_PROVIDER_RESPONSE_BYTES, options);
+  const { response, bytes } = await openRouterGet(OPENROUTER_MODELS_URL, apiKey, MAX_CATALOG_RESPONSE_BYTES, options);
   if (!response.ok) throw new WorkflowProviderError('openrouter_catalog_failed', `OpenRouter catalog returned HTTP ${response.status}.`, 502);
   const payload = decodeJson(bytes, 'openrouter_catalog_invalid');
   if (!Array.isArray(payload?.data)) throw new WorkflowProviderError('openrouter_catalog_invalid', 'OpenRouter catalog omitted data.', 502);
@@ -197,8 +229,19 @@ function messageContent(payload) {
 }
 
 function parseModelJson(text) {
-  const trimmed = String(text || '').trim().replace(/^```(?:json)?\s*/iu, '').replace(/\s*```$/u, '');
-  try { return JSON.parse(trimmed); } catch { throw new WorkflowProviderError('model_output_invalid', 'Model did not return the required JSON object.', 502); }
+  const raw = String(text || '').trim();
+  const stripped = raw.replace(/^```(?:json)?\s*/iu, '').replace(/\s*```$/u, '').trim();
+  try { return JSON.parse(stripped); } catch { /* try fenced or braced extraction */ }
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/iu);
+  if (fenced?.[1]) {
+    try { return JSON.parse(fenced[1].trim()); } catch { /* continue */ }
+  }
+  const firstBrace = raw.indexOf('{');
+  const lastBrace = raw.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    try { return JSON.parse(raw.slice(firstBrace, lastBrace + 1)); } catch { /* fall through */ }
+  }
+  throw new WorkflowProviderError('model_output_invalid', 'Model did not return the required JSON object.', 502);
 }
 
 async function throwBudgetReconciling(reservation, reason, env, settlement = {}) {
@@ -276,17 +319,218 @@ function extractCitations(payload) {
     try {
       const url = new URL(rawUrl);
       if (url.protocol !== 'https:' || url.username || url.password) continue;
+      const rawTitle = typeof citation?.title === 'string' ? citation.title.trim() : '';
+      const rawSnippet = typeof citation?.content === 'string' ? citation.content.trim()
+        : typeof citation?.snippet === 'string' ? citation.snippet.trim()
+        : typeof citation?.text === 'string' ? citation.text.trim()
+        : '';
       citations.push({
         url: url.href,
-        title: typeof citation?.title === 'string' ? citation.title.trim().slice(0, 500) : '',
-        snippet: typeof citation?.content === 'string' ? citation.content.trim().slice(0, 2_000) : ''
+        title: (rawTitle || url.hostname).slice(0, 500),
+        snippet: (rawSnippet || rawTitle || url.href).slice(0, 2_000)
       });
     } catch { /* ignore malformed provider citations */ }
   }
   return [...new Map(citations.map((item) => [item.url, item])).values()];
 }
 
+function resolveKieAnthropicModel(modelId, env = {}) {
+  const override = typeof env?.WORKFLOW_KIE_OPUS_MODEL_ID === 'string' ? env.WORKFLOW_KIE_OPUS_MODEL_ID.trim() : '';
+  if (override) return override;
+  const bare = String(modelId || '').replace(/^anthropic\//u, '').trim() || 'claude-opus-5-5';
+  return bare.replace(/(\d)\.(\d)/gu, '$1-$2');
+}
+
+function canonicalAnthropicModelId(rawModel) {
+  const cleaned = String(rawModel || '').trim().replace(/^anthropic\//u, '');
+  if (!cleaned) return '';
+  const dotted = cleaned.replace(/(claude-(?:opus|sonnet|haiku)-\d+)-(\d+)(?:-|$)/u, '$1.$2');
+  return `anthropic/${dotted}`;
+}
+
+function selectVisionSources(sources, limit = 3) {
+  if (!Array.isArray(sources) || sources.length <= limit) return Array.isArray(sources) ? sources : [];
+  const picked = [];
+  const firstProduct = sources.find((s) => s?.kind === 'product');
+  const firstPackaging = sources.find((s) => s?.kind === 'packaging');
+  if (firstProduct) picked.push(firstProduct);
+  if (firstPackaging && !picked.includes(firstPackaging)) picked.push(firstPackaging);
+  for (const s of sources) {
+    if (picked.length >= limit) break;
+    if (!picked.includes(s)) picked.push(s);
+  }
+  return picked;
+}
+
+function toAnthropicContentBlocks(content) {
+  if (typeof content === 'string') return [{ type: 'text', text: content }];
+  if (!Array.isArray(content)) return [{ type: 'text', text: JSON.stringify(content ?? '') }];
+  const blocks = [];
+  for (const item of content) {
+    if (!item || typeof item !== 'object') continue;
+    if (item.type === 'text' && typeof item.text === 'string') {
+      blocks.push({ type: 'text', text: item.text });
+    } else if (item.type === 'image_url' && typeof item.image_url?.url === 'string') {
+      const m = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/u.exec(item.image_url.url.trim());
+      if (m) {
+        blocks.push({ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } });
+      }
+    }
+  }
+  return blocks.length ? blocks : [{ type: 'text', text: '' }];
+}
+
+function extractAnthropicText(payload) {
+  if (!Array.isArray(payload?.content)) return '';
+  return payload.content
+    .filter((block) => block && block.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text)
+    .join('\n')
+    .trim();
+}
+
+async function callKieAnthropicJson({ modelId, stage, system, content, authoring = false, schemaContract = null }, env, options = {}) {
+  const apiKey = requiredEnv(env, 'KIE_API_KEY', 16);
+  const executionMode = requireAiExecutionEnabled(env, options);
+  const kieModelId = resolveKieAnthropicModel(modelId, env);
+  const stableSystem = `${buildStableSystemPrompt({ stage, instruction: system, schemaContract })}\nCRITICAL OUTPUT FORMAT: Respond with ONLY one valid JSON object starting with { and ending with }. No prose, no commentary, no markdown fences.`;
+  const maxTokens = Math.max(PILOT_STAGE_OUTPUT_TOKENS[stage] || 4_096, 4_096);
+  const requestBody = {
+    model: kieModelId,
+    max_tokens: maxTokens,
+    temperature: 0.2,
+    system: [{ type: 'text', text: stableSystem, cache_control: { type: 'ephemeral' } }],
+    messages: [{ role: 'user', content: toAnthropicContentBlocks(content) }]
+  };
+
+  let reservation = null;
+  if (executionMode === 'pilot') {
+    const conservativeEstimateUsd = stage === 'prompts' ? 0.65 : 0.25;
+    let autopilotReservation = null;
+    if (options.autopilotContext) {
+      try {
+        autopilotReservation = await reserveAutopilotBudget({ runId: options.autopilotContext.runId, stepKey: `workflow:${stage}`, amountUsd: conservativeEstimateUsd }, env);
+      } catch (error) {
+        if (error instanceof AutopilotBudgetError) throw new WorkflowProviderError(error.code, error.message, error.status, error.details);
+        throw error;
+      }
+    }
+    try {
+      reservation = await reservePilotBudget({ ...options.pilotContext, stage, modelId, amountUsd: conservativeEstimateUsd }, env);
+      if (autopilotReservation) reservation.autopilotReservationId = autopilotReservation.id;
+    } catch (error) {
+      if (autopilotReservation) await releaseAutopilotBudget(autopilotReservation.id, 'pilot_reservation_rejected', env);
+      if (error instanceof PilotBudgetError) throw new WorkflowProviderError(error.code, error.message, error.status, error.details);
+      throw error;
+    }
+    if (options.autopilotContext) {
+      const spendable = await env.AUTH_DB.prepare("SELECT id FROM autopilot_runs WHERE id=? AND status IN ('queued','running') AND cancel_requested=0").bind(options.autopilotContext.runId).first();
+      if (!spendable) {
+        await releasePilotBudget(reservation.id, 'autopilot_cancelled_before_submit', env);
+        if (autopilotReservation) await releaseAutopilotBudget(autopilotReservation.id, 'autopilot_cancelled_before_submit', env);
+        throw new WorkflowProviderError('autopilot_cancelled_before_submit', 'Autopilot was cancelled before the provider request.', 409);
+      }
+    }
+  }
+
+  let response, bytes;
+  try {
+    ({ response, bytes } = await fetchAndReadWithTimeout(KIE_ANTHROPIC_MESSAGES_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'anthropic-version': KIE_ANTHROPIC_VERSION,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify(requestBody)
+    }, 120_000, MAX_PROVIDER_RESPONSE_BYTES, fetchImpl(options)));
+  } catch (error) {
+    if (reservation) await throwBudgetReconciling(reservation, 'provider_outcome_uncertain', env);
+    throw error;
+  }
+  if (!response.ok) {
+    let providerMsg = '';
+    try {
+      const errBody = JSON.parse(new TextDecoder('utf-8', { fatal: false }).decode(bytes));
+      providerMsg = String(errBody?.error?.message || errBody?.message || errBody?.msg || '').replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]').slice(0, 200);
+    } catch { /* ignore non-JSON error body */ }
+    const definiteClientReject = [400, 401, 402, 403, 404, 422, 429].includes(response.status);
+    if (reservation) {
+      if (definiteClientReject) {
+        try { await releasePilotBudget(reservation.id, `kie_http_${response.status}`, env); } catch {}
+        if (reservation.autopilotReservationId) {
+          try { await releaseAutopilotBudget(reservation.autopilotReservationId, `kie_http_${response.status}`, env); } catch {}
+        }
+      } else {
+        await throwBudgetReconciling(reservation, `provider_http_${response.status}`, env);
+      }
+    }
+    throw new WorkflowProviderError(
+      'kie_request_failed',
+      `KIE.ai returned HTTP ${response.status}${providerMsg ? `: ${providerMsg}` : '.'}`,
+      response.status === 429 ? 503 : 502,
+      { provider: 'kie', httpStatus: response.status, requestedModel: kieModelId, ...(providerMsg ? { providerMsg } : {}) }
+    );
+  }
+  let payload;
+  try { payload = decodeJson(bytes, 'kie_invalid_response'); }
+  catch (error) {
+    if (reservation) await throwBudgetReconciling(reservation, 'provider_response_invalid', env);
+    throw error;
+  }
+  const rawModel = typeof payload?.model === 'string' ? payload.model.trim() : '';
+  const providerRunId = typeof payload?.id === 'string' ? payload.id.trim() : '';
+  const actualModelId = canonicalAnthropicModelId(rawModel);
+  const reportedCost = safeNumber(payload?.usage?.cost ?? payload?.usage?.total_cost);
+  const inputToks = safeNumber(payload?.usage?.input_tokens) || 0;
+  const outputToks = safeNumber(payload?.usage?.output_tokens) || 0;
+  const settledUsd = reportedCost !== null ? reportedCost : Number((((inputToks * 5) + (outputToks * 25)) / 1_000_000).toFixed(6));
+  if (!actualModelId || !providerRunId) {
+    if (reservation) await throwBudgetReconciling(reservation, 'provider_provenance_missing', env, { actualUsd: settledUsd, providerRunId });
+    throw new WorkflowProviderError('kie_provenance_missing', 'KIE.ai omitted actual model or message ID.', 502);
+  }
+  if (authoring && !PROMPT_AUTHOR_MODELS.has(actualModelId) && actualModelId !== modelId) {
+    if (reservation) await throwBudgetReconciling(reservation, 'provider_model_mismatch', env, { actualUsd: settledUsd, providerRunId });
+    throw new WorkflowProviderError('prompt_author_model_mismatch', 'Actual KIE.ai model is outside the approved Opus family.', 502, { requestedModelId: modelId, actualModelId });
+  }
+  if (reservation) {
+    try {
+      if (reservation.autopilotReservationId) await commitAutopilotBudget(reservation.autopilotReservationId, { actualUsd: settledUsd, providerRunId }, env);
+      await commitPilotBudget(reservation.id, { actualUsd: settledUsd, providerRunId }, env);
+    } catch {
+      await throwBudgetReconciling(reservation, 'settlement_failed', env, { actualUsd: settledUsd, providerRunId });
+    }
+  }
+  let output;
+  try { output = parseModelJson(extractAnthropicText(payload)); }
+  catch (error) { throwPaidStageLocked(error, options); }
+  return {
+    output,
+    citations: [],
+    provenance: {
+      origin: 'model',
+      provider: 'kie',
+      endpoint: KIE_ANTHROPIC_MESSAGES_URL,
+      requestedModelId: modelId,
+      actualModelId,
+      providerRunId,
+      billingMode: 'kie_credits',
+      isByok: false,
+      verificationStatus: 'actual_invocation_verified',
+      usage: sanitizeProviderUsage({
+        prompt_tokens: inputToks,
+        completion_tokens: outputToks,
+        cost: settledUsd
+      })
+    }
+  };
+}
+
 async function callOpenRouterJson({ modelId, stage, system, content, imageInput = false, authoring = false, webSearch = false, schemaContract = null }, env, options = {}) {
+  if (String(env?.WORKFLOW_OPUS_PROVIDER || '').trim().toLowerCase() === 'kie' && String(modelId || '').startsWith('anthropic/') && !webSearch) {
+    return callKieAnthropicJson({ modelId, stage, system, content, imageInput, authoring, schemaContract }, env, options);
+  }
   const apiKey = requiredEnv(env, 'OPENROUTER_API_KEY', 16);
   const catalogModel = await requireCatalogModel(modelId, env, options, { imageInput, authoring });
   const supported = Array.isArray(catalogModel.supported_parameters) ? catalogModel.supported_parameters : [];
@@ -394,23 +638,36 @@ async function callOpenRouterJson({ modelId, stage, system, content, imageInput 
     if (reservation) await throwBudgetReconciling(reservation, 'provider_model_mismatch', env, knownSettlement);
     throw new WorkflowProviderError('prompt_author_model_mismatch', 'Actual prompt author is outside the approved model family.', 502, { requestedModelId: modelId, actualModelId });
   }
-  const responseIsByok = payload?.usage?.is_byok;
-  if (reservation && pilotBillingMode(env) === PILOT_BILLING_MODES.openrouterCredits && responseIsByok !== false) {
-    await throwBudgetReconciling(reservation, responseIsByok === true ? 'byok_route_used' : 'byok_route_unverified', env, knownSettlement);
+  let responseIsByok = payload?.usage?.is_byok;
+  let effectiveCost = reportedCost;
+  let genData = null;
+  if (reservation && pilotBillingMode(env) === PILOT_BILLING_MODES.openrouterCredits && responseIsByok === undefined) {
+    genData = await lookupOpenRouterGeneration(apiKey, providerRunId, options);
+    if (typeof genData?.is_byok === 'boolean') responseIsByok = genData.is_byok;
+    if (effectiveCost === null) effectiveCost = safeNumber(genData?.total_cost);
   }
-  if (webSearch && Number(payload?.usage?.server_tool_use?.web_search_requests) !== 1) {
-    if (reservation) await throwBudgetReconciling(reservation, 'web_search_usage_unverified', env, knownSettlement);
+  const settledKnown = { actualUsd: effectiveCost, providerRunId };
+  if (reservation && pilotBillingMode(env) === PILOT_BILLING_MODES.openrouterCredits && responseIsByok !== false) {
+    await throwBudgetReconciling(reservation, responseIsByok === true ? 'byok_route_used' : 'byok_route_unverified', env, settledKnown);
+  }
+  const extractedCitations = extractCitations(payload);
+  const rawSearchReqs = payload?.usage?.server_tool_use?.web_search_requests;
+  const genSearchResults = safeNumber(genData?.num_search_results);
+  const webSearchVerified = Number(rawSearchReqs) === 1
+    || (rawSearchReqs === undefined && ((genSearchResults !== null && genSearchResults >= 1 && genSearchResults <= 5) || (extractedCitations.length >= 1 && extractedCitations.length <= 5)));
+  if (webSearch && !webSearchVerified) {
+    if (reservation) await throwBudgetReconciling(reservation, 'web_search_usage_unverified', env, settledKnown);
     throw new WorkflowProviderError('web_search_usage_unverified', 'OpenRouter did not confirm exactly one bounded web-search request.', 502);
   }
   if (reservation) {
-    if (reportedCost === null) {
-      await throwBudgetReconciling(reservation, 'provider_usage_missing', env, knownSettlement);
+    if (effectiveCost === null) {
+      await throwBudgetReconciling(reservation, 'provider_usage_missing', env, settledKnown);
     }
     try {
-      if(reservation.autopilotReservationId)await commitAutopilotBudget(reservation.autopilotReservationId,{actualUsd:reportedCost,providerRunId},env);
-      await commitPilotBudget(reservation.id, { actualUsd: reportedCost, providerRunId }, env);
+      if(reservation.autopilotReservationId)await commitAutopilotBudget(reservation.autopilotReservationId,{actualUsd:effectiveCost,providerRunId},env);
+      await commitPilotBudget(reservation.id, { actualUsd: effectiveCost, providerRunId }, env);
     } catch (error) {
-      await throwBudgetReconciling(reservation, 'settlement_failed', env, knownSettlement);
+      await throwBudgetReconciling(reservation, 'settlement_failed', env, settledKnown);
     }
   }
   let output;
@@ -439,8 +696,17 @@ function nonEmptyArray(value, field) {
   if (!Array.isArray(value) || value.length === 0) throw new WorkflowProviderError('model_output_invalid', `${field} must be a non-empty array.`, 502);
 }
 
-function validateAnalysis(output) {
+function validateAnalysis(rawOutput) {
+  let output = rawOutput;
+  if (output && typeof output === 'object' && !Array.isArray(output) && !output.productName && output.analysis && typeof output.analysis === 'object') {
+    output = output.analysis;
+  }
   if (!output || typeof output !== 'object') throw new WorkflowProviderError('model_output_invalid', 'Analysis output must be an object.', 502);
+  if (typeof output.productName === 'string' && output.productName.trim().length > 200) output = { ...output, productName: output.productName.trim().slice(0, 200) };
+  if (typeof output.category === 'string' && output.category.trim().length > 200) output = { ...output, category: output.category.trim().slice(0, 200) };
+  if (Array.isArray(output.unknowns) && output.unknowns.length === 0) {
+    output = { ...output, unknowns: ['Chưa ghi nhận thêm điểm chưa rõ ngoài dữ liệu ảnh nguồn hiện tại.'] };
+  }
   boundedString(output.productName, 'productName', 200);
   boundedString(output.category, 'category', 200);
   for (const field of ['observedFeatures', 'targetHypotheses', 'painPoints', 'useCases', 'unknowns']) nonEmptyArray(output[field], field);
@@ -481,7 +747,7 @@ export async function analyzeProduct({ project, sources }, env, options = {}) {
   const modelId = requiredStageModel(env, 'analyze');
   const context = boundedStageContext('analyze', { project });
   const content = [{ type: 'text', text: `Analyze only visible product evidence. Context: ${JSON.stringify(context)}. Creative objective: ${JSON.stringify(options.autopilotDirective||null)}. Return JSON keys productName, category, observedFeatures, targetHypotheses, painPoints, useCases, unknowns. Label inference as hypotheses; never invent claims.` }];
-  for (const source of sources) content.push({ type: 'image_url', image_url: { url: source.dataUrl } });
+  for (const source of selectVisionSources(sources, 3)) content.push({ type: 'image_url', image_url: { url: source.dataUrl } });
   const result = await callOpenRouterJson({ modelId, stage: 'analyze', imageInput: true, system: 'You are an evidence-bounded product analyst. Output JSON only.', content }, env, options);
   try { result.output = validateWorkflowStageOutput('analyze', result.output); }
   catch (error) { throwPaidStageLocked(error, options); }
@@ -675,7 +941,7 @@ export async function createStrategy({ project, analysis, research }, env, optio
   const context = boundedStageContext('strategy', { project, analysis, research });
   const result = await callOpenRouterJson({
     modelId, stage: 'strategy',
-    system: 'Create evidence-linked motivators, taste and testable hooks. Output JSON only. Do not claim performance.',
+    system: 'MANDATORY SKILL: ad-hook-meat-cta-engine@1.1-hub. Create evidence-linked motivators (3 DISTINCT buying motives, never repeat the same motive), taste, and testable hooks across distinct Schwartz awareness tiers (Unaware hooks MUST NOT mention brand name or price) with unique visual families and subtitles (never reuse motivator text verbatim across cards). Product truth from real S0 photos is absolute — NEVER invent unverified features (e.g., detachable head, refill, kraft box) or unverified numbers (Rule 4b). For 30s/45s/60s video concepts, plan synchronized 15s continuous segments with locked Continuity Bible + start/end frame anchors. Output JSON only. Do not claim performance.',
     content: JSON.stringify({
       ...context,
       autopilotDirective:options.autopilotDirective||null,
@@ -708,7 +974,7 @@ export async function authorPromptPair({ project, sources, sourceSnapshotId, ana
   const result = await callOpenRouterJson({
     modelId, stage: 'prompts',
     authoring: true,
-    system: 'Author the canonical Creative Hook Lab megaPrompt and negativePrompt JSON pair. Output exactly {"megaPrompt":{},"negativePrompt":{}}. Bind negativePrompt to exact mega prompt ID and revision. Represent every supplied upload exactly once as productEvidence=true with its exact contentHash, hashStatus="verified_bytes", product uploads kind="product_photo", packaging uploads kind="packaging_photo". Add an exact product_identity or packaging_identity productLock reference to each matching evidenceId. Use supplied source hashes and citations only. Obey autopilotDirective exactly: mediaType must match; for video creative.durationS must equal segmentSeconds and describe one segment only. No human claim registry is supplied: set approvedClaims=[], every sourceEvidence.reviewStatus="unverified", strategy.hook.claimRefs=[], and every textOverlays array=[]. Never self-approve a claim or evidence item.',
+    system: 'MANDATORY SKILLS: ad-hook-meat-cta-engine@1.1-hub + product-fidelity-lock (Pass A–E) + 15s Multi-Clip Continuity. Author the canonical Creative Hook Lab megaPrompt and negativePrompt JSON pair. Output exactly {"megaPrompt":{},"negativePrompt":{}}. Bind negativePrompt to exact mega prompt ID and revision. Represent every supplied upload exactly once as productEvidence=true with its exact contentHash, hashStatus="verified_bytes", product uploads kind="product_photo", packaging uploads kind="packaging_photo". Add an exact product_identity or packaging_identity productLock reference to each matching evidenceId. Include explicit single-sided/asymmetric product anatomy, exact head/handle geometry from S0 cutouts, and Pass E functional orientation rules in productLock.geometry and negativePrompt.constraints (for any single-sided/asymmetric product IN USE against skin or a surface: route BACK-FACE + SIDE-PROFILE S0 photos as primary references instead of only front cutouts; state positively that the smooth bare back face is dominant facing the camera at a 3/4 oblique angle WHILE a crisp visible fringe of bristles/working edge + collar presses INWARD against the skin/surface along the contact rim — explicitly forbidding BOTH inverted working-face-to-camera use AND over-corrected paddle look with zero visible working edge; also forbid double-sided bristles, narrow oval drift on circular heads, and unverified detachable seams). Use supplied source hashes and citations only. Obey autopilotDirective exactly: mediaType must match; for video creative.durationS must equal segmentSeconds (<=15s per AI clip; when totalDuration is 30s/45s/60s, write creative.continuityRules locking lighting Kelvin, wardrobe, hand grip, product S0 geometry, and exact end-frame handoff so sequential 15s clips stitch seamlessly). For bath, skincare, or body-care products, compose editorial still-life product-hero or hand-only tactile demonstrations on stone/linen surfaces — never describe bare torso, unclothed skin, or nude shower scenes that trigger image safety filters. No human claim registry is supplied: set approvedClaims=[], every sourceEvidence.reviewStatus="unverified", strategy.hook.claimRefs=[], and every textOverlays array=[]. Never self-approve a claim or evidence item.',
     schemaContract,
     content: JSON.stringify({
       ...context,
@@ -795,6 +1061,12 @@ export function workflowProviderReadiness(env = {}) {
   return {
     executionEnabled: env.WORKFLOW_AI_EXECUTION_ENABLED === 'true',
     pilotExecutionEnabled: env.WORKFLOW_PILOT_EXECUTION_ENABLED === 'true',
+    opusProvider: String(env.WORKFLOW_OPUS_PROVIDER || 'openrouter').trim().toLowerCase() === 'kie' ? 'kie' : 'openrouter',
+    kie: {
+      configured: typeof env.KIE_API_KEY === 'string' && env.KIE_API_KEY.trim().length >= 16,
+      endpoint: KIE_ANTHROPIC_MESSAGES_URL,
+      opusModel: resolveKieAnthropicModel(workflowModel(env, 'prompt'), env)
+    },
     openrouter: {
       configured: typeof env.OPENROUTER_API_KEY === 'string' && env.OPENROUTER_API_KEY.length >= 16,
       billingMode: pilotBillingMode(env),

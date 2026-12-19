@@ -1,6 +1,14 @@
 import { handleProduction } from './production.mjs';
-import { handleWorkflow } from './workflow.mjs';
-import { handleMedia } from './media-runtime.mjs';
+import { handleWorkflow, putSource } from './workflow.mjs';
+import { handleMedia, handleMcpMedia } from './media-runtime.mjs';
+import { handleEvgHandoff } from './evg-handoff.mjs';
+import { handleAngleRadarApi } from './angle-radar-api.mjs';
+import { handleCloneBlueprints } from './clone-blueprint-api.mjs';
+import { handleBrandPerformancePlan } from './rnd-performance-api.mjs';
+import { handleGoldenPrompts } from './golden-prompt-api.mjs';
+import { handleEditedVideos } from './edited-video-api.mjs';
+import { advanceCloudPipelines, handleCloudPipeline } from './cloud-pipeline.mjs';
+import { handleAgentBridge } from './agent-bridge.mjs';
 import { advanceAutopilot, handleAutopilot } from './autopilot.mjs';
 import { preflightWorkflowProviders } from '../integrations/provider-preflight.mjs';
 import { ensureAiCachePolicy } from '../integrations/workflow-cache.mjs';
@@ -23,6 +31,7 @@ const PUBLIC_ASSETS = new Map([
   ['/login.html', '/login.html'],
   ['/auth.css', '/auth.css'],
   ['/auth.js', '/auth.js'],
+  ['/studio-fonts.css', '/studio-fonts.css'],
   ['/shared-shell.css', '/shared-shell.css'],
   ['/shared-shell.js', '/shared-shell.js']
 ]);
@@ -34,6 +43,25 @@ const PRIVATE_ASSETS = new Map([
   ['/workflow.js', '/workflow.js'],
   ['/workflow-canvas.js', '/workflow-canvas.js'],
   ['/workflow-canvas.css', '/workflow-canvas.css'],
+  ['/rd-report-parser.js', '/rd-report-parser.js'],
+  ['/evg-handoff-ui.js', '/evg-handoff-ui.js'],
+  ['/agent-bridge-ui.js', '/agent-bridge-ui.js'],
+  ['/studio-views.css', '/studio-views.css'],
+  ['/studio-views.js', '/studio-views.js'],
+  ['/studio-atelier.css', '/studio-atelier.css'],
+  ['/studio-guided.css', '/studio-guided.css'],
+  ['/studio-v4.css', '/studio-v4.css'],
+  ['/studio-guided.js', '/studio-guided.js'],
+  ['/studio-nightlab.css', '/studio-nightlab.css'],
+  ['/studio-nightlab.js', '/studio-nightlab.js'],
+  ['/angle-radar.css', '/angle-radar.css'],
+  ['/angle-radar.js', '/angle-radar.js'],
+  ['/winning-angles.json', '/winning-angles.json'],
+  ['/onboarding-guide.js', '/onboarding-guide.js'],
+  ['/motion-stage.js', '/motion-stage.js'],
+  ['/rust-motion-engine.wasm', '/rust-motion-engine.wasm'],
+  ['/deliverables-export.js', '/deliverables-export.js'],
+  ['/brand-performance-ui.js', '/brand-performance-ui.js'],
   ['/', '/index.html'],
   ['/index.html', '/index.html'],
   ['/styles.css', '/styles.css'],
@@ -57,7 +85,7 @@ const PRIVATE_ASSETS = new Map([
 
 const BASE_HEADERS = {
   'Cache-Control': 'private, no-store, max-age=0',
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
@@ -274,9 +302,15 @@ async function login(request, env) {
     return json({ error: 'too_many_attempts' }, 429, { 'Retry-After': String(LOGIN_WINDOW_SECONDS) });
   }
 
-  const validUsername = await constantTimeEqual(username, credential.username);
-  const validPassword = await verifyPassword(password, credential);
-  if (!validUsername || !validPassword) {
+  const normalizedUser = username.trim().toLowerCase();
+  const validTeam = (await constantTimeEqual(username.trim(), credential.username))
+    && (await verifyPassword(password, credential));
+  const superAdminEmail = typeof env.SUPER_ADMIN_USERNAME === 'string' ? env.SUPER_ADMIN_USERNAME.trim().toLowerCase() : '';
+  const superAdminPass = typeof env.SUPER_ADMIN_PASSWORD === 'string' ? env.SUPER_ADMIN_PASSWORD : '';
+  const validSuperAdmin = Boolean(superAdminEmail && superAdminPass.length >= 8)
+    && (await constantTimeEqual(normalizedUser, superAdminEmail))
+    && (await constantTimeEqual(password, superAdminPass));
+  if (!validTeam && !validSuperAdmin) {
     return json({ error: 'invalid_credentials' }, 401);
   }
 
@@ -294,7 +328,12 @@ async function login(request, env) {
      VALUES (?, ?, ?, ?, NULL)`
   ).bind(tokenHash, Number(credential.credential_version), createdAt, expiresAt).run();
   return json(
-    { authenticated: true, username: credential.username, expiresAt },
+    {
+      authenticated: true,
+      username: validSuperAdmin ? env.SUPER_ADMIN_USERNAME.trim() : credential.username,
+      role: validSuperAdmin ? 'super_admin' : 'team',
+      expiresAt
+    },
     200,
     { 'Set-Cookie': sessionCookie(token) }
   );
@@ -371,7 +410,99 @@ async function logout(request, env, session) {
   return json({ authenticated: false }, 200, { 'Set-Cookie': clearSessionCookie() });
 }
 
+async function authenticateIntegrationRequest(request, env) {
+  const authHeader = request.headers.get('Authorization') || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const expectedEvgToken = String(env.EVG_TOKEN || '').trim();
+    if (!expectedEvgToken) return { error: json({ error: 'evg_integration_not_configured' }, 503) };
+    const providedToken = authHeader.slice(7).trim();
+    if (!providedToken || !await constantTimeEqual(providedToken, expectedEvgToken)) {
+      return { error: json({ error: 'unauthorized' }, 401) };
+    }
+    return { authMode: 'api_token' };
+  }
+  if (request.method === 'POST' && !assertSameOrigin(request)) {
+    return { error: json({ error: 'origin_forbidden' }, 403) };
+  }
+  const integrationSession = await authenticate(request, env);
+  if (!integrationSession) return { error: json({ error: 'authentication_required' }, 401) };
+  return { authMode: 'session_ui' };
+}
+
+function applyBaseHeaders(response) {
+  const secured = new Response(response.body, response);
+  for (const [key, value] of Object.entries(BASE_HEADERS)) secured.headers.set(key, value);
+  return secured;
+}
+
 async function handleApi(request, env, pathname) {
+  if (pathname === '/api/integrations/evg/handoff' || pathname.startsWith('/api/integrations/evg/handoff/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleEvgHandoff(request, env, auth.authMode));
+  }
+
+  if (pathname === '/api/integrations/angle-radar') {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleAngleRadarApi(request, env, auth.authMode));
+  }
+
+  if (pathname === '/api/integrations/agent-bridge' || pathname.startsWith('/api/integrations/agent-bridge/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleAgentBridge(request, env, auth.authMode, pathname));
+  }
+  if (pathname === '/api/integrations/mcp/sources') {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+    const parsed = await readJson(request, 1_048_576);
+    if (parsed.error) return parsed.error;
+    try {
+      const source = await putSource({
+        projectId: parsed.value.projectId || parsed.value.project_id,
+        kind: parsed.value.kind || 'product',
+        filename: parsed.value.filename,
+        dataUrl: parsed.value.dataUrl || parsed.value.data_url
+      }, env);
+      return json({ ok: true, source }, 201);
+    } catch (error) {
+      return json({ error: error.code || 'source_upload_failed', message: error.message || 'Source upload failed.' }, error.status || 400);
+    }
+  }
+  if (pathname === '/api/integrations/mcp/clone-blueprints' || pathname.startsWith('/api/integrations/mcp/clone-blueprints/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleCloneBlueprints(request, env, auth.authMode, pathname));
+  }
+  if (pathname === '/api/integrations/mcp/brand-plan' || pathname.startsWith('/api/integrations/mcp/brand-plan/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleBrandPerformancePlan(request, env, auth.authMode, pathname));
+  }
+  if (pathname === '/api/integrations/mcp/golden-prompts' || pathname.startsWith('/api/integrations/mcp/golden-prompts/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleGoldenPrompts(request, env, auth.authMode, pathname));
+  }
+  if (pathname === '/api/integrations/mcp/cloud-pipeline' || pathname.startsWith('/api/integrations/mcp/cloud-pipeline/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleCloudPipeline(request, env, auth.authMode, pathname));
+  }
+  if (pathname === '/api/integrations/mcp/edited-videos' || pathname.startsWith('/api/integrations/mcp/edited-videos/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleEditedVideos(request, env, auth.authMode, pathname));
+  }
+  if (pathname === '/api/integrations/mcp/projects' || pathname === '/api/integrations/mcp/concept-pack' || pathname === '/api/integrations/mcp/media' || pathname.startsWith('/api/integrations/mcp/media/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    const runtimeEnv = { ...env, resolveMediaCredentials: (provider) => withProviderCredentials(env, [provider]) };
+    return applyBaseHeaders(await handleMcpMedia(request, runtimeEnv));
+  }
+
   if (request.method === 'POST' && !assertSameOrigin(request)) {
     return json({ error: 'origin_forbidden' }, 403);
   }
@@ -414,7 +545,7 @@ async function handleApi(request, env, pathname) {
         if (projectId && nodeId) provider = (await env.AUTH_DB.prepare('SELECT provider FROM media_node_settings WHERE project_id=? AND node_id=?').bind(projectId, nodeId).first())?.provider || null;
       }
       try {
-        env = await withProviderCredentials(env, [...new Set(['openrouter', provider].filter(Boolean))]);
+        env = await withProviderCredentials(env, [...new Set(['openrouter', 'kie', provider].filter(Boolean))]);
         if (projectId) env = await withProjectModels(env, projectId);
       } catch (error) { return json({ error: error.code || 'credential_store_unavailable' }, error.status || 503); }
     }
@@ -425,7 +556,7 @@ async function handleApi(request, env, pathname) {
   }
   if (pathname.startsWith('/api/media/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
-    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    if (!['GET', 'HEAD', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
     const runtimeEnv = { ...env, resolveMediaCredentials: (provider) => withProviderCredentials(env, [provider]) };
     const response = await handleMedia(request, runtimeEnv);
     const protectedResponse = new Response(response.body, response);
@@ -478,28 +609,48 @@ async function handleApi(request, env, pathname) {
       } catch { return json({ error: 'preflight_policy_unavailable' }, 503); }
     }
     try {
-      env = await withProviderCredentials(env, ['openrouter']);
+      env = await withProviderCredentials(env, ['openrouter', 'kie']);
       if(parsed.value.projectId) env=await withProjectModels(env,parsed.value.projectId);
       const result = await preflightWorkflowProviders(env, { maxGetAttempts });
       const metadata = await credentialMetadata(env);
-      for (const provider of ['fal','replicate']) {
+      for (const provider of ['apimart','kie','fal','replicate']) {
         if (metadata.providers.find(item=>item.provider===provider)?.configured) result[provider] = {status:'configured_unverified'};
       }
       return json(result);
     }
     catch { return json({ error: 'preflight_unavailable' }, 503); }
   }
+  if (pathname === '/api/brand-plan' || pathname.startsWith('/api/brand-plan/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleBrandPerformancePlan(request, env, 'session_ui', pathname));
+  }
+  if (pathname === '/api/golden-prompts' || pathname.startsWith('/api/golden-prompts/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleGoldenPrompts(request, env, 'session_ui', pathname));
+  }
+  if (pathname === '/api/cloud-pipeline' || pathname.startsWith('/api/cloud-pipeline/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleCloudPipeline(request, env, 'session_ui', pathname));
+  }
+  if (pathname === '/api/edited-videos' || pathname.startsWith('/api/edited-videos/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'HEAD', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleEditedVideos(request, env, 'session_ui', pathname));
+  }
   if (pathname === '/api/workflow' || pathname.startsWith('/api/workflow/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
     if (!['GET','POST'].includes(request.method)) return json({error:'method_not_allowed'},405);
     let forwarded = request;
     let modelProjectId = new URL(request.url).searchParams.get('projectId');
-    let credentialProviders = ['openrouter'];
+    let credentialProviders = ['openrouter', 'kie'];
     if (request.method === 'POST') {
       const parsed = await readJson(request, 1_572_864);
       if (parsed.error) return parsed.error;
       modelProjectId=parsed.value?.projectId;
-      if(parsed.value?.action==='media.queue' && ['fal','replicate'].includes(parsed.value.provider)) credentialProviders.push(parsed.value.provider);
+      if(parsed.value?.action==='media.queue' && ['apimart','kie','fal','replicate'].includes(parsed.value.provider)) credentialProviders.push(parsed.value.provider);
       const headers = new Headers(request.headers); headers.delete('Content-Length');
       forwarded = new Request(request.url, {method:'POST',headers,body:JSON.stringify(parsed.value)});
     }
@@ -587,7 +738,8 @@ async function handleRequest(request, env) {
   if (!['GET', 'HEAD'].includes(request.method)) return text('Method not allowed', 405, { Allow: 'GET, HEAD' });
   if (!env.ASSETS) return text('Static assets are not configured.', 503);
 
-  const publicAsset = PUBLIC_ASSETS.get(pathname);
+  const publicFont = /^\/fonts\/[0-9a-f]{10}\.woff2$/u.test(pathname) ? pathname : null;
+  const publicAsset = PUBLIC_ASSETS.get(pathname) || publicFont;
   if (publicAsset) {
     if ((pathname === '/login' || pathname === '/login.html') && await authenticate(request, env)) {
       return new Response(null, { status: 302, headers: responseHeaders({ Location: '/' }) });
@@ -595,7 +747,8 @@ async function handleRequest(request, env) {
     return assetResponse(request, env, publicAsset);
   }
 
-  const privateAsset = PRIVATE_ASSETS.get(pathname);
+  const angleThumb = /^\/angle-media\/(?:\d{10,25}\.jpg|(?:dy|ig|fb)_[A-Za-z0-9_-]{4,48}\.(?:jpg|jpeg|webp|png|avif))$/u.test(pathname) ? pathname : null;
+  const privateAsset = PRIVATE_ASSETS.get(pathname) || angleThumb;
   if (!privateAsset) return text('Not found', 404);
   const session = await authenticate(request, env);
   if (!session) {
@@ -634,6 +787,12 @@ export default {
     }
   },
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(advanceAutopilot(env));
+    ctx.waitUntil((async () => {
+      const autopilotResult = await advanceAutopilot(env);
+      if (String(env.WORKFLOW_AUTOPILOT_ENABLED ?? '').trim().toLowerCase() !== 'false') {
+        await advanceCloudPipelines(env).catch(() => {});
+      }
+      return autopilotResult;
+    })());
   }
 };

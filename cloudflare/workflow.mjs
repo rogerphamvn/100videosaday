@@ -148,6 +148,30 @@ function mediaJobDto(row) {
   return { id: row.id, projectId: row.project_id, draftId: row.draft_id, provider: row.provider, mediaType: row.media_type, modelId: row.model_id, status: row.status, executionBudgetUsd: Number(row.execution_budget_usd), request: parseJson(row.request_json), providerJobId: row.provider_job_id, response: parseJson(row.response_json), blockedReason: row.blocked_reason, createdAt: Number(row.created_at), updatedAt: Number(row.updated_at) };
 }
 
+function runtimeMediaJobDto(row) {
+  const result = parseJson(row.result_json, {}) || {};
+  const count = (result.inline?.length || 0) + (result.urls?.length || 0) + (result.openrouterContent ? 1 : 0);
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    nodeId: row.node_id,
+    draftId: row.draft_id,
+    provider: row.provider,
+    mediaType: row.media_type,
+    modelId: row.model_id,
+    status: row.status,
+    reservedUsd: Number(row.reserved_microusd) / 1e6,
+    actualUsd: row.actual_microusd == null ? null : Number(row.actual_microusd) / 1e6,
+    executionBudgetUsd: Number(row.reserved_microusd) / 1e6,
+    providerJobId: row.provider_job_id || null,
+    holdReason: row.hold_reason || null,
+    blockedReason: row.hold_reason || null,
+    assets: Array.from({ length: count }, (_, index) => `/api/media/assets/${encodeURIComponent(row.id)}/${index}`),
+    createdAt: Number(row.created_at),
+    updatedAt: Number(row.updated_at)
+  };
+}
+
 function measurementDto(row) {
   return { id: row.id, projectId: row.project_id, draftId: row.draft_id, metric: row.metric, value: Number(row.value), unit: row.unit, evidenceRef: row.evidence_ref, observedAt: row.observed_at, createdAt: Number(row.created_at) };
 }
@@ -163,27 +187,36 @@ function cloneDto(row) {
 export async function workflowSnapshot(env, projectId) {
   const project = await projectRow(env, projectId);
   const workflow = await ensureWorkflowProject(env, projectId);
-  const [sourceRows, runRows, stageRows, draftRows, mediaRows, measurementRows, winnerRows, cloneRows, pilotBudget, aiCache] = await Promise.all([
+  const [sourceRows, runRows, stageRows, draftRows, mediaRows, runtimeMediaRows, measurementRows, winnerRows, cloneRows, pilotBudget, aiCache] = await Promise.all([
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_sources WHERE project_id = ? ORDER BY created_at, id').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_runs WHERE project_id = ? ORDER BY created_at DESC').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_stage_outputs WHERE project_id = ? ORDER BY created_at, stage').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_drafts WHERE project_id = ? ORDER BY updated_at DESC').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_media_jobs WHERE project_id = ? ORDER BY created_at DESC').bind(projectId)),
+    rows(env.AUTH_DB.prepare('SELECT * FROM media_runtime_jobs WHERE project_id = ? ORDER BY created_at DESC LIMIT 100').bind(projectId)).catch(() => []),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_measurements WHERE project_id = ? ORDER BY created_at DESC').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_winners WHERE project_id = ? ORDER BY created_at DESC').bind(projectId)),
     rows(env.AUTH_DB.prepare('SELECT * FROM workflow_clones WHERE project_id = ? ORDER BY created_at DESC').bind(projectId)),
     pilotBudgetSnapshot(env),
     aiCacheSnapshot(env, projectId)
   ]);
+  const mediaJobMap = new Map();
+  for (const row of mediaRows) mediaJobMap.set(row.id, mediaJobDto(row));
+  for (const row of runtimeMediaRows) mediaJobMap.set(row.id, runtimeMediaJobDto(row));
+  const mergedMediaJobs = [...mediaJobMap.values()].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+  const ahmcRow = await env.AUTH_DB.prepare('SELECT id, pack_json, gate_json, gate_pass, created_at FROM ahmc_concept_packs WHERE project_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1').bind(projectId).first().catch(() => null);
+  const ahmcFirst = ahmcRow ? await env.AUTH_DB.prepare('SELECT MIN(created_at) AS first_created_at FROM ahmc_concept_packs WHERE project_id = ? AND gate_pass = 1').bind(projectId).first().catch(() => null) : null;
+  const ahmcPack = ahmcRow ? { id: ahmcRow.id, createdAt: Number(ahmcRow.created_at), firstCreatedAt: Number(ahmcFirst?.first_created_at || ahmcRow.created_at), gatePass: Number(ahmcRow.gate_pass) === 1, gate: parseJson(ahmcRow.gate_json, {}), pack: parseJson(ahmcRow.pack_json, {}) } : null;
   return {
     project: projectDto(project),
     workflow: { status: workflow.status, sourceRevision: Number(workflow.source_revision), activeRunId: workflow.active_run_id },
     sources: sourceRows.map(sourceDto),
     runs: runRows.map(runDto),
     activeRun: runDto(runRows.find((item) => item.id === workflow.active_run_id)),
-    stages: stageRows.map(stageDto), drafts: draftRows.map(draftDto), mediaJobs: mediaRows.map(mediaJobDto),
+    stages: stageRows.map(stageDto), drafts: draftRows.map(draftDto), mediaJobs: mergedMediaJobs,
     measurements: measurementRows.map(measurementDto), winners: winnerRows.map(winnerDto), clones: cloneRows.map(cloneDto),
     providerReadiness: workflowProviderReadiness(env),
+    ahmcPack,
     pilotBudget,
     aiCache,
     limits: { requestBytes: MAX_REQUEST_BYTES, sourceBytes: MAX_SOURCE_BYTES, sourceCount: MAX_SOURCE_COUNT, draftPayloadBytes: MAX_PAYLOAD_BYTES }
@@ -216,7 +249,7 @@ async function stageCacheFingerprint(stage, context, env, sourceSnapshot) {
     pilotBillingMode: String(env.WORKFLOW_PILOT_BILLING_MODE || 'strict_total'),
     researchProvider: String(env.WORKFLOW_RESEARCH_PROVIDER || 'JEV').toUpperCase(),
     project: projectCacheFacts(context.project),
-    autopilotDirective: context.autopilotDirective||null
+    autopilotDirective: stage === 'prompts' ? (context.autopilotDirective || null) : null
   };
   if (stage === 'analyze') common.input = { sources };
   if (stage === 'research') common.input = { analysis: context.analyze };
@@ -370,8 +403,8 @@ async function putSource(input, env) {
   await ensureWorkflowProject(env, projectId);
   if (!['product', 'packaging'].includes(input.kind)) throw new WorkflowError('validation_failed', 'kind must be product or packaging.', 400, { field: 'kind' });
   const usedSlots = new Set((await rows(env.AUTH_DB.prepare('SELECT source_slot FROM workflow_sources WHERE project_id = ?').bind(projectId))).map((row) => Number(row.source_slot)));
-  const sourceSlot = [1, 2, 3, 4].find((slot) => !usedSlots.has(slot));
-  if (!sourceSlot) throw new WorkflowError('source_limit_reached', 'A project can contain at most four source images.', 409);
+  const sourceSlot = Array.from({ length: 20 }, (_, i) => i + 1).find((slot) => !usedSlots.has(slot));
+  if (!sourceSlot) throw new WorkflowError('source_limit_reached', 'A project can contain at most twenty source images.', 409);
   const parsed = await parseSource(input);
   const source = { id: id('src'), projectId, kind: input.kind, filename: input.filename ? requiredText(input.filename, 'filename', 120) : null, ...parsed, dataUrl: input.dataUrl, createdAt: now() };
   try {
@@ -477,9 +510,11 @@ async function validateCreativePayload(payload, env, projectId) {
   validatePromptContext(parseJson(promptDraft.payload_json), projectId, await currentSourceSnapshot(env, projectId));
   if (artifact.origin === 'provider_output') {
     const mediaJobId = requiredId(payload.mediaJobId, 'mediaJobId');
-    const job = await env.AUTH_DB.prepare("SELECT id FROM workflow_media_jobs WHERE id = ? AND project_id = ? AND draft_id = ? AND status = 'complete'")
+    const legacyJob = await env.AUTH_DB.prepare("SELECT id FROM workflow_media_jobs WHERE id = ? AND project_id = ? AND draft_id = ? AND status = 'complete'")
       .bind(mediaJobId, projectId, promptDraftId).first();
-    if (!job) throw new WorkflowError('completed_media_required', 'Provider creative requires a completed same-project media job.', 409);
+    const runtimeJob = legacyJob || await env.AUTH_DB.prepare("SELECT id FROM media_runtime_jobs WHERE id = ? AND project_id = ? AND draft_id = ? AND status = 'complete'")
+      .bind(mediaJobId, projectId, promptDraftId).first().catch(() => null);
+    if (!runtimeJob) throw new WorkflowError('completed_media_required', 'Provider creative requires a completed same-project media job.', 409);
   }
   return { promptDraftId, artifact };
 }
@@ -734,8 +769,10 @@ export async function executeWorkflowRun(env, projectId, options = {}) {
       stages = await stageMap(env, run.id, projectId);
       advancedStages+=1;
     } catch (error) {
+      const safeCode = error?.code && /^[a-z0-9_]{3,64}$/u.test(String(error.code)) ? String(error.code) : 'workflow_stage_failed';
+      const safeMsg = String(error?.message || 'Workflow stage failed.').replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]').slice(0, 220);
       const normalized = error instanceof WorkflowError || error instanceof WorkflowProviderError
-        ? error : new WorkflowError('workflow_stage_failed', 'Workflow stage failed.', 502);
+        ? error : new WorkflowError(safeCode, safeMsg || 'Workflow stage failed.', Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : 502, error?.details);
       const state = normalized.status === 503 || normalized.status === 409 ? 'blocked' : 'failed';
       const blockedProvenance = normalized.code === 'research_pending' ? { jev: normalized.details } : {};
       await upsertStage(env, { runId: run.id, projectId, stage, status: state, origin: 'model', provenance: blockedProvenance, blockedReason: normalized.code, error: { code: normalized.code, message: normalized.message, details: normalized.details } });
@@ -979,6 +1016,7 @@ export async function handleWorkflow(request, env) {
   }
 }
 
+export { putSource, deleteSource };
 export const workflowInternals = {
   MAX_REQUEST_BYTES, MAX_SOURCE_BYTES, MAX_SOURCE_COUNT, MAX_SOURCE_EDGE_PX, MAX_PAYLOAD_BYTES, STAGES,
   imageDimensions, parseSource, putSource, deleteSource, putDraft, importStage, queueMedia,

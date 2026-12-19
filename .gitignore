@@ -1,4 +1,5 @@
 node_modules/
+rust-motion-engine/target/
 .verify-deps/
 .verify-out/
 .venv/
@@ -26,5 +27,8 @@ scripts/register-hub-*.cjs
 # Duplicate bundles and local logs
 *.zip
 *.log
+_mẫu content calendar_*/
+_Master_framework_validate/
+HANDOFF-ANTIGRAVITY.md
 Thumbs.db
 .DS_Store

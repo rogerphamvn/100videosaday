@@ -1,0 +1,7 @@
+# ~/.codex/config.toml  (Windows: %USERPROFILE%\.codex\config.toml)
+[mcp_servers.angle-radar]
+command = "python3"
+args = ["/opt/angle-radar/server.py"]
+env = { ANGLE_RADAR_HOME = "/opt/angle-radar/data", ANGLE_RADAR_PUBLISH_DIR = "/opt/evg-mkt-os/public" }
+startup_timeout_sec = 20
+tool_timeout_sec = 1200

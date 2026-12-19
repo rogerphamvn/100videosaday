@@ -10,6 +10,8 @@ const { parseCommand, normalize, durationSegmentCount, videoEdgeList } = globalT
 assert.equal(normalize("Đổi Provider SANG FAL.AI"), "doi provider sang fal.ai", "Vietnamese đ must normalize for bounded command matching");
 
 assert.deepEqual(parseCommand("đổi provider sang fal.ai").action, { type: "SET_PROVIDER", value: "fal" });
+assert.deepEqual(parseCommand("đổi provider sang apimart").action, { type: "SET_PROVIDER", value: "apimart" });
+assert.deepEqual(parseCommand("provider kie.ai").action, { type: "SET_PROVIDER", value: "kie" });
 assert.deepEqual(parseCommand("provider openrouter").action, { type: "SET_PROVIDER", value: "openrouter" });
 assert.deepEqual(parseCommand("chọn provider replicate").action, { type: "SET_PROVIDER", value: "replicate" });
 assert.deepEqual(parseCommand("video60giây").action, { type: "OPEN_VIDEO_DURATION", value: 60 });
@@ -45,9 +47,9 @@ assert.match(workflowSource, /BYOK phải được xác minh trên từng respon
 assert.match(source, /function openDetailsForSelection\(\) \{\s*if \(selectedMediaType\(\)\) syncMediaForm\(selectedMediaType\(\)\);/, "media selection must sync to the detailed form before opening it");
 
 const passwordFields = [...html.matchAll(/<input type="password" name="apiKey"[^>]*>/g)].map((match) => match[0]);
-assert.equal(passwordFields.length, 3, "OpenRouter, fal and Replicate must each use a password field");
+assert.equal(passwordFields.length, 5, "OpenRouter, APIMart, KIE.ai, fal and Replicate must each use a password field");
 assert.equal(passwordFields.every((field) => !/\svalue=/.test(field)), true, "credential fields must never render a stored value");
-for (const provider of ["openrouter", "fal", "replicate"]) assert.match(html, new RegExp(`data-wc-provider-form="${provider}"`));
+for (const provider of ["openrouter", "apimart", "kie", "fal", "replicate"]) assert.match(html, new RegExp(`data-wc-provider-form="${provider}"`));
 assert.match(html, /data-wc-provider-open-top[^>]*>[\s\S]*?Thiết lập chạy<\/button>/, "top bar must expose setup as text, not an icon-only control");
 assert.match(html, /id="provider-connections-title">Thiết lập chạy<\/h2>/, "setup dialog must use the same discoverable title as its top-bar entry point");
 assert.match(html, /data-wc-provider-preflight-action[^>]*>Kiểm tra kết nối<\/button>/, "setup dialog must expose the shared preflight action at its bottom edge");

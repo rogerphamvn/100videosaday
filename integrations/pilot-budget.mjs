@@ -71,7 +71,7 @@ export async function commitPilotBudget(reservationId, { actualUsd, providerRunI
     SET status = 'committed', actual_microusd = ?, provider_run_id = ?, hold_reason = NULL, updated_at = ?
     WHERE id = ? AND status = 'reserved'`)
     .bind(actualMicrousd, String(providerRunId || '').slice(0, 200) || null, timestamp, reservationId).run();
-  if (Number(result?.meta?.changes || 0) !== 1) {
+  if (Number(result?.meta?.changes || 0) < 1) {
     throw new PilotBudgetError('pilot_budget_settlement_conflict', 'Pilot budget settlement did not match an open reservation.', 503);
   }
 }
@@ -90,7 +90,7 @@ export async function holdPilotBudget(reservationId, reason, settlement = {}, en
       provider_run_id = COALESCE(?, provider_run_id), hold_reason = ?, updated_at = ?
     WHERE id = ? AND status = 'reserved'`)
     .bind(actualMicrousd, providerRunId, String(reason || 'provider_outcome_uncertain').slice(0, 80), timestamp, reservationId).run();
-  if (Number(result?.meta?.changes || 0) !== 1) {
+  if (Number(result?.meta?.changes || 0) < 1) {
     throw new PilotBudgetError('pilot_budget_settlement_conflict', 'Pilot budget hold did not match an open reservation.', 503);
   }
 }
@@ -101,7 +101,7 @@ export async function releasePilotBudget(reservationId, reason, env) {
   void reason;
   const result = await db(env).prepare("DELETE FROM workflow_ai_budget_reservations WHERE id = ? AND status = 'reserved'")
     .bind(reservationId).run();
-  if (Number(result?.meta?.changes || 0) !== 1) {
+  if (Number(result?.meta?.changes || 0) < 1) {
     throw new PilotBudgetError('pilot_budget_settlement_conflict', 'Pilot budget release did not match an open reservation.', 503);
   }
 }

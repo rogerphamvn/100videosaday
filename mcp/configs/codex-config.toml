@@ -1,0 +1,15 @@
+# Thêm khối dưới đây vào ~/.codex/config.toml (Windows: %USERPROFILE%\.codex\config.toml)
+
+[mcp_servers.creative-hook-lab]
+command = "node"
+args = ["D:/_CLAUDE_CODEX_Anti/nhân bản video_creative hook/mcp/creative-hook-lab-mcp.mjs"]
+env = { HOOKLAB_BASE_URL = "https://100videosaday.happy-candlevn.workers.dev", EVG_TOKEN = "<EVG_TOKEN_TU_WRANGLER_SECRET>" }
+startup_timeout_sec = 20
+tool_timeout_sec = 120
+
+[mcp_servers.angle-radar]
+command = "python"
+args = ["D:/_CLAUDE_CODEX_Anti/nhân bản video_creative hook/mcp/angle-radar/server.py"]
+env = { PYTHONUTF8 = "1", ANGLE_RADAR_HOME = "C:/Users/admin/.angle-radar", ANGLE_RADAR_PUBLISH_DIR = "D:/_CLAUDE_CODEX_Anti/nhân bản video_creative hook/prototype-v2", HOOKLAB_BASE_URL = "https://100videosaday.happy-candlevn.workers.dev", EVG_TOKEN = "<EVG_TOKEN_TU_WRANGLER_SECRET>" }
+startup_timeout_sec = 20
+tool_timeout_sec = 1200

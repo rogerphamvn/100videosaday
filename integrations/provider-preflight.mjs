@@ -78,6 +78,7 @@ export async function preflightWorkflowProviders(env = {}, options = {}) {
   const result = {
     executionEnabled: env.WORKFLOW_AI_EXECUTION_ENABLED === 'true',
     pilotExecutionEnabled: env.WORKFLOW_PILOT_EXECUTION_ENABLED === 'true',
+    opusProvider: String(env.WORKFLOW_OPUS_PROVIDER || 'openrouter').trim().toLowerCase() === 'kie' ? 'kie' : 'openrouter',
     researchProvider: String(env.WORKFLOW_RESEARCH_PROVIDER || 'JEV').toUpperCase(),
     openrouter: {
       status: 'not_configured',
@@ -98,6 +99,8 @@ export async function preflightWorkflowProviders(env = {}, options = {}) {
       }
     },
     jev: { status: configured(env.JEV_RESEARCH_BRIDGE_URL) && configured(env.JEV_RESEARCH_BRIDGE_TOKEN) ? 'configured_unverified' : 'not_configured' },
+    apimart: providerPresence(env.APIMART_API_KEY),
+    kie: providerPresence(env.KIE_API_KEY),
     fal: providerPresence(env.FAL_KEY),
     replicate: providerPresence(env.REPLICATE_API_TOKEN)
   };

@@ -1,0 +1,18 @@
+[package]
+name = "rust-motion-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic 3D spatial projection and critically damped spring physics engine compiled to WebAssembly for Creative Hook Lab."
+license = "UNLICENSED"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
