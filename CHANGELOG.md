@@ -15,6 +15,17 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.37.0] — 2026-12-19
+
+- **Auto-Edited Long-Form Video Deliverables (30–35s · `$0` API) + D1 HTTP 206 Streaming + Interactive 12-Template TikReel Switcher (`cloudflare/migrations/0022_edited_video_deliverables.sql`, `cloudflare/edited-video-api.mjs`, `cloudflare/worker.mjs`, `cloudflare/agent-bridge.mjs`, `cloudflare/rnd-performance-api.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `scripts/test-edited-videos.mjs`)**:
+  - Added D1 tables `edited_video_deliverables` & `edited_video_chunks` (`600 KiB` raw / `~800 KiB` base64 chunks) with full **HTTP `200` + `206 Partial Content` (`Accept-Ranges: bytes`, `Content-Range`)** binary MP4 streaming and `?download=1` attachment export at `/api/edited-videos/:id/stream` (and Bearer MCP `/api/integrations/mcp/edited-videos/:id/stream`) for smooth Desktop/iPad/Safari playback.
+  - Added `POST /api/edited-videos/request-edit` (and `'video_auto_edit'` in `agent_bridge_jobs`) so users can click **ANY of the 12 TikReel video templates**, choose duration (`15s / 30s / 45s / 60s`), and dispatch a `$0` local auto-edit task to Antigravity Video Hub (`video-motion-715`, `product-composite-video`, `video-content-factory`, `code-rendered-video`).
+  - Added MCP Tools `#31 chl_upload_edited_video` (automatic chunked upload `init → chunk(0..N-1) → finalize`) and `#32 chl_list_edited_videos` (`32` total MCP tools).
+  - Upgraded `Social Plan HTML → Brand Performance → Thành Phẩm Clip Dài & Mẫu Dựng Video Template` with a prominent **Master Auto-Edited Deliverable Showcase** featuring live `<video controls>` playback, 1-click **Template Cut Switcher** pills, Scene-by-Scene Timeline breakdown, 2-Pass QA proof badges (`-14.4 LUFS / -1.5 dBTP`, `0` black/freeze frames, `0` hallucinated boxes, `0` double-sided bristles, TT 06/2011 compliant), and `⬇️ Tải MP4` downloads.
+  - Auto-edited and uploaded TWO verified long-form master MP4 cuts (`$0` API spend, trimming out every hallucinated box frame from `C01`/`C02` and finishing on authentic official `S0 #3/#13/#14` Tinh Mơ `SƯƠNG MỀM` packaging photos) onto live Cloudflare D1 for `proj_9c5ae97b`:
+    1. **Master 1 (`evid_suongmem_demo3d_35s` · `34.6s` · `4.20 MB` · `tpl-product-demo-3d` / `portable-485:G203` · 🤖 Agent Tự Chọn)**
+    2. **Master 2 (`evid_suongmem_compare_30s` · `30.1s` · `3.59 MB` · `tpl-split-compare` / `prompt-230:PM-089` · Mẫu So Sánh thay thế)**
+
 ## [0.36.1] — 2026-12-19
 
 - **Pass E++ Packaging Reference-Lock Law & Vision QA `packaging_mismatch` Hard Fail (`integrations/pass-e-physics.mjs`, `integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `cloudflare/vision-qa-gate.mjs`, `scripts/test-pass-e-physics.mjs`)**:

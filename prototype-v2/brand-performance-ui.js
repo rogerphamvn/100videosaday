@@ -7,6 +7,12 @@
     videoTemplates: [],
     templateRecommendations: [],
     projectMedia: { videos: [], images: [], sources: [] },
+    editedVideos: [],
+    editRequests: [],
+    activeEditedVideoId: null,
+    editTargetDurS: 30,
+    editBusy: false,
+    editStatusMsg: "",
     assetFilter: "all",
     cloudRuns: [],
     cloudCronAlive: false,
@@ -52,7 +58,7 @@
     state.error = null;
     render();
     try {
-      const [res, goldRes, cloudRes] = await Promise.all([
+      const [res, goldRes, cloudRes, editedRes] = await Promise.all([
         fetch(`/api/brand-plan?projectId=${encodeURIComponent(projectId)}`, {
           credentials: "same-origin",
           headers: { Accept: "application/json" }
@@ -64,6 +70,10 @@
         fetch(`/api/cloud-pipeline/status?projectId=${encodeURIComponent(projectId)}`, {
           credentials: "same-origin",
           headers: { Accept: "application/json" }
+        }).catch(() => null),
+        fetch(`/api/edited-videos?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
         }).catch(() => null)
       ]);
       const data = await res.json().catch(() => ({}));
@@ -72,6 +82,15 @@
       state.videoTemplates = Array.isArray(data.videoTemplates) ? data.videoTemplates : [];
       state.templateRecommendations = Array.isArray(data.templateRecommendations) ? data.templateRecommendations : [];
       state.projectMedia = data.projectMedia || { videos: [], images: [], sources: [] };
+      state.editedVideos = Array.isArray(data.editedVideos) ? data.editedVideos : [];
+      if (editedRes && editedRes.ok) {
+        const eData = await editedRes.json().catch(() => ({}));
+        if (Array.isArray(eData.videos)) state.editedVideos = eData.videos;
+        state.editRequests = Array.isArray(eData.editRequests) ? eData.editRequests : [];
+      }
+      if (state.editedVideos.length && !state.editedVideos.some((v) => v.id === state.activeEditedVideoId)) {
+        state.activeEditedVideoId = state.editedVideos[0].id;
+      }
       if (state.templateRecommendations[0]?.templateId) {
         state.selectedTplId = state.templateRecommendations[0].templateId;
       }
@@ -125,6 +144,43 @@
       render();
       scheduleCloudPollIfActive();
     } catch {}
+  }
+
+  async function requestTemplateAutoEdit(tpl, targetDurationS) {
+    if (!state.projectId || !tpl || state.editBusy) return;
+    state.editBusy = true;
+    state.editStatusMsg = `Đang gửi lệnh Auto-Edit clip dài ${targetDurationS}s theo mẫu "${tpl.title}" (${tpl.motionRecipeId})…`;
+    render();
+    try {
+      const res = await fetch("/api/edited-videos/request-edit", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          projectId: state.projectId,
+          templateId: tpl.id,
+          targetDurationS,
+          conceptId: state.cloudConceptId || "C01"
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      state.editStatusMsg = `✅ ${data.message || `Đã xếp lệnh ${data.requestId}`} (Job: ${data.requestId})`;
+      const refRes = await fetch(`/api/edited-videos?projectId=${encodeURIComponent(state.projectId)}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" }
+      }).catch(() => null);
+      if (refRes && refRes.ok) {
+        const eData = await refRes.json().catch(() => ({}));
+        if (Array.isArray(eData.videos)) state.editedVideos = eData.videos;
+        if (Array.isArray(eData.editRequests)) state.editRequests = eData.editRequests;
+      }
+    } catch (err) {
+      state.editStatusMsg = `Lỗi xếp lệnh Auto-Edit: ${err.message}`;
+    } finally {
+      state.editBusy = false;
+      render();
+    }
   }
 
   async function startCloudFullProcess(conceptId) {
@@ -324,10 +380,18 @@
     const assetHead = make("div", "bp-cal-head");
     const assetCopy = make("div");
     assetCopy.append(
-      make("h3", "bp-sec-title", `🎬 Kho Media Assets Đã Tạo (${allVideos.length} Video · ${allImages.length} Ảnh đạt chuẩn)`),
-      make("p", "bp-sub", `Tất cả video & ảnh tạo từ Cloud Direct / MCP đều hiện tập trung tại đây (đã tự ẩn ${state.projectMedia?.archivedCount || 0} bản lỗi trước Pass E++). Bấm xem trực tiếp, tải file về hoặc lưu vào Thư viện Golden Prompt.`)
+      make("h3", "bp-sec-title", `🎬 Kho Media Assets Đã Tạo (${state.editedVideos.length} Clip Dài Đã Edit · ${allVideos.length} Clip AI Gốc · ${allImages.length} Ảnh đạt chuẩn)`),
+      make("p", "bp-sub", `Tất cả clip dài thành phẩm đã Auto-Edit (-14 LUFS · sạch lỗi hộp/lông) + clip AI gốc + ảnh đạt chuẩn đều hiện tại đây (đã tự ẩn ${state.projectMedia?.archivedCount || 0} bản lỗi trước Pass E++).`)
     );
     const aFilterRow = make("div", "bp-filter-pills");
+    if (state.editedVideos.length) {
+      const jumpEdited = make("button", "bp-pill-btn is-active", `⭐ Xem ${state.editedVideos.length} Clip Dài Thành Phẩm ↓`);
+      jumpEdited.type = "button";
+      jumpEdited.addEventListener("click", () => {
+        document.querySelector("[data-bp-edited-showcase]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      aFilterRow.append(jumpEdited);
+    }
     const conceptIdsInAssets = [...new Set(allAssets.map((a) => a.conceptId).filter(Boolean))];
     [
       ["all", `Tất cả (${allAssets.length})`],
@@ -685,14 +749,14 @@
     calSec.append(weekGrid);
     wrap.append(calSec);
 
-    // 6. TikReel-Style Video Editing Templates Gallery + Agent Auto-Select Engine + Real Video Preview
+    // 6. TikReel-Style Video Editing Templates Gallery + Long-Form Auto-Edited Deliverables + Interactive Auto-Edit Dispatch
     if (state.videoTemplates.length) {
       const tplSec = make("section", "bp-section bp-tpl-section");
       const tplHead = make("div", "bp-cal-head");
       const headCopy = make("div");
       headCopy.append(
-        make("h3", "bp-sec-title", `🎬 Mẫu dựng sẵn Video Template (${state.videoTemplates.length} mẫu chuẩn TikReel · 3D Motion Hub)`),
-        make("p", "bp-sub", "Khi Media Assets (Omni Flash 1.2 / MiniMax H3 / GPT Image 2.5) được sinh xong, Agent tự chấm điểm khớp góc Radar + kịch bản để chọn 1 mẫu dựng phù hợp nhất và tự động gắn video xem trước trực tiếp.")
+        make("h3", "bp-sec-title", `🎬 Thành Phẩm Clip Dài & Mẫu Dựng Video Template (${state.videoTemplates.length} mẫu chuẩn TikReel · 3D Motion Hub)`),
+        make("p", "bp-sub", "Khi các clip AI (Omni Flash 1.2 / MiniMax H3) + ảnh hộp thật S0 đã xong, Agent tự cắt sạch các khung lỗi, ghép thành clip dài 30–36s chuẩn -14 LUFS & tự chọn mẫu dựng tối ưu nhất — anh có thể chuyển qua lại giữa các bản đã dựng hoặc chọn bất kỳ mẫu nào bên dưới để dựng thêm ($0 API).")
       );
       const cats = ["all", ...new Set(state.videoTemplates.map((t) => t.category))];
       const catRow = make("div", "bp-filter-pills");
@@ -708,14 +772,95 @@
       const videos = Array.isArray(state.projectMedia?.videos) ? state.projectMedia.videos : [];
       const images = Array.isArray(state.projectMedia?.images) ? state.projectMedia.images : [];
       const sources = Array.isArray(state.projectMedia?.sources) ? state.projectMedia.sources : [];
+      const editedList = Array.isArray(state.editedVideos) ? state.editedVideos : [];
+      const editedByTpl = new Map();
+      editedList.forEach((ev) => {
+        if (!editedByTpl.has(ev.templateId)) editedByTpl.set(ev.templateId, ev);
+      });
       const visualPool = [
         ...images.map((im) => im.url),
         ...sources.map((s) => s.dataUrl)
       ].filter(Boolean);
       const heroVideo = videos[0] || null;
-
       const topRec = state.templateRecommendations[0] || null;
-      if (topRec) {
+
+      // 6A. Master Auto-Edited Long-Form Deliverable Showcase (Switchable Template Cuts!)
+      if (editedList.length) {
+        const activeEdited = editedList.find((v) => v.id === state.activeEditedVideoId) || editedList[0];
+        const showcase = make("div", "bp-edited-showcase");
+        showcase.dataset.bpEditedShowcase = "1";
+
+        const playerCol = make("div", "bp-edited-player-col");
+        const vEl = document.createElement("video");
+        vEl.className = "bp-edited-main-video";
+        vEl.src = activeEdited.streamUrl;
+        vEl.controls = true;
+        vEl.playsInline = true;
+        vEl.preload = "metadata";
+        const playerFoot = make("div", "bp-edited-player-foot");
+        const dlLink = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải MP4 thành phẩm (${activeEdited.sizeMb} MB)`);
+        dlLink.href = activeEdited.downloadUrl;
+        dlLink.download = `${activeEdited.templateId}-${activeEdited.id}.mp4`;
+        const openLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Mở tab mới");
+        openLink.href = activeEdited.streamUrl;
+        openLink.target = "_blank";
+        openLink.rel = "noopener";
+        playerFoot.append(dlLink, openLink);
+        playerCol.append(vEl, playerFoot);
+
+        const infoCol = make("div", "bp-edited-info-col");
+        const switchRow = make("div", "bp-edited-switcher");
+        editedList.forEach((ev, i) => {
+          const isAct = ev.id === activeEdited.id;
+          const label = `${ev.agentRecommended ? "🤖 Agent chọn · " : `Bản ${i + 1}: `}${ev.templateTitle} (${Math.round(ev.durationS)}s)`;
+          const swBtn = make("button", `bp-pill-btn${isAct ? " is-active" : ""}`, label);
+          swBtn.type = "button";
+          swBtn.addEventListener("click", () => {
+            state.activeEditedVideoId = ev.id;
+            state.selectedTplId = ev.templateId;
+            render();
+          });
+          switchRow.append(swBtn);
+        });
+
+        const qa = activeEdited.qaSummary || {};
+        const qaRow = make("div", "bp-badge-row");
+        const qaBadges = [
+          activeEdited.agentRecommended ? make("span", "bp-chip is-lime", "🤖 Agent Tự Chọn & Auto-Edit") : make("span", "bp-chip is-amber", "🎬 Mẫu Dựng Thay Thế"),
+          make("span", "bp-chip is-mint", `⏱️ ${Number(activeEdited.durationS).toFixed(1)}s · ${activeEdited.width}×${activeEdited.height} · ${activeEdited.fps}fps`),
+          activeEdited.lufsMeasured != null ? make("span", "bp-chip is-mint", `🔊 ${Number(activeEdited.lufsMeasured).toFixed(1)} LUFS · TP ${Number(activeEdited.truePeakDb ?? -1).toFixed(1)} dBTP`) : null,
+          qa.zeroHallucinatedBox ? make("span", "bp-chip is-mint", "✅ 0 lỗi hộp giả (dùng S0 #13/#14 thật)") : null,
+          qa.zeroDoubleSidedBristles ? make("span", "bp-chip is-mint", "✅ 0 lỗi lông 2 mặt") : null,
+          qa.tt06Compliant ? make("span", "bp-chip is-mint", "✅ Chuẩn TT 06/2011") : null
+        ].filter(Boolean);
+        qaRow.append(...qaBadges);
+
+        infoCol.append(
+          make("small", "bp-edited-kicker", `🎬 THÀNH PHẨM CLIP DÀI ĐÃ AUTO-EDIT (${editedList.length} PHIÊN BẢN MẪU SẴN SÀNG PHÁT · $0 API)`),
+          switchRow,
+          make("h4", "bp-edited-title", activeEdited.title),
+          qaRow,
+          make("p", "bp-sub", `Mẫu dựng: ${activeEdited.templateTitle} (${activeEdited.motionRecipeId || "G203"}) · Skill: ${activeEdited.hubSkill || "video-motion-715"} · Nguồn ghép: ${(activeEdited.sourceJobIds || []).length} clip/ảnh S0 thật`)
+        );
+
+        if (Array.isArray(activeEdited.scenes) && activeEdited.scenes.length) {
+          const tlWrap = make("div", "bp-edited-timeline");
+          tlWrap.append(make("strong", "bp-edited-tl-head", "📋 Kịch bản phân cảnh đã ghép & kiểm định 2-Pass QA:"));
+          activeEdited.scenes.forEach((sc) => {
+            const row = make("div", "bp-edited-scene-row");
+            row.append(
+              make("span", "bp-tag is-id", sc.range || `${sc.tStart ?? 0}–${sc.tEnd ?? 0}s`),
+              make("strong", "", sc.role || "Cảnh"),
+              make("span", "bp-edited-scene-desc", sc.detail || sc.source || "")
+            );
+            tlWrap.append(row);
+          });
+          infoCol.append(tlWrap);
+        }
+
+        showcase.append(playerCol, infoCol);
+        tplSec.append(showcase);
+      } else if (topRec) {
         const autoBar = make("div", "bp-auto-tpl-bar");
         const autoInfo = make("div", "bp-auto-tpl-copy");
         autoInfo.append(
@@ -756,16 +901,17 @@
       const tplGrid = make("div", "bp-tpl-grid");
       visibleTpls.forEach((tpl, idx) => {
         const isPicked = state.selectedTplId === tpl.id;
-        const isAutoTop = topRec && topRec.templateId === tpl.id;
+        const readyEdited = editedByTpl.get(tpl.id) || null;
+        const isAutoTop = (readyEdited && readyEdited.agentRecommended) || (topRec && topRec.templateId === tpl.id);
         const card = make("article", `bp-tpl-card${isPicked ? " is-selected" : ""}`);
         const poster = make("div", "bp-tpl-poster");
         poster.style.background = tpl.previewAccent || "linear-gradient(160deg,#253328,#101612)";
 
-        const cardVideo = isAutoTop ? heroVideo : (videos[idx] || null);
-        if (cardVideo) {
+        const cardVideoUrl = readyEdited ? readyEdited.streamUrl : (isAutoTop ? heroVideo?.url : (videos[idx]?.url || null));
+        if (cardVideoUrl) {
           const v = document.createElement("video");
           v.className = "bp-tpl-media";
-          v.src = cardVideo.url;
+          v.src = cardVideoUrl;
           v.muted = true;
           v.autoplay = true;
           v.loop = true;
@@ -782,30 +928,40 @@
         }
 
         const scrim = make("div", "bp-tpl-scrim");
+        const pillNode = readyEdited
+          ? make("span", "bp-tpl-auto-pill", `${readyEdited.agentRecommended ? "🤖 Agent chọn · " : ""}✅ Đã dựng ${Math.round(readyEdited.durationS)}s`)
+          : isAutoTop
+            ? make("span", "bp-tpl-auto-pill", "🤖 Agent đề xuất")
+            : make("span", "bp-tpl-dur", cardVideoUrl ? "▶ Video" : `${tpl.durationRangeS[0]}–${tpl.durationRangeS[1]}s`);
         poster.append(
           scrim,
           make("span", "bp-tpl-recipe", tpl.motionRecipeId),
-          isAutoTop ? make("span", "bp-tpl-auto-pill", "🤖 Agent chọn · ▶ Video") : make("span", "bp-tpl-dur", cardVideo ? "▶ Video" : `${tpl.durationRangeS[0]}–${tpl.durationRangeS[1]}s`),
+          pillNode,
           make("div", "bp-tpl-caption-mock", tpl.previewCaption)
         );
         const meta = make("div", "bp-tpl-meta");
         const titleRow = make("div", "bp-tpl-title-row");
         titleRow.append(
           make("strong", "bp-tpl-name", tpl.title),
-          make("span", `bp-tpl-badge is-${tpl.badgeTone || "coral"}`, tpl.badge)
+          make("span", `bp-tpl-badge is-${tpl.badgeTone || "coral"}`, readyEdited ? "Có MP4" : tpl.badge)
         );
         meta.append(
           titleRow,
           make("small", "bp-tpl-cat", `${tpl.category} · ${tpl.hubSkill}`)
         );
         card.append(poster, meta);
-        card.addEventListener("click", () => { state.selectedTplId = tpl.id; render(); });
+        card.addEventListener("click", () => {
+          state.selectedTplId = tpl.id;
+          if (readyEdited) state.activeEditedVideoId = readyEdited.id;
+          render();
+        });
         tplGrid.append(card);
       });
       tplSec.append(tplGrid);
 
       const activeTpl = state.videoTemplates.find((t) => t.id === state.selectedTplId) || state.videoTemplates[0];
       if (activeTpl) {
+        const readyForActive = editedByTpl.get(activeTpl.id) || null;
         const detail = make("div", "bp-tpl-detail");
         detail.append(
           make("strong", "", `Cấu trúc Auto-Edit đang chọn: ${activeTpl.title} (${activeTpl.motionRecipeId} · ${activeTpl.hubSkill})`),
@@ -813,6 +969,62 @@
           make("p", "", `• Typography & Phụ đề: ${activeTpl.captionStyle}`),
           make("p", "", `• Phù hợp các góc Radar: ${(activeTpl.bestForAngles || []).join(", ")}`)
         );
+
+        const editCtrlRow = make("div", "bp-tpl-action-bar");
+        const durSel = document.createElement("select");
+        durSel.className = "bp-cloud-select";
+        [
+          [15, "Thời lượng: 15s (Hook nhanh)"],
+          [30, "Thời lượng: 30s (Khuyên dùng)"],
+          [45, "Thời lượng: 45s (Story + Proof)"],
+          [60, "Thời lượng: 60s (Full Advertorial)"]
+        ].forEach(([val, lbl]) => durSel.add(new Option(lbl, String(val))));
+        durSel.value = String(state.editTargetDurS || 30);
+        durSel.addEventListener("change", () => { state.editTargetDurS = Number(durSel.value) || 30; });
+
+        const reqBtn = make(
+          "button",
+          "bp-btn-primary bp-btn-sm",
+          state.editBusy
+            ? "Đang gửi lệnh Auto-Edit…"
+            : (readyForActive ? `🔄 Dựng thêm bản mới (${state.editTargetDurS}s · $0)` : `🎬 Tự động Edit Clip Dài theo mẫu này (${state.editTargetDurS}s · $0)`)
+        );
+        reqBtn.type = "button";
+        reqBtn.disabled = state.editBusy;
+        reqBtn.addEventListener("click", () => requestTemplateAutoEdit(activeTpl, Number(durSel.value) || 30));
+
+        const actionNodes = [durSel, reqBtn];
+        if (readyForActive) {
+          const playBtn = make("button", "bp-btn-outline bp-btn-sm", `▶ Xem ngay bản đã dựng (${Math.round(readyForActive.durationS)}s)`);
+          playBtn.type = "button";
+          playBtn.addEventListener("click", () => {
+            state.activeEditedVideoId = readyForActive.id;
+            render();
+            document.querySelector("[data-bp-edited-showcase]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          const dlBtn = make("a", "bp-btn-outline bp-btn-sm", `⬇️ Tải MP4 (${readyForActive.sizeMb} MB)`);
+          dlBtn.href = readyForActive.downloadUrl;
+          dlBtn.download = `${readyForActive.templateId}-${readyForActive.id}.mp4`;
+          actionNodes.push(playBtn, dlBtn);
+        }
+        editCtrlRow.append(...actionNodes);
+        detail.append(editCtrlRow);
+
+        if (state.editStatusMsg) {
+          detail.append(make("p", "bp-status", state.editStatusMsg));
+        }
+
+        if (state.editRequests.length) {
+          const reqList = make("div", "bp-edit-req-list");
+          state.editRequests.slice(0, 4).forEach((rq) => {
+            const dt = rq.createdAt ? new Date(rq.createdAt * 1000).toLocaleTimeString("vi-VN") : "";
+            reqList.append(
+              make("small", "bp-post-meta", `• [${dt}] ${rq.status.toUpperCase()} · ${rq.templateTitle || rq.templateId} (${rq.targetDurationS}s · ${rq.motionRecipeId || "hub"}) · Job ${rq.jobId}`)
+            );
+          });
+          detail.append(reqList);
+        }
+
         tplSec.append(detail);
       }
       wrap.append(tplSec);

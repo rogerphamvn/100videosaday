@@ -435,6 +435,46 @@ export const TOOLS = [
       },
       required: ['job_id']
     }
+  },
+  {
+    name: 'chl_upload_edited_video',
+    description: 'Upload a locally auto-edited long-form MP4 video deliverable (30-60s, mastered -14 LUFS & 2-pass visual QA verified) to Cloudflare D1 via chunked transfer so it plays natively on the live Web App (Desktop/iPad/Mobile) inside the TikReel Template Studio.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string', description: 'Target project ID (proj_...).' },
+        file_path: { type: 'string', description: 'Local path to final edited .mp4 file.' },
+        template_id: { type: 'string', description: 'TikReel template ID (e.g. tpl-product-demo-3d, tpl-split-compare).' },
+        title: { type: 'string' },
+        concept_id: { type: 'string' },
+        sku_code: { type: 'string' },
+        duration_s: { type: 'number' },
+        width: { type: 'integer' },
+        height: { type: 'integer' },
+        fps: { type: 'integer' },
+        lufs_measured: { type: 'number' },
+        true_peak_db: { type: 'number' },
+        agent_recommended: { type: 'boolean' },
+        source_job_ids: { type: 'array', items: { type: 'string' } },
+        scenes: { type: 'array', items: { type: 'object' } },
+        qa_summary: { type: 'object' },
+        id: { type: 'string', description: 'Optional deterministic video ID (evid_...) for idempotent re-uploads.' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id', 'file_path', 'template_id']
+    }
+  },
+  {
+    name: 'chl_list_edited_videos',
+    description: 'List all ready auto-edited long-form video deliverables and queued user template auto-edit requests for a project.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['project_id']
+    }
   }
 ];
 
@@ -923,6 +963,78 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       method: 'POST',
       token,
       body: {}
+    });
+  }
+
+  if (name === 'chl_upload_edited_video') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    const filePath = String(args?.file_path || args?.filePath || '').trim();
+    const templateId = String(args?.template_id || args?.templateId || '').trim();
+    if (!projectId || !filePath || !templateId) {
+      throw new Error('project_id, file_path, and template_id are required.');
+    }
+    const rawBytes = await readFile(filePath);
+    const chunkRawBytes = 600 * 1024; // 600 KiB raw -> ~800 KiB base64 (safe within D1 1 MB row limit)
+    const totalChunks = Math.max(1, Math.ceil(rawBytes.length / chunkRawBytes));
+
+    const initRes = await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/edited-videos/init', {
+      method: 'POST',
+      token,
+      body: {
+        id: args?.id || undefined,
+        projectId,
+        templateId,
+        title: args?.title || undefined,
+        conceptId: args?.concept_id || args?.conceptId || 'C01',
+        skuCode: args?.sku_code || args?.skuCode || undefined,
+        durationS: args?.duration_s ?? args?.durationS ?? 30,
+        width: args?.width ?? 720,
+        height: args?.height ?? 1280,
+        fps: args?.fps ?? 30,
+        lufsMeasured: args?.lufs_measured ?? args?.lufsMeasured ?? undefined,
+        truePeakDb: args?.true_peak_db ?? args?.truePeakDb ?? undefined,
+        agentRecommended: Boolean(args?.agent_recommended ?? args?.agentRecommended),
+        sourceJobIds: args?.source_job_ids || args?.sourceJobIds || [],
+        scenes: args?.scenes || [],
+        qaSummary: args?.qa_summary || args?.qaSummary || undefined
+      }
+    });
+    const videoId = initRes?.video?.id;
+    if (!videoId) throw new Error('Edited video init failed to return video.id');
+
+    for (let idx = 0; idx < totalChunks; idx += 1) {
+      const slice = rawBytes.subarray(idx * chunkRawBytes, (idx + 1) * chunkRawBytes);
+      const base64Chunk = Buffer.from(slice).toString('base64');
+      await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/edited-videos/${encodeURIComponent(videoId)}/chunk`, {
+        method: 'POST',
+        token,
+        body: { chunkIndex: idx, base64Chunk }
+      });
+    }
+
+    const finalRes = await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/edited-videos/${encodeURIComponent(videoId)}/finalize`, {
+      method: 'POST',
+      token,
+      body: { chunkCount: totalChunks }
+    });
+    return {
+      ok: true,
+      uploadedChunks: totalChunks,
+      uploadedBytes: rawBytes.length,
+      video: finalRes?.video || null
+    };
+  }
+
+  if (name === 'chl_list_edited_videos') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/edited-videos?projectId=${encodeURIComponent(projectId)}`, {
+      method: 'GET',
+      token
     });
   }
 

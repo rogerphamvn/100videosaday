@@ -7,6 +7,7 @@ import {
   autoSelectVideoTemplate,
   listVideoTemplates
 } from '../integrations/video-templates.mjs';
+import { listReadyEditedVideos } from './edited-video-api.mjs';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -170,7 +171,7 @@ export async function handleBrandPerformancePlan(request, env, authMode = 'sessi
         };
       });
 
-      const [jobRows, goldenRows, srcRows] = await Promise.all([
+      const [jobRows, goldenRows, srcRows, editedVideos] = await Promise.all([
         allRows(env.AUTH_DB.prepare(
           `SELECT j.id, j.media_type, j.provider, j.model_id, j.actual_microusd, j.reserved_microusd, j.created_at,
                   q.request_json AS quote_req_json
@@ -182,7 +183,8 @@ export async function handleBrandPerformancePlan(request, env, authMode = 'sessi
         allRows(env.AUTH_DB.prepare(
           'SELECT id, source_job_id, concept_id, qa_verdict, stage_tier, resolution FROM golden_prompt_library WHERE project_id=? AND source_job_id IS NOT NULL'
         ).bind(projectId)).catch(() => []),
-        allRows(env.AUTH_DB.prepare('SELECT id, source_slot, kind, filename, data_url FROM workflow_sources WHERE project_id=? ORDER BY source_slot ASC LIMIT 20').bind(projectId)).catch(() => [])
+        allRows(env.AUTH_DB.prepare('SELECT id, source_slot, kind, filename, data_url FROM workflow_sources WHERE project_id=? ORDER BY source_slot ASC LIMIT 20').bind(projectId)).catch(() => []),
+        listReadyEditedVideos(env, projectId, 24).catch(() => [])
       ]);
       const goldenByJob = new Map(goldenRows.map((g) => [g.source_job_id, g]));
       const archivedIds = new Set(goldenRows.filter((g) => g.qa_verdict === 'needs_retest').map((g) => g.source_job_id));
@@ -218,7 +220,7 @@ export async function handleBrandPerformancePlan(request, env, authMode = 'sessi
         }))
       };
 
-      return json({ ok: true, ...data, videoTemplates: templates, templateRecommendations, projectMedia });
+      return json({ ok: true, ...data, videoTemplates: templates, templateRecommendations, projectMedia, editedVideos });
     }
 
     if (subPath === '/handoff' && request.method === 'POST') {

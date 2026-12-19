@@ -6,6 +6,7 @@ import { handleAngleRadarApi } from './angle-radar-api.mjs';
 import { handleCloneBlueprints } from './clone-blueprint-api.mjs';
 import { handleBrandPerformancePlan } from './rnd-performance-api.mjs';
 import { handleGoldenPrompts } from './golden-prompt-api.mjs';
+import { handleEditedVideos } from './edited-video-api.mjs';
 import { advanceCloudPipelines, handleCloudPipeline } from './cloud-pipeline.mjs';
 import { handleAgentBridge } from './agent-bridge.mjs';
 import { advanceAutopilot, handleAutopilot } from './autopilot.mjs';
@@ -490,6 +491,11 @@ async function handleApi(request, env, pathname) {
     if (auth.error) return auth.error;
     return applyBaseHeaders(await handleCloudPipeline(request, env, auth.authMode, pathname));
   }
+  if (pathname === '/api/integrations/mcp/edited-videos' || pathname.startsWith('/api/integrations/mcp/edited-videos/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleEditedVideos(request, env, auth.authMode, pathname));
+  }
   if (pathname === '/api/integrations/mcp/projects' || pathname === '/api/integrations/mcp/concept-pack' || pathname === '/api/integrations/mcp/media' || pathname.startsWith('/api/integrations/mcp/media/')) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
@@ -628,6 +634,11 @@ async function handleApi(request, env, pathname) {
     if (!session) return json({ error: 'authentication_required' }, 401);
     if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
     return applyBaseHeaders(await handleCloudPipeline(request, env, 'session_ui', pathname));
+  }
+  if (pathname === '/api/edited-videos' || pathname.startsWith('/api/edited-videos/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'HEAD', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleEditedVideos(request, env, 'session_ui', pathname));
   }
   if (pathname === '/api/workflow' || pathname.startsWith('/api/workflow/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);

@@ -6,7 +6,7 @@ const JSON_HEADERS = {
 const MAX_BODY_BYTES = 262_144;
 const ONLINE_TTL_SECONDS = 600;
 const VALID_AGENTS = new Set(['antigravity', 'codex', 'claude']);
-const VALID_TASK_TYPES = new Set(['opus_script', 'image_gpt25', 'image_banana3', 'video_flow', 'custom']);
+const VALID_TASK_TYPES = new Set(['opus_script', 'image_gpt25', 'image_banana3', 'video_flow', 'video_auto_edit', 'custom']);
 const VALID_JOB_STATUSES = new Set(['queued', 'claimed', 'complete', 'failed', 'cancelled']);
 
 export const CANONICAL_AGENT_PROFILES = Object.freeze([

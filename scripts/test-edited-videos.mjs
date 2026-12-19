@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import worker from '../cloudflare/worker.mjs';
+import { handleJsonRpc, TOOLS } from '../mcp/creative-hook-lab-mcp.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+class Statement {
+  constructor(db, sql, values = []) {
+    this.db = db;
+    this.sql = sql;
+    this.values = values;
+  }
+  bind(...values) {
+    return new Statement(this.db, this.sql, values);
+  }
+  async first() {
+    return this.db.prepare(this.sql).get(...this.values) || null;
+  }
+  async all() {
+    return { results: this.db.prepare(this.sql).all(...this.values) };
+  }
+  async run() {
+    const res = this.db.prepare(this.sql).run(...this.values);
+    return { success: true, meta: { changes: Number(res.changes), last_row_id: Number(res.lastInsertRowid) } };
+  }
+}
+
+const db = new DatabaseSync(':memory:');
+db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0002_production.sql'), 'utf8'));
+db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0014_agent_bridge.sql'), 'utf8'));
+db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0022_edited_video_deliverables.sql'), 'utf8'));
+db.prepare(
+  'INSERT INTO production_projects (id, name, product, market, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+).run('proj_test_vid', 'Tinh Mơ Sương Mềm', 'Cây chà lưng', 'VN', 1700000000, 1700000000);
+
+const TEST_TOKEN = 'evg-edited-video-test-token-0123456789abcdef';
+const env = {
+  AUTH_DB: { prepare: (sql) => new Statement(db, sql) },
+  EVG_TOKEN: TEST_TOKEN,
+  ASSETS: { async fetch(req) { return new Response(`asset:${new URL(req.url).pathname}`, { status: 200 }); } }
+};
+
+const mcpDeps = {
+  env: { EVG_TOKEN: TEST_TOKEN, HOOKLAB_BASE_URL: 'https://studio.example' },
+  fetchImpl: (url, init) => worker.fetch(new Request(url, init), env)
+};
+
+// 1. Auth guard on unauthenticated endpoints
+assert.equal((await worker.fetch(new Request('https://studio.example/api/edited-videos?projectId=proj_test_vid'), env)).status, 401);
+assert.equal((await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos?projectId=proj_test_vid'), env)).status, 401);
+
+// 2. Verify MCP tools #31 & #32 exist and upload a real multi-chunk binary file (> 600 KiB -> 2 chunks)
+assert.equal(TOOLS.length, 32);
+assert.ok(TOOLS.some((t) => t.name === 'chl_upload_edited_video'));
+assert.ok(TOOLS.some((t) => t.name === 'chl_list_edited_videos'));
+
+const tmpMp4 = join(tmpdir(), `chl_test_master_${Date.now()}.mp4`);
+const payloadBytes = Buffer.alloc(650 * 1024);
+payloadBytes.write('ftypisom', 4, 'ascii');
+for (let i = 16; i < payloadBytes.length; i += 4096) payloadBytes[i] = i % 251;
+writeFileSync(tmpMp4, payloadBytes);
+
+try {
+  const uploadRpc = await handleJsonRpc({
+    id: 1,
+    method: 'tools/call',
+    params: {
+      name: 'chl_upload_edited_video',
+      arguments: {
+        id: 'evid_test_master_01',
+        project_id: 'proj_test_vid',
+        file_path: tmpMp4,
+        template_id: 'tpl-product-demo-3d',
+        title: 'Master 35s Demo Vật Lý Sương Mềm',
+        duration_s: 34.5,
+        width: 720,
+        height: 1280,
+        fps: 30,
+        lufs_measured: -14.1,
+        true_peak_db: -1.1,
+        agent_recommended: true,
+        source_job_ids: ['mjob_c01', 'mjob_c02'],
+        scenes: [{ range: '0-3.5s', role: 'Hook', detail: 'Test cà chua' }],
+        qa_summary: { zeroHallucinatedBox: true, zeroDoubleSidedBristles: true, tt06Compliant: true }
+      }
+    }
+  }, mcpDeps);
+  assert.equal(uploadRpc.result.isError, undefined, uploadRpc.result.content?.[0]?.text);
+  const upData = JSON.parse(uploadRpc.result.content[0].text);
+  assert.equal(upData.ok, true);
+  assert.equal(upData.uploadedChunks, 2);
+  assert.equal(upData.uploadedBytes, payloadBytes.length);
+  assert.equal(upData.video.id, 'evid_test_master_01');
+  assert.equal(upData.video.agentRecommended, true);
+  assert.equal(upData.video.streamUrl, '/api/edited-videos/evid_test_master_01/stream');
+
+  // 3. Stream full 200 OK, HEAD, 206 Partial Content Range, 416 Invalid Range & ?download=1
+  const authHeaders = { Authorization: `Bearer ${TEST_TOKEN}` };
+  const fullRes = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/evid_test_master_01/stream', { headers: authHeaders }), env);
+  assert.equal(fullRes.status, 200);
+  assert.equal(fullRes.headers.get('Content-Type'), 'video/mp4');
+  assert.equal(fullRes.headers.get('Accept-Ranges'), 'bytes');
+  const gotBuf = Buffer.from(await fullRes.arrayBuffer());
+  assert.equal(gotBuf.length, payloadBytes.length);
+  assert.equal(Buffer.compare(gotBuf, payloadBytes), 0, 'Reassembled binary MP4 must match original byte-for-byte');
+
+  const headRes = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/evid_test_master_01/stream', { method: 'HEAD', headers: authHeaders }), env);
+  assert.equal(headRes.status, 200);
+  assert.equal(Number(headRes.headers.get('Content-Length')), payloadBytes.length);
+
+  const rangeRes = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/evid_test_master_01/stream', {
+    headers: { ...authHeaders, Range: 'bytes=0-15' }
+  }), env);
+  assert.equal(rangeRes.status, 206);
+  assert.equal(rangeRes.headers.get('Content-Range'), `bytes 0-15/${payloadBytes.length}`);
+  const rangeBuf = Buffer.from(await rangeRes.arrayBuffer());
+  assert.equal(rangeBuf.length, 16);
+  assert.equal(rangeBuf.subarray(4, 12).toString('ascii'), 'ftypisom');
+
+  const badRange = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/evid_test_master_01/stream', {
+    headers: { ...authHeaders, Range: `bytes=${payloadBytes.length + 10}-${payloadBytes.length + 20}` }
+  }), env);
+  assert.equal(badRange.status, 416);
+
+  const dlRes = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/evid_test_master_01/stream?download=1', { headers: authHeaders }), env);
+  assert.equal(dlRes.status, 200);
+  assert.match(dlRes.headers.get('Content-Disposition') || '', /attachment; filename="tpl-product-demo-3d-evid_test_master_01\.mp4"/);
+
+  // 4. Request Auto-Edit for an alternate TikReel template
+  const reqEditRes = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/request-edit', {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      projectId: 'proj_test_vid',
+      templateId: 'tpl-split-compare',
+      targetDurationS: 30,
+      conceptId: 'C02'
+    })
+  }), env);
+  assert.equal(reqEditRes.status, 201);
+  const reqEditData = await reqEditRes.json();
+  assert.equal(reqEditData.ok, true);
+  assert.equal(reqEditData.template.id, 'tpl-split-compare');
+  assert.equal(reqEditData.targetDurationS, 30);
+
+  // 5. Reject invalid template ID cleanly
+  const badTplRes = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/request-edit', {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projectId: 'proj_test_vid', templateId: 'non-existent-tpl' })
+  }), env);
+  assert.equal(badTplRes.status, 400);
+
+  // 6. List edited videos + pending edit requests via MCP tool #32
+  const listRpc = await handleJsonRpc({
+    id: 2,
+    method: 'tools/call',
+    params: { name: 'chl_list_edited_videos', arguments: { project_id: 'proj_test_vid' } }
+  }, mcpDeps);
+  assert.equal(listRpc.result.isError, undefined);
+  const listData = JSON.parse(listRpc.result.content[0].text);
+  assert.equal(listData.count, 1);
+  assert.equal(listData.videos[0].id, 'evid_test_master_01');
+  assert.equal(listData.editRequests.length, 1);
+  assert.equal(listData.editRequests[0].templateId, 'tpl-split-compare');
+} finally {
+  try { unlinkSync(tmpMp4); } catch {}
+}
+
+console.log('EDITED VIDEO DELIVERABLES + RANGE STREAMING + TEMPLATE AUTO-EDIT TESTS PASSED');
