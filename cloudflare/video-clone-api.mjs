@@ -102,13 +102,98 @@ export async function ensureVideoCloneTables(env) {
   )`).run();
 }
 
+const REAL_SEED_DNdkhSKRazA = {
+  sourceAdId: 'ig_DNdkhSKRazA',
+  sourceUrl: 'https://www.instagram.com/reel/DNdkhSKRazA/',
+  sourcePlatform: 'instagram',
+  sourceTitle: "IG Reels 22K like · 30s Dry Brushing Tutorial (Angle A2/A9)",
+  sourceDurationS: 34.6,
+  sourceThumbUrl: '/angle-media/ig_DNdkhSKRazA_f1.jpg',
+  sourceVideoId: 'src_ig_DNdkhSKRazA',
+  sourceLikes: 22000,
+  sourceEngagementTier: 'mega_viral',
+  extractedWaveform: [46, 52, 48, 60, 85, 81, 82, 87, 90, 86, 90, 93, 91, 88, 98],
+  extractedFrames: [
+    {
+      idx: 1,
+      range: '0.0–4.6s',
+      sampleT: 1.92,
+      frameUrl: '/angle-media/ig_DNdkhSKRazA_f1.jpg',
+      onScreenText: '30 second dry brushing tutorial',
+      origAction: 'Cận cảnh (CU) nữ cầm cọ cầm tay tròn cạnh má trong phòng tắm đá ấm — mở hook tutorial 30 giây',
+      cloneAction: 'Cận cảnh tay cầm Sương Mềm 40 cm (đầu tròn 8.5 cm + vòng cổ trắng 4 mm + dây đay, U5 ẩn danh) trên nền phòng tắm đá ấm'
+    },
+    {
+      idx: 2,
+      range: '4.6–10.9s',
+      sampleT: 7.24,
+      frameUrl: '/angle-media/ig_DNdkhSKRazA_f2.jpg',
+      onScreenText: 'Move to the upper part of torso moving out towards that armpit',
+      origAction: 'Trung cảnh (MS) giơ tay chải vùng thân trên hướng ra phía nách bằng cọ khô',
+      cloneAction: 'Góc sau vai kín đáo (áo linen kem, U5 0 mặt) dùng mặt lông mịn 0.08 mm chải vùng lưng trên — cán dài 40 cm tự với không mỏi'
+    },
+    {
+      idx: 3,
+      range: '10.9–20.0s',
+      sampleT: 14.73,
+      frameUrl: '/angle-media/ig_DNdkhSKRazA_f3.jpg',
+      onScreenText: 'Then always work your way back up',
+      origAction: 'Trung cảnh (MS) duỗi cánh tay, chải khô dọc từ cổ tay ngược lên vai',
+      cloneAction: 'Trung cảnh tay cầm cán tre Sương Mềm chải dọc cẳng tay từ cổ tay lên vai — thấy rõ 1 mặt lông kem mịn không rát đỏ'
+    },
+    {
+      idx: 4,
+      range: '20.0–31.7s',
+      sampleT: 24.88,
+      frameUrl: '/angle-media/ig_DNdkhSKRazA_f4.jpg',
+      onScreenText: 'Starting at the top and moving down toward the feet and back up',
+      origAction: 'Toàn-trung cảnh (MLS) nghiêng người chải khô dọc bắp chân từ mắt cá ngược lên',
+      cloneAction: 'Trung cảnh chải khô bắp chân bằng cán tre dài 40 cm (thao tác thoải mái không cúi gập, giữ nguyên cấu trúc S0)'
+    },
+    {
+      idx: 5,
+      range: '31.7–34.6s',
+      sampleT: 32.92,
+      frameUrl: '/angle-media/ig_DNdkhSKRazA_f5.jpg',
+      onScreenText: 'Finish with the stomach and always be sure to wash off after',
+      origAction: 'Góc sau lưng quấn khăn trắng bước vào buồng tắm đá kết thúc routine',
+      cloneAction: 'Kết routine tắm sạch + Hero hộp trắng Tinh Mơ SƯƠNG MỀM đặt cạnh cây chà lưng tre 40 cm + CTA 139.000đ (TT 06/2011)'
+    }
+  ]
+};
+
+function sanitizeExtractedFrames(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  return rawList
+    .slice(0, 8)
+    .map((f, idx) => {
+      if (!f || typeof f !== 'object') return null;
+      const frameUrl = cleanStr(f.frameUrl || f.frame_url || '', 300);
+      return {
+        idx: Number(f.idx || idx + 1),
+        range: cleanStr(f.range || '', 40) || `Cảnh ${idx + 1}`,
+        sampleT: f.sampleT != null ? Number(f.sampleT) : (f.sample_t != null ? Number(f.sample_t) : null),
+        frameUrl,
+        onScreenText: cleanStr(f.onScreenText || f.on_screen_text || '', 180),
+        origAction: cleanStr(f.origAction || f.orig_action || '', 260),
+        cloneAction: cleanStr(f.cloneAction || f.clone_action || '', 260)
+      };
+    })
+    .filter((f) => f && (f.frameUrl || f.origAction));
+}
+
 export function buildDefault8Nodes({
   sourceTitle,
   sourceDurationS = 15,
-  sourcePlatform = 'douyin',
+  sourcePlatform = 'instagram',
   sourceThumbUrl = '',
+  sourceVideoId = null,
+  sourceVideoUrl = null,
+  sourceLikes = 0,
+  sourceEngagementTier = null,
   productName = 'Sương Mềm Pro — Cây Chà Lưng',
   productThumbUrl = '',
+  productSourceCount = 14,
   videoModelId = 'gemini-omni-1.2-flash',
   voicePreset = 'Thục Đoan',
   sceneCount = 5,
@@ -116,92 +201,126 @@ export function buildDefault8Nodes({
   finalDurationS = 16.8,
   finalVideoId = null,
   finalVideoUrl = null,
-  frameThumbs = []
+  extractedFrames = [],
+  extractedWaveform = null,
+  characters = null,
+  cloneFrameThumbs = [],
+  cloneClipThumbs = []
 } = {}) {
-  const st = completed ? 'done' : 'pending';
-  const sceneBreakdown = [
-    { idx: 1, range: '0.0–2.5s', origAction: 'Mở đầu gọi nỗi đau trực diện 0–3s (góc câu hỏi lặp lại)', cloneAction: 'Cảnh sau lưng ẩn danh (U5 · 0 mặt) cầm cọ nhựa cụt 18cm hụt giữa lưng' },
-    { idx: 2, range: '2.5–5.2s', origAction: 'Cắt nhanh sang cận cảnh giải pháp chính & kết cấu thật', cloneAction: 'Wipe nắng ngang sang macro S0 thật: đầu tròn 8.5cm + vòng trắng 4mm + cán 40cm' },
-    { idx: 3, range: '5.2–9.3s', origAction: 'Đối chiếu 2 cột Trước/Sau & điểm mạnh vật liệu', cloneAction: 'Sân khấu Three.js 3D + Thẻ Split-Compare 2 cột (Cọ cán ngắn vs Sương Mềm 40cm)' },
-    { idx: 4, range: '9.3–13.8s', origAction: 'Gỡ rào cản giá bằng đối chiếu trực quan', cloneAction: 'Thẻ lật giá 3D: gạch 245.000đ → hiện thẳng 139.000đ · TIẾT KIỆM HƠN 40%' },
-    { idx: 5, range: '13.8–16.8s', origAction: 'Cảnh sản phẩm + bao bì rõ ràng & CTA chốt đơn', cloneAction: 'Hero Skylight hộp trắng Tinh Mơ SƯƠNG MỀM (2 props S0) + CTA 139.000đ' }
-  ];
+  const realScenes = sanitizeExtractedFrames(extractedFrames);
+  const hasRealFrames = realScenes.some((s) => Boolean(s.frameUrl));
+  const realFrameUrls = realScenes.map((s) => s.frameUrl).filter(Boolean);
+  const count = realScenes.length || sceneCount || 5;
+  const cleanCloneFrames = Array.isArray(cloneFrameThumbs) ? cloneFrameThumbs.filter(Boolean).slice(0, 8) : [];
+  const cleanCloneClips = Array.isArray(cloneClipThumbs) ? cloneClipThumbs.filter(Boolean).slice(0, 8) : [];
+  const hasCloneFrames = cleanCloneFrames.length > 0;
+  const hasCloneClips = cleanCloneClips.length > 0;
+  const hasFinalVideo = Boolean(completed && finalVideoUrl);
+  const wave = Array.isArray(extractedWaveform) && extractedWaveform.length >= 6
+    ? extractedWaveform.slice(0, 20).map((n) => Math.max(12, Math.min(100, Math.round(Number(n) || 20))))
+    : null;
+  const likesBadge = sourceLikes > 0
+    ? `${sourceLikes >= 1000 ? `${(sourceLikes / 1000).toFixed(sourceLikes >= 10000 ? 0 : 1)}K` : sourceLikes} like`
+    : null;
+
   return [
     {
       nodeNo: '01',
       key: 'source_video',
-      title: 'VIDEO GỐC',
+      title: 'VIDEO GỐC THẬT',
       status: 'done',
-      metric: `${sourceDurationS}s · ${sourcePlatform.toUpperCase()}`,
+      metric: [
+        `${Number(sourceDurationS).toFixed(1)}s`,
+        String(sourcePlatform || 'radar').toUpperCase(),
+        likesBadge
+      ].filter(Boolean).join(' · '),
       summary: sourceTitle,
-      thumbUrl: sourceThumbUrl || ''
+      thumbUrl: sourceThumbUrl || realFrameUrls[0] || '',
+      videoId: sourceVideoId || null,
+      videoUrl: sourceVideoUrl || null,
+      sourceLikes: Number(sourceLikes || 0),
+      engagementTier: sourceEngagementTier || null
     },
     {
       nodeNo: '02',
       key: 'product_s0',
-      title: 'SẢN PHẨM S0',
+      title: 'SẢN PHẨM S0 DỰ ÁN',
       status: 'done',
-      metric: 'Khóa S0 4 điểm',
+      metric: `Khóa ${productSourceCount} ảnh S0 dự án`,
       summary: productName,
       thumbUrl: productThumbUrl || ''
     },
     {
       nodeNo: '03',
       key: 'analyze',
-      title: 'PHÂN TÍCH',
-      status: completed ? 'done' : 'running',
-      metric: `${sceneCount} cảnh`,
-      summary: 'lời thoại · nhịp cắt · góc máy · TT 06/2011',
-      waveform: [34, 72, 48, 86, 60, 92, 42, 78, 66, 88, 52, 74, 44, 82, 58],
-      scenes: sceneBreakdown
+      title: 'BÓC KHUNG THẬT',
+      status: hasRealFrames ? 'done' : 'running',
+      extracted: hasRealFrames,
+      metric: hasRealFrames
+        ? `${realFrameUrls.length} khung gốc thật · FFmpeg`
+        : 'Chờ bóc khung FFmpeg (0 khung bịa)',
+      summary: hasRealFrames
+        ? 'Đã tải MP4 gốc thật · dò điểm cắt FFmpeg · trích ảnh keyframe & biên độ âm thanh thật'
+        : 'Đang chờ Agent tải video gốc từ Radar & chạy FFmpeg trích khung thật trước khi lên bản clone',
+      waveform: wave,
+      sourceFrameThumbs: realFrameUrls.slice(0, 5),
+      scenes: realScenes
     },
     {
       nodeNo: '04',
       key: 'character',
-      title: 'NHÂN VẬT',
-      status: st,
-      metric: 'Giữ nhất quán',
-      summary: 'Khóa quy tắc U5 Tinh Mơ (ẩn danh, 0 mặt) · giữ ánh sáng nắng ấm & trang phục đồng bộ',
-      characters: [
-        { role: 'Góc sau lưng (Nỗi đau)', note: 'Ẩn danh · tóc búi · tông gạch xám dịu' },
-        { role: 'Bàn tay cầm S0 (Giải pháp)', note: 'Tay tự nhiên cầm đúng dây đay đuôi 40cm' }
+      title: 'NHÂN VẬT & KHÓA S0',
+      status: hasRealFrames ? 'done' : 'pending',
+      metric: hasRealFrames ? 'Đã đối chiếu nhân vật → S0' : 'Chờ xong Node 03',
+      summary: 'Chuyển thể nhân vật bản gốc sang quy tắc U5 Tinh Mơ (ẩn danh 0 mặt, kín đáo, giữ ánh sáng & góc máy tương đồng 1-1)',
+      characters: Array.isArray(characters) && characters.length ? characters : [
+        { role: 'Góc thao tác U5 (0 mặt)', note: 'Giữ đúng tư thế & ánh sáng bản gốc · trang phục linen sáng kín đáo' },
+        { role: 'Bàn tay cầm Sương Mềm S0', note: 'Khóa 4 điểm thật: đầu tròn 8.5cm · vòng trắng 4mm · cán tre 40cm · dây đay' }
       ]
     },
     {
       nodeNo: '05',
       key: 'keyframes',
-      title: 'ẢNH KHUNG',
-      status: st,
-      metric: `${completed ? sceneCount : 0}/${sceneCount} khung`,
-      summary: 'Vẽ từng khung chèn sản phẩm S0 thật (Pass E++ khóa 1 mặt lông + hộp trắng)',
-      thumbs: frameThumbs.slice(0, 5)
+      title: 'ẢNH KHUNG CLONE',
+      status: hasCloneFrames ? 'done' : 'pending',
+      metric: hasCloneFrames
+        ? `${cleanCloneFrames.length}/${count} khung S0 tương đồng`
+        : `0/${count} khung · Chờ duyệt tạo từ khung gốc thật`,
+      summary: hasCloneFrames
+        ? 'Đã tạo khung S0 tương đồng 1-1 từ khung gốc thật (Pass E++ khóa 1 mặt lông + hộp trắng)'
+        : 'Khóa nguyên tắc: chỉ vẽ 5 khung S0 tương đồng sau khi duyệt 5 khung gốc thật ở Node 03 ($0 chưa chạy API ảnh)',
+      thumbs: cleanCloneFrames
     },
     {
       nodeNo: '06',
       key: 'video_clips',
-      title: 'CLIP VIDEO',
-      status: st,
-      metric: `${completed ? sceneCount : 0}/${sceneCount} clip · ${videoModelId}`,
-      summary: 'Chuyển khung S0 qua model video đã chọn + HyperFrames 3D WebGL',
-      thumbs: frameThumbs.slice(0, 5)
+      title: 'CLIP VIDEO CLONE',
+      status: hasCloneClips ? 'done' : 'pending',
+      metric: hasCloneClips
+        ? `${cleanCloneClips.length}/${count} clip · ${videoModelId}`
+        : `0/${count} clip · Chờ xong Node 05`,
+      summary: `Chuyển từng khung S0 tương đồng qua ${videoModelId} (chỉ chạy sau khi duyệt ảnh Node 05)`,
+      thumbs: cleanCloneClips
     },
     {
       nodeNo: '07',
       key: 'assemble_sub',
       title: 'GHÉP + PHỤ ĐỀ',
-      status: st,
-      metric: `${finalDurationS}s · có phụ đề`,
+      status: hasFinalVideo ? 'done' : 'pending',
+      metric: hasFinalVideo ? `${finalDurationS}s · có phụ đề` : `Chờ xong Node 06`,
       summary: `VieNeu-TTS 48kHz (${voicePreset}) · Karaoke từng chữ · -14.0 LUFS · CD Gate ≥40/50`
     },
     {
       nodeNo: '08',
       key: 'final_clone',
-      title: 'BẢN LÀM LẠI',
-      status: st,
-      metric: completed ? 'CD 45/50 SHIP' : 'Chờ xuất MP4',
-      summary: completed ? 'Đã hoàn thành · sẵn sàng tải & so sánh 1-1 với bản gốc' : 'Đang đợi hoàn tất node 03–07',
-      finalVideoId,
-      finalVideoUrl
+      title: 'BẢN LÀM LẠI 1-1',
+      status: hasFinalVideo ? 'done' : 'pending',
+      metric: hasFinalVideo ? 'Đã xuất MP4 Clone 1-1' : 'Chờ dựng xong Node 05–07',
+      summary: hasFinalVideo
+        ? 'Bản làm lại hoàn chỉnh đối chiếu 1-1 với video gốc thật'
+        : 'Chưa dựng bản cuối (không ghép nhầm video concept khác vào)',
+      finalVideoId: hasFinalVideo ? finalVideoId : null,
+      finalVideoUrl: hasFinalVideo ? finalVideoUrl : null
     }
   ];
 }
@@ -235,42 +354,46 @@ function serializeRun(row) {
   };
 }
 
-async function seedCompletedShowcaseRunIfEmpty(env, projectId) {
+async function seedRealExtractedShowcaseIfEmpty(env, projectId) {
   const existing = await env.AUTH_DB.prepare(
     'SELECT id FROM video_clone_runs WHERE project_id = ? LIMIT 1'
   ).bind(projectId).first();
   if (existing) return;
 
-  // Check if project has our CD-approved C02 deliverable to link real live video!
-  const c02 = await env.AUTH_DB.prepare(
-    `SELECT id, duration_s, updated_at, qa_summary_json FROM edited_video_deliverables
-      WHERE project_id = ? AND status = 'ready' AND concept_id = 'C02'
-      ORDER BY updated_at DESC LIMIT 1`
-  ).bind(projectId).first().catch(() => null);
   const proj = await env.AUTH_DB.prepare(
     'SELECT name FROM production_projects WHERE id = ?'
   ).bind(projectId).first().catch(() => null);
+  if (!proj) return;
 
-  if (!c02 && !proj) return;
-  const qa = safeParse(c02?.qa_summary_json, {}) || {};
-  const finalVideoId = c02?.id || null;
-  const finalVideoUrl = c02 ? `/api/edited-videos/${encodeURIComponent(c02.id)}/stream?v=${Number(c02.updated_at || 0)}` : null;
+  const srcVid = await env.AUTH_DB.prepare(
+    `SELECT id, updated_at FROM edited_video_deliverables
+      WHERE project_id = ? AND id = ? AND status = 'ready' LIMIT 1`
+  ).bind(projectId, REAL_SEED_DNdkhSKRazA.sourceVideoId).first().catch(() => null);
+  const srcCountRow = await env.AUTH_DB.prepare(
+    'SELECT COUNT(*) AS cnt FROM workflow_sources WHERE project_id = ?'
+  ).bind(projectId).first().catch(() => null);
+
+  const sourceVideoUrl = srcVid
+    ? `/api/edited-videos/${encodeURIComponent(srcVid.id)}/stream?v=${Number(srcVid.updated_at || 0)}`
+    : null;
   const ts = nowSeconds();
   const nodes = buildDefault8Nodes({
-    sourceTitle: 'Douyin Win 87 · Angle A7 (So sánh thay thế: Cọ ngắn mỏi vai vs Tre 40cm)',
-    sourceDurationS: 28,
-    sourcePlatform: 'douyin',
-    sourceThumbUrl: '/angle-media/dy_7690541018457951538.webp',
-    productName: proj?.name || 'Sương Mềm Pro — Cây Chà Lưng',
-    productThumbUrl: '',
-    videoModelId: 'Omni Flash 1.2 + HyperFrames 3D',
-    voicePreset: qa.voicePreset || 'Thục Đoan',
+    sourceTitle: REAL_SEED_DNdkhSKRazA.sourceTitle,
+    sourceDurationS: REAL_SEED_DNdkhSKRazA.sourceDurationS,
+    sourcePlatform: REAL_SEED_DNdkhSKRazA.sourcePlatform,
+    sourceThumbUrl: REAL_SEED_DNdkhSKRazA.sourceThumbUrl,
+    sourceVideoId: REAL_SEED_DNdkhSKRazA.sourceVideoId,
+    sourceVideoUrl,
+    sourceLikes: REAL_SEED_DNdkhSKRazA.sourceLikes,
+    sourceEngagementTier: REAL_SEED_DNdkhSKRazA.sourceEngagementTier,
+    productName: proj.name || 'Sương Mềm Pro — Cây Chà Lưng',
+    productSourceCount: Number(srcCountRow?.cnt || 14),
+    videoModelId: 'gemini-omni-1.2-flash',
+    voicePreset: 'Thục Đoan',
     sceneCount: 5,
-    completed: Boolean(c02),
-    finalDurationS: c02 ? Number(c02.duration_s || 16.8) : 16.8,
-    finalVideoId,
-    finalVideoUrl,
-    frameThumbs: []
+    completed: false,
+    extractedFrames: REAL_SEED_DNdkhSKRazA.extractedFrames,
+    extractedWaveform: REAL_SEED_DNdkhSKRazA.extractedWaveform
   });
 
   await env.AUTH_DB.prepare(
@@ -278,29 +401,26 @@ async function seedCompletedShowcaseRunIfEmpty(env, projectId) {
       (id, project_id, batch_label, source_url, source_platform, source_title, source_ad_id, source_duration_s,
        source_thumb_url, product_url, product_name, product_thumb_url, clone_count, hook_variants,
        video_model_id, voice_preset, status, progress_label, nodes_json, final_video_id, final_video_url, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, NULL, NULL, ?, ?)`
   ).bind(
-    `clone_${projectId.slice(0, 12)}_a7_c02`,
+    `clone_${projectId.slice(0, 12)}_ig_DNdkhSKRazA`,
     projectId,
-    'Lô Winning A7 · Douyin Win 87',
-    'https://www.douyin.com/video/7690541018457951538',
-    'douyin',
-    'Douyin Win 87 · Angle A7 — Đổi Cọ Cán Ngắn Sang Tre 40 cm (C02)',
-    '7690541018457951538',
-    28,
-    '/angle-media/dy_7690541018457951538.webp',
-    'https://tinhmo.vn/suong-mem-pro',
-    proj?.name || 'Sương Mềm Pro — Cây Chà Lưng',
+    '🔥 IG Reels · 22K like',
+    REAL_SEED_DNdkhSKRazA.sourceUrl,
+    REAL_SEED_DNdkhSKRazA.sourcePlatform,
+    REAL_SEED_DNdkhSKRazA.sourceTitle,
+    REAL_SEED_DNdkhSKRazA.sourceAdId,
+    REAL_SEED_DNdkhSKRazA.sourceDurationS,
+    REAL_SEED_DNdkhSKRazA.sourceThumbUrl,
+    '',
+    proj.name || 'Sương Mềm Pro — Cây Chà Lưng',
     '',
     1,
     3,
-    'Omni Flash 1.2 + HyperFrames 3D',
-    qa.voicePreset || 'Thục Đoan',
-    c02 ? 'done' : 'queued',
-    c02 ? '8/8 node · Xong · CD 45/50 SHIP' : 'Đang chờ dựng 8 node',
+    'gemini-omni-1.2-flash',
+    'Thục Đoan',
+    '4/8 node · Đã bóc 5 khung gốc thật FFmpeg · Chờ duyệt tạo khung S0 (Node 05)',
     JSON.stringify(nodes),
-    finalVideoId,
-    finalVideoUrl,
     ts,
     ts
   ).run();
@@ -315,29 +435,38 @@ export async function handleVideoClone(request, env, authMode, pathname) {
     if ((subPath === '/' || subPath === '') && request.method === 'GET') {
       await ensureVideoCloneTables(env);
       const projectId = requiredId(url.searchParams.get('projectId') || url.searchParams.get('project_id'), 'projectId');
-      await seedCompletedShowcaseRunIfEmpty(env, projectId);
+      await seedRealExtractedShowcaseIfEmpty(env, projectId);
       const rows = await allRows(
         env.AUTH_DB.prepare(
           'SELECT * FROM video_clone_runs WHERE project_id = ? ORDER BY created_at DESC LIMIT 30'
         ).bind(projectId)
       );
       const runs = rows.map(serializeRun);
-      // Keep live C02 streamUrl fresh when finalVideoId points to ready edited deliverable
-      const readyC02 = await env.AUTH_DB.prepare(
-        `SELECT id, updated_at, duration_s, qa_summary_json FROM edited_video_deliverables
+      const readyVids = await env.AUTH_DB.prepare(
+        `SELECT id, updated_at, duration_s, qa_summary_json, origin FROM edited_video_deliverables
           WHERE project_id = ? AND status = 'ready'`
       ).bind(projectId).all().then((r) => r?.results || []).catch(() => []);
-      const byId = new Map(readyC02.map((v) => [v.id, v]));
+      const byId = new Map(readyVids.map((v) => [v.id, v]));
       for (const run of runs) {
-        if (run.sourceThumbUrl === '/angle-media/dy_7690541018457951538.jpg') {
-          run.sourceThumbUrl = '/angle-media/dy_7690541018457951538.webp';
-        }
         const n1 = run.nodes.find((n) => n.key === 'source_video');
-        if (n1 && n1.thumbUrl === '/angle-media/dy_7690541018457951538.jpg') {
-          n1.thumbUrl = '/angle-media/dy_7690541018457951538.webp';
+        const candidateSrcIds = [
+          n1?.videoId,
+          run.sourceAdId ? `src_${run.sourceAdId}` : null
+        ].filter(Boolean);
+        for (const sid of candidateSrcIds) {
+          const srcVid = byId.get(sid);
+          if (srcVid) {
+            const streamUrl = `/api/edited-videos/${encodeURIComponent(srcVid.id)}/stream?v=${Number(srcVid.updated_at || 0)}`;
+            run.sourceVideoUrl = streamUrl;
+            if (n1) {
+              n1.videoId = srcVid.id;
+              n1.videoUrl = streamUrl;
+            }
+            break;
+          }
         }
         const liveVid = run.finalVideoId ? byId.get(run.finalVideoId) : null;
-        if (liveVid) {
+        if (liveVid && liveVid.origin !== 'real_source_clip') {
           run.finalVideoUrl = `/api/edited-videos/${encodeURIComponent(liveVid.id)}/stream?v=${Number(liveVid.updated_at || 0)}`;
           const qa = safeParse(liveVid.qa_summary_json, {}) || {};
           if (qa.voicePreset) run.voicePreset = qa.voicePreset;
@@ -363,7 +492,7 @@ export async function handleVideoClone(request, env, authMode, pathname) {
 
       const sourceUrl = cleanStr(body.sourceUrl || body.source_url, 500);
       if (!sourceUrl || !/^https?:\/\//iu.test(sourceUrl)) {
-        return json({ error: 'invalid_source_url', message: 'Cần dán link video gốc hợp lệ (TikTok, Instagram, Facebook, Douyin, YouTube).' }, 400);
+        return json({ error: 'invalid_source_url', message: 'Cần chọn 1 clip hot từ Radar Angle hợp lệ.' }, 400);
       }
       const sourcePlatform = cleanStr(body.sourcePlatform || body.source_platform, 32) || detectPlatform(sourceUrl);
       const sourceTitle = cleanStr(body.sourceTitle || body.source_title, 180)
@@ -371,6 +500,10 @@ export async function handleVideoClone(request, env, authMode, pathname) {
       const sourceAdId = cleanStr(body.sourceAdId || body.source_ad_id, 64) || null;
       const sourceDurationS = Math.max(5, Math.min(180, Number(body.sourceDurationS ?? body.source_duration_s ?? 15) || 15));
       const sourceThumbUrl = cleanStr(body.sourceThumbUrl || body.source_thumb_url, 300) || '';
+      const sourceVideoId = cleanStr(body.sourceVideoId || body.source_video_id, 96) || (sourceAdId ? `src_${sourceAdId}` : null);
+      const sourceVideoUrl = cleanStr(body.sourceVideoUrl || body.source_video_url, 300) || null;
+      const sourceLikes = Math.max(0, Number(body.sourceLikes ?? body.source_likes ?? 0) || 0);
+      const sourceEngagementTier = cleanStr(body.sourceEngagementTier || body.source_engagement_tier, 32) || null;
       const productUrl = cleanStr(body.productUrl || body.product_url, 300) || '';
       const productName = cleanStr(body.productName || body.product_name, 160) || proj.name;
       const productThumbUrl = cleanStr(body.productThumbUrl || body.product_thumb_url, 300) || '';
@@ -380,39 +513,167 @@ export async function handleVideoClone(request, env, authMode, pathname) {
       const voicePreset = cleanStr(body.voicePreset || body.voice_preset, 60) || 'Thục Đoan';
       const explainerStyleId = cleanStr(body.explainerStyleId || body.explainer_style_id, 80) || null;
 
+      const srcCountRow = await env.AUTH_DB.prepare(
+        'SELECT COUNT(*) AS cnt FROM workflow_sources WHERE project_id = ?'
+      ).bind(projectId).first().catch(() => null);
+
+      const extractedFrames = sanitizeExtractedFrames(body.extractedFrames || body.extracted_frames || body.scenes || []);
+      const extractedWaveform = Array.isArray(body.extractedWaveform || body.extracted_waveform)
+        ? (body.extractedWaveform || body.extracted_waveform)
+        : null;
+      const hasRealFrames = extractedFrames.some((f) => Boolean(f.frameUrl));
+
       const ts = nowSeconds();
       const dt = new Date(ts * 1000);
       const hh = String(dt.getUTCHours()).padStart(2, '0');
       const mm = String(dt.getUTCMinutes()).padStart(2, '0');
-      const batchLabel = cleanStr(body.batchLabel || body.batch_label, 60) || `Lô ${hh}:${mm}`;
-      const runId = `clone_${crypto.randomUUID().slice(0, 12)}`;
+      const batchLabel = cleanStr(body.batchLabel || body.batch_label, 60)
+        || (sourceLikes > 0
+          ? `🔥 ${sourcePlatform.toUpperCase()} · ${sourceLikes >= 1000 ? `${(sourceLikes / 1000).toFixed(sourceLikes >= 10000 ? 0 : 1)}K` : sourceLikes} like`
+          : `Lô ${hh}:${mm}`);
+      const requestedId = cleanStr(body.id, 96);
+      const runId = requestedId && /^[a-zA-Z0-9][a-zA-Z0-9._:-]{3,95}$/u.test(requestedId)
+        ? requestedId
+        : `clone_${crypto.randomUUID().slice(0, 12)}`;
+
+      let resolvedSourceVideoUrl = sourceVideoUrl;
+      if (!resolvedSourceVideoUrl && sourceVideoId) {
+        const srcRow = await env.AUTH_DB.prepare(
+          `SELECT id, updated_at FROM edited_video_deliverables WHERE project_id = ? AND id = ? AND status = 'ready' LIMIT 1`
+        ).bind(projectId, sourceVideoId).first().catch(() => null);
+        if (srcRow) {
+          resolvedSourceVideoUrl = `/api/edited-videos/${encodeURIComponent(srcRow.id)}/stream?v=${Number(srcRow.updated_at || 0)}`;
+        }
+      }
+
       const nodes = buildDefault8Nodes({
         sourceTitle,
         sourceDurationS,
         sourcePlatform,
         sourceThumbUrl,
+        sourceVideoId,
+        sourceVideoUrl: resolvedSourceVideoUrl,
+        sourceLikes,
+        sourceEngagementTier,
         productName,
         productThumbUrl,
+        productSourceCount: Number(srcCountRow?.cnt || 14),
         videoModelId,
         voicePreset,
-        sceneCount: 5,
-        completed: false
+        sceneCount: extractedFrames.length || 5,
+        completed: false,
+        extractedFrames,
+        extractedWaveform,
+        characters: Array.isArray(body.characters) ? body.characters : null
       });
+      const progressLabel = cleanStr(body.progressLabel || body.progress_label, 120)
+        || (hasRealFrames
+          ? `4/8 node · Đã bóc ${extractedFrames.length} khung gốc thật FFmpeg · Chờ duyệt tạo khung S0`
+          : '2/8 node · Đang chờ Agent tải MP4 gốc & bóc khung thật FFmpeg');
 
       await env.AUTH_DB.prepare(
         `INSERT INTO video_clone_runs
           (id, project_id, batch_label, source_url, source_platform, source_title, source_ad_id, source_duration_s,
            source_thumb_url, product_url, product_name, product_thumb_url, clone_count, hook_variants,
            video_model_id, voice_preset, explainer_style_id, status, progress_label, nodes_json, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', 'Đoạn 1/8 · Đang chờ Agent phân tích video gốc', ?, ?, ?)`
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           batch_label = excluded.batch_label,
+           source_url = excluded.source_url,
+           source_platform = excluded.source_platform,
+           source_title = excluded.source_title,
+           source_ad_id = excluded.source_ad_id,
+           source_duration_s = excluded.source_duration_s,
+           source_thumb_url = excluded.source_thumb_url,
+           product_name = excluded.product_name,
+           video_model_id = excluded.video_model_id,
+           voice_preset = excluded.voice_preset,
+           status = excluded.status,
+           progress_label = excluded.progress_label,
+           nodes_json = excluded.nodes_json,
+           updated_at = excluded.updated_at`
       ).bind(
         runId, projectId, batchLabel, sourceUrl, sourcePlatform, sourceTitle, sourceAdId, sourceDurationS,
         sourceThumbUrl, productUrl, productName, productThumbUrl, cloneCount, hookVariants,
-        videoModelId, voicePreset, explainerStyleId, JSON.stringify(nodes), ts, ts
+        videoModelId, voicePreset, explainerStyleId, progressLabel, JSON.stringify(nodes), ts, ts
       ).run();
 
-      // Enqueue real Antigravity MCP agent task so agents run video-reverse-engineer -> character -> Pass E++ frames -> video model -> VieNeu-TTS assemble!
-      const jobId = `clonejob_${crypto.randomUUID().slice(0, 10)}`;
+      // Queue real Antigravity MCP agent task ONLY when frames are not yet extracted (or explicitly requested)
+      let jobId = null;
+      if (!hasRealFrames || body.queueJob === true || body.queue_job === true) {
+        jobId = `clonejob_${crypto.randomUUID().slice(0, 10)}`;
+        await env.AUTH_DB.prepare(
+          `CREATE TABLE IF NOT EXISTS agent_bridge_jobs (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            concept_id TEXT,
+            target_agent TEXT NOT NULL,
+            task_type TEXT NOT NULL,
+            model_hint TEXT,
+            prompt_text TEXT,
+            payload_json TEXT,
+            status TEXT NOT NULL DEFAULT 'queued',
+            origin TEXT NOT NULL DEFAULT 'session_ui',
+            claimed_by TEXT,
+            result_json TEXT,
+            error_message TEXT,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            completed_at INTEGER
+          )`
+        ).run();
+        await env.AUTH_DB.prepare(
+          `INSERT INTO agent_bridge_jobs
+            (id, project_id, concept_id, target_agent, task_type, model_hint, prompt_text, payload_json, status, origin, created_at, updated_at)
+           VALUES (?, ?, 'CLONE', 'antigravity', ?, ?, ?, ?, 'queued', ?, ?, ?)`
+        ).bind(
+          jobId,
+          projectId,
+          hasRealFrames ? 'video_clone_keyframes' : 'video_clone_extract_real_frames',
+          `${videoModelId} · VieNeu-TTS (${voicePreset})`,
+          hasRealFrames
+            ? `Generate 5 matching S0 clone keyframes (Node 05) from verified real extracted frames of ${sourceUrl} for ${productName}`
+            : `Download real video ${sourceUrl} (${sourceAdId || sourcePlatform}), extract real FFmpeg keyframes + RMS waveform, upload real source clip, and push frames via chl_video_clone_run`,
+          JSON.stringify({ runId, sourceAdId, sourceUrl, sourcePlatform, sourceTitle, productName, cloneCount, hookVariants, videoModelId, voicePreset, explainerStyleId, hasRealFrames }),
+          authMode === 'api_token' ? 'api_token' : 'session_ui',
+          ts,
+          ts
+        ).run();
+      }
+
+      const created = await env.AUTH_DB.prepare('SELECT * FROM video_clone_runs WHERE id = ?').bind(runId).first();
+      const serialized = serializeRun(created);
+      if (resolvedSourceVideoUrl) serialized.sourceVideoUrl = resolvedSourceVideoUrl;
+      return json({
+        ok: true,
+        run: serialized,
+        queuedJobId: jobId,
+        message: hasRealFrames
+          ? `Đã nạp ${extractedFrames.length} khung gốc thật từ FFmpeg (${runId}) — sẵn sàng đối chiếu 1-1 trước khi tạo khung S0.`
+          : `Đã tạo phiên Bóc Khung Thật (${runId}) và xếp lệnh Antigravity Agent tải MP4 gốc + tách khung FFmpeg (Job: ${jobId}).`
+      }, 201);
+    }
+
+    // 2.5 Queue Node 05 matching S0 keyframe generation explicitly after inspecting real source frames
+    const approveMatch = /^\/([a-zA-Z0-9._:-]+)\/queue-keyframes$/u.exec(subPath);
+    if (approveMatch && request.method === 'POST') {
+      await ensureVideoCloneTables(env);
+      const runId = approveMatch[1];
+      const existing = await env.AUTH_DB.prepare('SELECT * FROM video_clone_runs WHERE id = ?').bind(runId).first();
+      if (!existing) return json({ error: 'clone_run_not_found' }, 404);
+      const nodes = safeParse(existing.nodes_json, []) || [];
+      const n3 = nodes.find((n) => n.key === 'analyze');
+      const hasRealFrames = Boolean(n3?.extracted && Array.isArray(n3?.scenes) && n3.scenes.some((s) => s.frameUrl));
+      if (!hasRealFrames) {
+        return json({ error: 'real_frames_required', message: 'Cần hoàn tất bóc khung gốc thật (Node 03 · FFmpeg) trước khi tạo khung S0 tương đồng.' }, 409);
+      }
+      const n5 = nodes.find((n) => n.key === 'keyframes');
+      if (n5) {
+        n5.status = 'running';
+        n5.metric = `Đang xếp lệnh tạo ${n3.scenes.length} khung S0`;
+      }
+      const ts = nowSeconds();
+      const jobId = `clonekf_${crypto.randomUUID().slice(0, 10)}`;
       await env.AUTH_DB.prepare(
         `CREATE TABLE IF NOT EXISTS agent_bridge_jobs (
           id TEXT PRIMARY KEY,
@@ -436,25 +697,32 @@ export async function handleVideoClone(request, env, authMode, pathname) {
       await env.AUTH_DB.prepare(
         `INSERT INTO agent_bridge_jobs
           (id, project_id, concept_id, target_agent, task_type, model_hint, prompt_text, payload_json, status, origin, created_at, updated_at)
-         VALUES (?, ?, 'CLONE', 'antigravity', 'video_clone_8node', ?, ?, ?, 'queued', ?, ?, ?)`
+         VALUES (?, ?, 'CLONE', 'antigravity', 'video_clone_keyframes', ?, ?, ?, 'queued', ?, ?, ?)`
       ).bind(
         jobId,
-        projectId,
-        `${videoModelId} · VieNeu-TTS (${voicePreset})`,
-        `Clone winning video ${sourceUrl} for ${productName} (${cloneCount} clones, ${hookVariants} new hooks) across 8 nodes and push progress via chl_video_clone_run`,
-        JSON.stringify({ runId, sourceUrl, sourcePlatform, sourceTitle, productName, cloneCount, hookVariants, videoModelId, voicePreset, explainerStyleId }),
+        existing.project_id,
+        `gpt-image-2.6-flare / nano-banana-3 · ${existing.video_model_id}`,
+        `User approved real extracted frames of ${existing.source_title} (${runId}). Generate ${n3.scenes.length} matching S0 clone keyframes (Pass E++ locked) and push to Node 05`,
+        JSON.stringify({ runId, sourceAdId: existing.source_ad_id, sourceUrl: existing.source_url, scenes: n3.scenes, productName: existing.product_name }),
         authMode === 'api_token' ? 'api_token' : 'session_ui',
         ts,
         ts
       ).run();
+      const progressLabel = `4/8 node · Đã duyệt khung gốc → Đang chờ Agent tạo ${n3.scenes.length} khung S0 (Job ${jobId})`;
+      await env.AUTH_DB.prepare(
+        'UPDATE video_clone_runs SET status = ?, progress_label = ?, nodes_json = ?, updated_at = ? WHERE id = ?'
+      ).bind('running', progressLabel, JSON.stringify(nodes), ts, runId).run();
+      const updated = await env.AUTH_DB.prepare('SELECT * FROM video_clone_runs WHERE id = ?').bind(runId).first();
+      return json({ ok: true, run: serializeRun(updated), queuedJobId: jobId, message: `Đã xếp lệnh tạo ${n3.scenes.length} khung S0 tương đồng theo 5 khung gốc thật (Job: ${jobId}).` });
+    }
 
-      const created = await env.AUTH_DB.prepare('SELECT * FROM video_clone_runs WHERE id = ?').bind(runId).first();
-      return json({
-        ok: true,
-        run: serializeRun(created),
-        queuedJobId: jobId,
-        message: `Đã tạo phiên Clone 8-Node (${runId}) và gửi sang Antigravity Agent Hub (Job: ${jobId}).`
-      }, 201);
+    // 2.6 Delete a clone run cleanly (DELETE /api/video-clone/:id)
+    const delMatch = /^\/([a-zA-Z0-9._:-]+)$/u.exec(subPath);
+    if (delMatch && request.method === 'DELETE') {
+      await ensureVideoCloneTables(env);
+      const runId = delMatch[1];
+      await env.AUTH_DB.prepare('DELETE FROM video_clone_runs WHERE id = ?').bind(runId).run();
+      return json({ ok: true, deletedId: runId });
     }
 
     // 3. Update node progress / final video on an existing Clone Run (POST /api/video-clone/:id/nodes)

@@ -320,7 +320,7 @@ export async function listReadyEditedVideos(env, projectId, limit = 24) {
   const rows = await allRows(
     env.AUTH_DB.prepare(
       `SELECT * FROM edited_video_deliverables
-        WHERE project_id = ? AND status = 'ready'
+        WHERE project_id = ? AND status = 'ready' AND origin != 'real_source_clip'
         ORDER BY CASE cd_status WHEN 'cd_approved' THEN 0 WHEN 'pending_cd_review' THEN 1 ELSE 2 END ASC,
                  agent_recommended DESC,
                  created_at DESC
