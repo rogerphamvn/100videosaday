@@ -6,30 +6,6 @@
     return el;
   };
 
-  const QUICK_PRESETS = [
-    {
-      label: "Douyin Win 87 · Angle A7 (So sánh thay thế)",
-      url: "https://www.douyin.com/video/7690541018457951538",
-      title: "Douyin Win 87 · Angle A7 — Đổi Cọ Ngắn Sang Tre 40cm",
-      thumb: "/angle-media/dy_7690541018457951538.webp",
-      durationS: 28
-    },
-    {
-      label: "Facebook Reel Mẫu (1523611069683029)",
-      url: "https://www.facebook.com/reel/1523611069683029",
-      title: "Facebook Reel Winning Clone — Quy trình 8 Node",
-      thumb: "/angle-media/dy_7690541018457951538.webp",
-      durationS: 15
-    },
-    {
-      label: "Douyin Win 84 · Angle A2/A6 (Demo trực quan)",
-      url: "https://www.douyin.com/video/7689112233445566778",
-      title: "Douyin Win 84 · Demo Trực Quan Lông 0.08mm",
-      thumb: "/angle-media/dy_7690541018457951538.webp",
-      durationS: 30
-    }
-  ];
-
   const VIDEO_MODELS = [
     { id: "gemini-omni-1.2-flash", label: "Omni Flash 1.2 (720p · $0.02/s)" },
     { id: "minimax-h3/reference-to-video", label: "MiniMax H3 (2K · $0.065/s)" },
@@ -48,61 +24,175 @@
     ["assemble_sub", "final_clone"]
   ];
 
+  function fmtLikes(n) {
+    const v = Number(n || 0);
+    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
+    if (v >= 10_000) return `${Math.round(v / 1000)}K`;
+    if (v >= 1000) return `${(v / 1000).toFixed(1)}K`;
+    return v > 0 ? String(v) : "";
+  }
+
+  function platLabel(p) {
+    const s = String(p || "").toLowerCase();
+    if (s === "instagram" || s === "ig_reels" || s === "instagram_reels") return "IG Reels";
+    if (s === "douyin") return "Douyin";
+    if (s === "tiktok" || s === "tiktok_vn") return "TikTok VN";
+    if (s === "facebook" || s === "fb_reels" || s === "facebook_reels") return "FB Reels";
+    return s ? s.toUpperCase() : "Radar";
+  }
+
+  function normUrlKey(u) {
+    return String(u || "").trim().toLowerCase().replace(/^https?:\/\/(?:www\.)?/u, "").replace(/[?#].*$/u, "").replace(/\/+$/u, "");
+  }
+
+  function findRunForAd(ad, runs) {
+    if (!ad) return null;
+    const aid = String(ad.id || "").trim();
+    const uKey = normUrlKey(ad.url);
+    return (runs || []).find((r) => {
+      const rid = String(r.sourceAdId || "").trim();
+      if (aid && rid && (rid === aid || rid === `ig_${aid}` || `ig_${rid}` === aid)) return true;
+      if (uKey && normUrlKey(r.sourceUrl) === uKey) return true;
+      return false;
+    }) || null;
+  }
+
+  function normalizeRadarAd(raw) {
+    const a = raw || {};
+    const id = String(a.ad_id || a.id || "").trim();
+    const cover = String(a.cover || a.thumb || "").trim();
+    const thumb = cover
+      ? (cover.startsWith("/") || /^https?:\/\//i.test(cover) ? cover : `/angle-media/${cover}`)
+      : "";
+    return {
+      id,
+      platform: String(a.platform || "tiktok_vn"),
+      title: String(a.title || ""),
+      url: String(a.ad_url || a.url || ""),
+      thumb,
+      duration: Number(a.duration || 15),
+      like: Number(a.like || a.likes || 0),
+      fitScore: Number(a.fit_score ?? a.fitScore ?? 0),
+      engagementTier: String(a.engagement_tier || a.engagementTier || ""),
+      primaryAngleId: String(a.primary_angle_id || "")
+    };
+  }
+
+  function getRunNode(run, key) {
+    return (Array.isArray(run?.nodes) ? run.nodes : []).find((n) => n.key === key) || null;
+  }
+
+  function runHasRealFrames(run) {
+    const n3 = getRunNode(run, "analyze");
+    return Boolean(n3?.extracted && Array.isArray(n3?.scenes) && n3.scenes.some((s) => Boolean(s.frameUrl)));
+  }
+
   function createCloneCanvasController(container, opts) {
     const state = {
       projectId: opts.projectId,
       projectName: opts.projectName || "Sương Mềm Pro — Cây Chà Lưng",
       productThumbUrl: opts.productThumbUrl || "",
-      framePool: Array.isArray(opts.framePool) ? opts.framePool.filter(Boolean) : [],
+      sourceCount: Number(opts.sourceCount || 14),
       voicePreset: opts.voicePreset || "Thục Đoan",
       explainerStyleId: opts.explainerStyleId || "",
       runs: [],
+      radarAds: [],
+      selectedRadarAdId: "",
       activeRunId: null,
       loading: true,
       busy: false,
       statusMsg: "",
-      compareOpen: false,
-      sourceUrlInput: "",
-      productUrlInput: "https://tinhmo.vn/suong-mem-pro",
       cloneCount: 1,
       hookVariants: 3,
       videoModelId: "gemini-omni-1.2-flash",
       resizeObserver: null
     };
 
-    async function fetchRuns() {
+    function syncSelectedRadarToActiveRun() {
+      const active = state.runs.find((r) => r.id === state.activeRunId);
+      const matchedAd = active ? state.radarAds.find((a) => findRunForAd(a, [active])) : null;
+      if (matchedAd) {
+        state.selectedRadarAdId = matchedAd.id;
+      } else if (!state.selectedRadarAdId && state.radarAds.length) {
+        state.selectedRadarAdId = state.radarAds[0].id;
+      }
+    }
+
+    async function fetchAll() {
       if (!state.projectId) return;
       state.loading = true;
       render();
       try {
-        const res = await fetch(`/api/video-clone?projectId=${encodeURIComponent(state.projectId)}`, {
-          credentials: "same-origin",
-          headers: { Accept: "application/json" }
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
-        state.runs = Array.isArray(data.runs) ? data.runs : [];
+        const [runsRes, radarRes] = await Promise.all([
+          fetch(`/api/video-clone?projectId=${encodeURIComponent(state.projectId)}`, {
+            credentials: "same-origin",
+            headers: { Accept: "application/json" }
+          }),
+          fetch(`/api/integrations/mcp/clone-blueprints?projectId=${encodeURIComponent(state.projectId)}&limit=18`, {
+            credentials: "same-origin",
+            headers: { Accept: "application/json" }
+          }).catch(() => null)
+        ]);
+
+        const runsData = await runsRes.json().catch(() => ({}));
+        if (!runsRes.ok) throw new Error(runsData.message || runsData.error || `HTTP ${runsRes.status}`);
+        state.runs = Array.isArray(runsData.runs) ? runsData.runs : [];
         if (state.runs.length && !state.runs.some((r) => r.id === state.activeRunId)) {
           state.activeRunId = state.runs[0].id;
         }
+
+        if (radarRes && radarRes.ok) {
+          const radarData = await radarRes.json().catch(() => ({}));
+          const rawRecAds = Array.isArray(radarData?.recommendations?.recommendedAds)
+            ? radarData.recommendations.recommendedAds
+            : [];
+          const recAds = rawRecAds.map(normalizeRadarAd).filter((a) => a.id && a.url);
+          // Put already real-extracted high-viral clips first, then by fitScore & likes
+          state.radarAds = [...recAds].sort((a, b) => {
+            const ar = findRunForAd(a, state.runs);
+            const br = findRunForAd(b, state.runs);
+            const ae = ar && runHasRealFrames(ar) ? 1 : 0;
+            const be = br && runHasRealFrames(br) ? 1 : 0;
+            if (be !== ae) return be - ae;
+            return (b.fitScore - a.fitScore) || (b.like - a.like);
+          });
+        }
+        syncSelectedRadarToActiveRun();
       } catch (err) {
-        state.statusMsg = `Không tải được danh sách Clone 8-Node: ${err.message}`;
+        state.statusMsg = `Không tải được dữ liệu Clone 8-Node: ${err.message}`;
       } finally {
         state.loading = false;
         render();
       }
     }
 
+    function findSelectedRadarAd() {
+      return state.radarAds.find((a) => a.id === state.selectedRadarAdId) || state.radarAds[0] || null;
+    }
+
     async function submitCloneRun(override = {}) {
       if (!state.projectId || state.busy) return;
-      const sourceUrl = String(override.sourceUrl || state.sourceUrlInput || "").trim();
+      const ad = override.ad || findSelectedRadarAd();
+      const sourceUrl = String(override.sourceUrl || ad?.url || "").trim();
       if (!sourceUrl || !/^https?:\/\//i.test(sourceUrl)) {
-        state.statusMsg = "⚠️ Vui lòng dán link video gốc hợp lệ (TikTok, Instagram, Facebook Reel, Douyin) hoặc chọn 1 mẫu nhanh bên dưới.";
+        state.statusMsg = "⚠️ Vui lòng chọn 1 clip hot từ danh sách Radar Angle (tương tác cao) ở thanh trên.";
         render();
         return;
       }
+
+      // If user clicked start on a Radar clip that already has real FFmpeg frames extracted and no fork requested, switch directly to it!
+      if (!override.forceNew && ad) {
+        const existingReal = findRunForAd(ad, state.runs);
+        if (existingReal && runHasRealFrames(existingReal)) {
+          state.activeRunId = existingReal.id;
+          state.statusMsg = `✅ Clip "${ad.title.slice(0, 60)}" đã có 5 khung gốc thật FFmpeg ở Node 03 — xem bên dưới hoặc bấm "⚖️ Xem Khung Thật & So Sánh 1-1"!`;
+          render();
+          return;
+        }
+      }
+
       state.busy = true;
-      state.statusMsg = "Đang khởi tạo pipeline Clone 8-Node và đẩy lệnh sang Antigravity Agent Hub…";
+      state.statusMsg = "Đang khởi tạo phiên Bóc Khung Thật (FFmpeg) & đẩy lệnh sang Antigravity Agent Hub…";
       render();
       try {
         const res = await fetch("/api/video-clone", {
@@ -111,11 +201,14 @@
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
             projectId: state.projectId,
+            sourceAdId: override.sourceAdId || ad?.id || null,
+            sourcePlatform: override.sourcePlatform || ad?.platform || "",
             sourceUrl,
-            sourceTitle: override.sourceTitle || "",
-            sourceThumbUrl: override.sourceThumbUrl || "/angle-media/dy_7690541018457951538.webp",
-            sourceDurationS: override.sourceDurationS || 15,
-            productUrl: state.productUrlInput || "https://tinhmo.vn/suong-mem-pro",
+            sourceTitle: override.sourceTitle || (ad ? `${platLabel(ad.platform)} ${fmtLikes(ad.like)} like · ${ad.title}` : ""),
+            sourceThumbUrl: override.sourceThumbUrl || ad?.thumb || "",
+            sourceDurationS: Number(override.sourceDurationS || ad?.duration || 20),
+            sourceLikes: Number(override.sourceLikes ?? ad?.like ?? 0),
+            sourceEngagementTier: override.sourceEngagementTier || ad?.engagementTier || null,
             productName: state.projectName,
             productThumbUrl: state.productThumbUrl,
             cloneCount: Number(override.cloneCount ?? state.cloneCount) || 1,
@@ -131,9 +224,35 @@
           state.runs = [data.run, ...state.runs.filter((r) => r.id !== data.run.id)];
           state.activeRunId = data.run.id;
         }
-        state.statusMsg = `✅ ${data.message || "Đã tạo phiên Clone 8-Node thành công!"}`;
+        state.statusMsg = `✅ ${data.message || "Đã xếp lệnh bóc khung thật thành công!"}`;
       } catch (err) {
         state.statusMsg = `Lỗi tạo phiên Clone: ${err.message}`;
+      } finally {
+        state.busy = false;
+        render();
+      }
+    }
+
+    async function approveQueueKeyframes(run) {
+      if (!run?.id || state.busy) return;
+      state.busy = true;
+      state.statusMsg = "Đang xếp lệnh tạo 5 ảnh khung S0 tương đồng theo 5 khung gốc thật…";
+      render();
+      try {
+        const res = await fetch(`/api/video-clone/${encodeURIComponent(run.id)}/queue-keyframes`, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({})
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+        if (data.run) {
+          state.runs = state.runs.map((r) => (r.id === data.run.id ? data.run : r));
+        }
+        state.statusMsg = `✅ ${data.message || "Đã xếp lệnh tạo 5 khung S0 tương đồng!"}`;
+      } catch (err) {
+        state.statusMsg = `Không thể xếp lệnh tạo khung S0: ${err.message}`;
       } finally {
         state.busy = false;
         render();
@@ -207,7 +326,7 @@
       const head = make("div", "vc-compare-head");
       const headCopy = make("div");
       headCopy.append(
-        make("small", "bp-edited-kicker", "⚖️ SO SÁNH 1-1 · VIDEO GỐC WINNING ANGLE VS BẢN LÀM LẠI S0"),
+        make("small", "bp-edited-kicker", "⚖️ ĐỐI CHIẾU 1-1 · VIDEO GỐC THẬT & 5 KHUNG FFMPEG → KẾ HOẠCH CLONE S0"),
         make("h4", "vc-compare-title", run.sourceTitle)
       );
       const closeBtn = make("button", "vc-close-btn", "✕ Đóng");
@@ -215,30 +334,55 @@
       closeBtn.addEventListener("click", () => backdrop.remove());
       head.append(headCopy, closeBtn);
 
+      const n1 = getRunNode(run, "source_video");
+      const n3 = getRunNode(run, "analyze");
+      const n5 = getRunNode(run, "keyframes");
+      const sourceVideoUrl = run.sourceVideoUrl || n1?.videoUrl || null;
+      const realFrames = Array.isArray(n3?.scenes) ? n3.scenes : [];
+      const hasReal = runHasRealFrames(run);
+      const cloneThumbs = Array.isArray(n5?.thumbs) ? n5.thumbs : [];
+
       const grid = make("div", "vc-compare-grid");
-      // Left: Original Winning Video
+      // Left: REAL Playable Source Video
       const leftCard = make("div", "vc-compare-col");
-      leftCard.append(make("div", "vc-compare-col-head", `01 · BẢN GỐC (${String(run.sourcePlatform || "DOUYIN").toUpperCase()} · ${run.sourceDurationS}s)`));
+      const likesTxt = fmtLikes(n1?.sourceLikes);
+      leftCard.append(make(
+        "div",
+        "vc-compare-col-head",
+        `01 · VIDEO GỐC THẬT (${platLabel(run.sourcePlatform)} · ${Number(run.sourceDurationS).toFixed(1)}s${likesTxt ? ` · 🔥 ${likesTxt} like` : ""})`
+      ));
       const origBox = make("div", "vc-compare-media");
-      if (run.sourceThumbUrl) {
+      if (sourceVideoUrl) {
+        const vid = document.createElement("video");
+        vid.src = sourceVideoUrl;
+        vid.controls = true;
+        vid.playsInline = true;
+        vid.preload = "metadata";
+        if (run.sourceThumbUrl) vid.poster = run.sourceThumbUrl;
+        origBox.append(vid);
+      } else if (run.sourceThumbUrl) {
         const im = new Image();
         im.src = run.sourceThumbUrl;
         im.alt = run.sourceTitle;
         origBox.append(im);
+      } else {
+        origBox.append(make("div", "vc-pending-box", "Đang chờ tải MP4 gốc thật…"));
       }
-      const origLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Mở Video Gốc Ngoài Trình Duyệt");
+      const origLink = make("a", "bp-btn-outline bp-btn-sm", `↗ Mở Bài Gốc Trên ${platLabel(run.sourcePlatform)}`);
       origLink.href = run.sourceUrl;
       origLink.target = "_blank";
       origLink.rel = "noopener noreferrer";
       leftCard.append(
         origBox,
-        make("p", "bp-sub", `Nguồn: ${run.sourceUrl}`),
+        make("p", "bp-sub", sourceVideoUrl
+          ? "✅ Video MP4 gốc tải thật từ Radar · phát trực tiếp (HTTP 206) để đối chiếu từng giây với 5 khung trích bên dưới."
+          : `Nguồn Radar: ${run.sourceUrl}`),
         origLink
       );
 
-      // Right: Cloned Deliverable
+      // Right: Cloned Deliverable (honest pending state until actually generated!)
       const rightCard = make("div", "vc-compare-col is-clone");
-      rightCard.append(make("div", "vc-compare-col-head", `08 · BẢN LÀM LẠI (${run.productName} · Giọng ${run.voicePreset})`));
+      rightCard.append(make("div", "vc-compare-col-head", `08 · BẢN LÀM LẠI 1-1 (${run.productName} · Giọng ${run.voicePreset})`));
       const cloneBox = make("div", "vc-compare-media");
       if (run.finalVideoUrl) {
         const vid = document.createElement("video");
@@ -248,7 +392,14 @@
         vid.preload = "metadata";
         cloneBox.append(vid);
       } else {
-        cloneBox.append(make("p", "bp-empty", "Đang chạy render bản làm lại (xem tiến độ 8 node trên Canvas)…"));
+        const pend = make("div", "vc-pending-box vc-pending-detailed");
+        pend.append(
+          make("strong", "", hasReal ? "🔒 Đã bóc 5 khung gốc thật · Chờ duyệt tạo khung S0" : "⏳ Chờ bóc 5 khung gốc thật (Node 03)"),
+          make("p", "", hasReal
+            ? "Hệ thống giữ nguyên tắc không bịa cảnh và không ghép nhầm video concept khác vào. Kiểm tra 5 ảnh khung gốc thật bên dưới rồi bấm nút tạo 5 khung S0 tương đồng 1-1."
+            : "Agent đang cần tải MP4 gốc & bóc khung thật bằng FFmpeg trước khi tạo khung S0 tương đồng.")
+        );
+        cloneBox.append(pend);
       }
       const rightFoot = make("div", "bp-stage-actions");
       if (run.finalVideoUrl) {
@@ -256,28 +407,77 @@
         dl.href = run.finalVideoUrl + (run.finalVideoUrl.includes("?") ? "&download=1" : "?download=1");
         dl.download = `${run.id}.mp4`;
         rightFoot.append(dl);
+      } else if (hasReal && !cloneThumbs.length) {
+        const approveBtn = make("button", "bp-btn-primary bp-btn-sm", "🎨 Duyệt 5 Khung Gốc → Xếp Lệnh Tạo 5 Khung S0 (Node 05)");
+        approveBtn.type = "button";
+        approveBtn.addEventListener("click", async () => {
+          backdrop.remove();
+          await approveQueueKeyframes(run);
+        });
+        rightFoot.append(approveBtn);
       }
       rightCard.append(
         cloneBox,
-        make("p", "bp-sub", `Model: ${run.videoModelId} · Giọng: VieNeu-TTS 48kHz (${run.voicePreset}) · Khóa S0 + TT 06/2011`),
+        make("p", "bp-sub", `Model dự kiến: ${run.videoModelId} · Giọng: VieNeu-TTS 48kHz (${run.voicePreset}) · Khóa ${state.sourceCount} ảnh S0 + TT 06/2011`),
         rightFoot
       );
       grid.append(leftCard, rightCard);
 
-      // Scene-by-scene 1-to-1 alignment table
-      const n3 = (run.nodes || []).find((n) => n.key === "analyze");
-      const scenes = Array.isArray(n3?.scenes) ? n3.scenes : [];
+      // Scene-by-scene REAL EXTRACTED FRAMES table
       const tableWrap = make("div", "vc-compare-scenes");
-      tableWrap.append(make("strong", "bp-edited-tl-head", "📋 Đối Chiếu Bóc Tách Từng Cảnh (100% Cấu Trúc Nhịp Gốc → Sản Phẩm S0 Tinh Mơ):"));
-      scenes.forEach((sc) => {
-        const row = make("div", "vc-compare-scene-row");
-        row.append(
-          make("span", "bp-tag is-id", `Cảnh ${sc.idx} · ${sc.range}`),
-          make("span", "vc-scene-orig", `Gốc: ${sc.origAction}`),
-          make("span", "vc-scene-clone", `Làm lại S0: ${sc.cloneAction}`)
-        );
-        tableWrap.append(row);
-      });
+      tableWrap.append(make(
+        "strong",
+        "bp-edited-tl-head",
+        hasReal
+          ? `🎞️ ${realFrames.length} Khung Gốc Bóc Tách Thật Bằng FFmpeg → Kế Hoạch Tạo ${realFrames.length} Khung S0 Tương Đồng 1-1:`
+          : "⏳ Chưa bóc khung gốc thật (0 khung bịa) — Chờ Agent chạy FFmpeg trích ảnh từ MP4 gốc:"
+      ));
+
+      if (!realFrames.length) {
+        tableWrap.append(make("p", "bp-empty", "Hệ thống không tự bịa kịch bản cảnh khi chưa tải & trích khung thật từ video gốc."));
+      } else {
+        realFrames.forEach((sc, i) => {
+          const row = make("div", "vc-compare-scene-row is-real-frame");
+
+          // Col 1: Real extracted JPEG frame from source MP4
+          const thumbCell = make("div", "vc-scene-thumb-cell");
+          if (sc.frameUrl) {
+            const im = new Image();
+            im.src = sc.frameUrl;
+            im.alt = `Khung gốc thật #${sc.idx}`;
+            im.loading = "lazy";
+            thumbCell.append(im);
+          }
+          thumbCell.append(make(
+            "span",
+            "bp-tag is-id",
+            `#${sc.idx} · ${sc.range}${sc.sampleT != null ? ` (@${Number(sc.sampleT).toFixed(1)}s)` : ""}`
+          ));
+
+          // Col 2: Real audited frame content
+          const origCell = make("div", "vc-scene-orig");
+          origCell.append(make("strong", "vc-scene-col-lbl", "Khung gốc thật (FFmpeg):"));
+          origCell.append(make("p", "", sc.origAction || "—"));
+          if (sc.onScreenText) {
+            origCell.append(make("code", "vc-scene-ocr", `Chữ trên video gốc: "${sc.onScreenText}"`));
+          }
+
+          // Col 3: Planned 1-to-1 S0 clone frame (plus generated thumb when ready)
+          const cloneCell = make("div", "vc-scene-clone");
+          cloneCell.append(make("strong", "vc-scene-col-lbl is-clone", `Khung Clone 1-1 S0 (${cloneThumbs[i] ? "Đã tạo" : "Chờ duyệt Node 05"}):`));
+          cloneCell.append(make("p", "", sc.cloneAction || "Chờ Agent lên khung S0 tương đồng"));
+          if (cloneThumbs[i]) {
+            const cim = new Image();
+            cim.className = "vc-scene-clone-img";
+            cim.src = cloneThumbs[i];
+            cim.alt = `Khung Clone S0 #${sc.idx}`;
+            cloneCell.append(cim);
+          }
+
+          row.append(thumbCell, origCell, cloneCell);
+          tableWrap.append(row);
+        });
+      }
 
       modal.append(head, grid, tableWrap);
       backdrop.append(modal);
@@ -299,23 +499,36 @@
       card.append(head);
 
       const body = make("div", "vc-node-body");
-      const frames = (Array.isArray(node.thumbs) && node.thumbs.length ? node.thumbs : state.framePool).slice(0, 5);
 
       if (node.key === "source_video") {
         const poster = make("div", "vc-portrait-frame");
-        const srcThumb = node.thumbUrl || run.sourceThumbUrl || "/angle-media/dy_7690541018457951538.webp";
-        if (srcThumb) {
+        const srcVideoUrl = run.sourceVideoUrl || node.videoUrl || null;
+        const srcThumb = node.thumbUrl || run.sourceThumbUrl || "";
+        if (srcVideoUrl) {
+          const vid = document.createElement("video");
+          vid.src = srcVideoUrl;
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.preload = "metadata";
+          if (srcThumb) vid.poster = srcThumb;
+          poster.append(vid);
+        } else if (srcThumb) {
           const im = new Image();
           im.src = srcThumb;
           im.alt = run.sourceTitle;
           im.loading = "lazy";
           poster.append(im);
         }
-        poster.append(make("span", "vc-frame-badge", `${run.sourceDurationS}s · ${String(run.sourcePlatform || "douyin").toUpperCase()}`));
+        const likesTxt = fmtLikes(node.sourceLikes);
+        poster.append(make(
+          "span",
+          "vc-frame-badge",
+          `${Number(run.sourceDurationS).toFixed(1)}s · ${platLabel(run.sourcePlatform)}${likesTxt ? ` · ${likesTxt}` : ""}`
+        ));
         body.append(poster, make("small", "vc-node-sub", run.sourceTitle));
       } else if (node.key === "product_s0") {
         const pFrame = make("div", "vc-square-frame");
-        const pSrc = node.thumbUrl || run.productThumbUrl || state.productThumbUrl || state.framePool[0] || "";
+        const pSrc = node.thumbUrl || run.productThumbUrl || state.productThumbUrl || "";
         if (pSrc) {
           const im = new Image();
           im.src = pSrc;
@@ -325,57 +538,86 @@
         }
         body.append(
           pFrame,
-          make("small", "vc-node-sub", `${(run.productUrl || "tinhmo.vn").replace(/^https?:\/\//i, "")} · ${node.metric || "Khóa S0"}`)
+          make("small", "vc-node-sub", `${run.productName} · ${node.metric || `Khóa ${state.sourceCount} ảnh S0`}`)
         );
       } else if (node.key === "analyze") {
-        body.append(make("strong", "vc-node-big", node.metric || "5 cảnh"));
-        const wave = make("div", "vc-waveform");
-        const bars = Array.isArray(node.waveform) && node.waveform.length ? node.waveform : [35, 70, 50, 88, 62, 92, 44, 78, 66, 84, 52, 74];
-        bars.forEach((h) => {
-          const bar = make("span", "vc-wave-bar");
-          bar.style.height = `${Math.max(16, Math.min(100, Number(h)))}%`;
-          wave.append(bar);
-        });
-        body.append(wave, make("small", "vc-node-sub", node.summary || "lời thoại · nhịp · góc máy"));
+        const realScenes = Array.isArray(node.scenes) ? node.scenes : [];
+        const hasReal = Boolean(node.extracted && realScenes.some((s) => Boolean(s.frameUrl)));
+        body.append(make("strong", "vc-node-big", node.metric || (hasReal ? `${realScenes.length} khung gốc thật` : "Chờ FFmpeg")));
+        if (hasReal) {
+          const strip = make("div", "vc-strip-5 vc-strip-clickable");
+          strip.title = "Bấm xem 5 khung gốc thật phóng to & đối chiếu 1-1";
+          strip.addEventListener("click", () => openCompareModal(run));
+          realScenes.slice(0, 5).forEach((sc) => {
+            const cell = make("div", "vc-strip-cell is-real");
+            if (sc.frameUrl) {
+              const im = new Image();
+              im.src = sc.frameUrl;
+              im.alt = `Khung gốc thật #${sc.idx}`;
+              im.loading = "lazy";
+              cell.append(im);
+            }
+            cell.append(make("span", "vc-strip-num", sc.sampleT != null ? `${Number(sc.sampleT).toFixed(0)}s` : `#${sc.idx}`));
+            strip.append(cell);
+          });
+          body.append(strip);
+        }
+        if (Array.isArray(node.waveform) && node.waveform.length) {
+          const wave = make("div", "vc-waveform");
+          node.waveform.forEach((h) => {
+            const bar = make("span", "vc-wave-bar");
+            bar.style.height = `${Math.max(16, Math.min(100, Number(h)))}%`;
+            wave.append(bar);
+          });
+          body.append(wave);
+        } else {
+          body.append(make("div", "vc-pending-inline", "⏳ Chưa tải MP4 gốc · 0 khung bịa"));
+        }
+        body.append(make("small", "vc-node-sub", node.summary || ""));
       } else if (node.key === "character") {
         const avRow = make("div", "vc-avatar-row");
         (Array.isArray(node.characters) && node.characters.length ? node.characters : [
-          { role: "Góc sau lưng U5", note: "Ẩn danh 0 mặt" },
-          { role: "Bàn tay cầm S0", note: "Đúng dây đay 40cm" }
+          { role: "Góc thao tác U5", note: "Ẩn danh 0 mặt · giữ góc máy bản gốc" },
+          { role: "Bàn tay cầm S0", note: "Khóa 4 điểm thật Sương Mềm 40cm" }
         ]).forEach((ch, idx) => {
           const av = make("div", "vc-avatar-pill");
-          const thumb = state.framePool[idx % Math.max(1, state.framePool.length)] || "";
-          if (thumb) {
-            const im = new Image();
-            im.src = thumb;
-            im.alt = ch.role;
-            av.append(im);
-          }
           const tx = make("div");
-          tx.append(make("strong", "", ch.role), make("small", "", ch.note));
+          tx.append(make("strong", "", `${idx === 0 ? "🧍" : "✋"} ${ch.role}`), make("small", "", ch.note));
           av.append(tx);
           avRow.append(av);
         });
         body.append(avRow, make("small", "vc-node-sub", node.summary));
       } else if (node.key === "keyframes" || node.key === "video_clips") {
+        const realThumbs = Array.isArray(node.thumbs) ? node.thumbs.filter(Boolean).slice(0, 5) : [];
+        const n3 = getRunNode(run, "analyze");
+        const realScenes = Array.isArray(n3?.scenes) ? n3.scenes : [];
         const strip = make("div", "vc-strip-5");
         for (let i = 0; i < 5; i += 1) {
-          const cell = make("div", "vc-strip-cell");
-          const src = frames[i % Math.max(1, frames.length)] || "";
-          if (src) {
+          const cell = make("div", `vc-strip-cell${realThumbs[i] ? "" : " is-slot-pending"}`);
+          if (realThumbs[i]) {
             const im = new Image();
-            im.src = src;
-            im.alt = `Frame ${i + 1}`;
+            im.src = realThumbs[i];
+            im.alt = `Clone #${i + 1}`;
             im.loading = "lazy";
             cell.append(im);
+            cell.append(make("span", "vc-strip-num", String(i + 1)));
+          } else {
+            const sc = realScenes[i];
+            cell.append(make("span", "vc-slot-mark", sc?.sampleT != null ? `#${i + 1}\n${Number(sc.sampleT).toFixed(0)}s` : `#${i + 1}`));
           }
-          cell.append(make("span", "vc-strip-num", String(i + 1)));
           strip.append(cell);
         }
-        body.append(strip, make("small", "vc-node-sub", `${node.metric || "5/5"} · ${node.summary || ""}`));
+        body.append(strip, make("small", "vc-node-sub", `${node.metric || "0/5"} · ${node.summary || ""}`));
+        if (node.key === "keyframes" && !realThumbs.length && runHasRealFrames(run)) {
+          const genBtn = make("button", "bp-btn-primary bp-btn-xs vc-node-cta", "🎨 Duyệt & Tạo 5 Khung S0");
+          genBtn.type = "button";
+          genBtn.disabled = state.busy;
+          genBtn.addEventListener("click", () => approveQueueKeyframes(run));
+          body.append(genBtn);
+        }
       } else if (node.key === "assemble_sub") {
         body.append(
-          make("strong", "vc-node-big", node.metric || "16.8s · có phụ đề"),
+          make("strong", "vc-node-big", node.metric || "Chờ xong Node 06"),
           make("small", "vc-node-sub", node.summary || `VieNeu-TTS 48kHz (${run.voicePreset}) · Karaoke từng chữ · -14.0 LUFS`)
         );
       } else if (node.key === "final_clone") {
@@ -386,12 +628,15 @@
           vid.controls = true;
           vid.playsInline = true;
           vid.preload = "metadata";
-          if (state.framePool[0]) vid.poster = state.framePool[0];
           finalBox.append(vid);
         } else {
-          finalBox.append(make("div", "vc-pending-box", "⏳ Đang dựng MP4 thành phẩm…"));
+          finalBox.append(make(
+            "div",
+            "vc-pending-box",
+            "🔒 Chưa xuất bản cuối\n(Chờ duyệt 5 khung gốc thật ở Node 03 → tạo Node 05–07)"
+          ));
         }
-        body.append(finalBox, make("small", "vc-node-sub", node.metric || "Sẵn sàng đối chiếu"));
+        body.append(finalBox, make("small", "vc-node-sub", node.metric || "Chờ dựng 1-1"));
       }
 
       card.append(body);
@@ -412,28 +657,57 @@
       const intro = make("div", "vc-intro");
       const introLeft = make("div");
       introLeft.append(
-        make("small", "bp-edited-kicker", "🧬 WINNING VIDEO CLONE STUDIO · 8-NODE VISUAL CANVAS (MCP ANTIGRAVITY)"),
-        make("h3", "bp-sec-title", "Nhân Bản Video Winning Angle (8 Node Trực Quan: Video Gốc → S0 → Phân Tích → Nhân Vật → Ảnh Khung → Clip → Ghép Phụ Đề → So Sánh 1-1)"),
-        make("p", "bp-sub", "Dán link clip thắng từ TikTok / Facebook Reel / Instagram / Douyin (hoặc bấm chọn nhanh từ Radar Angle) → đội Agent tự bóc từng cảnh, vẽ từng khung khóa sản phẩm S0, dựng qua model video + giọng VieNeu-TTS 48kHz rồi đối chiếu 1-1 với bản gốc.")
+        make("small", "bp-edited-kicker", "🧬 WINNING VIDEO CLONE STUDIO · BÓC KHUNG THẬT FFMPEG · 8-NODE CANVAS"),
+        make("h3", "bp-sec-title", "Nhân Bản Video Từ Clip Hot Radar (0 Dán Link · 0 Khung Bịa · Bóc Khung Gốc Thật → Tạo Khung S0 Tương Đồng 1-1)"),
+        make("p", "bp-sub", "Chọn thẳng clip hot tương tác cao mà Agent đã cào về Radar Angle → khóa tự động sản phẩm S0 đang mở trong dự án → tải MP4 gốc thật & trích 5 khung FFmpeg thật để duyệt trước khi dựng bản clone 1-1.")
       );
       intro.append(introLeft);
       sec.append(intro);
 
-      // Top Command Bar (Matching Screenshot #2)
+      // Top Command Bar — ZERO manual URL inputs! Radar Hot Clip picker + Auto-Locked Project Product
       const topBar = make("div", "vc-topbar");
-      const urlInput = document.createElement("input");
-      urlInput.type = "url";
-      urlInput.className = "vc-input vc-input-url";
-      urlInput.placeholder = "Link video gốc (TikTok, Instagram, Facebook Reel, Douyin)…";
-      urlInput.value = state.sourceUrlInput;
-      urlInput.addEventListener("input", () => { state.sourceUrlInput = urlInput.value; });
 
-      const prodInput = document.createElement("input");
-      prodInput.type = "url";
-      prodInput.className = "vc-input vc-input-prod";
-      prodInput.placeholder = "Link trang sản phẩm của bạn";
-      prodInput.value = state.productUrlInput;
-      prodInput.addEventListener("input", () => { state.productUrlInput = prodInput.value; });
+      const radarSelWrap = make("div", "vc-radar-picker-wrap");
+      radarSelWrap.append(make("label", "vc-bar-lbl", "🔥 Clip Hot Từ Radar (đã lọc tương tác cao):"));
+      const radarSel = document.createElement("select");
+      radarSel.className = "vc-radar-select";
+      radarSel.dataset.vcRadarSelect = "1";
+      if (!state.radarAds.length) {
+        radarSel.add(new Option(state.loading ? "Đang nạp clip hot từ Radar Angle…" : "Chưa có clip hot trong Radar — bấm Cào lại ở tab Radar", ""));
+      } else {
+        state.radarAds.forEach((ad) => {
+          const matchedRun = findRunForAd(ad, state.runs);
+          const isReal = Boolean(matchedRun && runHasRealFrames(matchedRun));
+          const lTxt = fmtLikes(ad.like);
+          const tag = isReal ? "✅ Đã bóc khung thật · " : "🔥 ";
+          const label = `${tag}${lTxt ? `${lTxt} like · ` : ""}${platLabel(ad.platform)} · Fit ${ad.fitScore ?? 0} · ${(ad.title || "").slice(0, 56)} (${Math.round(ad.duration || 15)}s)`;
+          radarSel.add(new Option(label, ad.id));
+        });
+        if (state.selectedRadarAdId) radarSel.value = state.selectedRadarAdId;
+      }
+      radarSel.addEventListener("change", () => {
+        state.selectedRadarAdId = radarSel.value;
+        const selObj = state.radarAds.find((a) => a.id === radarSel.value);
+        const matchedRun = findRunForAd(selObj, state.runs);
+        if (matchedRun) state.activeRunId = matchedRun.id;
+        render();
+      });
+      radarSelWrap.append(radarSel);
+
+      const prodLock = make("div", "vc-product-lock");
+      prodLock.dataset.vcProductLock = "1";
+      if (state.productThumbUrl) {
+        const pim = new Image();
+        pim.src = state.productThumbUrl;
+        pim.alt = state.projectName;
+        prodLock.append(pim);
+      }
+      const prodLockTx = make("div");
+      prodLockTx.append(
+        make("small", "vc-bar-lbl", "🔒 Sản phẩm S0 dự án (tự khóa):"),
+        make("strong", "vc-product-lock-name", `${state.projectName} · ${state.sourceCount} ảnh S0`)
+      );
+      prodLock.append(prodLockTx);
 
       const makeStepper = (label, getVal, setVal, min, max) => {
         const box = make("div", "vc-counter");
@@ -449,7 +723,7 @@
         return box;
       };
 
-      const cloneCounter = makeStepper("Nhân bản", () => state.cloneCount, (v) => { state.cloneCount = v; }, 1, 10);
+      const cloneCounter = makeStepper("Biến thể", () => state.cloneCount, (v) => { state.cloneCount = v; }, 1, 10);
       const hookCounter = makeStepper("Hook mới", () => state.hookVariants, (v) => { state.hookVariants = v; }, 0, 10);
 
       const modelSel = document.createElement("select");
@@ -458,48 +732,42 @@
       modelSel.value = state.videoModelId;
       modelSel.addEventListener("change", () => { state.videoModelId = modelSel.value; });
 
-      const runBtn = make("button", "bp-btn-primary vc-run-btn", state.busy ? "Đang tạo…" : "🎬 Làm lại video");
+      const selAd = findSelectedRadarAd();
+      const selMatchedRun = findRunForAd(selAd, state.runs);
+      const selAlreadyReal = Boolean(selMatchedRun && runHasRealFrames(selMatchedRun));
+      const runBtn = make(
+        "button",
+        "bp-btn-primary vc-run-btn",
+        state.busy
+          ? "Đang xếp lệnh…"
+          : (selAlreadyReal ? "🎞️ Xem 5 Khung Gốc Thật" : "🧬 Bóc Khung Thật & Clone")
+      );
       runBtn.type = "button";
-      runBtn.disabled = state.busy;
+      runBtn.disabled = state.busy || !state.radarAds.length;
       runBtn.addEventListener("click", () => submitCloneRun());
 
-      topBar.append(urlInput, prodInput, cloneCounter, hookCounter, modelSel, runBtn);
+      topBar.append(radarSelWrap, prodLock, cloneCounter, hookCounter, modelSel, runBtn);
       sec.append(topBar);
-
-      // Quick Preset Pills (1-click fill from Top Radar / FB Reel)
-      const presetRow = make("div", "vc-preset-row");
-      presetRow.append(make("small", "vc-preset-lbl", "Chọn nhanh clip mẫu:"));
-      QUICK_PRESETS.forEach((pr) => {
-        const b = make("button", "bp-pill-btn", `⚡ ${pr.label}`);
-        b.type = "button";
-        b.addEventListener("click", () => {
-          state.sourceUrlInput = pr.url;
-          urlInput.value = pr.url;
-          state.statusMsg = `Đã nạp link mẫu: ${pr.label} — bấm "🎬 Làm lại video" để chạy 8 node!`;
-          render();
-        });
-        presetRow.append(b);
-      });
-      sec.append(presetRow);
 
       if (state.statusMsg) {
         sec.append(make("p", "bp-status", state.statusMsg));
       }
 
-      // Main Split Workspace: Left Batch Sidebar + Right 8-Node Connected Canvas
+      // Main Split Workspace: Left Extracted Clips Sidebar + Right 8-Node Connected Canvas
       const workspace = make("div", "vc-workspace");
 
       // Left Sidebar
       const side = make("aside", "vc-sidebar");
-      side.append(make("div", "vc-side-head", `VIDEO LÀM LẠI · ${state.runs.length}`));
+      side.append(make("div", "vc-side-head", `CLIP HOT ĐÃ NẠP · ${state.runs.length}`));
       const sideList = make("div", "vc-side-list");
       if (state.loading && !state.runs.length) {
-        sideList.append(make("p", "bp-empty", "Đang tải lô clone…"));
+        sideList.append(make("p", "bp-empty", "Đang tải danh sách clip bóc khung…"));
       } else if (!state.runs.length) {
-        sideList.append(make("p", "bp-empty", "Chưa có phiên clone nào — dán link phía trên để bắt đầu."));
+        sideList.append(make("p", "bp-empty", "Chọn 1 clip hot từ Radar phía trên để bóc khung thật."));
       } else {
         state.runs.forEach((r) => {
           const isAct = r.id === state.activeRunId;
+          const hasReal = runHasRealFrames(r);
           const item = make("button", `vc-run-item${isAct ? " is-active" : ""}`);
           item.type = "button";
           const thumb = make("div", "vc-run-thumb");
@@ -512,18 +780,24 @@
             thumb.append(im);
           }
           const meta = make("div", "vc-run-meta");
-          meta.append(
-            make("small", "vc-run-batch", r.batchLabel),
-            make("strong", "vc-run-name", r.sourceTitle),
-            make("span", "vc-run-sub", `${r.videoModelId} · ${r.voicePreset}`)
-          );
+          const topLine = make("div", "vc-run-topline");
           const badge = make(
             "span",
-            `vc-status-pill is-${r.status}`,
-            r.status === "done" ? "Xong" : r.status === "running" ? "Đang chạy" : r.status
+            `vc-status-pill ${r.finalVideoUrl ? "is-done" : hasReal ? "is-extracted" : "is-running"}`,
+            r.finalVideoUrl ? "Xong 1-1" : hasReal ? "Khung thật" : "Chờ bóc"
           );
-          item.append(thumb, meta, badge);
-          item.addEventListener("click", () => { state.activeRunId = r.id; render(); });
+          topLine.append(make("small", "vc-run-batch", r.batchLabel), badge);
+          meta.append(
+            topLine,
+            make("strong", "vc-run-name", r.sourceTitle),
+            make("span", "vc-run-sub", hasReal ? "5 khung FFmpeg thật · Chờ Node 05" : "Chờ Agent bóc khung FFmpeg")
+          );
+          item.append(thumb, meta);
+          item.addEventListener("click", () => {
+            state.activeRunId = r.id;
+            syncSelectedRadarToActiveRun();
+            render();
+          });
           sideList.append(item);
         });
       }
@@ -534,72 +808,51 @@
       const activeRun = state.runs.find((r) => r.id === state.activeRunId) || state.runs[0] || null;
 
       if (!activeRun) {
-        stage.append(make("p", "bp-empty", "Chọn 1 phiên ở thanh trái hoặc bấm \"Làm lại video\" để mở Canvas 8 Node."));
+        stage.append(make("p", "bp-empty", "Chọn 1 clip hot từ Radar phía trên để mở Canvas 8 Node & bóc 5 khung gốc thật."));
       } else {
-        // Stage Header + 4 Buttons (Matching Screenshot #2)
+        const hasReal = runHasRealFrames(activeRun);
+        const n5 = getRunNode(activeRun, "keyframes");
+        const hasCloneThumbs = Array.isArray(n5?.thumbs) && n5.thumbs.length > 0;
+
+        // Stage Header
         const stHead = make("div", "vc-stage-head");
         const stCopy = make("div");
         stCopy.append(
           make("h4", "vc-stage-title", activeRun.sourceTitle),
-          make("small", "vc-stage-meta", `JOB ${activeRun.id.toUpperCase()} · ${(activeRun.productUrl || "TINHMO.VN").replace(/^https?:\/\//i, "").toUpperCase()} · 5 CẢNH · ${activeRun.progressLabel}`)
+          make("small", "vc-stage-meta", `${activeRun.id.toUpperCase()} · ${platLabel(activeRun.sourcePlatform).toUpperCase()} ${Number(activeRun.sourceDurationS).toFixed(1)}S · ${activeRun.progressLabel}`)
         );
         const stBtns = make("div", "vc-stage-btns");
         if (activeRun.finalVideoUrl) {
-          const dl = make("a", "bp-btn-primary bp-btn-sm", "⬇️ Tải video");
+          const dl = make("a", "bp-btn-primary bp-btn-sm", "⬇️ Tải MP4 Bản Làm Lại");
           dl.href = activeRun.finalVideoUrl + (activeRun.finalVideoUrl.includes("?") ? "&download=1" : "?download=1");
           dl.download = `${activeRun.id}.mp4`;
           stBtns.append(dl);
         }
-        const subBtn = make("button", "bp-btn-outline bp-btn-sm", `🎙️ Bản có phụ đề (${activeRun.voicePreset})`);
-        subBtn.type = "button";
-        subBtn.addEventListener("click", () => openCompareModal(activeRun));
-
-        const cmpBtn = make("button", "bp-btn-outline bp-btn-sm vc-compare-btn", "⚖️ So với bản gốc");
+        const cmpBtn = make("button", "bp-btn-primary bp-btn-sm vc-compare-btn", "⚖️ Xem Khung Thật & So Sánh 1-1");
         cmpBtn.type = "button";
         cmpBtn.dataset.vcOpenCompare = "1";
         cmpBtn.addEventListener("click", () => openCompareModal(activeRun));
+        stBtns.append(cmpBtn);
 
-        const retryBtn = make("button", "bp-btn-outline bp-btn-sm", "↻ Thử lại");
-        retryBtn.type = "button";
-        retryBtn.disabled = state.busy;
-        retryBtn.addEventListener("click", () => submitCloneRun({
-          sourceUrl: activeRun.sourceUrl,
-          sourceTitle: `${activeRun.sourceTitle} (Lượt mới)`,
-          sourceThumbUrl: activeRun.sourceThumbUrl,
-          sourceDurationS: activeRun.sourceDurationS
-        }));
+        if (hasReal && !hasCloneThumbs) {
+          const kfBtn = make("button", "bp-btn-outline bp-btn-sm", "🎨 Duyệt & Tạo 5 Khung S0 (Node 05)");
+          kfBtn.type = "button";
+          kfBtn.disabled = state.busy;
+          kfBtn.addEventListener("click", () => approveQueueKeyframes(activeRun));
+          stBtns.append(kfBtn);
+        }
 
-        stBtns.append(subBtn, cmpBtn, retryBtn);
         stHead.append(stCopy, stBtns);
-
-        // Quick Fork Bar ("Làm tiếp từ bản này")
-        const forkBar = make("div", "vc-fork-bar");
-        forkBar.append(make("span", "", "Làm tiếp từ bản này:"));
-        const btnCloneMore = make("button", "bp-pill-btn", `➕ Nhân bản (+${state.cloneCount} biến thể)`);
-        btnCloneMore.type = "button";
-        btnCloneMore.disabled = state.busy;
-        btnCloneMore.addEventListener("click", () => submitCloneRun({
-          sourceUrl: activeRun.sourceUrl,
-          sourceTitle: `Biến thể S0 · ${activeRun.sourceTitle}`,
-          sourceThumbUrl: activeRun.sourceThumbUrl,
-          cloneCount: state.cloneCount,
-          hookVariants: 0
-        }));
-        const btnHookMore = make("button", "bp-pill-btn", `✨ Tạo ${state.hookVariants} Hook mới`);
-        btnHookMore.type = "button";
-        btnHookMore.disabled = state.busy;
-        btnHookMore.addEventListener("click", () => submitCloneRun({
-          sourceUrl: activeRun.sourceUrl,
-          sourceTitle: `${state.hookVariants} Hook Mới · ${activeRun.sourceTitle}`,
-          sourceThumbUrl: activeRun.sourceThumbUrl,
-          cloneCount: 1,
-          hookVariants: state.hookVariants
-        }));
-        forkBar.append(btnCloneMore, btnHookMore);
 
         // Connected 8-Node Board with SVG Wires
         const boardWrap = make("div", "vc-board-wrap");
-        boardWrap.append(make("div", "vc-board-label", "CANVAS · 8 NODE · NỐI TRỰC QUAN TỪ BẢN GỐC ĐẾN BẢN LÀM LẠI"));
+        boardWrap.append(make(
+          "div",
+          "vc-board-label",
+          hasReal
+            ? "CANVAS 8 NODE · ✅ ĐÃ BÓC 5 KHUNG GỐC THẬT BẰNG FFMPEG (BẤM VÀO 5 KHUNG Ở NODE 03 ĐỂ PHÓNG TO & ĐỐI CHIẾU)"
+            : "CANVAS 8 NODE · ⏳ ĐANG CHỜ AGENT TẢI MP4 GỐC & BÓC KHUNG THẬT BẰNG FFMPEG"
+        ));
 
         const board = make("div", "vc-board");
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -628,12 +881,11 @@
         const foot = make(
           "div",
           "vc-stage-foot",
-          `> antigravity-clone-hub · ${activeRun.status} · ${activeRun.progressLabel} · Model: ${activeRun.videoModelId}`
+          `> antigravity-real-frame-extractor · ${hasReal ? "5/5 real FFmpeg frames verified" : "awaiting FFmpeg extraction"} · ${activeRun.progressLabel}`
         );
 
-        stage.append(stHead, forkBar, boardWrap, foot);
+        stage.append(stHead, boardWrap, foot);
 
-        // Draw curved SVG Bézier connectors after layout settles
         requestAnimationFrame(() => drawWires(board, svg));
         if (typeof ResizeObserver !== "undefined") {
           const ro = new ResizeObserver(() => drawWires(board, svg));
@@ -647,18 +899,20 @@
       container.append(sec);
     }
 
-    fetchRuns();
+    fetchAll();
     return {
-      refresh: fetchRuns,
+      refresh: fetchAll,
       setVoicePreset(vp) {
         if (vp && vp !== state.voicePreset) {
           state.voicePreset = vp;
           render();
         }
       },
-      prefillSource(url, title) {
-        state.sourceUrlInput = url || "";
-        if (title) state.statusMsg = `Đã nạp từ Radar: ${title}`;
+      selectRadarAd(adId) {
+        if (!adId) return;
+        state.selectedRadarAdId = adId;
+        const matched = state.runs.find((r) => r.sourceAdId === adId);
+        if (matched) state.activeRunId = matched.id;
         render();
         container.scrollIntoView({ behavior: "smooth", block: "start" });
       }

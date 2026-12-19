@@ -1163,7 +1163,7 @@
           projectId: state.projectId,
           projectName: mp.brandName ? `${mp.brandName} — Sương Mềm Pro` : "Sương Mềm Pro — Cây Chà Lưng",
           productThumbUrl: allSources[0]?.dataUrl || allImages[0]?.url || "",
-          framePool: visualPool.slice(0, 8),
+          sourceCount: allSources.length || 14,
           voicePreset: state.prodFlow?.selectedVoicePreset || "Thục Đoan"
         });
       }

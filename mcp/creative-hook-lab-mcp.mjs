@@ -1120,7 +1120,8 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         agentRecommended: Boolean(args?.agent_recommended ?? args?.agentRecommended),
         sourceJobIds: args?.source_job_ids || args?.sourceJobIds || [],
         scenes: args?.scenes || [],
-        qaSummary: args?.qa_summary || args?.qaSummary || undefined
+        qaSummary: args?.qa_summary || args?.qaSummary || undefined,
+        origin: args?.origin || undefined
       }
     });
     const videoId = initRes?.video?.id;
@@ -1270,19 +1271,43 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         method: 'POST',
         token,
         body: {
+          id: args?.id ?? undefined,
           projectId,
+          batchLabel: args?.batch_label ?? args?.batchLabel,
+          sourceAdId: args?.source_ad_id ?? args?.sourceAdId,
+          sourcePlatform: args?.source_platform ?? args?.sourcePlatform,
           sourceUrl: args?.source_url ?? args?.sourceUrl,
           sourceTitle: args?.source_title ?? args?.sourceTitle,
+          sourceDurationS: args?.source_duration_s ?? args?.sourceDurationS,
           sourceThumbUrl: args?.source_thumb_url ?? args?.sourceThumbUrl,
+          sourceVideoId: args?.source_video_id ?? args?.sourceVideoId,
+          sourceVideoUrl: args?.source_video_url ?? args?.sourceVideoUrl,
+          sourceLikes: args?.source_likes ?? args?.sourceLikes,
+          sourceEngagementTier: args?.source_engagement_tier ?? args?.sourceEngagementTier,
           productUrl: args?.product_url ?? args?.productUrl,
           productName: args?.product_name ?? args?.productName,
           cloneCount: args?.clone_count ?? args?.cloneCount ?? 1,
           hookVariants: args?.hook_variants ?? args?.hookVariants ?? 3,
           videoModelId: args?.video_model_id ?? args?.videoModelId ?? 'gemini-omni-1.2-flash',
           voicePreset: args?.voice_preset ?? args?.voicePreset ?? 'Thục Đoan',
-          explainerStyleId: args?.explainer_style_id ?? args?.explainerStyleId ?? null
+          explainerStyleId: args?.explainer_style_id ?? args?.explainerStyleId ?? null,
+          extractedFrames: args?.extracted_frames ?? args?.extractedFrames ?? args?.scenes ?? [],
+          extractedWaveform: args?.extracted_waveform ?? args?.extractedWaveform ?? null,
+          characters: args?.characters ?? null,
+          progressLabel: args?.progress_label ?? args?.progressLabel ?? undefined,
+          queueJob: Boolean(args?.queue_job ?? args?.queueJob)
         }
       });
+    }
+    if (action === 'delete') {
+      const runId = String(args?.run_id || args?.runId || '').trim();
+      if (!runId) throw new Error('run_id is required for delete.');
+      return await callHookLabApi(
+        fetchImpl,
+        base,
+        `/api/integrations/mcp/video-clone/${encodeURIComponent(runId)}`,
+        { method: 'DELETE', token }
+      );
     }
     if (action === 'update_node') {
       const runId = String(args?.run_id || args?.runId || '').trim();

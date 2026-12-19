@@ -649,7 +649,7 @@ async function handleApi(request, env, pathname) {
   }
   if (pathname === '/api/video-clone' || pathname.startsWith('/api/video-clone/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
-    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    if (!['GET', 'POST', 'DELETE'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
     return applyBaseHeaders(await handleVideoClone(request, env, 'session_ui', pathname));
   }
   if (pathname === '/api/workflow' || pathname.startsWith('/api/workflow/')) {

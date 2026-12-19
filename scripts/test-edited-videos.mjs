@@ -362,8 +362,70 @@ try {
   }, mcpDeps);
   assert.equal(cloneListRpc.result.isError, undefined, cloneListRpc.result.content?.[0]?.text);
   const cloneList = JSON.parse(cloneListRpc.result.content[0].text);
-  assert.ok(cloneList.runs.length >= 1, 'Clone Studio must auto-seed showcase 8-node run for project');
+  assert.ok(cloneList.runs.length >= 1, 'Clone Studio must auto-seed real-frame 8-node showcase run for project');
   assert.equal(cloneList.runs[0].nodes.length, 8, 'Each clone run must contain all 8 pipeline nodes');
+  const seededN3 = cloneList.runs[0].nodes.find((n) => n.key === 'analyze');
+  const seededN5 = cloneList.runs[0].nodes.find((n) => n.key === 'keyframes');
+  assert.equal(seededN3.extracted, true, 'Seeded showcase must use real FFmpeg extracted frames');
+  assert.equal(seededN3.scenes.length, 5, 'Seeded showcase must include 5 real extracted frames');
+  assert.ok(seededN3.scenes.every((s) => s.frameUrl.startsWith('/angle-media/ig_DNdkhSKRazA_f')), 'Every seeded scene must link a real extracted JPEG frame');
+  assert.equal(seededN5.thumbs.length, 0, 'Node 05 must NOT fabricate clone thumbnails before generation');
+  assert.equal(cloneList.runs[0].finalVideoUrl, null, 'Seeded showcase must NOT fake-attach unrelated C02 video');
+
+  // Upload a real_source_clip MP4 via MCP Tool #31 and prove it streams HTTP 206 while staying hidden from CD deliverable switcher
+  const srcUploadRpc = await handleJsonRpc({
+    id: 81,
+    method: 'tools/call',
+    params: {
+      name: 'chl_upload_edited_video',
+      arguments: {
+        id: 'src_ig_DNdkhSKRazA',
+        project_id: 'proj_test_vid',
+        file_path: tmpMp4,
+        template_id: 'tpl-split-compare',
+        title: 'Source IG Reel DNdkhSKRazA',
+        concept_id: 'SRC',
+        duration_s: 34.6,
+        origin: 'real_source_clip'
+      }
+    }
+  }, mcpDeps);
+  assert.equal(srcUploadRpc.result.isError, undefined, srcUploadRpc.result.content?.[0]?.text);
+  const listAfterSrc = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos?projectId=proj_test_vid', {
+    headers: authHeaders
+  }), env);
+  const listAfterSrcJson = await listAfterSrc.json();
+  assert.equal(
+    listAfterSrcJson.videos.some((v) => v.id === 'src_ig_DNdkhSKRazA'),
+    false,
+    'real_source_clip must stay excluded from CD deliverable switcher'
+  );
+  const srcStreamRes = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/src_ig_DNdkhSKRazA/stream', {
+    headers: { ...authHeaders, Range: 'bytes=0-1023' }
+  }), env);
+  assert.equal(srcStreamRes.status, 206, 'real_source_clip must still stream HTTP 206');
+
+  // Verify GET /video-clone hydrates real sourceVideoUrl automatically
+  const hydratedListRpc = await handleJsonRpc({
+    id: 82,
+    method: 'tools/call',
+    params: { name: 'chl_video_clone_run', arguments: { action: 'list', project_id: 'proj_test_vid' } }
+  }, mcpDeps);
+  const hydratedList = JSON.parse(hydratedListRpc.result.content[0].text);
+  assert.ok(
+    hydratedList.runs[0].sourceVideoUrl && hydratedList.runs[0].sourceVideoUrl.includes('/api/edited-videos/src_ig_DNdkhSKRazA/stream'),
+    'Clone run must hydrate real playable sourceVideoUrl from real_source_clip'
+  );
+
+  // Approve Node 05 keyframe queue on real-frame run -> 200 with queuedJobId
+  const approveRealRes = await worker.fetch(new Request(`https://studio.example/api/integrations/mcp/video-clone/${encodeURIComponent(hydratedList.runs[0].id)}/queue-keyframes`, {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: '{}'
+  }), env);
+  assert.equal(approveRealRes.status, 200, 'queue-keyframes must succeed when real FFmpeg frames exist');
+  const approveRealJson = await approveRealRes.json();
+  assert.ok(approveRealJson.queuedJobId && approveRealJson.queuedJobId.startsWith('clonekf_'));
 
   const cloneCreateRpc = await handleJsonRpc({
     id: 9,
@@ -390,6 +452,15 @@ try {
   assert.equal(cloneCreated.run.hookVariants, 4);
   assert.equal(cloneCreated.run.voicePreset, 'Hải Đăng');
   assert.ok(cloneCreated.queuedJobId && cloneCreated.queuedJobId.startsWith('clonejob_'));
+  assert.equal(cloneCreated.run.nodes.find((n) => n.key === 'analyze').extracted, false, 'Unextracted run must NOT fake extracted=true');
+
+  // Unextracted run must reject queue-keyframes with HTTP 409
+  const rejectUnextracted = await worker.fetch(new Request(`https://studio.example/api/integrations/mcp/video-clone/${encodeURIComponent(cloneCreated.run.id)}/queue-keyframes`, {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: '{}'
+  }), env);
+  assert.equal(rejectUnextracted.status, 409, 'queue-keyframes must reject unextracted run with 409');
 
   const clonePatchRpc = await handleJsonRpc({
     id: 10,
