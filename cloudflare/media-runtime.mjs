@@ -71,8 +71,75 @@ async function pollJob(env,id){let row=await loadJob(env,id);const pStateOld=par
 async function listJobs(env,url){const projectId=requiredId(url.searchParams.get('projectId'),'projectId');await project(env,projectId);return json({jobs:(await rows(env.AUTH_DB.prepare('SELECT * FROM media_runtime_jobs WHERE project_id=? ORDER BY created_at DESC LIMIT 100').bind(projectId))).map(resultDto)});}
 
 function b64Bytes(value){const binary=atob(value),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;}
-async function assetResponse(env,row,index){if(row.status!=='complete')throw new MediaRuntimeError('media_asset_not_ready','Media asset is not ready.',409);const result=parse(row.result_json,{})||{};if(result.inline?.[index]){const item=result.inline[index];let base64=item.base64;if(item.chunked){const chunkRows=await rows(env.AUTH_DB.prepare('SELECT chunk_index,base64_chunk FROM media_result_chunks WHERE job_id=? AND asset_index=? ORDER BY chunk_index').bind(row.id,index));if(chunkRows.length!==Number(item.chunkCount)||chunkRows.some((chunk,position)=>Number(chunk.chunk_index)!==position))throw new MediaRuntimeError('media_asset_chunks_incomplete','Stored media chunks are incomplete.',503);base64=chunkRows.map(chunk=>chunk.base64_chunk).join('');if(base64.length!==Number(item.base64Chars))throw new MediaRuntimeError('media_asset_chunks_invalid','Stored media chunks failed integrity validation.',503);}const bytes=b64Bytes(base64);return new Response(bytes,{headers:{'Content-Type':item.mediaType,'Content-Length':String(bytes.byteLength),'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'}});}if(row.provider==='openrouter'&&row.media_type==='video'&&index===0){const pEnv=await credentialEnv(env,'openrouter');return proxyFetch(`https://openrouter.ai/api/v1/videos/${encodeURIComponent(row.provider_job_id)}/content?index=0`,{Authorization:`Bearer ${pEnv.OPENROUTER_API_KEY}`},null,env);}const candidate=result.urls?.[index];if(!candidate)throw new MediaRuntimeError('media_asset_not_found','Media asset was not found.',404);const checked=validateProviderAssetUrl(row.provider,candidate);return proxyFetch(checked.toString(),{},row.provider,env);}
-async function proxyFetch(url,headers,provider,env){let response=await (env.MEDIA_FETCH||fetch)(url,{headers,redirect:'manual'});if(response.status>=300&&response.status<400)throw new MediaRuntimeError('media_asset_redirect_rejected','Asset redirects are rejected.',502);if(!response.ok)throw new MediaRuntimeError('media_asset_unavailable','Provider asset is unavailable.',502);const type=(response.headers.get('Content-Type')||'').split(';')[0].toLowerCase(),safeTypes=new Set(['image/png','image/jpeg','image/webp','video/mp4','video/webm']);if(!safeTypes.has(type))throw new MediaRuntimeError('media_asset_type_invalid','Provider asset type is invalid.',502);const length=Number(response.headers.get('Content-Length'));if(!Number.isInteger(length)||length<1||length>MAX_PROXY_BYTES)throw new MediaRuntimeError('media_asset_size_invalid','Provider asset requires a known size up to 128 MiB.',502);return new Response(response.body,{headers:{'Content-Type':type,'Content-Length':String(length),'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'}});}
+function parseRangeSpec(rangeHeader, totalLength) {
+  if (!rangeHeader || !rangeHeader.startsWith('bytes=')) return null;
+  const spec = rangeHeader.slice(6).split(',')[0].trim();
+  const m = /^(\d*)-(\d*)$/u.exec(spec);
+  if (!m) return { invalid: true };
+  let start = m[1] ? Number(m[1]) : null;
+  let end = m[2] ? Number(m[2]) : null;
+  if (start === null && end === null) return { invalid: true };
+  if (start === null) {
+    start = Math.max(0, totalLength - Math.min(totalLength, end));
+    end = totalLength - 1;
+  } else if (end === null || end >= totalLength) {
+    end = totalLength - 1;
+  }
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start > end || start >= totalLength) return { invalid: true };
+  return { start, end };
+}
+async function assetResponse(env,row,index,request=null){
+  if(row.status!=='complete')throw new MediaRuntimeError('media_asset_not_ready','Media asset is not ready.',409);
+  const result=parse(row.result_json,{})||{};
+  if(result.inline?.[index]){
+    const item=result.inline[index];let base64=item.base64;
+    if(item.chunked){
+      const chunkRows=await rows(env.AUTH_DB.prepare('SELECT chunk_index,base64_chunk FROM media_result_chunks WHERE job_id=? AND asset_index=? ORDER BY chunk_index').bind(row.id,index));
+      if(chunkRows.length!==Number(item.chunkCount)||chunkRows.some((chunk,position)=>Number(chunk.chunk_index)!==position))throw new MediaRuntimeError('media_asset_chunks_incomplete','Stored media chunks are incomplete.',503);
+      base64=chunkRows.map(chunk=>chunk.base64_chunk).join('');
+      if(base64.length!==Number(item.base64Chars))throw new MediaRuntimeError('media_asset_chunks_invalid','Stored media chunks failed integrity validation.',503);
+    }
+    const bytes=b64Bytes(base64);
+    const total=bytes.byteLength;
+    const baseH={'Content-Type':item.mediaType,'Accept-Ranges':'bytes','Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'};
+    const range=parseRangeSpec(request?.headers?.get('Range'), total);
+    if(range?.invalid)return new Response(null,{status:416,headers:{...baseH,'Content-Range':`bytes */${total}`}});
+    if(range){
+      const slice=bytes.subarray(range.start, range.end+1);
+      return new Response(request?.method==='HEAD'?null:slice,{status:206,headers:{...baseH,'Content-Range':`bytes ${range.start}-${range.end}/${total}`,'Content-Length':String(slice.byteLength)}});
+    }
+    return new Response(request?.method==='HEAD'?null:bytes,{headers:{...baseH,'Content-Length':String(total)}});
+  }
+  if(row.provider==='openrouter'&&row.media_type==='video'&&index===0){
+    const pEnv=await credentialEnv(env,'openrouter');
+    return proxyFetch(`https://openrouter.ai/api/v1/videos/${encodeURIComponent(row.provider_job_id)}/content?index=0`,{Authorization:`Bearer ${pEnv.OPENROUTER_API_KEY}`},null,env,request);
+  }
+  const candidate=result.urls?.[index];
+  if(!candidate)throw new MediaRuntimeError('media_asset_not_found','Media asset was not found.',404);
+  const checked=validateProviderAssetUrl(row.provider,candidate);
+  return proxyFetch(checked.toString(),{},row.provider,env,request);
+}
+async function proxyFetch(url,headers,provider,env,request=null){
+  const upstreamHeaders={...(headers||{})};
+  const rangeHdr=request?.headers?.get('Range');
+  if(rangeHdr&&/^bytes=\d*-\d*$/u.test(rangeHdr.trim()))upstreamHeaders.Range=rangeHdr.trim();
+  const method=request?.method==='HEAD'?'HEAD':'GET';
+  const response=await (env.MEDIA_FETCH||fetch)(url,{method,headers:upstreamHeaders,redirect:'manual'});
+  if(response.status>=300&&response.status<400)throw new MediaRuntimeError('media_asset_redirect_rejected','Asset redirects are rejected.',502);
+  if(response.status===416){
+    const cr=response.headers.get('Content-Range');
+    return new Response(null,{status:416,headers:{...(cr?{'Content-Range':cr}:{}),'Accept-Ranges':'bytes','X-Content-Type-Options':'nosniff'}});
+  }
+  if(!response.ok&&response.status!==206)throw new MediaRuntimeError('media_asset_unavailable','Provider asset is unavailable.',502);
+  const type=(response.headers.get('Content-Type')||'').split(';')[0].toLowerCase(),safeTypes=new Set(['image/png','image/jpeg','image/webp','video/mp4','video/webm']);
+  if(!safeTypes.has(type))throw new MediaRuntimeError('media_asset_type_invalid','Provider asset type is invalid.',502);
+  const length=Number(response.headers.get('Content-Length'));
+  if(!Number.isInteger(length)||length<1||length>MAX_PROXY_BYTES)throw new MediaRuntimeError('media_asset_size_invalid','Provider asset requires a known size up to 128 MiB.',502);
+  const outHeaders={'Content-Type':type,'Content-Length':String(length),'Accept-Ranges':'bytes','Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'};
+  const contentRange=response.headers.get('Content-Range');
+  if(response.status===206&&contentRange)outHeaders['Content-Range']=contentRange;
+  return new Response(method==='HEAD'?null:response.body,{status:response.status===206?206:200,headers:outHeaders});
+}
 
 function buildMcpPromptPair(projectRow, snapshot, mediaType, parameters, promptText, negativeText, conceptId, extra = {}) {
   const ratio = parameters.aspectRatio || '9:16';
@@ -455,6 +522,10 @@ export async function handleMcpMedia(request, env) {
       }, 'vision_qa_mcp');
       return json({ ok: true, jobId: row.id, qa, goldenEntryId: saved?.id || null });
     }
+    const mcpAsset = path.match(/^\/api\/integrations\/mcp\/media\/assets\/([A-Za-z0-9._:-]+)\/(\d+)$/u);
+    if (mcpAsset && ['GET', 'HEAD'].includes(request.method)) {
+      return await assetResponse(env, await loadJob(env, mcpAsset[1]), Number(mcpAsset[2]), request);
+    }
     if (path === '/api/integrations/mcp/media/pricing' && request.method === 'GET') {
       const mediaType = url.searchParams.get('mediaType') === 'image' ? 'image' : 'video';
       const durationSeconds = Number(url.searchParams.get('duration') || 15);
@@ -516,7 +587,7 @@ export async function handleMedia(request,env){
       if(body.explicitConfirmation!==true)throw new MediaRuntimeError('confirmation_required','Cần xác nhận chi phí rõ ràng trước khi chạy qua Cloud Provider.',400);
       return await mcpSubmitMedia({...body,authoredVia:'cloud_provider_direct'},env);
     }
-    if(path==='/api/media/catalog'&&request.method==='GET')return await catalog(request,env,url);if(path==='/api/media/settings'&&request.method==='GET')return await getSettings(env,url);if(path==='/api/media/settings'&&request.method==='POST')return await saveSetting(await boundedJson(request),env);if(path==='/api/media/budget'&&request.method==='GET')return await getBudget(env,url);if(path==='/api/media/budget'&&request.method==='POST')return await saveBudget(await boundedJson(request),env);if(path==='/api/media/quotes'&&request.method==='POST')return await createQuote(await boundedJson(request),env);if(path==='/api/media/jobs'&&request.method==='GET')return await listJobs(env,url);if(path==='/api/media/jobs'&&request.method==='POST')return await submitJob(await boundedJson(request),env);const job=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)$/u);if(job&&request.method==='GET')return json({job:resultDto(await loadJob(env,job[1]))});const poll=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)\/poll$/u);if(poll&&request.method==='POST')return await pollJob(env,poll[1]);const vqa=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)\/vision-qa$/u);if(vqa&&request.method==='POST'){const row=await loadJob(env,vqa[1]);const qa=await runVisionQaGate(env,row.id,row.project_id);const saved=await autoSaveCompletedJob(env,row.id,{qaVerdict:qa.pass?'pass':'needs_retest',lessonsTags:qa.pass?['vision_qa_passed']:['vision_qa_rejected',...(qa.hardFails||[])],notes:qa.pass?`Vision QA PASS (${qa.score}/100 · ${qa.inspectorModel})`:`Vision QA REJECTED (${qa.score}/100 · ${qa.inspectorModel}): ${(qa.defects||[]).join(' | ')}`},'vision_qa_ui');return json({ok:true,jobId:row.id,qa,goldenEntryId:saved?.id||null});}const asset=path.match(/^\/api\/media\/assets\/([A-Za-z0-9._:-]+)\/(\d+)$/u);if(asset&&request.method==='GET')return await assetResponse(env,await loadJob(env,asset[1]),Number(asset[2]));return json({error:'media_route_not_found'},404);
+    if(path==='/api/media/catalog'&&request.method==='GET')return await catalog(request,env,url);if(path==='/api/media/settings'&&request.method==='GET')return await getSettings(env,url);if(path==='/api/media/settings'&&request.method==='POST')return await saveSetting(await boundedJson(request),env);if(path==='/api/media/budget'&&request.method==='GET')return await getBudget(env,url);if(path==='/api/media/budget'&&request.method==='POST')return await saveBudget(await boundedJson(request),env);if(path==='/api/media/quotes'&&request.method==='POST')return await createQuote(await boundedJson(request),env);if(path==='/api/media/jobs'&&request.method==='GET')return await listJobs(env,url);if(path==='/api/media/jobs'&&request.method==='POST')return await submitJob(await boundedJson(request),env);const job=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)$/u);if(job&&request.method==='GET')return json({job:resultDto(await loadJob(env,job[1]))});const poll=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)\/poll$/u);if(poll&&request.method==='POST')return await pollJob(env,poll[1]);const vqa=path.match(/^\/api\/media\/jobs\/([A-Za-z0-9._:-]+)\/vision-qa$/u);if(vqa&&request.method==='POST'){const row=await loadJob(env,vqa[1]);const qa=await runVisionQaGate(env,row.id,row.project_id);const saved=await autoSaveCompletedJob(env,row.id,{qaVerdict:qa.pass?'pass':'needs_retest',lessonsTags:qa.pass?['vision_qa_passed']:['vision_qa_rejected',...(qa.hardFails||[])],notes:qa.pass?`Vision QA PASS (${qa.score}/100 · ${qa.inspectorModel})`:`Vision QA REJECTED (${qa.score}/100 · ${qa.inspectorModel}): ${(qa.defects||[]).join(' | ')}`},'vision_qa_ui');return json({ok:true,jobId:row.id,qa,goldenEntryId:saved?.id||null});}const asset=path.match(/^\/api\/media\/assets\/([A-Za-z0-9._:-]+)\/(\d+)$/u);if(asset&&['GET','HEAD'].includes(request.method))return await assetResponse(env,await loadJob(env,asset[1]),Number(asset[2]),request);return json({error:'media_route_not_found'},404);
   }catch(error){const known=error instanceof MediaRuntimeError||error instanceof MediaProviderError;return json({error:known?error.code:'media_runtime_unavailable',message:known?error.message:'Media runtime is unavailable.',...(known&&error.details?{details:error.details}:{})},known?error.status:503);}
 }
 

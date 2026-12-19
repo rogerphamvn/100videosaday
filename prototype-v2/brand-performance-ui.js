@@ -15,6 +15,7 @@
     editStatusMsg: "",
     musePromptKit: null,
     selectedMuseTopic: "all",
+    playingRawIds: {},
     assetFilter: "all",
     cloudRuns: [],
     cloudCronAlive: false,
@@ -371,34 +372,291 @@
         submitApproval("approved");
       }
     });
-    heroActions.append(btnImport, btnApprove);
+    const btnMuse = make("button", "bp-btn-outline", "✨ 126 Prompt Muse ↓");
+    btnMuse.type = "button";
+    btnMuse.addEventListener("click", () => {
+      document.querySelector(".bp-muse-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    heroActions.append(btnMuse, btnImport, btnApprove);
     hero.append(heroLeft, heroActions);
     wrap.append(hero);
 
-    // 1.5. Unified Generated Media Asset Library (ALL Videos & Images by Concept — never miss a finished Cloud clip!)
+    // 1.2. PROMOTED TO TOP: Master Auto-Edited Long-Form Deliverables (2 Cuts Ready) + 12 TikReel Video Templates Gallery
     const allVideos = Array.isArray(state.projectMedia?.videos) ? state.projectMedia.videos : [];
     const allImages = Array.isArray(state.projectMedia?.images) ? state.projectMedia.images : [];
+    const allSources = Array.isArray(state.projectMedia?.sources) ? state.projectMedia.sources : [];
+    const visualPool = [
+      ...allImages.map((im) => im.url),
+      ...allSources.map((s) => s.dataUrl)
+    ].filter(Boolean);
+    const posterForConcept = (cid, fallbackIdx = 0) => {
+      const exact = allImages.find((im) => im.conceptId === cid);
+      return exact?.url || visualPool[fallbackIdx % Math.max(1, visualPool.length)] || "";
+    };
+
+    if (state.videoTemplates.length) {
+      const tplSec = make("section", "bp-section bp-tpl-section");
+      const tplHead = make("div", "bp-cal-head");
+      const headCopy = make("div");
+      headCopy.append(
+        make("h3", "bp-sec-title", `🎬 Thành Phẩm Clip Dài Đã Auto-Edit (${state.editedVideos.length} bản sẵn sàng) & ${state.videoTemplates.length} Mẫu Dựng TikReel`),
+        make("p", "bp-sub", "Agent đã cắt sạch khung lỗi hộp giả/lông, ghép thành clip dài 30–35s chuẩn -14.4 LUFS và tự chọn mẫu tối ưu nhất. Bấm phát trực tiếp bên dưới, chuyển giữa các bản mẫu hoặc chọn bất kỳ mẫu nào trong 12 mẫu TikReel để dựng thêm ($0 API).")
+      );
+      const cats = ["all", ...new Set(state.videoTemplates.map((t) => t.category))];
+      const catRow = make("div", "bp-filter-pills");
+      cats.forEach((cat) => {
+        const b = make("button", `bp-pill-btn${state.selectedTplCategory === cat ? " is-active" : ""}`, cat === "all" ? `Tất cả (${state.videoTemplates.length})` : cat);
+        b.type = "button";
+        b.addEventListener("click", () => { state.selectedTplCategory = cat; render(); });
+        catRow.append(b);
+      });
+      tplHead.append(headCopy, catRow);
+      tplSec.append(tplHead);
+
+      const editedList = Array.isArray(state.editedVideos) ? state.editedVideos : [];
+      const editedByTpl = new Map();
+      editedList.forEach((ev) => {
+        if (!editedByTpl.has(ev.templateId)) editedByTpl.set(ev.templateId, ev);
+      });
+      const heroVideo = allVideos[0] || null;
+      const topRec = state.templateRecommendations[0] || null;
+
+      // Master Auto-Edited Deliverable Showcase (ONLY 1 active <video> player — zero connection storm!)
+      if (editedList.length) {
+        const activeEdited = editedList.find((v) => v.id === state.activeEditedVideoId) || editedList[0];
+        const showcase = make("div", "bp-edited-showcase");
+        showcase.dataset.bpEditedShowcase = "1";
+
+        const playerCol = make("div", "bp-edited-player-col");
+        const vEl = document.createElement("video");
+        vEl.className = "bp-edited-main-video";
+        vEl.src = activeEdited.streamUrl;
+        const pImg = posterForConcept(activeEdited.conceptId || "C01", 0);
+        if (pImg) vEl.poster = pImg;
+        vEl.controls = true;
+        vEl.playsInline = true;
+        vEl.preload = "metadata";
+        const playerFoot = make("div", "bp-edited-player-foot");
+        const dlLink = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải MP4 thành phẩm (${activeEdited.sizeMb} MB)`);
+        dlLink.href = activeEdited.downloadUrl;
+        dlLink.download = `${activeEdited.templateId}-${activeEdited.id}.mp4`;
+        const openLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Mở tab mới");
+        openLink.href = activeEdited.streamUrl;
+        openLink.target = "_blank";
+        openLink.rel = "noopener";
+        playerFoot.append(dlLink, openLink);
+        playerCol.append(vEl, playerFoot);
+
+        const infoCol = make("div", "bp-edited-info-col");
+        const switchRow = make("div", "bp-edited-switcher");
+        editedList.forEach((ev, i) => {
+          const isAct = ev.id === activeEdited.id;
+          const label = `${ev.agentRecommended ? "🤖 Agent chọn · " : `Bản ${i + 1}: `}${ev.templateTitle} (${Math.round(ev.durationS)}s)`;
+          const swBtn = make("button", `bp-pill-btn${isAct ? " is-active" : ""}`, label);
+          swBtn.type = "button";
+          swBtn.addEventListener("click", () => {
+            state.activeEditedVideoId = ev.id;
+            state.selectedTplId = ev.templateId;
+            render();
+          });
+          switchRow.append(swBtn);
+        });
+
+        const qa = activeEdited.qaSummary || {};
+        const qaRow = make("div", "bp-badge-row");
+        const qaBadges = [
+          activeEdited.agentRecommended ? make("span", "bp-chip is-lime", "🤖 Agent Tự Chọn & Auto-Edit") : make("span", "bp-chip is-amber", "🎬 Mẫu Dựng Thay Thế"),
+          make("span", "bp-chip is-mint", `⏱️ ${Number(activeEdited.durationS).toFixed(1)}s · ${activeEdited.width}×${activeEdited.height} · ${activeEdited.fps}fps`),
+          activeEdited.lufsMeasured != null ? make("span", "bp-chip is-mint", `🔊 ${Number(activeEdited.lufsMeasured).toFixed(1)} LUFS · TP ${Number(activeEdited.truePeakDb ?? -1).toFixed(1)} dBTP`) : null,
+          qa.zeroHallucinatedBox ? make("span", "bp-chip is-mint", "✅ 0 lỗi hộp giả (dùng S0 #13/#14 thật)") : null,
+          qa.zeroDoubleSidedBristles ? make("span", "bp-chip is-mint", "✅ 0 lỗi lông 2 mặt") : null,
+          qa.tt06Compliant ? make("span", "bp-chip is-mint", "✅ Chuẩn TT 06/2011") : null
+        ].filter(Boolean);
+        qaRow.append(...qaBadges);
+
+        infoCol.append(
+          make("small", "bp-edited-kicker", `🎬 THÀNH PHẨM CLIP DÀI ĐÃ AUTO-EDIT (${editedList.length} PHIÊN BẢN MẪU SẴN SÀNG PHÁT · $0 API)`),
+          switchRow,
+          make("h4", "bp-edited-title", activeEdited.title),
+          qaRow,
+          make("p", "bp-sub", `Mẫu dựng: ${activeEdited.templateTitle} (${activeEdited.motionRecipeId || "G203"}) · Skill: ${activeEdited.hubSkill || "video-motion-715"} · Nguồn ghép: ${(activeEdited.sourceJobIds || []).length} clip/ảnh S0 thật`)
+        );
+
+        if (Array.isArray(activeEdited.scenes) && activeEdited.scenes.length) {
+          const tlWrap = make("div", "bp-edited-timeline");
+          tlWrap.append(make("strong", "bp-edited-tl-head", "📋 Kịch bản phân cảnh đã ghép & kiểm định 2-Pass QA:"));
+          activeEdited.scenes.forEach((sc) => {
+            const row = make("div", "bp-edited-scene-row");
+            row.append(
+              make("span", "bp-tag is-id", sc.range || `${sc.tStart ?? 0}–${sc.tEnd ?? 0}s`),
+              make("strong", "", sc.role || "Cảnh"),
+              make("span", "bp-edited-scene-desc", sc.detail || sc.source || "")
+            );
+            tlWrap.append(row);
+          });
+          infoCol.append(tlWrap);
+        }
+
+        showcase.append(playerCol, infoCol);
+        tplSec.append(showcase);
+      } else if (topRec) {
+        const autoBar = make("div", "bp-auto-tpl-bar");
+        const autoInfo = make("div", "bp-auto-tpl-copy");
+        autoInfo.append(
+          make("span", "bp-chip is-lime", `🤖 Agent tự chọn · Khớp ${topRec.confidenceScore}/100`),
+          make("strong", "", `Đề xuất cho ${topRec.conceptId} (${topRec.skuCode}): ${topRec.templateTitle} · ${topRec.motionRecipeId}`),
+          make("p", "", `${(topRec.reasons || []).join(" · ")} · Skill dựng: ${topRec.hubSkill}`)
+        );
+        autoBar.append(autoInfo);
+        tplSec.append(autoBar);
+      }
+
+      // 12 TikReel Template Cards — crisp instant <img> posters (ZERO background <video autoplay> storm!)
+      const visibleTpls = state.videoTemplates.filter((t) => state.selectedTplCategory === "all" || t.category === state.selectedTplCategory);
+      const tplGrid = make("div", "bp-tpl-grid");
+      visibleTpls.forEach((tpl, idx) => {
+        const isPicked = state.selectedTplId === tpl.id;
+        const readyEdited = editedByTpl.get(tpl.id) || null;
+        const isAutoTop = (readyEdited && readyEdited.agentRecommended) || (topRec && topRec.templateId === tpl.id);
+        const card = make("article", `bp-tpl-card${isPicked ? " is-selected" : ""}`);
+        const poster = make("div", "bp-tpl-poster");
+        poster.style.background = tpl.previewAccent || "linear-gradient(160deg,#253328,#101612)";
+
+        const posterSrc = readyEdited
+          ? posterForConcept(readyEdited.conceptId || "C01", idx)
+          : (visualPool[idx % Math.max(1, visualPool.length)] || "");
+        if (posterSrc) {
+          const img = new Image();
+          img.className = "bp-tpl-media";
+          img.src = posterSrc;
+          img.alt = tpl.title;
+          img.loading = "lazy";
+          poster.append(img);
+        }
+
+        const scrim = make("div", "bp-tpl-scrim");
+        const pillNode = readyEdited
+          ? make("span", "bp-tpl-auto-pill", `${readyEdited.agentRecommended ? "🤖 Agent chọn · " : ""}▶ Xem ${Math.round(readyEdited.durationS)}s`)
+          : isAutoTop
+            ? make("span", "bp-tpl-auto-pill", "🤖 Agent đề xuất")
+            : make("span", "bp-tpl-dur", `${tpl.durationRangeS[0]}–${tpl.durationRangeS[1]}s`);
+        poster.append(
+          scrim,
+          make("span", "bp-tpl-recipe", tpl.motionRecipeId),
+          pillNode,
+          make("div", "bp-tpl-caption-mock", tpl.previewCaption)
+        );
+        const meta = make("div", "bp-tpl-meta");
+        const titleRow = make("div", "bp-tpl-title-row");
+        titleRow.append(
+          make("strong", "bp-tpl-name", tpl.title),
+          make("span", `bp-tpl-badge is-${tpl.badgeTone || "coral"}`, readyEdited ? "Có MP4" : tpl.badge)
+        );
+        meta.append(
+          titleRow,
+          make("small", "bp-tpl-cat", `${tpl.category} · ${tpl.hubSkill}`)
+        );
+        card.append(poster, meta);
+        card.addEventListener("click", () => {
+          state.selectedTplId = tpl.id;
+          if (readyEdited) {
+            state.activeEditedVideoId = readyEdited.id;
+            render();
+            document.querySelector("[data-bp-edited-showcase]")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          } else {
+            render();
+          }
+        });
+        tplGrid.append(card);
+      });
+      tplSec.append(tplGrid);
+
+      const activeTpl = state.videoTemplates.find((t) => t.id === state.selectedTplId) || state.videoTemplates[0];
+      if (activeTpl) {
+        const readyForActive = editedByTpl.get(activeTpl.id) || null;
+        const detail = make("div", "bp-tpl-detail");
+        detail.append(
+          make("strong", "", `Cấu trúc Auto-Edit đang chọn: ${activeTpl.title} (${activeTpl.motionRecipeId} · ${activeTpl.hubSkill})`),
+          make("p", "", `• Quy trình dựng: ${activeTpl.editPipeline}`),
+          make("p", "", `• Typography & Phụ đề: ${activeTpl.captionStyle}`),
+          make("p", "", `• Phù hợp các góc Radar: ${(activeTpl.bestForAngles || []).join(", ")}`)
+        );
+
+        const editCtrlRow = make("div", "bp-tpl-action-bar");
+        const durSel = document.createElement("select");
+        durSel.className = "bp-cloud-select";
+        [
+          [15, "Thời lượng: 15s (Hook nhanh)"],
+          [30, "Thời lượng: 30s (Khuyên dùng)"],
+          [45, "Thời lượng: 45s (Story + Proof)"],
+          [60, "Thời lượng: 60s (Full Advertorial)"]
+        ].forEach(([val, lbl]) => durSel.add(new Option(lbl, String(val))));
+        durSel.value = String(state.editTargetDurS || 30);
+        durSel.addEventListener("change", () => { state.editTargetDurS = Number(durSel.value) || 30; });
+
+        const reqBtn = make(
+          "button",
+          "bp-btn-primary bp-btn-sm",
+          state.editBusy
+            ? "Đang gửi lệnh Auto-Edit…"
+            : (readyForActive ? `🔄 Dựng thêm bản mới (${state.editTargetDurS}s · $0)` : `🎬 Tự động Edit Clip Dài theo mẫu này (${state.editTargetDurS}s · $0)`)
+        );
+        reqBtn.type = "button";
+        reqBtn.disabled = state.editBusy;
+        reqBtn.addEventListener("click", () => requestTemplateAutoEdit(activeTpl, Number(durSel.value) || 30));
+
+        const actionNodes = [durSel, reqBtn];
+        if (readyForActive) {
+          const playBtn = make("button", "bp-btn-outline bp-btn-sm", `▶ Xem ngay bản đã dựng (${Math.round(readyForActive.durationS)}s)`);
+          playBtn.type = "button";
+          playBtn.addEventListener("click", () => {
+            state.activeEditedVideoId = readyForActive.id;
+            render();
+            document.querySelector("[data-bp-edited-showcase]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          const dlBtn = make("a", "bp-btn-outline bp-btn-sm", `⬇️ Tải MP4 (${readyForActive.sizeMb} MB)`);
+          dlBtn.href = readyForActive.downloadUrl;
+          dlBtn.download = `${readyForActive.templateId}-${readyForActive.id}.mp4`;
+          actionNodes.push(playBtn, dlBtn);
+        }
+        editCtrlRow.append(...actionNodes);
+        detail.append(editCtrlRow);
+
+        if (state.editStatusMsg) {
+          detail.append(make("p", "bp-status", state.editStatusMsg));
+        }
+
+        if (state.editRequests.length) {
+          const reqList = make("div", "bp-edit-req-list");
+          state.editRequests.slice(0, 4).forEach((rq) => {
+            const dt = rq.createdAt ? new Date(rq.createdAt * 1000).toLocaleTimeString("vi-VN") : "";
+            reqList.append(
+              make("small", "bp-post-meta", `• [${dt}] ${rq.status.toUpperCase()} · ${rq.templateTitle || rq.templateId} (${rq.targetDurationS}s · ${rq.motionRecipeId || "hub"}) · Job ${rq.jobId}`)
+            );
+          });
+          detail.append(reqList);
+        }
+
+        tplSec.append(detail);
+      }
+      wrap.append(tplSec);
+    }
+
+    // 1.5. Unified Generated Media Asset Library (Click-to-play Video Poster -> ZERO spinning stalls!)
     const allAssets = [...allVideos, ...allImages].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
     const assetSec = make("section", "bp-section bp-assets-section");
     const assetHead = make("div", "bp-cal-head");
     const assetCopy = make("div");
     assetCopy.append(
-      make("h3", "bp-sec-title", `🎬 Kho Media Assets Đã Tạo (${state.editedVideos.length} Clip Dài Đã Edit · ${allVideos.length} Clip AI Gốc · ${allImages.length} Ảnh đạt chuẩn)`),
-      make("p", "bp-sub", `Tất cả clip dài thành phẩm đã Auto-Edit (-14 LUFS · sạch lỗi hộp/lông) + clip AI gốc + ảnh đạt chuẩn đều hiện tại đây (đã tự ẩn ${state.projectMedia?.archivedCount || 0} bản lỗi trước Pass E++).`)
+      make("h3", "bp-sec-title", `🎬 Kho Media Assets Gốc (${allVideos.length} Clip AI · ${allImages.length} Ảnh đạt chuẩn)`),
+      make("p", "bp-sub", `Bấm "▶ Phát Video" trên từng clip AI gốc để stream trực tiếp (HTTP 206 Range mượt, không tải tràn cùng lúc — đã tự ẩn ${state.projectMedia?.archivedCount || 0} bản lỗi trước Pass E++).`)
     );
     const aFilterRow = make("div", "bp-filter-pills");
-    if (state.editedVideos.length) {
-      const jumpEdited = make("button", "bp-pill-btn is-active", `⭐ Xem ${state.editedVideos.length} Clip Dài Thành Phẩm ↓`);
-      jumpEdited.type = "button";
-      jumpEdited.addEventListener("click", () => {
-        document.querySelector("[data-bp-edited-showcase]")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-      aFilterRow.append(jumpEdited);
-    }
     const conceptIdsInAssets = [...new Set(allAssets.map((a) => a.conceptId).filter(Boolean))];
     [
       ["all", `Tất cả (${allAssets.length})`],
-      ["video", `🎬 Video (${allVideos.length})`],
+      ["video", `🎬 Video AI (${allVideos.length})`],
       ["image", `🖼️ Ảnh (${allImages.length})`],
       ...conceptIdsInAssets.map((cid) => [`cid:${cid}`, cid])
     ].forEach(([key, lbl]) => {
@@ -422,16 +680,39 @@
       assetSec.append(make("p", "bp-empty", "Chưa có Media Asset trong bộ lọc này."));
     } else {
       const aGrid = make("div", "bp-assets-grid");
-      visibleAssets.forEach((a) => {
+      visibleAssets.forEach((a, idx) => {
         const card = make("article", "bp-asset-card");
         const mediaBox = make("div", "bp-asset-media");
         if (a.mediaType === "video") {
-          const v = document.createElement("video");
-          v.src = a.url;
-          v.controls = true;
-          v.playsInline = true;
-          v.preload = "metadata";
-          mediaBox.append(v);
+          const isPlaying = Boolean(state.playingRawIds[a.jobId]);
+          const pImg = posterForConcept(a.conceptId || "C01", idx);
+          if (isPlaying) {
+            const v = document.createElement("video");
+            v.src = a.url;
+            if (pImg) v.poster = pImg;
+            v.controls = true;
+            v.autoplay = true;
+            v.playsInline = true;
+            v.preload = "auto";
+            mediaBox.append(v);
+          } else {
+            const cover = make("div", "bp-video-poster-cover");
+            if (pImg) {
+              const im = new Image();
+              im.src = pImg;
+              im.alt = `${a.conceptId} ${a.modelId}`;
+              im.loading = "lazy";
+              cover.append(im);
+            }
+            const playOverlay = make("button", "bp-video-play-btn", "▶ Phát Video AI");
+            playOverlay.type = "button";
+            playOverlay.addEventListener("click", () => {
+              state.playingRawIds[a.jobId] = true;
+              render();
+            });
+            cover.append(playOverlay);
+            mediaBox.append(cover);
+          }
         } else {
           const im = new Image();
           im.src = a.url;
@@ -752,287 +1033,6 @@
     calSec.append(weekGrid);
     wrap.append(calSec);
 
-    // 6. TikReel-Style Video Editing Templates Gallery + Long-Form Auto-Edited Deliverables + Interactive Auto-Edit Dispatch
-    if (state.videoTemplates.length) {
-      const tplSec = make("section", "bp-section bp-tpl-section");
-      const tplHead = make("div", "bp-cal-head");
-      const headCopy = make("div");
-      headCopy.append(
-        make("h3", "bp-sec-title", `🎬 Thành Phẩm Clip Dài & Mẫu Dựng Video Template (${state.videoTemplates.length} mẫu chuẩn TikReel · 3D Motion Hub)`),
-        make("p", "bp-sub", "Khi các clip AI (Omni Flash 1.2 / MiniMax H3) + ảnh hộp thật S0 đã xong, Agent tự cắt sạch các khung lỗi, ghép thành clip dài 30–36s chuẩn -14 LUFS & tự chọn mẫu dựng tối ưu nhất — anh có thể chuyển qua lại giữa các bản đã dựng hoặc chọn bất kỳ mẫu nào bên dưới để dựng thêm ($0 API).")
-      );
-      const cats = ["all", ...new Set(state.videoTemplates.map((t) => t.category))];
-      const catRow = make("div", "bp-filter-pills");
-      cats.forEach((cat) => {
-        const b = make("button", `bp-pill-btn${state.selectedTplCategory === cat ? " is-active" : ""}`, cat === "all" ? `Tất cả (${state.videoTemplates.length})` : cat);
-        b.type = "button";
-        b.addEventListener("click", () => { state.selectedTplCategory = cat; render(); });
-        catRow.append(b);
-      });
-      tplHead.append(headCopy, catRow);
-      tplSec.append(tplHead);
-
-      const videos = Array.isArray(state.projectMedia?.videos) ? state.projectMedia.videos : [];
-      const images = Array.isArray(state.projectMedia?.images) ? state.projectMedia.images : [];
-      const sources = Array.isArray(state.projectMedia?.sources) ? state.projectMedia.sources : [];
-      const editedList = Array.isArray(state.editedVideos) ? state.editedVideos : [];
-      const editedByTpl = new Map();
-      editedList.forEach((ev) => {
-        if (!editedByTpl.has(ev.templateId)) editedByTpl.set(ev.templateId, ev);
-      });
-      const visualPool = [
-        ...images.map((im) => im.url),
-        ...sources.map((s) => s.dataUrl)
-      ].filter(Boolean);
-      const heroVideo = videos[0] || null;
-      const topRec = state.templateRecommendations[0] || null;
-
-      // 6A. Master Auto-Edited Long-Form Deliverable Showcase (Switchable Template Cuts!)
-      if (editedList.length) {
-        const activeEdited = editedList.find((v) => v.id === state.activeEditedVideoId) || editedList[0];
-        const showcase = make("div", "bp-edited-showcase");
-        showcase.dataset.bpEditedShowcase = "1";
-
-        const playerCol = make("div", "bp-edited-player-col");
-        const vEl = document.createElement("video");
-        vEl.className = "bp-edited-main-video";
-        vEl.src = activeEdited.streamUrl;
-        vEl.controls = true;
-        vEl.playsInline = true;
-        vEl.preload = "metadata";
-        const playerFoot = make("div", "bp-edited-player-foot");
-        const dlLink = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải MP4 thành phẩm (${activeEdited.sizeMb} MB)`);
-        dlLink.href = activeEdited.downloadUrl;
-        dlLink.download = `${activeEdited.templateId}-${activeEdited.id}.mp4`;
-        const openLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Mở tab mới");
-        openLink.href = activeEdited.streamUrl;
-        openLink.target = "_blank";
-        openLink.rel = "noopener";
-        playerFoot.append(dlLink, openLink);
-        playerCol.append(vEl, playerFoot);
-
-        const infoCol = make("div", "bp-edited-info-col");
-        const switchRow = make("div", "bp-edited-switcher");
-        editedList.forEach((ev, i) => {
-          const isAct = ev.id === activeEdited.id;
-          const label = `${ev.agentRecommended ? "🤖 Agent chọn · " : `Bản ${i + 1}: `}${ev.templateTitle} (${Math.round(ev.durationS)}s)`;
-          const swBtn = make("button", `bp-pill-btn${isAct ? " is-active" : ""}`, label);
-          swBtn.type = "button";
-          swBtn.addEventListener("click", () => {
-            state.activeEditedVideoId = ev.id;
-            state.selectedTplId = ev.templateId;
-            render();
-          });
-          switchRow.append(swBtn);
-        });
-
-        const qa = activeEdited.qaSummary || {};
-        const qaRow = make("div", "bp-badge-row");
-        const qaBadges = [
-          activeEdited.agentRecommended ? make("span", "bp-chip is-lime", "🤖 Agent Tự Chọn & Auto-Edit") : make("span", "bp-chip is-amber", "🎬 Mẫu Dựng Thay Thế"),
-          make("span", "bp-chip is-mint", `⏱️ ${Number(activeEdited.durationS).toFixed(1)}s · ${activeEdited.width}×${activeEdited.height} · ${activeEdited.fps}fps`),
-          activeEdited.lufsMeasured != null ? make("span", "bp-chip is-mint", `🔊 ${Number(activeEdited.lufsMeasured).toFixed(1)} LUFS · TP ${Number(activeEdited.truePeakDb ?? -1).toFixed(1)} dBTP`) : null,
-          qa.zeroHallucinatedBox ? make("span", "bp-chip is-mint", "✅ 0 lỗi hộp giả (dùng S0 #13/#14 thật)") : null,
-          qa.zeroDoubleSidedBristles ? make("span", "bp-chip is-mint", "✅ 0 lỗi lông 2 mặt") : null,
-          qa.tt06Compliant ? make("span", "bp-chip is-mint", "✅ Chuẩn TT 06/2011") : null
-        ].filter(Boolean);
-        qaRow.append(...qaBadges);
-
-        infoCol.append(
-          make("small", "bp-edited-kicker", `🎬 THÀNH PHẨM CLIP DÀI ĐÃ AUTO-EDIT (${editedList.length} PHIÊN BẢN MẪU SẴN SÀNG PHÁT · $0 API)`),
-          switchRow,
-          make("h4", "bp-edited-title", activeEdited.title),
-          qaRow,
-          make("p", "bp-sub", `Mẫu dựng: ${activeEdited.templateTitle} (${activeEdited.motionRecipeId || "G203"}) · Skill: ${activeEdited.hubSkill || "video-motion-715"} · Nguồn ghép: ${(activeEdited.sourceJobIds || []).length} clip/ảnh S0 thật`)
-        );
-
-        if (Array.isArray(activeEdited.scenes) && activeEdited.scenes.length) {
-          const tlWrap = make("div", "bp-edited-timeline");
-          tlWrap.append(make("strong", "bp-edited-tl-head", "📋 Kịch bản phân cảnh đã ghép & kiểm định 2-Pass QA:"));
-          activeEdited.scenes.forEach((sc) => {
-            const row = make("div", "bp-edited-scene-row");
-            row.append(
-              make("span", "bp-tag is-id", sc.range || `${sc.tStart ?? 0}–${sc.tEnd ?? 0}s`),
-              make("strong", "", sc.role || "Cảnh"),
-              make("span", "bp-edited-scene-desc", sc.detail || sc.source || "")
-            );
-            tlWrap.append(row);
-          });
-          infoCol.append(tlWrap);
-        }
-
-        showcase.append(playerCol, infoCol);
-        tplSec.append(showcase);
-      } else if (topRec) {
-        const autoBar = make("div", "bp-auto-tpl-bar");
-        const autoInfo = make("div", "bp-auto-tpl-copy");
-        autoInfo.append(
-          make("span", "bp-chip is-lime", `🤖 Agent tự chọn · Khớp ${topRec.confidenceScore}/100`),
-          make("strong", "", `Đề xuất cho ${topRec.conceptId} (${topRec.skuCode}): ${topRec.templateTitle} · ${topRec.motionRecipeId}`),
-          make("p", "", `${(topRec.reasons || []).join(" · ")} · Skill dựng: ${topRec.hubSkill}`),
-          make("small", "bp-auto-media-meta", heroVideo
-            ? `🎬 Đang phát video thật của dự án: ${heroVideo.provider}:${heroVideo.modelId}${heroVideo.usd != null ? ` ($${heroVideo.usd})` : ""}`
-            : "Chưa có video thật trong dự án — bấm chạy Cloud Full-Process bên dưới để tự tạo video 720p.")
-        );
-        const autoBtnRow = make("div", "bp-golden-actions");
-        const runNowBtn = make("button", "bp-btn-primary bp-btn-sm", state.cloudBusy ? "Đang gửi lên Cloud…" : "☁️ Chạy Full Process Cloud (720p · ~$0.34)");
-        runNowBtn.type = "button";
-        runNowBtn.disabled = state.cloudBusy;
-        runNowBtn.addEventListener("click", () => startCloudFullProcess(topRec.conceptId || "C01"));
-        autoBtnRow.append(runNowBtn);
-        autoInfo.append(autoBtnRow);
-        autoBar.append(autoInfo);
-
-        if (heroVideo) {
-          const vidWrap = make("div", "bp-auto-tpl-video-wrap");
-          const vidEl = document.createElement("video");
-          vidEl.className = "bp-auto-tpl-video";
-          vidEl.src = heroVideo.url;
-          vidEl.controls = true;
-          vidEl.muted = true;
-          vidEl.autoplay = true;
-          vidEl.loop = true;
-          vidEl.playsInline = true;
-          vidEl.preload = "metadata";
-          vidWrap.append(vidEl, make("span", "bp-auto-video-tag", `▶ Video thật · ${heroVideo.modelId}`));
-          autoBar.append(vidWrap);
-        }
-        tplSec.append(autoBar);
-      }
-
-      const visibleTpls = state.videoTemplates.filter((t) => state.selectedTplCategory === "all" || t.category === state.selectedTplCategory);
-      const tplGrid = make("div", "bp-tpl-grid");
-      visibleTpls.forEach((tpl, idx) => {
-        const isPicked = state.selectedTplId === tpl.id;
-        const readyEdited = editedByTpl.get(tpl.id) || null;
-        const isAutoTop = (readyEdited && readyEdited.agentRecommended) || (topRec && topRec.templateId === tpl.id);
-        const card = make("article", `bp-tpl-card${isPicked ? " is-selected" : ""}`);
-        const poster = make("div", "bp-tpl-poster");
-        poster.style.background = tpl.previewAccent || "linear-gradient(160deg,#253328,#101612)";
-
-        const cardVideoUrl = readyEdited ? readyEdited.streamUrl : (isAutoTop ? heroVideo?.url : (videos[idx]?.url || null));
-        if (cardVideoUrl) {
-          const v = document.createElement("video");
-          v.className = "bp-tpl-media";
-          v.src = cardVideoUrl;
-          v.muted = true;
-          v.autoplay = true;
-          v.loop = true;
-          v.playsInline = true;
-          v.preload = "metadata";
-          poster.append(v);
-        } else if (visualPool.length) {
-          const img = new Image();
-          img.className = "bp-tpl-media";
-          img.src = visualPool[idx % visualPool.length];
-          img.alt = tpl.title;
-          img.loading = "lazy";
-          poster.append(img);
-        }
-
-        const scrim = make("div", "bp-tpl-scrim");
-        const pillNode = readyEdited
-          ? make("span", "bp-tpl-auto-pill", `${readyEdited.agentRecommended ? "🤖 Agent chọn · " : ""}✅ Đã dựng ${Math.round(readyEdited.durationS)}s`)
-          : isAutoTop
-            ? make("span", "bp-tpl-auto-pill", "🤖 Agent đề xuất")
-            : make("span", "bp-tpl-dur", cardVideoUrl ? "▶ Video" : `${tpl.durationRangeS[0]}–${tpl.durationRangeS[1]}s`);
-        poster.append(
-          scrim,
-          make("span", "bp-tpl-recipe", tpl.motionRecipeId),
-          pillNode,
-          make("div", "bp-tpl-caption-mock", tpl.previewCaption)
-        );
-        const meta = make("div", "bp-tpl-meta");
-        const titleRow = make("div", "bp-tpl-title-row");
-        titleRow.append(
-          make("strong", "bp-tpl-name", tpl.title),
-          make("span", `bp-tpl-badge is-${tpl.badgeTone || "coral"}`, readyEdited ? "Có MP4" : tpl.badge)
-        );
-        meta.append(
-          titleRow,
-          make("small", "bp-tpl-cat", `${tpl.category} · ${tpl.hubSkill}`)
-        );
-        card.append(poster, meta);
-        card.addEventListener("click", () => {
-          state.selectedTplId = tpl.id;
-          if (readyEdited) state.activeEditedVideoId = readyEdited.id;
-          render();
-        });
-        tplGrid.append(card);
-      });
-      tplSec.append(tplGrid);
-
-      const activeTpl = state.videoTemplates.find((t) => t.id === state.selectedTplId) || state.videoTemplates[0];
-      if (activeTpl) {
-        const readyForActive = editedByTpl.get(activeTpl.id) || null;
-        const detail = make("div", "bp-tpl-detail");
-        detail.append(
-          make("strong", "", `Cấu trúc Auto-Edit đang chọn: ${activeTpl.title} (${activeTpl.motionRecipeId} · ${activeTpl.hubSkill})`),
-          make("p", "", `• Quy trình dựng: ${activeTpl.editPipeline}`),
-          make("p", "", `• Typography & Phụ đề: ${activeTpl.captionStyle}`),
-          make("p", "", `• Phù hợp các góc Radar: ${(activeTpl.bestForAngles || []).join(", ")}`)
-        );
-
-        const editCtrlRow = make("div", "bp-tpl-action-bar");
-        const durSel = document.createElement("select");
-        durSel.className = "bp-cloud-select";
-        [
-          [15, "Thời lượng: 15s (Hook nhanh)"],
-          [30, "Thời lượng: 30s (Khuyên dùng)"],
-          [45, "Thời lượng: 45s (Story + Proof)"],
-          [60, "Thời lượng: 60s (Full Advertorial)"]
-        ].forEach(([val, lbl]) => durSel.add(new Option(lbl, String(val))));
-        durSel.value = String(state.editTargetDurS || 30);
-        durSel.addEventListener("change", () => { state.editTargetDurS = Number(durSel.value) || 30; });
-
-        const reqBtn = make(
-          "button",
-          "bp-btn-primary bp-btn-sm",
-          state.editBusy
-            ? "Đang gửi lệnh Auto-Edit…"
-            : (readyForActive ? `🔄 Dựng thêm bản mới (${state.editTargetDurS}s · $0)` : `🎬 Tự động Edit Clip Dài theo mẫu này (${state.editTargetDurS}s · $0)`)
-        );
-        reqBtn.type = "button";
-        reqBtn.disabled = state.editBusy;
-        reqBtn.addEventListener("click", () => requestTemplateAutoEdit(activeTpl, Number(durSel.value) || 30));
-
-        const actionNodes = [durSel, reqBtn];
-        if (readyForActive) {
-          const playBtn = make("button", "bp-btn-outline bp-btn-sm", `▶ Xem ngay bản đã dựng (${Math.round(readyForActive.durationS)}s)`);
-          playBtn.type = "button";
-          playBtn.addEventListener("click", () => {
-            state.activeEditedVideoId = readyForActive.id;
-            render();
-            document.querySelector("[data-bp-edited-showcase]")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          });
-          const dlBtn = make("a", "bp-btn-outline bp-btn-sm", `⬇️ Tải MP4 (${readyForActive.sizeMb} MB)`);
-          dlBtn.href = readyForActive.downloadUrl;
-          dlBtn.download = `${readyForActive.templateId}-${readyForActive.id}.mp4`;
-          actionNodes.push(playBtn, dlBtn);
-        }
-        editCtrlRow.append(...actionNodes);
-        detail.append(editCtrlRow);
-
-        if (state.editStatusMsg) {
-          detail.append(make("p", "bp-status", state.editStatusMsg));
-        }
-
-        if (state.editRequests.length) {
-          const reqList = make("div", "bp-edit-req-list");
-          state.editRequests.slice(0, 4).forEach((rq) => {
-            const dt = rq.createdAt ? new Date(rq.createdAt * 1000).toLocaleTimeString("vi-VN") : "";
-            reqList.append(
-              make("small", "bp-post-meta", `• [${dt}] ${rq.status.toUpperCase()} · ${rq.templateTitle || rq.templateId} (${rq.targetDurationS}s · ${rq.motionRecipeId || "hub"}) · Job ${rq.jobId}`)
-            );
-          });
-          detail.append(reqList);
-        }
-
-        tplSec.append(detail);
-      }
-      wrap.append(tplSec);
-    }
-
     // 6.2. Muse Video Prompts — Cinematography & Anti-Plastic Realism Engine (MIT awesome-muse-prompts)
     if (state.musePromptKit && Array.isArray(state.musePromptKit.presets) && state.musePromptKit.presets.length) {
       const kit = state.musePromptKit;
@@ -1241,9 +1241,10 @@
           const vBox = make("div", "bp-cloud-media-item");
           const vid = document.createElement("video");
           vid.src = latestRun.video.assetUrl;
+          if (latestRun.image?.assetUrl) vid.poster = latestRun.image.assetUrl;
           vid.controls = true;
           vid.playsInline = true;
-          vid.preload = "metadata";
+          vid.preload = "none";
           vBox.append(vid, make("small", "", `🎬 Video Draft · ${latestRun.video.modelId} (${latestRun.video.resolution} · ${latestRun.video.durationS}s)`));
           prevRow.append(vBox);
         }

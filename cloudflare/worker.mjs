@@ -556,7 +556,7 @@ async function handleApi(request, env, pathname) {
   }
   if (pathname.startsWith('/api/media/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
-    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    if (!['GET', 'HEAD', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
     const runtimeEnv = { ...env, resolveMediaCredentials: (provider) => withProviderCredentials(env, [provider]) };
     const response = await handleMedia(request, runtimeEnv);
     const protectedResponse = new Response(response.body, response);

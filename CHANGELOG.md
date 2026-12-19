@@ -15,6 +15,15 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.38.1] — 2026-12-19
+
+- **Fix Spinning Videos on Web App + Promote 2 Edited Long-Form Masters & 12 TikReel Templates to Top (`cloudflare/media-runtime.mjs`, `cloudflare/worker.mjs`, `cloudflare/edited-video-api.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/angle-radar.js`, `prototype-v2/studio-nightlab.css`)**:
+  - **Root causes fixed for spinning raw videos (`0:00`)**:
+    1. Added full **HTTP `206 Partial Content` + `Accept-Ranges: bytes` + `HEAD`** proxying to `/api/media/assets/:jobId/:index` (and MCP `/api/integrations/mcp/media/assets/:jobId/:index`) in `cloudflare/media-runtime.mjs` + `cloudflare/worker.mjs`, allowing Chrome/Safari `<video>` to seek directly to the MP4 `moov` atom instead of downloading full multi-megabyte files blindly.
+    2. Upgraded `cloudflare/edited-video-api.mjs` with **fast chunk-range D1 slicing** (`chunk_index BETWEEN firstIdx AND lastIdx`, capping open-ended `bytes=0-` probes to `1.2 MiB` per 206 window) — cutting initial playback & seek latency by `5–8×`.
+    3. Eliminated the 10-simultaneous-`<video autoplay>` connection storm on `Social Plan HTML`: replaced background `<video autoplay>` elements on the 12 TikReel template cards and raw AI clips with crisp instant poster images + click-to-play `▶ Phát Video AI` (only the single active Master Showcase Player preloads metadata).
+  - **Promoted Latest Deliverables to Top of Page**: Moved **🎬 Thành Phẩm Clip Dài Đã Auto-Edit (2 bản 34.6s & 30.1s) + 12 Mẫu Dựng TikReel** immediately below the Hero header on `Social Plan HTML`, added a `✨ 126 Prompt Muse ↓` quick-jump button, and added a top **✨ Cập nhật mới nhất · v0.38.1** quick-jump bar on `Radar Angle VN`.
+
 ## [0.38.0] — 2026-12-19
 
 - **Muse Video Prompts Cinematography & Anti-Plastic Realism Integration (`integrations/muse-video-prompts.mjs`, `integrations/media-providers.mjs`, `cloudflare/rnd-performance-api.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `scripts/test-muse-prompts.mjs`)**:

@@ -1907,6 +1907,28 @@
     head.append(headText, headMeta);
     root.append(head);
 
+    // 1.2 Latest Studio Update Quick-Jump Bar (so users never hunt for Edited Long Videos, 12 TikReel Templates, or Muse Prompts)
+    const latestBar = el("div", "ar-latest-bar");
+    const latestCopy = el("div", "ar-latest-copy");
+    latestCopy.append(
+      el("span", "ar-pill is-full", "✨ Cập nhật mới nhất · v0.38.1"),
+      el("strong", "", "2 Clip Dài Auto-Edit (34.6s & 30.1s · -14.4 LUFS) · 12 Mẫu Video TikReel · 126 Prompt Muse chống nhựa AI")
+    );
+    const jumpBtn = el("button", "ar-btn is-primary", "🎬 Mở Xem Clip Dài & 12 Mẫu TikReel →");
+    jumpBtn.type = "button";
+    jumpBtn.addEventListener("click", () => {
+      const navBtn = document.querySelector('[data-sv-nav="export"], [data-view-tab="export"]');
+      if (navBtn) {
+        navBtn.click();
+      } else {
+        const u = new URL(window.location.href);
+        u.searchParams.set("view", "export");
+        window.location.href = u.toString();
+      }
+    });
+    latestBar.append(latestCopy, jumpBtn);
+    root.append(latestBar);
+
     // 1.5 4-Platform Switcher Bar
     root.append(renderPlatformBar());
 
