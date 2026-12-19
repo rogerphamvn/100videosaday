@@ -4,6 +4,7 @@ import {
   orderSourcesForPhysics,
   stripPackagingTextFromLock
 } from './pass-e-physics.mjs';
+import { buildMuseCinematographyBlock } from './muse-video-prompts.mjs';
 
 const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
 const APIMART_BASE = 'https://api.apimart.ai/v1';
@@ -224,8 +225,29 @@ export function compileCanonicalPrompt(promptPair, sources = [], physics = null)
     );
   }
   p.push(...lines('Creative direction',m.taste.direction),...lines('Mood',m.taste.mood),...lines('Palette',m.taste.palette),...lines('Lighting',m.taste.lighting),...lines('Photography',m.taste.photography),...lines('Anti-generic rules',m.taste.antiGenericRules));
+
+  // 4. Muse Video Prompts Cinematography & Anti-Plastic Realism Grammar (MIT awesome-muse-prompts)
+  // Applied automatically for all videos (and images requesting museStyle) AFTER Pass E++ Physical Lock.
+  const museBlock = (m.mediaType === 'video' || m.museStyle || c.museStyle)
+    ? buildMuseCinematographyBlock({
+        mediaType: m.mediaType,
+        promptText: `${promptText} ${m.taste?.direction || ''} ${m.taste?.mood || ''}`,
+        museStyleSlug: m.museStyle || c.museStyle || '',
+        angleId: m.angleId || c.angleId || '',
+        templateId: m.templateId || c.templateId || '',
+        ratio: m.output?.aspectRatio || '9:16',
+        durationS: Number(c.durationS || 15)
+      })
+    : null;
+  if (museBlock) {
+    p.push(...museBlock.lines);
+  }
+
   p.push(...lines('Output aspect ratio',m.output.aspectRatio),...lines('Output dimensions',`${m.output.widthPx}x${m.output.heightPx}`),...lines('Color space',m.output.colorSpace));
   const exclusions=(n.constraints||[]).map(x=>`${x.severity.toUpperCase()} [${x.category}] ${x.instruction}`);
+  if (museBlock?.antiPlasticNegatives?.length) {
+    exclusions.push(`CRITICAL [muse_anti_plastic] ${museBlock.antiPlasticNegatives.join(', ')}`);
+  }
   if(exclusions.length)p.push(`NEGATIVE CONSTRAINTS:\n${exclusions.join('\n')}`);
   return p.join('\n');
 }

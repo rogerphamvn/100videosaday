@@ -13,6 +13,8 @@
     editTargetDurS: 30,
     editBusy: false,
     editStatusMsg: "",
+    musePromptKit: null,
+    selectedMuseTopic: "all",
     assetFilter: "all",
     cloudRuns: [],
     cloudCronAlive: false,
@@ -83,6 +85,7 @@
       state.templateRecommendations = Array.isArray(data.templateRecommendations) ? data.templateRecommendations : [];
       state.projectMedia = data.projectMedia || { videos: [], images: [], sources: [] };
       state.editedVideos = Array.isArray(data.editedVideos) ? data.editedVideos : [];
+      state.musePromptKit = data.musePromptKit || null;
       if (editedRes && editedRes.ok) {
         const eData = await editedRes.json().catch(() => ({}));
         if (Array.isArray(eData.videos)) state.editedVideos = eData.videos;
@@ -1028,6 +1031,119 @@
         tplSec.append(detail);
       }
       wrap.append(tplSec);
+    }
+
+    // 6.2. Muse Video Prompts — Cinematography & Anti-Plastic Realism Engine (MIT awesome-muse-prompts)
+    if (state.musePromptKit && Array.isArray(state.musePromptKit.presets) && state.musePromptKit.presets.length) {
+      const kit = state.musePromptKit;
+      const museSec = make("section", "bp-section bp-muse-section");
+      const mHead = make("div", "bp-cal-head");
+      const mCopy = make("div");
+      mCopy.append(
+        make("h3", "bp-sec-title", `✨ Thư Viện Đạo Diễn Video — Muse Prompts (${kit.meta?.totalPrompts || 126} mẫu MIT · ${kit.meta?.topicCount || 9} chủ đề · Tự động nạp vào Agent)`),
+        make("p", "bp-sub", "Tự động nhúng 6 luật quay thật chống nhựa AI (1x real-time · neo tọa độ % · micro-beat từng giây · ánh sáng handheld high-ISO · khóa negative chống CGI nhựa) vào mọi lệnh tạo video Omni Flash / MiniMax H3 / Seedance — luôn giữ Pass E++ S0 & TT 06/2011 ở quyền ưu tiên số 1.")
+      );
+      const mBadgeRow = make("div", "bp-badge-row");
+      mBadgeRow.append(
+        make("span", "bp-chip is-mint", "✅ Đang bật tự động trong trình tạo Video"),
+        make("span", "bp-chip is-lime", `${kit.meta?.totalVideos || 115} Video · ${kit.meta?.vertical916Count || 72} mẫu 9:16`),
+        make("span", "bp-chip", "MIT · awesome-muse-prompts")
+      );
+      mHead.append(mCopy, mBadgeRow);
+      museSec.append(mHead);
+
+      if (kit.autoMatch) {
+        const am = kit.autoMatch;
+        const autoStrip = make("div", "bp-muse-automatch");
+        autoStrip.append(
+          make("span", "bp-chip is-lime", `🤖 Agent gợi ý (${am.score}/100)`),
+          make("strong", "", `Phong cách Muse khớp nhất cho ${am.conceptId}${am.skuCode ? ` (${am.skuCode})` : ""}: ${am.titleVi}`),
+          make("small", "bp-post-meta", `${(am.reasons || []).join(" · ")} · Preset: ${am.topicSlug}:${am.presetSlug}`)
+        );
+        museSec.append(autoStrip);
+      }
+
+      if (Array.isArray(kit.rules) && kit.rules.length) {
+        const ruleGrid = make("div", "bp-muse-rules-grid");
+        kit.rules.forEach((r) => {
+          const box = make("div", "bp-muse-rule-box");
+          box.append(
+            make("strong", "", `${r.id} · ${r.title}`),
+            make("small", "", r.viBenefit)
+          );
+          ruleGrid.append(box);
+        });
+        museSec.append(ruleGrid);
+      }
+
+      const topicPills = make("div", "bp-filter-pills");
+      const allTopics = [
+        { slug: "all", label: `Tất cả (${kit.presets.length} preset thương mại)` },
+        ...(kit.topics || []).map((t) => ({ slug: t.slug, label: `${t.titleVi} (${t.repoCount})` }))
+      ];
+      allTopics.forEach((tp) => {
+        const btn = make("button", `bp-pill-btn${state.selectedMuseTopic === tp.slug ? " is-active" : ""}`, tp.label);
+        btn.type = "button";
+        btn.addEventListener("click", () => { state.selectedMuseTopic = tp.slug; render(); });
+        topicPills.append(btn);
+      });
+      museSec.append(topicPills);
+
+      const visiblePresets = kit.presets.filter((p) => state.selectedMuseTopic === "all" || p.topicSlug === state.selectedMuseTopic);
+      const pGrid = make("div", "bp-muse-grid");
+      visiblePresets.forEach((p) => {
+        const isAuto = kit.autoMatch && kit.autoMatch.presetSlug === p.slug;
+        const card = make("article", `bp-muse-card${isAuto ? " is-auto" : ""}`);
+        const tags = make("div", "bp-post-tags");
+        const tagNodes = [
+          isAuto ? make("span", "bp-tag is-mint", "🤖 Agent chọn") : null,
+          make("span", "bp-tag is-id", p.ratio),
+          make("span", "bp-tag", p.topicSlug),
+          ...(p.bestForAngles || []).slice(0, 3).map((a) => make("span", "bp-tag is-sku", a))
+        ].filter(Boolean);
+        tags.append(...tagNodes);
+
+        card.append(
+          tags,
+          make("strong", "bp-muse-card-title", p.titleVi),
+          make("p", "bp-muse-card-use", `🎯 ${p.commercialUseCase}`),
+          make("small", "bp-post-meta", `🎥 Camera: ${p.cameraGrammar}`),
+          make("small", "bp-post-meta", `💡 Ánh sáng: ${p.lightingRealism}`),
+          make("small", "bp-post-meta", `⏱️ Nhịp cắt: ${p.microBeatCadence}`)
+        );
+
+        const actRow = make("div", "bp-golden-actions");
+        const copyBtn = make("button", "bp-btn-primary bp-btn-sm", "📋 Chép Prompt Muse + Pass E++");
+        copyBtn.type = "button";
+        copyBtn.addEventListener("click", async () => {
+          const composed = [
+            `=== PASS E++ PRODUCT TRUTH PRIORITY (Brand: ${mp.brandName || "Tinh Mơ"}) ===`,
+            `Keep 100% authentic S0 geometry, materials, proportions, and official packaging lock. Do NOT copy unrelated demo clothing/characters/locations.`,
+            `=== MUSE CINEMATOGRAPHY GRAMMAR (${p.topicSlug}:${p.slug} · ${p.ratio}) ===`,
+            `1. PERSPECTIVE & 1X REAL-TIME: All left/right are from viewer's perspective. Real-time 1x speed, use first frame as frame 0.`,
+            `2. CAMERA: ${p.cameraGrammar}`,
+            `3. LIGHTING: ${p.lightingRealism}`,
+            `4. MICRO-BEAT CADENCE: ${p.microBeatCadence}`,
+            `NEGATIVE ANTI-PLASTIC: no digital zoom, no whip pans, no speed ramps, no teleporting, no HDR sharpening, no plastic skin, no glossy CGI look, no extra fingers, no flickering, no subtitles, no text watermark.`
+          ].join("\n");
+          try {
+            await navigator.clipboard.writeText(composed);
+            copyBtn.textContent = "✅ Đã chép Prompt Muse!";
+            setTimeout(() => { copyBtn.textContent = "📋 Chép Prompt Muse + Pass E++"; }, 1800);
+          } catch {}
+        });
+
+        const srcLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Demo gốc Muse");
+        srcLink.href = p.urlEn;
+        srcLink.target = "_blank";
+        srcLink.rel = "noopener noreferrer";
+
+        actRow.append(copyBtn, srcLink);
+        card.append(actRow);
+        pGrid.append(card);
+      });
+      museSec.append(pGrid);
+      wrap.append(museSec);
     }
 
     // 6.5. Autonomous Cloud Full-Process Control Center (Runs 100% on Cloudflare Cron even when laptop is off)

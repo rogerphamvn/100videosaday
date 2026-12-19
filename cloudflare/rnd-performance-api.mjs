@@ -7,6 +7,15 @@ import {
   autoSelectVideoTemplate,
   listVideoTemplates
 } from '../integrations/video-templates.mjs';
+import {
+  autoSelectMusePreset,
+  buildMuseCinematographyBlock,
+  buildMusePromptKitSummary,
+  listMusePresets,
+  listMuseTopics,
+  MUSE_CINEMATOGRAPHY_RULES,
+  MUSE_REPO_META
+} from '../integrations/muse-video-prompts.mjs';
 import { listReadyEditedVideos } from './edited-video-api.mjs';
 
 const JSON_HEADERS = {
@@ -152,6 +161,38 @@ export async function handleBrandPerformancePlan(request, env, authMode = 'sessi
       return json({ ok: true, count: templates.length, autoSelected: autoPick, templates });
     }
 
+    if (subPath === '/muse-prompts' && request.method === 'GET') {
+      const topicSlug = url.searchParams.get('topic') || '';
+      const ratio = url.searchParams.get('ratio') || '';
+      const query = url.searchParams.get('query') || '';
+      const angleId = url.searchParams.get('angleId') || '';
+      const templateId = url.searchParams.get('templateId') || '';
+      const slug = url.searchParams.get('slug') || '';
+      const presets = listMusePresets({ topicSlug, ratio, query });
+      const recommended = autoSelectMusePreset(
+        { promptText: query, angleId, templateId, museStyleSlug: slug, ratio: ratio || '9:16' },
+        { angleId, templateId, museStyleSlug: slug, ratio: ratio || '9:16' }
+      );
+      const compiledBlock = buildMuseCinematographyBlock({
+        mediaType: 'video',
+        promptText: query,
+        museStyleSlug: slug || recommended.preset.slug,
+        angleId,
+        templateId,
+        ratio: ratio || '9:16'
+      });
+      return json({
+        ok: true,
+        meta: MUSE_REPO_META,
+        rules: MUSE_CINEMATOGRAPHY_RULES,
+        topics: listMuseTopics(),
+        count: presets.length,
+        presets,
+        recommended,
+        compiledBlock
+      });
+    }
+
     if (subPath === '/' && request.method === 'GET') {
       const projectId = requiredId(url.searchParams.get('projectId'), 'projectId');
       const data = await loadMasterPlan(env, projectId);
@@ -220,7 +261,8 @@ export async function handleBrandPerformancePlan(request, env, authMode = 'sessi
         }))
       };
 
-      return json({ ok: true, ...data, videoTemplates: templates, templateRecommendations, projectMedia, editedVideos });
+      const musePromptKit = buildMusePromptKitSummary(conceptList);
+      return json({ ok: true, ...data, videoTemplates: templates, templateRecommendations, projectMedia, editedVideos, musePromptKit });
     }
 
     if (subPath === '/handoff' && request.method === 'POST') {

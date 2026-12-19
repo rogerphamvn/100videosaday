@@ -54,8 +54,8 @@ const mcpDeps = {
 assert.equal((await worker.fetch(new Request('https://studio.example/api/edited-videos?projectId=proj_test_vid'), env)).status, 401);
 assert.equal((await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos?projectId=proj_test_vid'), env)).status, 401);
 
-// 2. Verify MCP tools #31 & #32 exist and upload a real multi-chunk binary file (> 600 KiB -> 2 chunks)
-assert.equal(TOOLS.length, 32);
+// 2. Verify MCP tools #31-#33 exist and upload a real multi-chunk binary file (> 600 KiB -> 2 chunks)
+assert.equal(TOOLS.length, 33);
 assert.ok(TOOLS.some((t) => t.name === 'chl_upload_edited_video'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_list_edited_videos'));
 

@@ -113,7 +113,7 @@ const goodAudit = auditPromptPhysicsContradiction(
 assert.equal(goodAudit.ok, true);
 
 // 4. Verify MCP tool #30 chl_vision_qa_asset routes properly
-assert.equal(TOOLS.length, 32);
+assert.equal(TOOLS.length, 33);
 assert.ok(TOOLS.some((t) => t.name === 'chl_vision_qa_asset'));
 let hitUrl = '';
 const rpc = await handleJsonRpc(

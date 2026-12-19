@@ -144,8 +144,8 @@ sample45sBadPack.variants[0].video_segments = planContinuousVideoSegments({
 const gatePass = evaluateAhmcPack(sample45sBadPack);
 assert.equal(gatePass.pass, true, `Expected PASS after attaching 3x15s segments, got: ${gatePass.errors.join(' | ')}`);
 
-// 6. Verify 32 MCP tools + live JSON-RPC calls for chl_compare_model_prices & chl_plan_video_segments
-assert.equal(TOOLS.length, 32, `Expected 32 MCP tools, got ${TOOLS.length}`);
+// 6. Verify 33 MCP tools + live JSON-RPC calls for chl_compare_model_prices & chl_plan_video_segments
+assert.equal(TOOLS.length, 33, `Expected 33 MCP tools, got ${TOOLS.length}`);
 const priceRpc = await handleJsonRpc({
   id: 101,
   method: 'tools/call',

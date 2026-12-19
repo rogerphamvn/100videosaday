@@ -19,6 +19,14 @@ import { parseRdReport, buildAntigravityMcpPrompt } from '../integrations/rd-rep
 import { evaluateHandoffGates } from '../integrations/evg-handoff.mjs';
 import { buildModelPriceComparison, planContinuousVideoSegments } from '../integrations/video-segment-planner.mjs';
 import { autoSelectVideoTemplate, listVideoTemplates } from '../integrations/video-templates.mjs';
+import {
+  autoSelectMusePreset,
+  buildMuseCinematographyBlock,
+  listMusePresets,
+  listMuseTopics,
+  MUSE_CINEMATOGRAPHY_RULES,
+  MUSE_REPO_META
+} from '../integrations/muse-video-prompts.mjs';
 import '../prototype-v2/deliverables-export.js';
 
 const DEFAULT_BASE_URL = (process.env.HOOKLAB_BASE_URL || process.env.CHL_BASE_URL || 'https://100videosaday.happy-candlevn.workers.dev').replace(/\/+$/, '');
@@ -474,6 +482,22 @@ export const TOOLS = [
         baseUrl: { type: 'string' }
       },
       required: ['project_id']
+    }
+  },
+  {
+    name: 'chl_search_muse_prompts',
+    description: 'Search and auto-match cinematography grammar presets from awesome-muse-prompts (MIT, 126 curated video/image prompts across 9 topics + 6 anti-plastic realism rules) and compile a Pass E++ product-safe video prompt enhancement block.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        topic: { type: 'string', description: 'Optional Muse topic slug (e.g. fashion-closeup-video, selfie-vlog-video, transitions-outfit-change, boyfriend-pov-video, documentary-landscapes, 80s-90s-retro-video, cinematic-story-drama, dance-choreography, ancient-chinese-aesthetics).' },
+        query: { type: 'string', description: 'Search keyword or concept description.' },
+        angle_id: { type: 'string', description: 'Optional Radar Angle ID (A1..A18) for deterministic matching.' },
+        template_id: { type: 'string', description: 'Optional TikReel template ID (tpl-...).' },
+        slug: { type: 'string', description: 'Optional exact Muse preset slug to compose.' },
+        ratio: { type: 'string', enum: ['9:16', '16:9', '4:3', '3:4', '1:1'] },
+        duration_s: { type: 'integer' }
+      }
     }
   }
 ];
@@ -1036,6 +1060,40 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       method: 'GET',
       token
     });
+  }
+
+  if (name === 'chl_search_muse_prompts') {
+    const topicSlug = String(args?.topic || args?.topicSlug || '').trim();
+    const query = String(args?.query || '').trim();
+    const angleId = String(args?.angle_id || args?.angleId || '').trim();
+    const templateId = String(args?.template_id || args?.templateId || '').trim();
+    const slug = String(args?.slug || '').trim();
+    const ratio = String(args?.ratio || '').trim();
+    const durationS = Number(args?.duration_s || args?.durationS || 15);
+    const presets = listMusePresets({ topicSlug, ratio, query });
+    const recommended = autoSelectMusePreset(
+      { promptText: query, angleId, templateId, museStyleSlug: slug, ratio: ratio || '9:16' },
+      { angleId, templateId, museStyleSlug: slug, ratio: ratio || '9:16' }
+    );
+    const compiled = buildMuseCinematographyBlock({
+      mediaType: 'video',
+      promptText: query,
+      museStyleSlug: slug || recommended.preset.slug,
+      angleId,
+      templateId,
+      ratio: ratio || '9:16',
+      durationS
+    });
+    return {
+      ok: true,
+      meta: MUSE_REPO_META,
+      rules: MUSE_CINEMATOGRAPHY_RULES,
+      topics: listMuseTopics(),
+      matchedCount: presets.length,
+      presets,
+      recommended,
+      compiled
+    };
   }
 
   throw new Error(`Unknown tool: ${name}`);

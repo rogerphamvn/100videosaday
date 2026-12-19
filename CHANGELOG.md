@@ -15,6 +15,13 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.38.0] — 2026-12-19
+
+- **Muse Video Prompts Cinematography & Anti-Plastic Realism Integration (`integrations/muse-video-prompts.mjs`, `integrations/media-providers.mjs`, `cloudflare/rnd-performance-api.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `scripts/test-muse-prompts.mjs`)**:
+  - Imported and distilled MIT-licensed `https://github.com/museaigen/awesome-muse-prompts` (`126` real curated prompts: `115` videos + `11` images · `9` topic collections · `72` vertical `9:16`) into BOTH the local Video Skill Hub (`muse-video-prompts`, mirrored in Antigravity `video-motion-studio` plugin with token-efficient CLI `muse_catalog.py`) and the Web App runtime (`integrations/muse-video-prompts.mjs`).
+  - Wired automatic **Muse Cinematography & Anti-Plastic Realism Grammar** directly into `compileCanonicalPrompt()` (`integrations/media-providers.mjs`) for all AI video generations: injects Viewer-Perspective `1x` Real-Time Lock, `%` composition stability, natural handheld / 35mm lighting with slight high-ISO shadow grain, micro-beat cadence, and `CRITICAL [muse_anti_plastic]` negative exclusions (`no digital zoom, no whip pans, no speed ramps, no teleporting, no HDR sharpening, no plastic skin, no glossy CGI look`) **strictly AFTER Pass E++ Physical Anatomy & Packaging Lock (index `0`)** with zero demo-wardrobe/snow leakage.
+  - Added `GET /api/brand-plan/muse-prompts` (Session UI + Bearer MCP), hydrated `GET /api/brand-plan` with `musePromptKit`, registered **MCP Tool `#33 chl_search_muse_prompts`** (`33` total MCP tools), and added **Section 6.2 `✨ Thư Viện Đạo Diễn Video — Muse Prompts`** on the Web App with 9-topic filters, 6 Anti-Plastic Rules, live Agent Auto-Match, and 1-click `📋 Chép Prompt Muse + Pass E++`.
+
 ## [0.37.0] — 2026-12-19
 
 - **Auto-Edited Long-Form Video Deliverables (30–35s · `$0` API) + D1 HTTP 206 Streaming + Interactive 12-Template TikReel Switcher (`cloudflare/migrations/0022_edited_video_deliverables.sql`, `cloudflare/edited-video-api.mjs`, `cloudflare/worker.mjs`, `cloudflare/agent-bridge.mjs`, `cloudflare/rnd-performance-api.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `scripts/test-edited-videos.mjs`)**:
