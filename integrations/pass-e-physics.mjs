@@ -17,6 +17,8 @@
  */
 
 const CONTACT_SCENE_RE = /\b(tomato|cà chua|chà lưng|on back|on skin|across skin|upper back|shoulder|stocking|tất da|glides? across|press(?:es|ing)? (?:down|onto|against)|brushes? across|brushing|resting in a shallow|ceramic dish|scrubbing)\b/iu;
+const PACKAGING_SCENE_RE = /\b(box|boxes|packaging|unbox(?:ing)?|carton|hộp|bao bì|khui hộp|mở hộp)\b/iu;
+const PACKAGING_LINE_RE = /(bao\s*bì|hộp\s*(?:giấy|bán\s*lẻ|trắng|kraft|quà)|packaging\s*box|s0\s*#?13|s0\s*#?14)/iu;
 const SINGLE_SIDED_RE = /(1\s*mặt\s*lông|single[\s-]*sided|mặt\s*lưng\s*gỗ|smooth\s*(?:bare\s*)?wood\s*back|không\s*có\s*lông\s*ở\s*mặt\s*sau|one[\s-]*sided)/iu;
 const BACK_SLOT_RE = /(back\s*face|backface|mặt\s*(?:lưng|sau)|handscale)/iu;
 const FRONT_SLOT_RE = /(front|bristle|collar|mặt\s*lông|roundhead|round_head)/iu;
@@ -24,6 +26,27 @@ const BOX_SLOT_RE = /(box|hộp|packaging)/iu;
 
 export function isContactPressScene(promptText = '') {
   return CONTACT_SCENE_RE.test(String(promptText || ''));
+}
+
+export function isPackagingScene(promptText = '', sources = []) {
+  if (PACKAGING_SCENE_RE.test(String(promptText || ''))) return true;
+  return Array.isArray(sources) && sources.some((s) => s?.kind === 'packaging' || BOX_SLOT_RE.test(String(s?.filename || '')));
+}
+
+export function stripPackagingTextFromLock(productLock = {}) {
+  const cleanLine = (str) => String(str || '')
+    .replace(/,?\s*hộp\s*bán\s*lẻ[^)]*/giu, '')
+    .replace(/,?\s*bao\s*bì[^.;]*/giu, '')
+    .trim();
+  const filterArr = (arr) => (Array.isArray(arr) ? arr.filter((line) => !PACKAGING_LINE_RE.test(String(line || ''))) : []);
+  return {
+    ...productLock,
+    identity: cleanLine(productLock.identity || ''),
+    geometry: filterArr(productLock.geometry),
+    materials: filterArr(productLock.materials),
+    distinctiveFeatures: filterArr(productLock.distinctiveFeatures),
+    packaging: []
+  };
 }
 
 export function isSingleSidedProduct(productLock = {}) {
@@ -79,6 +102,8 @@ export function orderSourcesForPhysics(sources = [], { promptText = '', productL
   const baseOrdered = [...sources].sort((a, b) => Number(a.source_slot || 0) - Number(b.source_slot || 0));
   const contact = isContactPressScene(promptText);
   const singleSided = isSingleSidedProduct(productLock);
+  const packagingScene = isPackagingScene(promptText, baseOrdered);
+  const hasPackagingRef = baseOrdered.some((s) => classifySourceRole(s, slotMetaMap).code === 'PACKAGING_BOX');
 
   if (!contact || !singleSided) {
     return {
@@ -86,6 +111,8 @@ export function orderSourcesForPhysics(sources = [], { promptText = '', productL
       slotMetaMap,
       contactScene: contact,
       singleSided,
+      packagingScene,
+      hasPackagingRef,
       reorderedForBackFace: false
     };
   }
@@ -106,6 +133,8 @@ export function orderSourcesForPhysics(sources = [], { promptText = '', productL
       slotMetaMap,
       contactScene: true,
       singleSided: true,
+      packagingScene,
+      hasPackagingRef,
       reorderedForBackFace: false
     };
   }
@@ -117,11 +146,13 @@ export function orderSourcesForPhysics(sources = [], { promptText = '', productL
     slotMetaMap,
     contactScene: true,
     singleSided: true,
+    packagingScene,
+    hasPackagingRef,
     reorderedForBackFace: true
   };
 }
 
-export function buildEnglishPhysicsHeader({ productLock = {}, orderedSources = [], slotMetaMap = new Map(), contactScene = false, singleSided = false } = {}) {
+export function buildEnglishPhysicsHeader({ productLock = {}, orderedSources = [], slotMetaMap = new Map(), contactScene = false, singleSided = false, hasPackagingRef = false } = {}) {
   const lines = [];
   if (singleSided) {
     const backIdx = orderedSources.findIndex((s) => classifySourceRole(s, slotMetaMap).code === 'SMOOTH_WOOD_BACK');
@@ -134,7 +165,14 @@ export function buildEnglishPhysicsHeader({ productLock = {}, orderedSources = [
       lines.push('2. SINGLE-SIDE ORIENTATION: Show clearly which single face holds the cream 0.08mm bristles (framed by the 4mm matte-white collar) and keep the opposite face 100% solid smooth bare honey-bamboo wood.');
     }
     lines.push('3. PROPORTIONS & ONE-PIECE BODY: Wide circular round head (~8.5cm diameter) flaring seamlessly into a straight 40cm one-piece bamboo handle (handle ≈ 3.1x head diameter), NO detachable seam/joint, NO curved shaft, tail 6.5cm sand-brown jute wrap with knotted ivory cotton hanging loop. Hand grips ONLY the tail jute wrap.');
-    lines.push('4. INSTANT REJECT DEFECTS (STRICTLY FORBIDDEN): double-sided bristles (bristles on both top and bottom), bristles growing out of the top wood back, inverted brush head facing away from skin/tomato, detachable head joint, narrow oval head, stubby short handle (<2.5x head), garbled AI text.');
+    if (hasPackagingRef) {
+      const boxIdx = orderedSources.findIndex((s) => classifySourceRole(s, slotMetaMap).code === 'PACKAGING_BOX');
+      const boxRef = boxIdx >= 0 ? `<Picture ${boxIdx + 1}>` : 'the packaging reference photo';
+      lines.push(`4. PACKAGING BOX FIDELITY LOCK (COPY ${boxRef} PIXEL-FOR-PIXEL): When the retail box appears, it MUST match ${boxRef} EXACTLY — a TALL SLIM VERTICAL rectangular matte-white box (height ≈ 3.5x width matching the full 40cm brush length — NEVER a short square cube!). Keep the EXACT minimalist front print of ${boxRef}: terracotta oval leaf emblem + "Tinh Mơ", bold black "SƯƠNG MỀM", slate-blue & terracotta bottom waves, "1 CHIẾC". STRICTLY FORBIDDEN on box: any human face, brown cardboard lid/flap, extra invented waves, or distorted text.`);
+    } else {
+      lines.push('4. NO PACKAGING BOX IN SCENE (STRICT): No packaging reference was supplied for this scene. Do NOT draw, show, or invent ANY retail box, carton, or cardboard packaging anywhere in the frame — show ONLY the bare bamboo brush itself.');
+    }
+    lines.push('5. INSTANT REJECT DEFECTS (STRICTLY FORBIDDEN): double-sided bristles (bristles on both top and bottom), bristles growing out of the top wood back, inverted brush head facing away from skin/tomato, hallucinated/wrong packaging box, detachable head joint, narrow oval head, stubby short handle (<2.5x head), garbled AI text.');
   }
   return lines;
 }

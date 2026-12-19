@@ -2,6 +2,7 @@ import { validatePromptPair } from './prompt-validation.mjs';
 import { runVisionQaGate } from './vision-qa-gate.mjs';
 import { autoSaveCompletedJob } from './golden-prompt-api.mjs';
 import { evaluateAhmcPack, AHMC_PACK_VERSION } from '../integrations/ahmc-gate.mjs';
+import { isPackagingScene } from '../integrations/pass-e-physics.mjs';
 import { buildModelPriceComparison, planContinuousVideoSegments } from '../integrations/video-segment-planner.mjs';
 import {
   MediaProviderError, compileMediaInput, discoverMediaModels, estimateFalCost,
@@ -230,6 +231,14 @@ async function mcpSubmitMedia(input, env) {
   let refRows = fullSnapshot.rows.filter((r) => !excludedSlots.has(Number(r.source_slot)));
   if (requestedSlots && requestedSlots.length) {
     refRows = requestedSlots.map((slot) => fullSnapshot.rows.find((r) => Number(r.source_slot) === slot)).filter(Boolean);
+  }
+  // Pass E++ Packaging Reference-Lock Law: if prompt explicitly mentions packaging/box/unbox,
+  // auto-inject the real S0 packaging reference photo (preferring standing white box over legacy) so models NEVER hallucinate a fake box!
+  if (isPackagingScene(promptText, []) && !refRows.some((r) => r.kind === 'packaging')) {
+    const pkgRows = fullSnapshot.rows
+      .filter((r) => r.kind === 'packaging' && !excludedSlots.has(Number(r.source_slot)))
+      .sort((a, b) => Number(b.source_slot) - Number(a.source_slot));
+    if (pkgRows[0]) refRows.push(pkgRows[0]);
   }
   const snapshot = { ...fullSnapshot, rows: refRows };
   if (!snapshot.rows.some((r) => r.kind === 'product')) {

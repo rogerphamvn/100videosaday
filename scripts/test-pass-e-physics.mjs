@@ -79,6 +79,25 @@ assert.equal(compiled.image_urls.length, 3, 'Compiled image_urls must match reor
 assert.ok(compiled.prompt.startsWith('=== HARD PHYSICAL ANATOMY LOCK (PASS E++'), 'English Pass E++ physics lock must be at the very top of compiled prompt');
 assert.match(compiled.prompt, /<Picture 1>.*\[SMOOTH_WOOD_BACK\]/);
 assert.match(compiled.prompt, /<Picture 2>.*\[SINGLE_SIDED_FRONT\]/);
+assert.match(compiled.prompt, /NO PACKAGING BOX IN SCENE/, 'Non-packaging scene without box S0 photo MUST explicitly forbid hallucinating any retail box');
+
+// 2b. Non-packaging scene MUST strip box descriptions from identity/materials/distinctiveFeatures so video models never hallucinate a fake box!
+const pairWithBoxText = structuredClone(pair);
+pairWithBoxText.megaPrompt.productLock.identity = 'Sương Mềm — Cây Chà Lưng 40cm, hộp bán lẻ giấy trắng Tinh Mơ SƯƠNG MỀM 1 chiếc';
+pairWithBoxText.megaPrompt.productLock.materials = ['Tre tự nhiên', 'Bao bì chính thức (S0 #13/#14): hộp giấy trắng Tinh Mơ SƯƠNG MỀM'];
+pairWithBoxText.megaPrompt.productLock.distinctiveFeatures = ['Vòng cổ trắng 4mm', 'Hộp giấy trắng bán lẻ Tinh Mơ SƯƠNG MỀM'];
+const compiledNoBox = compileMediaInput(pairWithBoxText, { provider: 'apimart', mediaType: 'image', modelId: 'gpt-image-2.5-flare', parameters: { aspectRatio: '9:16', resolution: '1k' } }, sampleSources);
+assert.doesNotMatch(compiledNoBox.prompt, /Bao bì chính thức/i, 'Box text MUST be stripped when no packaging S0 ref is supplied');
+assert.doesNotMatch(compiledNoBox.prompt, /hộp bán lẻ/i, 'Box text in identity MUST be stripped when no packaging S0 ref is supplied');
+
+// 2c. Packaging scene WITH S0 #13 MUST keep PACKAGING BOX FIDELITY LOCK & label <Picture K> [PACKAGING_BOX]
+const sourcesWithBox = [
+  ...sampleSources,
+  { source_slot: 13, kind: 'packaging', filename: 'S0_13_Box_Standing_SuongMem.jpg', data_url: TINY_PNG }
+];
+const compiledWithBox = compileMediaInput(pairWithBoxText, { provider: 'apimart', mediaType: 'image', modelId: 'gpt-image-2.5-flare', parameters: { aspectRatio: '9:16', resolution: '1k' } }, sourcesWithBox);
+assert.match(compiledWithBox.prompt, /\[PACKAGING_BOX\]/, 'Packaging S0 #13 MUST be labeled [PACKAGING_BOX]');
+assert.match(compiledWithBox.prompt, /PACKAGING BOX FIDELITY LOCK.*height ≈ 3\.5x width/i, 'Packaging scene MUST enforce exact 3.5:1 vertical white box geometry');
 
 // 3. Contradiction audit catches ambiguous tomato-contact prompt that omits smooth-wood-top + no-top-bristles
 const badAudit = auditPromptPhysicsContradiction(

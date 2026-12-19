@@ -82,8 +82,9 @@ function buildInspectorPrompt(productTruth = {}, conceptId = 'C01') {
     '1. double_sided_bristles (HARD FAIL): Look closely at BOTH sides of the brush head / product head. Are there bristles on BOTH the top/back face AND the bottom/contact face? Even a small patch or full circular bristle pad pasted onto the top wood cap while bristles also touch the tomato/skin below = INSTANT HARD FAIL!',
     '2. inverted_orientation (HARD FAIL): Is the working bristle face facing AWAY from the skin/tomato while the smooth wood back touches the target? = INSTANT HARD FAIL!',
     '3. broken_geometry_or_seam (HARD FAIL): Is the handle stubby/short (<2.3x head width), curved instead of straight, showing a fake detachable seam/joint, or warped head shape (narrow oval instead of round)? = HARD FAIL!',
-    '4. missing_signature_details: Missing white collar ring, wrong wood color, missing tail jute wrap, or hand gripping wrong place (neck instead of tail jute wrap).',
-    '5. artifacts_or_bad_text: Foreign unrequested bottles/props, mangled hands/fingers, or garbled AI text.',
+    '4. packaging_mismatch (HARD FAIL): If ANY retail box/packaging appears in the CANDIDATE image, compare it STRICTLY against the REAL PACKAGING S0 REFERENCE: (a) shape/aspect ratio MUST match the tall slim vertical white rectangular box (~3.5:1 height-to-width, NEVER a short square cube!), (b) graphics & text MUST match the real box (terracotta oval leaf emblem + "Tinh Mơ", "SƯƠNG MỀM", slate-blue & terracotta bottom waves — ZERO invented human faces, ZERO brown cardboard lids, ZERO garbled Vietnamese text). If a box appears distorted or hallucinated = INSTANT HARD FAIL!',
+    '5. missing_signature_details: Missing white collar ring, wrong wood color, missing tail jute wrap, or hand gripping wrong place (neck instead of tail jute wrap).',
+    '6. artifacts_or_bad_text: Foreign unrequested bottles/props, mangled hands/fingers, or garbled AI text.',
     '',
     'Return ONLY valid compact JSON (no markdown fences):',
     '{"pass":false,"score":0,"hardFails":["double_sided_bristles"],"defects":["exact description of what is wrong in Vietnamese"],"retryDirective":"exact English camera & anatomy fix for regeneration"}'
@@ -183,9 +184,11 @@ export async function runVisionQaGate(env, jobId, projectId, conceptId = 'C01') 
   let productTruth = {};
   try { productTruth = JSON.parse(packRow?.pack_json || '{}')?.product_truth || {}; } catch {}
 
-  // Pick 1 smooth back-face S0 + 1 front-face S0 so the Vision QA model compares BOTH sides!
+  // Pick 1 smooth back-face S0 + 1 front-face S0 + 1 official standing packaging S0 so Vision QA audits BOTH brush & box!
   const backSrc = sourceRows.find((s) => /backface|back_face|handscale/i.test(s.filename || ''));
   const frontSrc = sourceRows.find((s) => /front|roundhead/i.test(s.filename || '')) || sourceRows.find((s) => s.kind === 'product');
+  const boxSrc = [...sourceRows].reverse().find((s) => s.kind === 'packaging' && /box_standing|suongmem/i.test(s.filename || ''))
+    || [...sourceRows].reverse().find((s) => s.kind === 'packaging');
   const refImages = [];
   if (backSrc) {
     const parsed = parseDataUrl(backSrc.data_url);
@@ -194,6 +197,10 @@ export async function runVisionQaGate(env, jobId, projectId, conceptId = 'C01') 
   if (frontSrc && frontSrc !== backSrc) {
     const parsed = parseDataUrl(frontSrc.data_url);
     if (parsed) refImages.push({ ...parsed, label: `FRONT FACE (${frontSrc.filename}) — single-sided bristles + 4mm white collar` });
+  }
+  if (boxSrc) {
+    const parsed = parseDataUrl(boxSrc.data_url);
+    if (parsed) refImages.push({ ...parsed, label: `OFFICIAL PACKAGING BOX (${boxSrc.filename}) — tall slim vertical matte-white rectangular box (height ~3.5x width), NO human face, NO short square cube` });
   }
 
   const candidateImg = await fetchCandidateImageBase64(env, jobRow);

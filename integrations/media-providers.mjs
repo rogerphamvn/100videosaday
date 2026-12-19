@@ -1,7 +1,8 @@
 import {
   buildEnglishPhysicsHeader,
   classifySourceRole,
-  orderSourcesForPhysics
+  orderSourcesForPhysics,
+  stripPackagingTextFromLock
 } from './pass-e-physics.mjs';
 
 const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
@@ -173,16 +174,18 @@ export function compileCanonicalPrompt(promptPair, sources = [], physics = null)
   const p=[];
 
   // 1. Highest-salience English Physical Anatomy Lock at the VERY TOP (Pass E++)
+  const effectiveLock = resolvedPhysics.hasPackagingRef ? m.productLock : stripPackagingTextFromLock(m.productLock);
   const headerLines = buildEnglishPhysicsHeader({
-    productLock: m.productLock,
+    productLock: effectiveLock,
     orderedSources: ordered,
     slotMetaMap,
     contactScene: resolvedPhysics.contactScene,
-    singleSided: resolvedPhysics.singleSided
+    singleSided: resolvedPhysics.singleSided,
+    hasPackagingRef: resolvedPhysics.hasPackagingRef
   });
   if (headerLines.length) p.push(...headerLines);
 
-  // 2. Explicit Per-Slot S0 Reference Map (with BACK FACE vs FRONT BRISTLE role labeling)
+  // 2. Explicit Per-Slot S0 Reference Map (with BACK FACE vs FRONT BRISTLE vs PACKAGING role labeling)
   if(Array.isArray(ordered)&&ordered.length){
     p.push(`STRICT PRODUCT REFERENCE MAP (${ordered.length} real S0 photos — follow exact side roles below):`);
     ordered.forEach((s,i)=>{
@@ -201,13 +204,13 @@ export function compileCanonicalPrompt(promptPair, sources = [], physics = null)
   }
 
   p.push(
-    ...lines('Product identity',m.productLock.identity),
-    ...lines('Exact geometry',m.productLock.geometry),
-    ...lines('Materials',m.productLock.materials),
-    ...lines('Distinctive features',m.productLock.distinctiveFeatures),
-    ...lines('Packaging lock',m.productLock.packaging),
-    ...lines('Logo lock',m.productLock.logo),
-    ...lines('Exact visible text',m.productLock.exactText)
+    ...lines('Product identity',effectiveLock.identity),
+    ...lines('Exact geometry',effectiveLock.geometry),
+    ...lines('Materials',effectiveLock.materials),
+    ...lines('Distinctive features',effectiveLock.distinctiveFeatures),
+    ...(resolvedPhysics.hasPackagingRef ? lines('Packaging lock',effectiveLock.packaging) : ['Packaging lock: NO PACKAGING BOX IN THIS SCENE — do not show or invent any retail box or carton']),
+    ...lines('Logo lock',effectiveLock.logo),
+    ...lines('Exact visible text',effectiveLock.exactText)
   );
   if(m.productLock.useOrientation&&typeof m.productLock.useOrientation==='object'){
     const u=m.productLock.useOrientation;

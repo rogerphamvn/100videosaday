@@ -15,6 +15,15 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.36.1] — 2026-12-19
+
+- **Pass E++ Packaging Reference-Lock Law & Vision QA `packaging_mismatch` Hard Fail (`integrations/pass-e-physics.mjs`, `integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `cloudflare/vision-qa-gate.mjs`, `scripts/test-pass-e-physics.mjs`)**:
+  - **Root cause fixed:** Non-packaging concepts (`C01`, `C02`) passed only brush S0 photos (`#8..#11`, ZERO box photos) yet `product_truth` still injected `"Bao bì chính thức (S0 #13/#14): hộp giấy trắng Tinh Mơ..."` into every compiled prompt, causing `Omni Flash 1.2` to hallucinate wrong boxes (short square cube in `C01`, tall box with an invented human face & brown top lid in `C02`).
+  - Added strict Packaging Reference-Lock enforcement:
+    1. **No packaging S0 ref → Zero packaging text:** `stripPackagingTextFromLock()` removes all box/packaging lines from `identity`, `materials`, `distinctiveFeatures`, and `packaging`, and injects a hard `NO PACKAGING BOX IN SCENE` directive.
+    2. **Explicit packaging/unboxing prompt → Auto-inject real `S0 #13` standing box ref:** `media-runtime.mjs` auto-attaches the project's real `kind='packaging'` S0 photo if omitted, and `pass-e-physics.mjs` enforces `PACKAGING BOX FIDELITY LOCK` (`3.5:1` tall slim vertical white box matching `<Picture K>`, terracotta oval leaf emblem + `Tinh Mơ` + `SƯƠNG MỀM`, zero human face, zero short cube, zero brown lid).
+  - Upgraded `cloudflare/vision-qa-gate.mjs` to feed the official standing packaging S0 photo (`S0 #13`) alongside Back+Front brush photos and enforce `packaging_mismatch` as an instant `HARD FAIL`.
+
 ## [0.36.0] — 2026-12-19
 
 - **Legacy Source Drawer Dark Contrast Fix, `20`-Source Counter & Unified Concept Media Asset Library (`cloudflare/rnd-performance-api.mjs`, `prototype-v2/studio-nightlab.css`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/workflow.html`, `prototype-v2/workflow.js`, `prototype-v2/studio-views.js`)**:
