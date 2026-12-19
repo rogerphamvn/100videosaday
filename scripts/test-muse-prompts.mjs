@@ -107,7 +107,7 @@ assert.match(compiledVideo, /NO PACKAGING BOX IN SCENE/);
 assert.match(compiledVideo, /CRITICAL \[muse_anti_plastic\] no digital zoom, no whip pans/);
 
 // 4. Verify MCP Tool #33 chl_search_muse_prompts & brand-plan summary helper
-assert.equal(TOOLS.length, 33);
+assert.equal(TOOLS.length, 34);
 assert.ok(TOOLS.some((t) => t.name === 'chl_search_muse_prompts'));
 const rpc = await handleJsonRpc({
   id: 33,

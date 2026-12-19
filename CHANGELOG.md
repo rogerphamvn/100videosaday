@@ -15,6 +15,20 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.39.0] — 2026-12-19
+
+- **Blind Creative Director Approval Gate (`creative-taste-engine` Loại 4 Rubric + Kongming Product Truth) & Single-Concept End-to-End Commercial (`C01`) (`cloudflare/migrations/0023_edited_video_cd_gate.sql`, `cloudflare/edited-video-api.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `scripts/test-edited-videos.mjs`)**:
+  - **Permanent Server-Side Creative Director Gate (`0023_edited_video_cd_gate.sql`, `cloudflare/edited-video-api.mjs`)**:
+    - Added `cd_status`, `cd_score`, `cd_verdict`, `cd_reviewer`, `cd_review_json`, `cd_reviewed_at` columns to `edited_video_deliverables`.
+    - Added `POST /api/edited-videos/:id/cd-review` (Session UI + Bearer MCP `/api/integrations/mcp/edited-videos/:id/cd-review`) enforcing hard server-side rubric validation: a `SHIP` verdict is **rejected with HTTP `422`** unless `totalScore >= 40/50`, every one of the 5 criteria (`ARC`, `SEAM`, `TEXT-LAYER`, `BRAND-FIT`, `CRAFT`) is `>= 7/10`, `fatalDefects.length === 0`, and `kongmingVerdict` is not `FIX_REQUIRED`.
+    - Updated `listReadyEditedVideos()` ordering so **`✅ CD Approved` (`cd_status = 'cd_approved'`)** deliverables ALWAYS surface first as the hero showcase video ahead of unreviewed cuts.
+  - **MCP Tool `#34 chl_submit_cd_review`** (`34` total MCP tools) so Antigravity / Claude / Codex agents persist authenticated Blind CD & Kongming audit scorecards directly to Cloudflare D1.
+  - **Web App Creative Director Scorecard UI (`prototype-v2/brand-performance-ui.js`, `studio-nightlab.css`)**: Added `🛡️ CD Đã Duyệt · ✅ SHIP (xx/50 · 0 Lỗi-Tử)` vs `⏳ Chờ Creative Director Duyệt` status badges plus an inline 5-criterion Scorecard panel (`ARC · SEAM · TEXT-LAYER · BRAND-FIT · CRAFT`), Kongming S0/TT 06/2011 status, prior round defect-fix history, and reviewer notes in both dark (`nightlab`) and light (`daylight`) themes.
+  - **First CD-Approved Single-Concept End-to-End Commercial (`evid_suongmem_c01_e2e_cd_ship` · `$0` API spend)**:
+    - Built cohesive single-concept `C01` (`Test Vỏ Cà Chua Chín`) commercial (`13.6s · Full HD 1080×1920 · 30fps · 2.55 MB · -14.0 LUFS / TP -1.6 dBFS · 0 black/freeze`) with real Vietnamese neural female voiceover (`vi-VN-HoaiMyNeural`) + real ASMR bristle audio, `Be Vietnam Pro` + `Fraunces` Tinh Mơ Taste Profile v2 editorial typography (0 opaque dark slabs, 0 collisions, 100% 9:16 safe-zone), single unbroken `1.00×` sunlit take + 1 crisp hard-cut to sunlit skylight 2-prop official `SƯƠNG MỀM` Hero Endcard.
+    - Enforced genuine 2-round Blind Gate: **Round 1 (`v1`) blocked as `KILL (23/50)` + `Kongming FIX_REQUIRED`** (caught dark MiniMax clip, tassel cord, missing collar ring, FFmpeg drawbox slabs, jump-cut) → rebuilt from scratch → **Round 2 (`v2`) approved as `✅ SHIP (41/50 · ARC 8 · SEAM 8 · TEXT-LAYER 8 · BRAND-FIT 9 · CRAFT 8 · 0 Lỗi-Tử)` + `Kongming PASS (6/6)`**.
+  - **Verification**: All 5 unit/integration suites (`test-edited-videos.mjs` including 4× HTTP `422` fake-SHIP rejections, `test-muse-prompts.mjs`, `test-golden-prompt-library.mjs`, `test-pass-e-physics.mjs`, `test-video-segments-pricing.mjs`) and `build-cloudflare.mjs` passed; deployed to Cloudflare Worker and verified live `HTTP 206` MP4 stream + live authenticated browser playback.
+
 ## [0.38.1] — 2026-12-19
 
 - **Fix Spinning Videos on Web App + Promote 2 Edited Long-Form Masters & 12 TikReel Templates to Top (`cloudflare/media-runtime.mjs`, `cloudflare/worker.mjs`, `cloudflare/edited-video-api.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/angle-radar.js`, `prototype-v2/studio-nightlab.css`)**:

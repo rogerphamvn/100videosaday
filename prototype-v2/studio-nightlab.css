@@ -3402,6 +3402,98 @@ html[data-theme="daylight"] .bp-muse-card-use {
   color: var(--c-txt-2);
   line-height: 1.4;
 }
+/* Creative Director Approval Scorecard (.bp-cd-*) */
+.bp-cd-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c-mint) 9%, var(--c-bg-2));
+  border: 1.5px solid color-mix(in srgb, var(--c-mint) 48%, var(--c-line));
+}
+.bp-cd-card.is-warn {
+  background: color-mix(in srgb, var(--c-coral) 10%, var(--c-bg-2));
+  border-color: color-mix(in srgb, var(--c-coral) 50%, var(--c-line));
+}
+.bp-cd-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.bp-cd-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--c-lime);
+}
+.bp-cd-meta {
+  font-size: 11.5px;
+  color: var(--c-txt-2);
+  font-family: var(--at-font-mono);
+}
+.bp-cd-scores {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.bp-cd-score-cell {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-line);
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+.bp-cd-score-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--c-txt-2);
+  font-family: var(--at-font-mono);
+}
+.bp-cd-score-val {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--c-txt);
+}
+.bp-cd-score-val.is-high { color: var(--c-lime); }
+.bp-cd-score-val.is-low { color: var(--c-coral); }
+.bp-cd-prior {
+  margin: 0;
+  font-size: 12px;
+  color: var(--c-mint);
+  line-height: 1.45;
+}
+.bp-cd-notes {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--c-txt-2);
+  line-height: 1.45;
+}
+html[data-theme="daylight"] .bp-cd-card {
+  background: #edf7f0;
+  border-color: #65a375;
+}
+html[data-theme="daylight"] .bp-cd-title,
+html[data-theme="daylight"] .bp-cd-score-val.is-high {
+  color: #166534 !important;
+}
+html[data-theme="daylight"] .bp-cd-prior {
+  color: #155e75 !important;
+}
+html[data-theme="daylight"] .bp-cd-score-cell {
+  background: #ffffff;
+  border-color: #cbd5cd;
+}
+html[data-theme="daylight"] .bp-cd-score-val { color: #142219 !important; }
+@media (max-width: 640px) {
+  .bp-cd-scores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .bp-tpl-action-bar {
   display: flex;
   flex-wrap: wrap;

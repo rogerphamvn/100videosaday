@@ -34,6 +34,7 @@ const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0002_production.sql'), 'utf8'));
 db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0014_agent_bridge.sql'), 'utf8'));
 db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0022_edited_video_deliverables.sql'), 'utf8'));
+db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0023_edited_video_cd_gate.sql'), 'utf8'));
 db.prepare(
   'INSERT INTO production_projects (id, name, product, market, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
 ).run('proj_test_vid', 'Tinh Mơ Sương Mềm', 'Cây chà lưng', 'VN', 1700000000, 1700000000);
@@ -54,10 +55,11 @@ const mcpDeps = {
 assert.equal((await worker.fetch(new Request('https://studio.example/api/edited-videos?projectId=proj_test_vid'), env)).status, 401);
 assert.equal((await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos?projectId=proj_test_vid'), env)).status, 401);
 
-// 2. Verify MCP tools #31-#33 exist and upload a real multi-chunk binary file (> 600 KiB -> 2 chunks)
-assert.equal(TOOLS.length, 33);
+// 2. Verify MCP tools #31-#34 exist and upload a real multi-chunk binary file (> 600 KiB -> 2 chunks)
+assert.equal(TOOLS.length, 34);
 assert.ok(TOOLS.some((t) => t.name === 'chl_upload_edited_video'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_list_edited_videos'));
+assert.ok(TOOLS.some((t) => t.name === 'chl_submit_cd_review'));
 
 const tmpMp4 = join(tmpdir(), `chl_test_master_${Date.now()}.mp4`);
 const payloadBytes = Buffer.alloc(650 * 1024);
@@ -166,8 +168,86 @@ try {
   const listData = JSON.parse(listRpc.result.content[0].text);
   assert.equal(listData.count, 1);
   assert.equal(listData.videos[0].id, 'evid_test_master_01');
+  assert.equal(listData.videos[0].cdStatus, 'pending_cd_review');
   assert.equal(listData.editRequests.length, 1);
   assert.equal(listData.editRequests[0].templateId, 'tpl-split-compare');
+
+  // 7. Creative Director Approval Gate: server MUST reject fake SHIP with HTTP 422
+  const fakeShipLowScore = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/evid_test_master_01/cd-review', {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      verdict: 'SHIP',
+      scores: { arc: 7, seam: 7, textLayer: 7, brandFit: 7, craft: 7 }, // 35/50 < 40
+      fatalDefects: [],
+      kongmingVerdict: 'PASS'
+    })
+  }), env);
+  assert.equal(fakeShipLowScore.status, 422, 'Fake SHIP under 40/50 must be rejected with 422');
+
+  const fakeShipMinFail = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/evid_test_master_01/cd-review', {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      verdict: 'SHIP',
+      scores: { arc: 10, seam: 10, textLayer: 6, brandFit: 9, craft: 9 }, // 44/50 but min criterion 6 < 7
+      fatalDefects: [],
+      kongmingVerdict: 'PASS'
+    })
+  }), env);
+  assert.equal(fakeShipMinFail.status, 422, 'Fake SHIP with any criterion < 7 must be rejected with 422');
+
+  const fakeShipFatal = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/evid_test_master_01/cd-review', {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      verdict: 'SHIP',
+      scores: { arc: 9, seam: 9, textLayer: 9, brandFit: 9, craft: 9 },
+      fatalDefects: ['LỖI-TỬ #2: sai bao bì'],
+      kongmingVerdict: 'PASS'
+    })
+  }), env);
+  assert.equal(fakeShipFatal.status, 422, 'Fake SHIP with fatal defects must be rejected with 422');
+
+  const fakeShipKongmingFail = await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos/evid_test_master_01/cd-review', {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      verdict: 'SHIP',
+      scores: { arc: 9, seam: 9, textLayer: 9, brandFit: 9, craft: 9 },
+      fatalDefects: [],
+      kongmingVerdict: 'FIX_REQUIRED'
+    })
+  }), env);
+  assert.equal(fakeShipKongmingFail.status, 422, 'Fake SHIP with Kongming FIX_REQUIRED must be rejected with 422');
+
+  // 8. Submit authentic Blind CD SHIP verdict via MCP Tool #34 chl_submit_cd_review
+  const cdShipRpc = await handleJsonRpc({
+    id: 3,
+    method: 'tools/call',
+    params: {
+      name: 'chl_submit_cd_review',
+      arguments: {
+        video_id: 'evid_test_master_01',
+        verdict: 'SHIP',
+        scores: { arc: 9, seam: 9, textLayer: 9, brandFit: 9, craft: 9 },
+        fatal_defects: [],
+        kongming_verdict: 'PASS',
+        reviewer: 'creative-director-gate (Blind CD)',
+        round: 2,
+        prior_round_summary: 'Vòng 1 KILL 23/50 -> đã bỏ clip tối & drawbox',
+        notes: ['S0 lock 4 điểm đạt chuẩn', '0 lỗi dấu tiếng Việt & safe-zone 9:16 sạch']
+      }
+    }
+  }, mcpDeps);
+  assert.equal(cdShipRpc.result.isError, undefined, cdShipRpc.result.content?.[0]?.text);
+  const cdData = JSON.parse(cdShipRpc.result.content[0].text);
+  assert.equal(cdData.ok, true);
+  assert.equal(cdData.video.cdStatus, 'cd_approved');
+  assert.equal(cdData.video.cdScore, 45);
+  assert.equal(cdData.video.cdVerdict, 'SHIP');
+  assert.equal(cdData.video.cdReview.round, 2);
+  assert.equal(cdData.video.cdReview.kongmingVerdict, 'PASS');
 } finally {
   try { unlinkSync(tmpMp4); } catch {}
 }

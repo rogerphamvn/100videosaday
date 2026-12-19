@@ -499,6 +499,39 @@ export const TOOLS = [
         duration_s: { type: 'integer' }
       }
     }
+  },
+  {
+    name: 'chl_submit_cd_review',
+    description:
+      'Submit a Blind Creative Director Gate (creative-taste-engine Loai 4 rubric: ARC, SEAM, TEXT-LAYER, BRAND-FIT, CRAFT out of 50) + Kongming Product Truth verdict for an edited video deliverable. Server enforces hard SHIP gate (>= 40/50, every criterion >= 7/10, 0 fatal defects, Kongming != FIX_REQUIRED) and rejects fake SHIP with HTTP 422.',
+    inputSchema: {
+      type: 'object',
+      required: ['video_id', 'verdict', 'scores'],
+      properties: {
+        video_id: { type: 'string', description: 'Edited video deliverable ID (e.g. evid_suongmem_c01_e2e_cd_ship).' },
+        verdict: { type: 'string', enum: ['SHIP', 'FIX', 'KILL'] },
+        scores: {
+          type: 'object',
+          required: ['arc', 'seam', 'textLayer', 'brandFit', 'craft'],
+          properties: {
+            arc: { type: 'number', minimum: 0, maximum: 10 },
+            seam: { type: 'number', minimum: 0, maximum: 10 },
+            textLayer: { type: 'number', minimum: 0, maximum: 10 },
+            brandFit: { type: 'number', minimum: 0, maximum: 10 },
+            craft: { type: 'number', minimum: 0, maximum: 10 }
+          }
+        },
+        fatal_defects: { type: 'array', items: { type: 'string' }, description: 'List of LỖI-TỬ defects (must be empty for SHIP).' },
+        kongming_verdict: { type: 'string', enum: ['PASS', 'FIX_REQUIRED', 'NOT_RUN'] },
+        reviewer: { type: 'string', description: 'Blind CD & Red-Team reviewer identity.' },
+        round: { type: 'integer', description: 'Review round number (e.g. 2 after fixing Round 1 defects).' },
+        prior_round_summary: { type: 'string', description: 'Summary of earlier blocked round(s) for full audit trail.' },
+        notes: { type: 'array', items: { type: 'string' } },
+        evidence_sheets: { type: 'array', items: { type: 'string' } },
+        lesson_candidates: { type: 'array', items: { type: 'string' } },
+        baseUrl: { type: 'string' }
+      }
+    }
   }
 ];
 
@@ -1094,6 +1127,29 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       recommended,
       compiled
     };
+  }
+
+  if (name === 'chl_submit_cd_review') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const videoId = String(args?.video_id || args?.videoId || '').trim();
+    if (!videoId) throw new Error('video_id is required.');
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/edited-videos/${encodeURIComponent(videoId)}/cd-review`, {
+      method: 'POST',
+      token,
+      body: {
+        verdict: args?.verdict,
+        scores: args?.scores,
+        fatalDefects: args?.fatal_defects ?? args?.fatalDefects ?? [],
+        kongmingVerdict: args?.kongming_verdict ?? args?.kongmingVerdict ?? 'PASS',
+        reviewer: args?.reviewer || 'creative-director-gate (Blind CD)',
+        round: args?.round ?? 1,
+        priorRoundSummary: args?.prior_round_summary ?? args?.priorRoundSummary ?? '',
+        notes: args?.notes || [],
+        evidenceSheets: args?.evidence_sheets ?? args?.evidenceSheets ?? [],
+        lessonCandidates: args?.lesson_candidates ?? args?.lessonCandidates ?? []
+      }
+    });
   }
 
   throw new Error(`Unknown tool: ${name}`);

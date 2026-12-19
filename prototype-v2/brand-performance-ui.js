@@ -399,9 +399,10 @@
       const tplSec = make("section", "bp-section bp-tpl-section");
       const tplHead = make("div", "bp-cal-head");
       const headCopy = make("div");
+      const cdApprovedCount = (Array.isArray(state.editedVideos) ? state.editedVideos : []).filter((v) => v.cdStatus === "cd_approved").length;
       headCopy.append(
-        make("h3", "bp-sec-title", `🎬 Thành Phẩm Clip Dài Đã Auto-Edit (${state.editedVideos.length} bản sẵn sàng) & ${state.videoTemplates.length} Mẫu Dựng TikReel`),
-        make("p", "bp-sub", "Agent đã cắt sạch khung lỗi hộp giả/lông, ghép thành clip dài 30–35s chuẩn -14.4 LUFS và tự chọn mẫu tối ưu nhất. Bấm phát trực tiếp bên dưới, chuyển giữa các bản mẫu hoặc chọn bất kỳ mẫu nào trong 12 mẫu TikReel để dựng thêm ($0 API).")
+        make("h3", "bp-sec-title", `🎬 Thành Phẩm Video Hoàn Chỉnh (${cdApprovedCount} bản ✅ CD Duyệt / ${state.editedVideos.length} bản) & ${state.videoTemplates.length} Mẫu Dựng TikReel`),
+        make("p", "bp-sub", "Mọi clip thành phẩm theo từng concept đều qua cổng kiểm định mù của Creative Director (creative-taste-engine 50đ · 0 Lỗi-Tử) & Kongming Product Truth S0 trước khi gắn nhãn ✅ CD Duyệt. Bấm phát trực tiếp bên dưới hoặc chọn mẫu TikReel để dựng thêm ($0 API).")
       );
       const cats = ["all", ...new Set(state.videoTemplates.map((t) => t.category))];
       const catRow = make("div", "bp-filter-pills");
@@ -452,7 +453,11 @@
         const switchRow = make("div", "bp-edited-switcher");
         editedList.forEach((ev, i) => {
           const isAct = ev.id === activeEdited.id;
-          const label = `${ev.agentRecommended ? "🤖 Agent chọn · " : `Bản ${i + 1}: `}${ev.templateTitle} (${Math.round(ev.durationS)}s)`;
+          const cdPrefix = ev.cdStatus === "cd_approved"
+            ? `✅ CD ${ev.cdScore ?? 0}/50 · `
+            : (ev.cdStatus === "cd_killed" || ev.cdStatus === "cd_fix_required" ? "⚠️ CD Sửa · " : "⏳ Chờ CD · ");
+          const conceptTag = ev.conceptId ? `${ev.conceptId} · ` : "";
+          const label = `${cdPrefix}${conceptTag}${ev.templateTitle} (${Math.round(ev.durationS)}s)`;
           const swBtn = make("button", `bp-pill-btn${isAct ? " is-active" : ""}`, label);
           swBtn.type = "button";
           swBtn.addEventListener("click", () => {
@@ -464,24 +469,71 @@
         });
 
         const qa = activeEdited.qaSummary || {};
+        const cdStatus = activeEdited.cdStatus || "pending_cd_review";
+        const cdReview = activeEdited.cdReview || null;
+        const cdChip = cdStatus === "cd_approved"
+          ? make("span", "bp-chip is-lime", `🛡️ CD Đã Duyệt · ✅ SHIP (${activeEdited.cdScore ?? cdReview?.totalScore ?? 0}/50 · 0 Lỗi-Tử)`)
+          : (cdStatus === "cd_fix_required" || cdStatus === "cd_killed"
+            ? make("span", "bp-chip is-coral", `🛡️ CD Chặn: ${activeEdited.cdVerdict || "FIX"} (${activeEdited.cdScore ?? 0}/50)`)
+            : make("span", "bp-chip is-amber", "⏳ Chờ Creative Director Duyệt (Bản ghép đa-clip cũ)"));
+
         const qaRow = make("div", "bp-badge-row");
         const qaBadges = [
-          activeEdited.agentRecommended ? make("span", "bp-chip is-lime", "🤖 Agent Tự Chọn & Auto-Edit") : make("span", "bp-chip is-amber", "🎬 Mẫu Dựng Thay Thế"),
+          cdChip,
+          make("span", "bp-chip is-mint", `🎯 ${activeEdited.conceptId || "C01"}`),
           make("span", "bp-chip is-mint", `⏱️ ${Number(activeEdited.durationS).toFixed(1)}s · ${activeEdited.width}×${activeEdited.height} · ${activeEdited.fps}fps`),
           activeEdited.lufsMeasured != null ? make("span", "bp-chip is-mint", `🔊 ${Number(activeEdited.lufsMeasured).toFixed(1)} LUFS · TP ${Number(activeEdited.truePeakDb ?? -1).toFixed(1)} dBTP`) : null,
-          qa.zeroHallucinatedBox ? make("span", "bp-chip is-mint", "✅ 0 lỗi hộp giả (dùng S0 #13/#14 thật)") : null,
+          qa.vietnameseNeuralVo ? make("span", "bp-chip is-mint", "🎙️ Giọng đọc nữ Việt thật") : null,
+          qa.zeroHallucinatedBox ? make("span", "bp-chip is-mint", "✅ 0 lỗi hộp giả (S0 chính hãng)") : null,
           qa.zeroDoubleSidedBristles ? make("span", "bp-chip is-mint", "✅ 0 lỗi lông 2 mặt") : null,
           qa.tt06Compliant ? make("span", "bp-chip is-mint", "✅ Chuẩn TT 06/2011") : null
         ].filter(Boolean);
         qaRow.append(...qaBadges);
 
         infoCol.append(
-          make("small", "bp-edited-kicker", `🎬 THÀNH PHẨM CLIP DÀI ĐÃ AUTO-EDIT (${editedList.length} PHIÊN BẢN MẪU SẴN SÀNG PHÁT · $0 API)`),
+          make("small", "bp-edited-kicker", cdStatus === "cd_approved"
+            ? `🛡️ THÀNH PHẨM CONCEPT ĐÃ QUA CỔNG DUYỆT CREATIVE DIRECTOR (${editedList.length} PHIÊN BẢN · $0 API)`
+            : `🎬 THÀNH PHẨM VIDEO ĐÃ AUTO-EDIT (${editedList.length} PHIÊN BẢN · $0 API)`),
           switchRow,
           make("h4", "bp-edited-title", activeEdited.title),
           qaRow,
           make("p", "bp-sub", `Mẫu dựng: ${activeEdited.templateTitle} (${activeEdited.motionRecipeId || "G203"}) · Skill: ${activeEdited.hubSkill || "video-motion-715"} · Nguồn ghép: ${(activeEdited.sourceJobIds || []).length} clip/ảnh S0 thật`)
         );
+
+        // Creative Director & Kongming Red-Team Scorecard Panel
+        if (cdReview && cdReview.scores) {
+          const cdBox = make("div", `bp-cd-card${cdStatus === "cd_approved" ? " is-approved" : " is-warn"}`);
+          const cdHead = make("div", "bp-cd-head");
+          cdHead.append(
+            make("strong", "bp-cd-title", `🛡️ Phiếu Duyệt Creative Director · Vòng ${cdReview.round || 1} — ${cdReview.verdict} (${cdReview.totalScore}/50)`),
+            make("span", "bp-cd-meta", `Người chấm: ${cdReview.reviewer || activeEdited.cdReviewer || "Blind CD"} · Kongming S0/TT06: ${cdReview.kongmingVerdict || "PASS"} · ${cdReview.fatalDefectCount ?? 0} Lỗi-Tử`)
+          );
+          const scoreGrid = make("div", "bp-cd-scores");
+          [
+            ["ARC", cdReview.scores.arc],
+            ["SEAM", cdReview.scores.seam],
+            ["TEXT-LAYER", cdReview.scores.textLayer],
+            ["BRAND-FIT", cdReview.scores.brandFit],
+            ["CRAFT", cdReview.scores.craft]
+          ].forEach(([lbl, val]) => {
+            const cell = make("div", "bp-cd-score-cell");
+            cell.append(
+              make("span", "bp-cd-score-lbl", lbl),
+              make("strong", `bp-cd-score-val${Number(val) >= 8 ? " is-high" : (Number(val) < 7 ? " is-low" : "")}`, `${val}/10`)
+            );
+            scoreGrid.append(cell);
+          });
+          cdBox.append(cdHead, scoreGrid);
+          if (cdReview.priorRoundSummary) {
+            cdBox.append(make("p", "bp-cd-prior", `🔄 Lịch sử sửa lỗi bắt buộc: ${cdReview.priorRoundSummary}`));
+          }
+          if (Array.isArray(cdReview.notes) && cdReview.notes.length) {
+            const noteUl = make("ul", "bp-cd-notes");
+            cdReview.notes.slice(0, 4).forEach((nt) => noteUl.append(make("li", "", nt)));
+            cdBox.append(noteUl);
+          }
+          infoCol.append(cdBox);
+        }
 
         if (Array.isArray(activeEdited.scenes) && activeEdited.scenes.length) {
           const tlWrap = make("div", "bp-edited-timeline");

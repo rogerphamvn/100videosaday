@@ -103,15 +103,142 @@ export async function ensureEditedVideoTables(env) {
     qa_summary_json TEXT,
     status TEXT NOT NULL DEFAULT 'uploading',
     origin TEXT NOT NULL DEFAULT 'mcp_local_ffmpeg',
+    cd_status TEXT NOT NULL DEFAULT 'pending_cd_review',
+    cd_score INTEGER,
+    cd_verdict TEXT,
+    cd_reviewer TEXT,
+    cd_review_json TEXT,
+    cd_reviewed_at INTEGER,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`).run();
+  // Ensure CD Gate columns exist on pre-0023 databases without breaking idempotency
+  const cols = await allRows(env.AUTH_DB.prepare('PRAGMA table_info(edited_video_deliverables)')).catch(() => []);
+  const colNames = new Set(cols.map((c) => String(c.name || '')));
+  const migrations = [
+    ['cd_status', "ALTER TABLE edited_video_deliverables ADD COLUMN cd_status TEXT NOT NULL DEFAULT 'pending_cd_review'"],
+    ['cd_score', 'ALTER TABLE edited_video_deliverables ADD COLUMN cd_score INTEGER'],
+    ['cd_verdict', 'ALTER TABLE edited_video_deliverables ADD COLUMN cd_verdict TEXT'],
+    ['cd_reviewer', 'ALTER TABLE edited_video_deliverables ADD COLUMN cd_reviewer TEXT'],
+    ['cd_review_json', 'ALTER TABLE edited_video_deliverables ADD COLUMN cd_review_json TEXT'],
+    ['cd_reviewed_at', 'ALTER TABLE edited_video_deliverables ADD COLUMN cd_reviewed_at INTEGER']
+  ];
+  for (const [col, sql] of migrations) {
+    if (colNames.size && !colNames.has(col)) {
+      await env.AUTH_DB.prepare(sql).run().catch(() => {});
+    }
+  }
   await env.AUTH_DB.prepare(`CREATE TABLE IF NOT EXISTS edited_video_chunks (
     video_id TEXT NOT NULL,
     chunk_index INTEGER NOT NULL,
     base64_chunk TEXT NOT NULL,
     PRIMARY KEY (video_id, chunk_index)
   )`).run();
+}
+
+const CD_STATUS_BY_VERDICT = {
+  SHIP: 'cd_approved',
+  FIX: 'cd_fix_required',
+  KILL: 'cd_killed'
+};
+
+export function validateAndNormalizeCdReview(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    const err = new Error('CD review payload must be a JSON object.');
+    err.code = 'invalid_cd_review';
+    err.status = 400;
+    throw err;
+  }
+  const verdict = String(input.verdict || '').trim().toUpperCase();
+  if (!Object.prototype.hasOwnProperty.call(CD_STATUS_BY_VERDICT, verdict)) {
+    const err = new Error('verdict must be one of SHIP, FIX, or KILL.');
+    err.code = 'invalid_cd_verdict';
+    err.status = 400;
+    throw err;
+  }
+  const rawScores = input.scores && typeof input.scores === 'object' ? input.scores : {};
+  const readCriterion = (keys, label) => {
+    for (const k of keys) {
+      if (rawScores[k] != null && rawScores[k] !== '') {
+        const n = Number(rawScores[k]);
+        if (!Number.isFinite(n) || n < 0 || n > 10) {
+          const err = new Error(`Criterion ${label} must be a number between 0 and 10.`);
+          err.code = 'invalid_cd_score';
+          err.status = 400;
+          throw err;
+        }
+        return Math.round(n * 10) / 10;
+      }
+    }
+    const err = new Error(`Missing required Creative Director rubric criterion: ${label}.`);
+    err.code = 'missing_cd_criterion';
+    err.status = 400;
+    throw err;
+  };
+  const scores = {
+    arc: readCriterion(['arc', 'ARC'], 'ARC'),
+    seam: readCriterion(['seam', 'SEAM'], 'SEAM'),
+    textLayer: readCriterion(['textLayer', 'text_layer', 'TEXT-LAYER', 'TEXT_LAYER'], 'TEXT-LAYER'),
+    brandFit: readCriterion(['brandFit', 'brand_fit', 'BRAND-FIT', 'BRAND_FIT'], 'BRAND-FIT'),
+    craft: readCriterion(['craft', 'CRAFT'], 'CRAFT')
+  };
+  const totalScore = Math.round(scores.arc + scores.seam + scores.textLayer + scores.brandFit + scores.craft);
+  const minCriterion = Math.min(scores.arc, scores.seam, scores.textLayer, scores.brandFit, scores.craft);
+  const fatalDefects = Array.isArray(input.fatalDefects || input.fatal_defects)
+    ? (input.fatalDefects || input.fatal_defects).map((x) => cleanStr(String(x), 240)).filter(Boolean).slice(0, 12)
+    : [];
+  const kongmingVerdict = cleanStr(String(input.kongmingVerdict || input.kongming_verdict || 'PASS'), 32).toUpperCase() || 'PASS';
+
+  if (verdict === 'SHIP') {
+    const reasons = [];
+    if (totalScore < 40) reasons.push(`totalScore ${totalScore}/50 < 40`);
+    if (minCriterion < 7) reasons.push(`min criterion ${minCriterion}/10 < 7`);
+    if (fatalDefects.length > 0) reasons.push(`${fatalDefects.length} fatal defect(s) present`);
+    if (kongmingVerdict === 'FIX_REQUIRED' || kongmingVerdict === 'FAIL') reasons.push(`Kongming verdict is ${kongmingVerdict}`);
+    if (reasons.length) {
+      const err = new Error(`CD Gate rejected SHIP verdict (${reasons.join('; ')}). Must meet >= 40/50, every criterion >= 7/10, 0 fatal defects, and Kongming PASS.`);
+      err.code = 'cd_gate_ship_rejected';
+      err.status = 422;
+      throw err;
+    }
+  }
+
+  const reviewer = cleanStr(input.reviewer || 'creative-director-gate (Blind CD)', 120) || 'creative-director-gate';
+  const round = Math.max(1, Math.min(20, Math.round(Number(input.round || 1) || 1)));
+  const priorRoundSummary = cleanStr(input.priorRoundSummary || input.prior_round_summary || '', 300) || null;
+  const rubric = cleanStr(input.rubric || 'creative-taste-engine/loai-4-video-assembled', 120);
+  const notes = Array.isArray(input.notes)
+    ? input.notes.map((x) => cleanStr(String(x), 280)).filter(Boolean).slice(0, 10)
+    : [];
+  const evidenceSheets = Array.isArray(input.evidenceSheets || input.evidence_sheets)
+    ? (input.evidenceSheets || input.evidence_sheets).map((x) => cleanStr(String(x), 180)).filter(Boolean).slice(0, 10)
+    : [];
+  const lessonCandidates = Array.isArray(input.lessonCandidates || input.lesson_candidates)
+    ? (input.lessonCandidates || input.lesson_candidates).map((x) => cleanStr(String(x), 260)).filter(Boolean).slice(0, 10)
+    : [];
+
+  return {
+    cdStatus: CD_STATUS_BY_VERDICT[verdict],
+    cdScore: totalScore,
+    cdVerdict: verdict,
+    cdReviewer: reviewer,
+    reviewPayload: {
+      rubric,
+      round,
+      verdict,
+      totalScore,
+      minCriterion,
+      scores,
+      fatalDefects,
+      fatalDefectCount: fatalDefects.length,
+      kongmingVerdict,
+      reviewer,
+      priorRoundSummary,
+      notes,
+      evidenceSheets,
+      lessonCandidates
+    }
+  };
 }
 
 export function serializeEditedVideo(row) {
@@ -144,6 +271,12 @@ export function serializeEditedVideo(row) {
     qaSummary: safeParse(row.qa_summary_json, null),
     status: row.status,
     origin: row.origin || 'mcp_local_ffmpeg',
+    cdStatus: row.cd_status || 'pending_cd_review',
+    cdScore: row.cd_score != null ? Number(row.cd_score) : null,
+    cdVerdict: row.cd_verdict || null,
+    cdReviewer: row.cd_reviewer || null,
+    cdReview: safeParse(row.cd_review_json, null),
+    cdReviewedAt: row.cd_reviewed_at != null ? Number(row.cd_reviewed_at) : null,
     streamUrl: `/api/edited-videos/${encodeURIComponent(id)}/stream`,
     downloadUrl: `/api/edited-videos/${encodeURIComponent(id)}/stream?download=1`,
     createdAt: Number(row.created_at || 0),
@@ -157,7 +290,9 @@ export async function listReadyEditedVideos(env, projectId, limit = 24) {
     env.AUTH_DB.prepare(
       `SELECT * FROM edited_video_deliverables
         WHERE project_id = ? AND status = 'ready'
-        ORDER BY agent_recommended DESC, created_at DESC
+        ORDER BY CASE cd_status WHEN 'cd_approved' THEN 0 WHEN 'pending_cd_review' THEN 1 ELSE 2 END ASC,
+                 agent_recommended DESC,
+                 created_at DESC
         LIMIT ?`
     ).bind(projectId, Math.max(1, Math.min(50, Number(limit) || 24)))
   );
@@ -530,6 +665,42 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
 
       const readyRow = await env.AUTH_DB.prepare('SELECT * FROM edited_video_deliverables WHERE id = ?').bind(videoId).first();
       return json({ ok: true, video: serializeEditedVideo(readyRow) });
+    }
+
+    // 5.5. Submit Blind Creative Director Gate Review (enforces >= 40/50, min criterion >= 7, 0 fatal defects for SHIP)
+    const cdMatch = /^\/([a-zA-Z0-9._:-]{4,128})\/cd-review$/u.exec(subPath);
+    if (cdMatch && request.method === 'POST') {
+      await ensureEditedVideoTables(env);
+      const videoId = cdMatch[1];
+      const existing = await env.AUTH_DB.prepare('SELECT id FROM edited_video_deliverables WHERE id = ?').bind(videoId).first();
+      if (!existing) return json({ error: 'edited_video_not_found', message: 'Edited video deliverable was not found.' }, 404);
+
+      const body = await readBoundedJson(request, MAX_META_BODY_BYTES);
+      const normalized = validateAndNormalizeCdReview(body);
+      const ts = nowSeconds();
+      await env.AUTH_DB.prepare(
+        `UPDATE edited_video_deliverables
+            SET cd_status = ?,
+                cd_score = ?,
+                cd_verdict = ?,
+                cd_reviewer = ?,
+                cd_review_json = ?,
+                cd_reviewed_at = ?,
+                updated_at = ?
+          WHERE id = ?`
+      ).bind(
+        normalized.cdStatus,
+        normalized.cdScore,
+        normalized.cdVerdict,
+        normalized.cdReviewer,
+        JSON.stringify(normalized.reviewPayload),
+        ts,
+        ts,
+        videoId
+      ).run();
+
+      const updated = await env.AUTH_DB.prepare('SELECT * FROM edited_video_deliverables WHERE id = ?').bind(videoId).first();
+      return json({ ok: true, video: serializeEditedVideo(updated) });
     }
 
     // 6. Request Auto-Edit from Web App (User selects any of the 12 TikReel templates + duration)
