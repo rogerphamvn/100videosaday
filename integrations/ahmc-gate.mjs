@@ -72,6 +72,7 @@ export function evaluateAhmcPack(pack, intake = {}) {
   for (const k of ['contactFace', 'oppositeFace', 'cameraSees', 'failCondition']) {
     if (!str(uo[k])) errors.push(`product_truth.use_orientation.${k} missing (Pass E)`);
   }
+  if (!str(uo.grip)) warns.push('product_truth.use_orientation.grip missing (extract exact ergonomic grip zone from initial product research)');
   if (!arr(pt.must_keep).length) errors.push('product_truth.must_keep empty');
   if (!arr(pt.forbidden_changes).length) errors.push('product_truth.forbidden_changes empty');
 
@@ -205,6 +206,12 @@ export function evaluateAhmcPack(pack, intake = {}) {
       const physCheck = auditPromptPhysicsContradiction(v.image_prompt, pt);
       if (!physCheck.ok) {
         physCheck.errors.forEach((e) => errors.push(`S7/${vid}: ${e}`));
+      }
+    }
+    if (str(v.video_prompt)) {
+      const vidPhys = auditPromptPhysicsContradiction(v.video_prompt, pt);
+      if (!vidPhys.ok) {
+        vidPhys.errors.forEach((e) => errors.push(`S7/${vid} (video_prompt): ${e}`));
       }
     }
     if (Number(v.target_duration_s) > 15) {

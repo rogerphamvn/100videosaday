@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compileMediaInput } from '../integrations/media-providers.mjs';
-import { classifySourceRole, orderSourcesForPhysics } from '../integrations/pass-e-physics.mjs';
+import { auditPromptErgonomicGrip, classifySourceRole, orderSourcesForPhysics } from '../integrations/pass-e-physics.mjs';
 import { handleVideoClone } from '../cloudflare/video-clone-api.mjs';
 import { TOOLS } from '../mcp/creative-hook-lab-mcp.mjs';
 
@@ -18,7 +18,7 @@ function makeImagePair() {
         identity: 'Tinh Mơ Sương Mềm 40cm 1 mặt lông kem 0.08mm',
         geometry: ['1 mặt đệm lông dày mịn; mặt lưng gỗ tre nhẵn trơn không có lông'],
         materials: ['Tre tự nhiên'],
-        distinctiveFeatures: ['Vòng cổ trắng 4mm', 'Cán tre 40cm liền khối'],
+        distinctiveFeatures: ['Vòng cổ trắng 4mm', 'Cán tre 40cm liền khối', 'Dây đay đuôi cán 6.5 cm'],
         packaging: [],
         logo: [],
         exactText: []
@@ -82,9 +82,38 @@ test('1:1 Clone pins POSE_COMPOSITION_REF (#1), CHARACTER_IDENTITY_REF (#2), the
     parameters: { aspectRatio: '9:16', resolution: '1K' }
   }, sources);
   assert.ok(nbCompiled.prompt.startsWith('=== HARD PHYSICAL ANATOMY LOCK (PASS E++'));
-  assert.match(nbCompiled.prompt, /1:1 REVERSE-ENGINEERED CLONE POSE & COMPOSITION LOCK \(<Picture 1>/);
+  assert.match(nbCompiled.prompt, /1:1 REVERSE-ENGINEERED CLONE POSE & KINEMATIC LEVER LOCK \(<Picture 1>/);
   assert.match(nbCompiled.prompt, /<Picture 1>.*\[POSE_COMPOSITION_REF\]/);
   assert.match(nbCompiled.prompt, /<Picture 2>.*\[CHARACTER_IDENTITY_REF\]/);
+  assert.match(nbCompiled.prompt, /MANDATORY HAND PLACEMENT:.*6\.5cm sand-brown woven jute-cord tail sleeve/i);
+});
+
+test('auditPromptErgonomicGrip deterministically blocks mid-shaft/neck grips while avoiding negation & non-brush false positives', () => {
+  const brushTruth = {
+    identity: 'Tinh Mơ Sương Mềm 40cm 1 mặt lông',
+    use_orientation: {
+      cameraSees: 'tay cầm ở dải dây đay đuôi cán',
+      grip: 'Hand wraps 100% around the 6.5 cm woven jute tail sleeve, pinky bordering the ivory cotton loop'
+    }
+  };
+  // 1. Rejects mid-shaft & Vietnamese mid-shaft grip instructions
+  const bad1 = auditPromptErgonomicGrip('Her right hand grips the 40cm bamboo handle at mid-shaft while brushing her forearm.', brushTruth);
+  assert.equal(bad1.ok, false);
+  const bad2 = auditPromptErgonomicGrip('Tay phải nắm giữa thân cán tre chải dọc cẳng tay.', brushTruth);
+  assert.equal(bad2.ok, false);
+  // 2. Rejects brushing contact prompt that omits jute tail grip completely
+  const bad3 = auditPromptErgonomicGrip('Her left hand holds the bamboo brush brushing upward along her bare shin.', brushTruth);
+  assert.equal(bad3.ok, false);
+  // 3. PASSES proper jute-tail grip prompt EVEN when it includes negated mid-shaft warnings
+  const good1 = auditPromptErgonomicGrip('Her right hand wraps 100% around the 6.5 cm woven jute tail sleeve beside the cotton loop (NEVER grip mid-shaft or near the neck) gliding bristles upward along her forearm.', brushTruth);
+  assert.equal(good1.ok, true);
+  // 4. PASSES hand-free still-life packshots
+  const goodPack = auditPromptErgonomicGrip('Still-life product photo of the white retail box beside the 40cm bamboo brush on travertine stone.', brushTruth);
+  assert.equal(goodPack.ok, true);
+  // 5. PASSES unrelated bottle SKU mentioning bottle neck
+  const bottleTruth = { identity: 'Serum Vitamin C 30ml glass dropper bottle', use_orientation: { cameraSees: 'amber glass bottle' } };
+  const goodBottle = auditPromptErgonomicGrip('Hand holds the glass serum bottle near the neck while dropping serum onto palm.', bottleTruth);
+  assert.equal(goodBottle.ok, true);
 });
 
 test('MCP chl_generate_media exposes pose_reference_data_url & character_ref_job_id while keeping 38 tools', () => {

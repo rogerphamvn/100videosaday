@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.48.2] — 2026-12-20
+
+- **Systemic Research-Driven Ergonomic Grip Guardrail (`integrations/pass-e-physics.mjs`, `integrations/ahmc-gate.mjs`, `cloudflare/media-runtime.mjs`, `tests/clone-pose-char-lock.test.mjs`)**:
+  - Added deterministic `hasTailJuteGripSpec()` and negation-aware `auditPromptErgonomicGrip()` in `integrations/pass-e-physics.mjs`, invoked by both `auditPromptPhysicsContradiction()` (AHMC gate on BOTH `image_prompt` and `video_prompt`) and `mcpSubmitMedia()` (HTTP `422 prompt_ergonomic_grip_violation` BEFORE spending provider credits).
+  - Upgraded `buildEnglishPhysicsHeader()` Rule `0.` (`hasPoseRef`) and Rule `3.` (`HARD ERGONOMIC GRIP LAW`) to incorporate Creative Director + Kongming kinematic lever rules: never relax tail-grip rules in 1:1 Clone mode; explicitly drop/extend the gripping elbow `30–35 cm` so all fingers wrap 100% directly on top of the `6.5 cm` sand-brown woven jute tail sleeve (pinky bordering the ivory cotton loop, `>=20 cm` bare bamboo shaft unobstructed between hand and head, zero unused jute wrap dangling below hand).
+  - Scoped the guardrail strictly to products whose research `product_truth` declares a tail/jute grip and active hand-holding/brushing scenes, stripping negated clauses (`never/not/không/cấm`) so bottle SKUs, hand-free packshots, and negative reminders never false-positive.
+  - **Verification**: Added unit tests in `tests/clone-pose-char-lock.test.mjs`, ran full test suite (`node --test tests/*.test.mjs`, `test-pass-e-physics`, `test-ahmc-gate`, `test-media-runtime`, `test-cloudflare`, `check-release.py`).
+
 ## [0.48.1] — 2026-12-20
 
 - **D1 Media Budget Envelope Ceiling Migration (`cloudflare/migrations/0028_raise_media_budget_cap_15usd.sql`)**:
