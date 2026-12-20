@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.46.1] — 2026-12-20
+
+- **Hotfix: Vietnamese Diacritics S0 Audit Precision, Computed `cdDirection.score` & Rich `01_nguon_that` Product Context (`integrations/cd-creative-direction.mjs`, `cloudflare/edited-video-api.mjs`, `tests/cd-direction-deep-chains.test.mjs`)**:
+  - Fixed a live Vietnamese diacritics false positive in `auditDeepScriptCompliance()` where stripping diacritics caused `"cho thấy đầu tư"` to falsely match S0 blocked token `"thay đầu"` (accented Vietnamese S0 tokens now match diacritic-sensitively while pure ASCII tokens like `refill` still match case-insensitively).
+  - Exposed live computed `cdDirection.score` (`Math.round((bgmScore + fxScore) / 2)`) and nudged physical-product Explainer auto-matching away from SaaS-only templates toward 3D physical cutaway/demo styles.
+  - Enriched `loadProjectProductContext()` to read `rndPlan.unitEconomics.retailPriceVnd`, `evgSource.ten_san_pham`/`facts`/`proofs`, and `02_motivator.pains` when populating deep 30s/45s/60s scripts.
+  - **Verification**: Added diacritic & `cdDirection.score` regression tests to `tests/cd-direction-deep-chains.test.mjs`, re-ran repository tests & `check-release.py`, and re-verified live production `proj_9c5ae97b` (`complianceAudit.pass: true` across 30s/45s/60s).
+
 ## [0.46.0] — 2026-12-20
 
 - **3-Tier Studio IA Reorder (`01 Brand Performance & Multi-SKU → 02 Social Plan Studio → 03 Concept Demo Studio`) + Creative Director In-Charge Audio/BGM, Rich Visual FX & Style Console + Deep Narrative 45s/60s Chains (`integrations/cd-creative-direction.mjs`, `integrations/video-templates.mjs`, `cloudflare/migrations/0026_cd_direction_bgm_fx.sql`, `cloudflare/edited-video-api.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `prototype-v2/workflow.html`, `prototype-v2/studio-views.js`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-views.css`, `prototype-v2/studio-nightlab.css`, `tests/cd-direction-deep-chains.test.mjs`)**:

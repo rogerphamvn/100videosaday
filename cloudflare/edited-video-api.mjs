@@ -240,20 +240,53 @@ async function loadProjectProductContext(env, projectId) {
     return null;
   };
 
+  const evgMotivator = evgPayload['02_motivator'] || {};
+  const extractStrings = (arr) => {
+    if (!Array.isArray(arr)) return null;
+    const out = arr
+      .map((x) => (typeof x === 'string' ? x.trim() : (typeof x?.text === 'string' ? x.text.trim() : (typeof x?.fact === 'string' ? x.fact.trim() : (typeof x?.title === 'string' ? x.title.trim() : '')))))
+      .filter(Boolean);
+    return out.length ? out : null;
+  };
+
   return {
     projectId,
-    brandName: pickStr(rndRow?.brand_name, perfRow?.brand_name, perfPayload.brandName, evgSource.brand_name, proj?.name) || undefined,
-    skuName: pickStr(rndRow?.sku_name, perfRow?.sku_name, perfPayload.skuName, evgSource.ten_san_pham, proj?.product, proj?.name) || undefined,
+    brandName: pickStr(rndRow?.brand_name, perfRow?.brand_name, perfPayload.brandName, evgSource.brand_name, evgSource.brand, proj?.name) || undefined,
+    skuName: pickStr(evgSource.ten_san_pham, evgSource.product_name, rndRow?.sku_name, perfRow?.sku_name, perfPayload.skuName, proj?.product, proj?.name) || undefined,
     skuCode: pickStr(rndRow?.sku_code, perfRow?.sku_code, perfPayload.skuCode, evgRow?.sku) || undefined,
-    category: pickStr(rndPayload.category, perfPayload.category, evgSource.category) || undefined,
-    retailPriceVnd: pickNum(rndPayload.retail_price_vnd, rndPayload.gia_ban, rndPlan.retailPriceVnd, perfPayload.retailPriceVnd, evgSource.gia_ban),
-    comparePriceVnd: pickNum(rndPayload.compare_price_vnd, rndPayload.gia_so_sanh, rndPlan.comparePriceVnd, perfPayload.comparePriceVnd),
-    keySpecs: pickList(rndPayload.key_specs, rndPayload.usp_vat_ly, perfPayload.keySpecs, evgSource.diem_noi_bat),
-    corePain: pickStr(rndPayload.core_pain, rndPayload.noi_dau_chinh, perfPayload.corePain, evgSource.noi_dau) || undefined,
-    proofPoints: pickList(rndPayload.proof_points, perfPayload.proofPoints, evgSource.bang_chung),
-    routineNote: pickStr(rndPayload.routine_note, perfPayload.routineNote) || undefined,
-    careNote: pickStr(rndPayload.care_note, perfPayload.careNote) || undefined,
-    packagingNote: pickStr(rndPayload.packaging_note, perfPayload.packagingNote, evgSource.bao_bi) || undefined,
+    category: pickStr(rndPayload.category, perfPayload.category, evgSource.category, evgSource.nganh_hang) || undefined,
+    retailPriceVnd: pickNum(
+      rndPayload.retail_price_vnd,
+      rndPayload.gia_ban,
+      rndPlan.unitEconomics?.retailPriceVnd,
+      rndPlan.retailPriceVnd,
+      perfPayload.retailPriceVnd,
+      evgSource.gia_ban,
+      evgSource.retail_price_vnd
+    ),
+    comparePriceVnd: pickNum(
+      rndPayload.compare_price_vnd,
+      rndPayload.gia_so_sanh,
+      rndPlan.unitEconomics?.comparePriceVnd,
+      rndPlan.comparePriceVnd,
+      perfPayload.comparePriceVnd,
+      evgSource.compare_price_vnd
+    ),
+    keySpecs: pickList(rndPayload.key_specs, rndPayload.usp_vat_ly, perfPayload.keySpecs, evgSource.diem_noi_bat, evgSource.key_specs)
+      || extractStrings(evgSource.facts || evgSource.key_facts || evgSource.specifications),
+    corePain: pickStr(
+      rndPayload.core_pain,
+      rndPayload.noi_dau_chinh,
+      perfPayload.corePain,
+      evgSource.noi_dau,
+      evgSource.core_pain,
+      Array.isArray(evgMotivator.pains) ? (typeof evgMotivator.pains[0] === 'string' ? evgMotivator.pains[0] : evgMotivator.pains[0]?.pain || evgMotivator.pains[0]?.title) : ''
+    ) || undefined,
+    proofPoints: pickList(rndPayload.proof_points, perfPayload.proofPoints, evgSource.bang_chung, evgSource.proof_points)
+      || extractStrings(evgSource.proofs),
+    routineNote: pickStr(rndPayload.routine_note, perfPayload.routineNote, evgSource.routine_note) || undefined,
+    careNote: pickStr(rndPayload.care_note, perfPayload.careNote, evgSource.care_note) || undefined,
+    packagingNote: pickStr(rndPayload.packaging_note, perfPayload.packagingNote, evgSource.bao_bi, evgSource.packaging) || undefined,
     blockedTokens: pickList(rndPayload.blocked_tokens, perfPayload.blockedTokens, evgSource.tu_cam_s0) || []
   };
 }
