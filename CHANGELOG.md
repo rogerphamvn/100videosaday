@@ -15,6 +15,12 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.48.1] — 2026-12-20
+
+- **D1 Media Budget Envelope Ceiling Migration (`cloudflare/migrations/0028_raise_media_budget_cap_15usd.sql`)**:
+  - Updated the SQLite `CHECK` constraint on `media_budget_envelopes` (`limit_microusd` and `max_job_microusd`) from `BETWEEN 0 AND 5000000` to `BETWEEN 0 AND 15000000` so D1 aligns with `OWNER_PROJECT_USD_CAP = 15` (`v0.48.0`) while preserving all existing rows, foreign keys, and atomic triggers.
+  - **Verification**: Verified via real SQLite migration replay (`scripts/test-media-budget.mjs`, `scripts/test-cloudflare.mjs`, `python scripts/check-release.py`).
+
 ## [0.48.0] — 2026-12-20
 
 - **True 1:1 Frame-by-Frame Reverse-Engineered Clone Engine (`pose_reference_data_url` + `character_ref_job_id`) & 8-Node Canvas Priority/Compare Upgrade (`integrations/pass-e-physics.mjs`, `integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `cloudflare/video-clone-api.mjs`, `prototype-v2/video-clone-canvas.js`, `prototype-v2/studio-nightlab.css`, `wrangler.jsonc`, `tests/clone-pose-char-lock.test.mjs`)**:
