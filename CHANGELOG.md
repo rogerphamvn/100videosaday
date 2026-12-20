@@ -15,6 +15,24 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.50.0] — 2026-12-20
+
+- **Vertical 6-Step Per-Clip Guided Workflow in Tab 01 Brand Studio (`prototype-v2/brand-performance-ui.js`, `prototype-v2/angle-radar.js`, `prototype-v2/studio-nightlab.css`, `tests/vertical-per-clip-flow.test.mjs`)**:
+  - **Preserved Horizontal IA (`01 Brand Performance → 02 Social Plan → 03 Concept Demo`)** while replacing the flat unordered `TRỤ CỘT TAB 1` pill wall and scattered hero jump buttons with a clean **2-Mode Workspace Switcher**:
+    1. **`🎬 Lộ Trình Dọc 6 Bước Cho Từng Clip`** (active by default) — focused per-clip production pipeline.
+    2. **`📊 Quản Trị Portfolio Brand, R&D D6.1 & Lịch 4 Tuần`** — clean multi-SKU rollup KPIs, D6.1 7-Block unit economics / hard guardrails, 4-phase MER budget table, and 4-week calendar (each calendar card now links directly into that clip's 6-step vertical flow).
+  - **Sticky Active Clip Context Bar & Real-Data Progress Engine**: Added a per-clip selector (`data-bp-active-clip-select`), optional SKU filter, real-time `X/6` completion progress bar computed strictly from live D1/API artifacts (`sources`, `production-flow`, `projectMedia`, `editedVideos`, `captions`), dynamic per-clip `/api/edited-videos/production-flow?conceptId=...` fetching (removing legacy hardcoded `C02` coupling), a 6-step horizontal quick-jump mini-rail, and a 1-click toggle between **Focus mode** (active step expanded + all 6 numbered step headers visible) and **Full Timeline mode** (all 6 steps expanded vertically).
+  - **Strict Chronological 6-Step Vertical Spine (`Bước 01 → Bước 06`)**:
+    - `Bước 01`: Chọn Góc Đánh, SKU & Nguồn Đầu Vào (Concept mới vs Clone 1-1 từ Radar 4 nền tảng + ảnh S0 thật + khóa TT 06/2011).
+    - `Bước 02`: Khóa Mẫu Dựng, Nhạc Nền (BGM), Hiệu Ứng (FX) & Giọng TVC (CD In-Charge Console + 5 sub-tabs gọn: 7 giọng VieNeu & 4 mẫu khởi đầu, 12 mẫu TikReel, 6 BGM/6 FX, 18 Muse quay thật, 132 style YouTube Explainer).
+    - `Bước 03`: Dựng Ảnh S0, Video Demo 15–17s hoặc Canvas Clone 8-Node (2 làn rõ ràng: Media MCP/Cloud + Stage 2 Demo Lock + Raw Assets lọc theo clip + Golden Vault vs Canvas Clone 1-1 8-Node & Nhân Bản Biến Thể).
+    - `Bước 04`: Mở Rộng Chuỗi 30s · 45s · 60s & Nhân Bản Đa Biến Thể (Stage 3 Deep Narrative Chain Builder với `bp-deep-clip-card` + lối nhảy nhanh sang Multi-Variant Duplicator).
+    - `Bước 05`: Cổng Duyệt Creative Director (≥40/50) & Thành Phẩm MP4 (Master Auto-Edited Showcase ưu tiên clip đang chọn, phiếu chấm mù CD 50đ, `-14 LUFS`, tải MP4).
+    - `Bước 06`: Viết Caption 5 Nền Tảng, Lưu Golden & Chốt Lịch Đăng (Caption Studio + nút chuyển thẳng sang Tab 02 Social Plan Studio / clip tiếp theo).
+  - **Radar-to-Step Deep Link & Theme/Responsive Polish**: Wired `studio:focus-clip-step` from Angle Radar ("Clone 1-1 ngay" lands directly on Bước 03 Làn B Canvas 8-Node; "Mở Concept" lands on Bước 01 for that concept), removed a residual hardcoded product fallback label in the Clone Canvas mount, and added full Studio Dark, Daylight high-contrast, iPad (`<=980px`), and 390px mobile responsive styles.
+  - **Limits**: Media generation and autonomous cloud runs still require configured provider keys and explicit user confirmation; per-clip step badges reflect actual saved artifacts and do not fabricate completion states.
+  - **Verification**: Added `tests/vertical-per-clip-flow.test.mjs`, ran `node scripts/build-cloudflare.mjs`, `node --test tests/*.test.mjs`, `test-cloudflare.mjs`, `test-angle-radar.mjs`, `test-edited-videos.mjs`, and `python scripts/check-release.py`.
+
 ## [0.49.1] — 2026-12-20
 
 - **Detailed Muse Video 2.0 Ext Mega/Negative Prompt Compiler, `gpt-image-2.6-flare` Default Calibration & Zero-Packaging-Occlusion Guard (`integrations/media-providers.mjs`, `integrations/pass-e-physics.mjs`, `integrations/video-segment-planner.mjs`, `integrations/viral-radar-and-variant-engine.mjs`, `tests/clone-pose-char-lock.test.mjs`, `tests/product-viral-and-variants.test.mjs`)**:
