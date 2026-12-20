@@ -219,8 +219,9 @@ for (const [mediaType, modelId] of kieExpected) {
   const apimartFallback = await discoverMediaModels('apimart', 'video', {}, { allowFallback: true });
   assert.equal(apimartFallback.source, 'curated_fallback');
   assert.equal(apimartFallback.warning, 'media_provider_not_configured');
-  assert.equal(apimartFallback.models.length, 10);
+  assert.equal(apimartFallback.models.length, 11);
   assert.ok(apimartFallback.models.some((m) => m.modelId === 'happywan-prime' && m.adapterImplemented));
+  assert.ok(apimartFallback.models.some((m) => m.modelId === 'muse-video-2-ext' && m.adapterImplemented));
   const apimartImgFallback = await discoverMediaModels('apimart', 'image', {}, { allowFallback: true });
   assert.ok(apimartImgFallback.models.some((m) => m.modelId === 'gpt-image-2.6-flare' && m.adapterImplemented));
 

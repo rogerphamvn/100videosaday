@@ -354,7 +354,7 @@ export function compileMediaInput(promptPair,selection,sources){
   const isMiniMaxVideo = /minimax-(?:h3|hailuo)/i.test(selection.modelId) && selection.mediaType === 'video';
   const isMuseVideo = /^muse-video/i.test(selection.modelId) && selection.mediaType === 'video';
   const museRefHeader = isMuseVideo
-    ? `IMAGE REFERENCES (${orderedSources.slice(0, 10).map((s, i) => `@Image${i + 1}=${s?.refRole === 'approved_first_frame' ? 'APPROVED_FIRST_FRAME_LOCK' : s?.refRole === 'character_reference' ? 'HERO_CHARACTER_LOCK' : s?.refRole === 'pose_reference' ? 'POSE_LOCK' : (s?.kind === 'packaging' ? 'S0_PACKAGING' : 'S0_PRODUCT')}`).join(', ')}): Preserve @Image1 exact subject, hand grip on tail jute wrap, and 40cm one-piece bamboo brush geometry across every second.\n`
+    ? `IMAGE REFERENCES (${orderedSources.slice(0, 10).map((s, i) => `@Image${i + 1}=${s?.refRole === 'approved_first_frame' ? 'APPROVED_FIRST_FRAME_LOCK' : s?.refRole === 'character_reference' ? 'HERO_CHARACTER_LOCK' : s?.refRole === 'pose_reference' ? 'POSE_LOCK' : (s?.kind === 'packaging' ? 'S0_PACKAGING' : 'S0_PRODUCT')}`).join(', ')}): Start cleanly from @Image1. SINGLE UNBROKEN CONTINUOUS TAKE, 0 CUTS, 1x REAL-TIME, LOCKED CAMERA, 5 NATURAL FINGERS, ZERO MORPHING. Preserve exact subject, hand grip, and real S0 product geometry across every second.\n`
     : '';
   const input={prompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1850):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):isMuseVideo?`${museRefHeader}${compileCompactPrompt(promptPair,orderedSources,3200)}`:compileCanonicalPrompt(promptPair,orderedSources,physics)};
   if(selection.mediaType==='image'){
