@@ -299,9 +299,42 @@ async function mcpSubmitMedia(input, env) {
   if (requestedSlots && requestedSlots.length) {
     refRows = requestedSlots.map((slot) => fullSnapshot.rows.find((r) => Number(r.source_slot) === slot)).filter(Boolean);
   }
-  // Pass E++ Packaging Reference-Lock Law: if prompt explicitly mentions packaging/box/unbox,
-  // auto-inject the real S0 packaging reference photo (preferring standing white box over legacy) so models NEVER hallucinate a fake box!
-  if (isPackagingScene(promptText, []) && !refRows.some((r) => r.kind === 'packaging')) {
+  // Optional Frame-0 First-Frame I2V lock from an approved completed image job of this same project (e.g. Node 05 -> Node 06)
+  const rawFirstFrameId = String(input.firstFrameJobId || input.first_frame_job_id || '').trim();
+  if (mediaType === 'video' && rawFirstFrameId) {
+    const ffId = requiredId(rawFirstFrameId, 'firstFrameJobId');
+    const ffRow = await env.AUTH_DB.prepare('SELECT * FROM media_runtime_jobs WHERE id=? AND project_id=?').bind(ffId, projectId).first();
+    if (!ffRow || ffRow.media_type !== 'image' || ffRow.status !== 'complete') {
+      throw new MediaRuntimeError('first_frame_job_invalid', 'firstFrameJobId must reference a completed image job in this project.', 409, { firstFrameJobId: ffId });
+    }
+    const ffResult = parse(ffRow.result_json, {}) || {};
+    let ffUrl = '';
+    if (ffResult.urls?.[0]) {
+      ffUrl = validateProviderAssetUrl(ffRow.provider, ffResult.urls[0]).toString();
+    } else if (ffResult.inline?.[0]) {
+      const item = ffResult.inline[0];
+      let b64 = item.base64 || '';
+      if (item.chunked) {
+        const chunks = await rows(env.AUTH_DB.prepare('SELECT base64_chunk FROM media_result_chunks WHERE job_id=? AND asset_index=0 ORDER BY chunk_index').bind(ffRow.id));
+        b64 = chunks.map((c) => c.base64_chunk).join('');
+      }
+      if (b64) ffUrl = `data:${item.mediaType || 'image/png'};base64,${b64}`;
+    }
+    if (!ffUrl) {
+      throw new MediaRuntimeError('first_frame_asset_missing', 'Approved keyframe image bytes are unavailable.', 409, { firstFrameJobId: ffId });
+    }
+    const firstFrameSource = {
+      id: `ff_${ffRow.id}`,
+      kind: 'product',
+      source_slot: 0,
+      filename: `approved_keyframe_${ffRow.id}.png`,
+      content_hash: `job:${ffRow.id}`,
+      data_url: ffUrl,
+      fromApprovedJob: true
+    };
+    const firstFrameOnly = input.firstFrameOnly === true || input.first_frame_only === true;
+    refRows = firstFrameOnly ? [firstFrameSource] : [firstFrameSource, ...refRows];
+  } else if (isPackagingScene(promptText, []) && !refRows.some((r) => r.kind === 'packaging')) {
     const pkgRows = fullSnapshot.rows
       .filter((r) => r.kind === 'packaging' && !excludedSlots.has(Number(r.source_slot)))
       .sort((a, b) => Number(b.source_slot) - Number(a.source_slot));
