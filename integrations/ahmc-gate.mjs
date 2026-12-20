@@ -131,6 +131,9 @@ export function evaluateAhmcPack(pack, intake = {}) {
   const tierCounts = new Map();
   const conceptCounts = new Map();
   let renderable = 0;
+  let withRadarInspiration = 0;
+  let withDetailedMegaJson = 0;
+  let withDetailedNegativeJson = 0;
   for (const v of variants) {
     const vid = v.id || '?';
     if (ids.has(vid)) errors.push(`S6: duplicate variant id ${vid}`);
@@ -215,11 +218,21 @@ export function evaluateAhmcPack(pack, intake = {}) {
       }
     }
     if (Number(v.target_duration_s) > 15) {
-      const segCheck = validateVideoSegments(v.video_segments, Number(v.target_duration_s));
+      const segModel = v.recommended_model || v.video_model_id || v.video_segments?.[0]?.recommended_model || '';
+      const segCheck = validateVideoSegments(v.video_segments, Number(v.target_duration_s), { modelId: segModel });
       if (!segCheck.valid) segCheck.errors.forEach((e) => errors.push(`S7/${vid}: ${e}`));
     }
+    const hasRadar = Boolean(v.radar_inspiration && typeof v.radar_inspiration === 'object' && (str(v.radar_inspiration.angle_id) || str(v.radar_inspiration.learned_pattern)));
+    const hasMega = Boolean(v.mega_prompt_json && typeof v.mega_prompt_json === 'object' && Object.keys(v.mega_prompt_json).length >= 3);
+    const hasNeg = Boolean(v.negative_prompt_json && typeof v.negative_prompt_json === 'object' && Object.keys(v.negative_prompt_json).length >= 2);
+    if (hasRadar) withRadarInspiration += 1;
+    if (hasMega) withDetailedMegaJson += 1;
+    if (hasNeg) withDetailedNegativeJson += 1;
     if (v.requires_unverified_claim !== true) renderable += 1;
   }
+  if (variants.length && withRadarInspiration === 0) warns.push('Radar: variants lack radar_inspiration cross-reference from Angle Radar winning data');
+  if (variants.length && withDetailedMegaJson === 0) warns.push('Prompt Spec: variants lack detailed structured mega_prompt_json (product_truth + camera/Sony Cinema + lighting + beats)');
+  if (variants.length && withDetailedNegativeJson === 0) warns.push('Prompt Spec: variants lack detailed structured negative_prompt_json');
   if (usedConcepts.size < 2) errors.push(`S6: variants use ${usedConcepts.size} concept(s) — need ≥2`);
   const maxPerTier = Math.ceil(variants.length / 3);
   for (const [t, n] of tierCounts) if (t && n > maxPerTier) errors.push(`S3: ${n} variants on tier "${t}" > ${maxPerTier} — spread awareness tiers`);
@@ -243,7 +256,10 @@ export function evaluateAhmcPack(pack, intake = {}) {
       distinctVisualHooks: visualHooks.size,
       awarenessTiers: tiers.size,
       renderableVariants: renderable,
-      blockedVariants: variants.length - renderable
+      blockedVariants: variants.length - renderable,
+      withRadarInspiration,
+      withDetailedMegaJson,
+      withDetailedNegativeJson
     }
   };
 }

@@ -74,51 +74,81 @@
     playingBgmId: null,
     bgmCtx: null,
     bgmTimer: null,
-    bgmStopNodes: []
+    bgmStopNodes: [],
+    radarRecommendations: null,
+    cloneBlueprints: [],
+    productViralClips: [],
+    productViralMonid: null,
+    conceptPack: null,
+    conceptPackGate: null,
+    selectedRadarAngleId: "",
+    step1PathMode: "new_ahmc",
+    step1JsonOpen: false,
+    step1ActionBusy: false,
+    step1ActionMsg: "",
+    chainVideoModelId: "muse-video-2-ext"
   };
 
   const VERTICAL_CLIP_STEPS = [
     {
       key: "step1_brief",
       num: "01",
-      shortTitle: "Chọn góc & nguồn",
-      title: "Bước 01 · Chọn Góc Đánh, SKU & Nguồn Đầu Vào Cho Clip",
-      subtitle: "Chọn 1 clip cụ thể (Concept mới từ Brand Plan hoặc Clone 1-1 từ Radar 4 nền tảng), kiểm tra ảnh thật S0 & khóa pháp lý TT 06/2011."
+      shortTitle: "Angle · AHMC · JSON",
+      title: "Bước 01 · Chọn Angle Radar Auto-Recommend, Brief AHMC & Mega/Negative Prompt JSON",
+      subtitle: "Xem ngay các Angle thắng được Auto-Recommend từ kho Radar (để Clone 1-1) HOẶC đi lộ trình Concept mới chuẩn skill Hook–Meat–CTA tham chiếu kho Radar + MegaPrompt/NegativePrompt JSON chi tiết.",
+      assetRoleBadge: "📐 ĐẦU VÀO & BRIEF (CHƯA PHẢI ASSET ĐĂNG)",
+      assetRoleTone: "is-role-brief",
+      isFinalAssetStep: false
     },
     {
       key: "step2_direction",
       num: "02",
       shortTitle: "Style · BGM · Giọng",
       title: "Bước 02 · Khóa Mẫu Dựng, Nhạc Nền (BGM), Hiệu Ứng (FX) & Giọng TVC",
-      subtitle: "Creative Director chọn & khóa trước khi dựng: 1/4 mẫu dựng, giọng VieNeu-TTS 48kHz (4 Nữ + 3 Nam), BGM ($0 nghe thử), FX Craft, 18 Muse & 132 Explainer."
+      subtitle: "Creative Director chọn & khóa trước khi dựng: 1/4 mẫu dựng, giọng VieNeu-TTS 48kHz (4 Nữ + 3 Nam), BGM ($0 nghe thử), FX Craft, 18 Muse & 132 Explainer.",
+      assetRoleBadge: "🎚️ CẤU HÌNH DỰNG (CHƯA PHẢI ASSET ĐĂNG)",
+      assetRoleTone: "is-role-config",
+      isFinalAssetStep: false
     },
     {
       key: "step3_produce",
       num: "03",
       shortTitle: "Ảnh S0 · Demo · Clone",
       title: "Bước 03 · Dựng Ảnh S0, Video Demo 15–17s hoặc Canvas Clone 8-Node",
-      subtitle: "Chạy tạo ảnh khóa S0 & clip Demo 15–17s qua MCP Laptop / Cloud tự chạy, hoặc bóc tách & dựng bản Clone 1-1 qua 8-Node Canvas. Duyệt Demo trước khi kéo dài."
+      subtitle: "Tạo nguyên liệu trung gian (Ảnh khóa S0 + Clip AI thô + Demo 15–17s) qua MCP / Cloud hoặc bóc tách bản Clone 1-1 qua 8-Node Canvas. Duyệt Demo trước khi kéo dài.",
+      assetRoleBadge: "🎞️ ASSET TRUNG GIAN · RAW / DEMO (CHƯA PHẢI FINAL)",
+      assetRoleTone: "is-role-raw",
+      isFinalAssetStep: false
     },
     {
       key: "step4_expand",
       num: "04",
       shortTitle: "Chuỗi 30–60s & Biến thể",
       title: "Bước 04 · Mở Rộng Chuỗi 30s · 45s · 60s & Nhân Bản Đa Biến Thể",
-      subtitle: "Sau khi chốt Demo 15–17s, mở rộng thành chuỗi đồng bộ 30s/45s/60s có kịch bản sâu từng phân đoạn, hoặc nhân bản nhiều biến thể từ bản Clone thắng."
+      subtitle: "Sau khi chốt Demo 15–17s, mở rộng thành chuỗi đồng bộ 30s/45s/60s (riêng Muse 2 tối đa 30s/clip: 30s=1 clip, 60s=2 clip), hoặc nhân bản nhiều biến thể từ bản Clone thắng.",
+      assetRoleBadge: "🧩 KỊCH BẢN CHUỖI & BIẾN THỂ (CHƯA PHẢI FINAL)",
+      assetRoleTone: "is-role-chain",
+      isFinalAssetStep: false
     },
     {
       key: "step5_cd_gate",
       num: "05",
-      shortTitle: "Duyệt CD & MP4",
-      title: "Bước 05 · Cổng Duyệt Creative Director (≥40/50) & Thành Phẩm MP4",
-      subtitle: "Xem & nghe bản MP4 hoàn chỉnh (-14 LUFS · 0% che hộp · 0 lỗi-tử), kiểm tra phiếu chấm mù CD & Kongming S0/TT06 rồi tải file thành phẩm."
+      shortTitle: "🏆 Final MP4 & CD Gate",
+      title: "Bước 05 · Cổng Duyệt Creative Director (≥40/50) & 🏆 FINAL VIDEO ASSET (MP4)",
+      subtitle: "ĐÂY LÀ NƠI NHẬN FILE VIDEO CUỐI CÙNG ĐỂ ĐĂNG: bản MP4 hoàn chỉnh đã ghép phụ đề, giọng đọc, nhạc nền -14 LUFS & qua cổng duyệt mù Creative Director (≥40/50, 0 lỗi-tử).",
+      assetRoleBadge: "🏆 FINAL VIDEO ASSET (THÀNH PHẨM CUỐI ĐỂ ĐĂNG)",
+      assetRoleTone: "is-role-final",
+      isFinalAssetStep: true
     },
     {
       key: "step6_publish",
       num: "06",
-      shortTitle: "Caption & Lịch Tab 02",
-      title: "Bước 06 · Viết Caption 5 Nền Tảng, Lưu Golden & Chốt Lịch Đăng (Tab 02)",
-      subtitle: "Tạo bộ caption chuẩn framework cho TikTok · FB Reels · IG Reels · Shopee Video · YT Shorts, lưu Golden Backfill và chuyển sang Tab 02 Social Plan Studio."
+      shortTitle: "📦 Gói Đăng (MP4 + Cap)",
+      title: "Bước 06 · 📦 GÓI XUẤT BẢN CUỐI CÙNG (Final MP4 + Caption 5 Nền Tảng → Tab 02)",
+      subtitle: "Ghép Final Video MP4 từ Bước 05 cùng bộ Caption 5 nền tảng (TikTok · FB Reels · IG Reels · Shopee Video · YT Shorts) thành gói hoàn chỉnh đẩy sang Tab 02 Social Plan Studio.",
+      assetRoleBadge: "📦 GÓI XUẤT BẢN CUỐI (FINAL MP4 + CAPTION 5 KÊNH)",
+      assetRoleTone: "is-role-pack",
+      isFinalAssetStep: true
     }
   ];
 
@@ -608,7 +638,7 @@
     render();
     try {
       const flowCid = state.activeClipId || "C02";
-      const [res, goldRes, cloudRes, editedRes, flowRes, expRes, capData] = await Promise.all([
+      const [res, goldRes, cloudRes, editedRes, flowRes, expRes, capData, cloneBpRes, prodViralRes, cpRes] = await Promise.all([
         fetch(`/api/brand-plan?projectId=${encodeURIComponent(projectId)}`, {
           credentials: "same-origin",
           headers: { Accept: "application/json" }
@@ -633,7 +663,19 @@
           credentials: "same-origin",
           headers: { Accept: "application/json" }
         }).catch(() => null),
-        window.CaptionStudioUI?.fetchCaptions ? window.CaptionStudioUI.fetchCaptions(projectId, false).catch(() => null) : Promise.resolve(null)
+        window.CaptionStudioUI?.fetchCaptions ? window.CaptionStudioUI.fetchCaptions(projectId, false).catch(() => null) : Promise.resolve(null),
+        fetch(`/api/integrations/mcp/clone-blueprints?projectId=${encodeURIComponent(projectId)}&limit=8`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }).catch(() => null),
+        fetch(`/api/angle-radar/product-viral?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }).catch(() => null),
+        fetch(`/api/integrations/mcp/concept-pack?projectId=${encodeURIComponent(projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }).catch(() => null)
       ]);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
@@ -711,6 +753,21 @@
         state.cloudCronAlive = Boolean(cData.cronAlive);
         state.cloudBudget = cData.budget || null;
         scheduleCloudPollIfActive();
+      }
+      if (cloneBpRes && cloneBpRes.ok) {
+        const cbData = await cloneBpRes.json().catch(() => ({}));
+        state.radarRecommendations = cbData.recommendations || null;
+        state.cloneBlueprints = Array.isArray(cbData.blueprints) ? cbData.blueprints : [];
+      }
+      if (prodViralRes && prodViralRes.ok) {
+        const pvData = await prodViralRes.json().catch(() => ({}));
+        state.productViralClips = Array.isArray(pvData.clips) ? pvData.clips : [];
+        state.productViralMonid = pvData.monid || null;
+      }
+      if (cpRes && cpRes.ok) {
+        const cpData = await cpRes.json().catch(() => ({}));
+        state.conceptPack = cpData.pack || null;
+        state.conceptPackGate = { pass: Boolean(cpData.gatePass), gate: cpData.gate || null };
       }
     } catch (err) {
       state.error = err.message || "Không tải được Brand Performance Plan.";
@@ -2092,7 +2149,28 @@
       }
 
       const activeEdited = activeEditedForClip || editedList[0];
-      const showcase = make("div", "bp-edited-showcase");
+      const isFinalApproved = activeEdited.cdStatus === "cd_approved";
+      const finalRibbon = make("div", `bp-step5-final-ribbon${isFinalApproved ? " is-final" : " is-draft"}`);
+      finalRibbon.dataset.bpStep5FinalRibbon = isFinalApproved ? "final" : "draft";
+      const ribbonLeft = make("div");
+      ribbonLeft.append(
+        make("strong", "", isFinalApproved
+          ? `🏆 ĐÂY LÀ FINAL VIDEO ASSET CUỐI CÙNG ĐỂ ĐĂNG — ${activeEdited.conceptId || activeClipId} (${Number(activeEdited.durationS).toFixed(1)}s · CD SHIP ${activeEdited.cdScore ?? 0}/50)`
+          : `⚠️ BẢN NHÁP / CHỜ DUYỆT — CHƯA PHẢI FINAL ASSET ĐỂ ĐĂNG (${activeEdited.conceptId || activeClipId})`),
+        make("p", "bp-sub", isFinalApproved
+          ? "Đã vượt Cổng duyệt mù Creative Director (≥40/50 · 0 lỗi-tử), chuẩn âm thanh -14 LUFS, đủ phụ đề & nhạc nền. Marketing Staff tải trực tiếp file MP4 này hoặc sang Bước 06 lấy kèm bộ Caption 5 kênh."
+          : "Bản dựng này chưa đạt CD SHIP (≥40/50) nên mới là bản trung gian. Hãy hoàn tất chỉnh sửa / kiểm định CD trước khi xuất bản.")
+      );
+      finalRibbon.append(ribbonLeft);
+      if (isFinalApproved) {
+        const quickDl = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải Final MP4 (${activeEdited.sizeMb} MB)`);
+        quickDl.href = activeEdited.downloadUrl;
+        quickDl.download = `FINAL-${activeEdited.conceptId || activeClipId}-${activeEdited.id}.mp4`;
+        finalRibbon.append(quickDl);
+      }
+      box.append(finalRibbon);
+
+      const showcase = make("div", `bp-edited-showcase${isFinalApproved ? " is-final-asset" : ""}`);
       showcase.dataset.bpEditedShowcase = "1";
 
       const playerCol = make("div", "bp-edited-player-col");
@@ -3484,12 +3562,139 @@
         miniRail.append(pill);
       });
 
-      clipBar.append(barTop, miniRail);
+      // Dedicated Final Asset vs Intermediate Draft Clarity Banner inside sticky bar
+      const finalBanner = make("div", `bp-final-asset-banner${clipMeta.bestApproved ? " is-ready" : " is-pending"}`);
+      finalBanner.dataset.bpFinalAssetBanner = clipMeta.bestApproved ? "ready" : "pending";
+      const fbCopy = make("div", "bp-final-asset-copy");
+      if (clipMeta.bestApproved) {
+        const ba = clipMeta.bestApproved;
+        const lufsBit = ba.lufsMeasured != null ? ` · ${Number(ba.lufsMeasured).toFixed(1)} LUFS` : "";
+        fbCopy.append(
+          make("span", "bp-chip is-lime", "🏆 FINAL ASSET ĐỂ ĐĂNG"),
+          make("strong", "", `Clip ${activeClipId} đã có Thành Phẩm Cuối: ${ba.title} (${Number(ba.durationS).toFixed(1)}s · CD ${ba.cdScore ?? 0}/50${lufsBit})`)
+        );
+        const fbActs = make("div", "bp-final-asset-actions");
+        const viewFinalBtn = make("button", "bp-btn-outline bp-btn-sm", "▶ Xem Final (Bước 05)");
+        viewFinalBtn.type = "button";
+        viewFinalBtn.addEventListener("click", () => goToVerticalStep("step5_cd_gate"));
+        const dlFinalBtn = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải Final MP4 (${ba.sizeMb} MB)`);
+        dlFinalBtn.href = ba.downloadUrl;
+        dlFinalBtn.download = `FINAL-${activeClipId}-${ba.id}.mp4`;
+        fbActs.append(viewFinalBtn, dlFinalBtn);
+        finalBanner.append(fbCopy, fbActs);
+      } else {
+        fbCopy.append(
+          make("span", "bp-chip is-amber", "⏳ CHƯA CÓ FINAL ASSET ĐỂ ĐĂNG"),
+          make("strong", "", `Clip ${activeClipId} mới ở giai đoạn nguyên liệu trung gian (${clipMeta.clipImages.length} ảnh S0 raw · ${clipMeta.clipVideos.length} clip AI thô · ${clipMeta.clipEdited.length} bản dựng chờ duyệt) — Hoàn tất Bước 05 (CD ≥40/50) để nhận Final MP4.`)
+        );
+        const goNextFinal = make("button", "bp-btn-outline bp-btn-sm", `⚡ Tới Bước ${recStepObj.num} ↓`);
+        goNextFinal.type = "button";
+        goNextFinal.addEventListener("click", () => goToVerticalStep(recStepObj.key));
+        finalBanner.append(fbCopy, goNextFinal);
+      }
+
+      clipBar.append(barTop, finalBanner, miniRail);
       wrap.append(clipBar);
 
-      // Step 1 Body Builder: Clip Brief + S0 Truth Strip + 2 Clear Paths (New Concept vs Clone Viral) + Quick Clip Grid
+      // Step 1 Body Builder: Visual Radar Auto-Recommend Angles + 2 Branches (A: Full AHMC + Radar + Mega/Negative JSON vs B: 1-Click Clone Winning Clips) + Quick Clip Grid
       const buildStep1BriefBody = () => {
         const box = make("div", "bp-step1-body");
+
+        const variantsList = Array.isArray(state.conceptPack?.variants) ? state.conceptPack.variants : [];
+        const activeVariant = variantsList.find((v) => String(v.id || "").toUpperCase() === activeClipId.toUpperCase()) || null;
+        const productTruth = state.conceptPack?.product_truth || null;
+        const topAngles = Array.isArray(state.radarRecommendations?.topAngles) ? state.radarRecommendations.topAngles : [];
+        const recAds = Array.isArray(state.radarRecommendations?.recommendedAds) ? state.radarRecommendations.recommendedAds : [];
+        const prodClips = Array.isArray(state.productViralClips) ? state.productViralClips : [];
+        const linkedRadarAngleId = activeVariant?.radar_inspiration?.angle_id || "";
+        const effectiveSelectedAngleId = state.selectedRadarAngleId || linkedRadarAngleId || (topAngles[0]?.angle_id || "");
+
+        const launchCloneFromStep1Ad = async (item) => {
+          const srcUrl = String(item?.ad_url || item?.sourceUrl || "").trim();
+          if (!state.projectId || !srcUrl || state.step1ActionBusy) return;
+          state.step1ActionBusy = true;
+          state.step1ActionMsg = `🧬 Đang tạo phiên Clone 1-1 cho "${String(item.title || "").slice(0, 56)}" & chuyển sang Bước 03 Canvas 8-Node…`;
+          render();
+          try {
+            const res = await fetch("/api/video-clone", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({
+                projectId: state.projectId,
+                sourceUrl: srcUrl,
+                sourcePlatform: item.platform || "tiktok_vn",
+                sourceTitle: item.title || "Winning Viral Clip",
+                sourceAdId: item.ad_id || item.id || "",
+                sourceDurationS: Number(item.durationS || item.duration || 20),
+                sourceThumbUrl: item.cover || item.thumbUrl || "",
+                sourceLikes: Number(item.like || item.likes || 0),
+                sourceEngagementTier: item.engagement_tier || item.viralTier || "high_viral",
+                videoModelId: "muse-video-2-ext",
+                voicePreset: flow?.selectedVoicePreset || "Thục Đoan"
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+            state.step1ActionMsg = `✅ Đã tạo phiên Clone 1-1 (${data.run?.id || "ready"}) — đang mở Canvas 8-Node ở Bước 03!`;
+            goToVerticalStep("step3_produce", { step3Lane: "clone", selector: "[data-vc-clone-studio]" });
+          } catch (err) {
+            state.step1ActionMsg = `❌ Không tạo được phiên Clone 1-1: ${err.message}`;
+            render();
+          } finally {
+            state.step1ActionBusy = false;
+          }
+        };
+
+        const triggerAhmcRadarConceptUpgrade = async (angleObj) => {
+          if (!state.projectId || state.step1ActionBusy) return;
+          state.step1ActionBusy = true;
+          const angleTag = angleObj ? `${angleObj.angle_id} (${angleObj.name})` : (linkedRadarAngleId || "Top Radar Angle");
+          const briefText = [
+            `[AHMC + RADAR DEEP CONCEPT AUTHORING · ${activeClipId}]`,
+            `Dự án: ${state.projectId} · Brand: ${mp.brandName} · SKU: ${activeClipObj?.skuCode || "active"}`,
+            `1) Đọc toàn bộ Deep Research sản phẩm + ${allSources.length} ảnh S0 thật (Pass E++ & Ergonomics).`,
+            `2) BẮT BUỘC dùng skill ad-hook-meat-cta-engine (Hook 0–3s + Meat bằng chứng S0 + CTA check giỏ hàng 0 giá cứng).`,
+            `3) Tham chiếu dữ liệu Angle Viral Radar đã chọn: ${angleTag} (Win ${angleObj?.radar_win_index || activeVariant?.radar_inspiration?.win_index || "—"}).`,
+            `4) Xuất cực kỳ chi tiết: nội dung kịch bản + mega_prompt_json (khóa product_truth, reference_slots, Taste v4 Sony BURANO 8.6K ARRI PL / VENICE 2 X-OCN, Negative Fill da khô matte, góc máy off-axis không AI, Muse 2 max 30s/clip) + negative_prompt_json chi tiết → đẩy lên MCP chl_push_concept_pack.`
+          ].join("\n");
+          try { if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(briefText); } catch {}
+          state.step1ActionMsg = `🧠 Đang gửi lệnh lên Concept chuẩn AHMC + Radar (${angleTag}) + Mega/Negative JSON cho Agent Team…`;
+          render();
+          try {
+            const res = await fetch("/api/integrations/agent-bridge/jobs", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({
+                projectId: state.projectId,
+                agentId: "antigravity",
+                taskType: "ahmc_radar_concept_upgrade",
+                title: `AHMC + Radar Concept & Mega/Negative JSON [${activeClipId} · ${angleTag}]`,
+                payload: {
+                  conceptId: activeClipId,
+                  selectedAngleId: angleObj?.angle_id || linkedRadarAngleId || "",
+                  requireSkills: ["ad-hook-meat-cta-engine", "product-fidelity-lock", "taste_v4_sony_cinema"],
+                  requireFields: ["hook_text", "meat_script", "cta_5_custom", "radar_inspiration", "mega_prompt_json", "negative_prompt_json"],
+                  prompt: briefText
+                }
+              })
+            });
+            if (res.ok) {
+              const out = await res.json().catch(() => ({}));
+              state.step1ActionMsg = `✅ Đã tạo lệnh Agent Team (${out.job?.id || "queued"}) + chép Brief AHMC + Radar (${angleTag}) vào clipboard!`;
+            } else {
+              state.step1ActionMsg = `📋 Đã chép Brief AHMC + Radar (${angleTag}) vào clipboard — dán thẳng vào Antigravity MCP để nâng cấp Concept & Mega/Negative JSON.`;
+            }
+          } catch {
+            state.step1ActionMsg = `📋 Đã chép Brief AHMC + Radar (${angleTag}) vào clipboard — dán thẳng vào Antigravity MCP để nâng cấp Concept & Mega/Negative JSON.`;
+          } finally {
+            state.step1ActionBusy = false;
+            render();
+          }
+        };
+
+        // 1A. Clip Header & Real S0 Photos Strip
         const briefCard = make("div", "bp-step1-brief-card");
         const briefCopy = make("div", "bp-step1-brief-copy");
         const bTags = make("div", "bp-post-tags");
@@ -3499,16 +3704,18 @@
           make("span", "bp-tag", activeClipObj?.channel || "TikTok / Reels"),
           make("span", "bp-tag", `Mục tiêu: ${activeClipObj?.targetDurationS || 30}s`),
           make("span", `bp-tag ${activeClipObj?.compliancePass !== false ? "is-mint" : "is-coral"}`, activeClipObj?.compliancePass !== false ? "✅ TT 06/2011 PASS" : "⛔ Cần kiểm TT06"),
-          make("span", `bp-tag ${allSources.length > 0 ? "is-mint" : "is-amber"}`, allSources.length > 0 ? `📷 ${allSources.length} ảnh thật S0 đã khóa` : "📷 Chưa có ảnh thật S0")
+          make("span", `bp-tag ${allSources.length > 0 ? "is-mint" : "is-amber"}`, allSources.length > 0 ? `📷 ${allSources.length} ảnh thật S0 đã khóa` : "📷 Chưa có ảnh thật S0"),
+          state.conceptPackGate?.pass ? make("span", "bp-tag is-mint", "✅ AHMC Gate PASS") : null
         ].filter(Boolean);
         bTags.append(...bTagItems);
         briefCopy.append(
           bTags,
-          make("h4", "bp-step1-title", activeClipObj?.title || `Clip ${activeClipId}`),
-          activeClipObj?.hookText ? make("p", "bp-post-hook", `“${activeClipObj.hookText}”`) : make("p", "bp-sub", `${activeClipObj?.awareness || "Performance Creative"} · Đã sẵn sàng đi tiếp qua Bước 02 (khóa Style/BGM/Giọng) → Bước 03 (tạo Ảnh S0 & Demo).`)
+          make("h4", "bp-step1-title", activeVariant?.title || activeClipObj?.title || `Clip ${activeClipId}`),
+          activeVariant?.hook_text || activeClipObj?.hookText
+            ? make("p", "bp-post-hook", `“${activeVariant?.hook_text || activeClipObj.hookText}”`)
+            : make("p", "bp-sub", `${activeClipObj?.awareness || "Performance Creative"} · Chọn lộ trình bên dưới (Concept mới chuẩn AHMC + Radar hoặc Clone 1-1 từ Angle thắng).`)
         );
 
-        // S0 real photo micro-strip (max 6 thumbs)
         if (allSources.length) {
           const s0Strip = make("div", "bp-step1-s0-strip");
           allSources.slice(0, 6).forEach((s, idx) => {
@@ -3525,53 +3732,365 @@
           }
           briefCopy.append(s0Strip);
         }
-
-        // Two Crystal-Clear Paths for THIS clip: A (New Concept) vs B (Clone Viral 1-1)
-        const paths = make("div", "bp-step1-paths");
-        const pathA = make("div", "bp-step1-path-card");
-        pathA.append(
-          make("span", "bp-chip is-lime", "LỐI A · DỰNG CONCEPT MỚI TỪ BRAND PLAN"),
-          make("strong", "", `Đi tiếp Bước 02 → 06 cho ${activeClipId}`),
-          make("p", "bp-sub", "Dùng Mega Prompt & ảnh thật S0 đã khóa của dự án để chọn Style/BGM/Giọng rồi dựng Demo 15–17s → kéo chuỗi 30–60s.")
-        );
-        const pathAActs = make("div", "bp-stage-actions");
-        const goS2A = make("button", "bp-btn-primary bp-btn-sm", "⬇ Sang Bước 02: Chọn Style & Giọng →");
-        goS2A.type = "button";
-        goS2A.addEventListener("click", () => goToVerticalStep("step2_direction", { step2LibTab: "stage1" }));
-        const openConceptTabBtn = make("button", "bp-btn-outline bp-btn-sm", "Xem kịch bản chi tiết (Tab 03) →");
-        openConceptTabBtn.type = "button";
-        openConceptTabBtn.addEventListener("click", () => dispatchDrill("concept"));
-        pathAActs.append(goS2A, openConceptTabBtn);
-        pathA.append(pathAActs);
-
-        const pathB = make("div", "bp-step1-path-card");
-        pathB.append(
-          make("span", "bp-chip is-mint", "LỐI B · CLONE 1-1 TỪ CLIP VIRAL ĐÃ CÀO"),
-          make("strong", "", "Bóc tách frame gốc → Thay nhân vật & sản phẩm S0"),
-          make("p", "bp-sub", "Chọn clip thắng từ Radar Angle 4 nền tảng (TikTok · Douyin · IG · FB) hoặc mở ngay Canvas Clone 8-Node & Nhân Bản Biến Thể ở Bước 03.")
-        );
-        const pathBActs = make("div", "bp-stage-actions");
-        const openCloneB = make("button", "bp-btn-primary bp-btn-sm", "🧬 Mở Canvas Clone 8-Node (Bước 03) →");
-        openCloneB.type = "button";
-        openCloneB.addEventListener("click", () => goToVerticalStep("step3_produce", { step3Lane: "clone", selector: "[data-vc-clone-studio]" }));
-        const openRadarB = make("button", "bp-btn-outline bp-btn-sm", "🎯 Mở Radar Angle 4 Nền Tảng →");
-        openRadarB.type = "button";
-        openRadarB.addEventListener("click", () => {
-          const rBtn = document.querySelector('[data-studio-view-btn="radar"]');
-          if (rBtn) rBtn.click();
-        });
-        pathBActs.append(openCloneB, openRadarB);
-        pathB.append(pathBActs);
-
-        paths.append(pathA, pathB);
-        briefCard.append(briefCopy, paths);
+        briefCard.append(briefCopy);
         box.append(briefCard);
 
-        // Quick Clip Switcher Cards (so staff see all clips & pick one with 1 click)
+        // 1B. VISUAL AUTO-RECOMMENDED WINNING ANGLES FROM KHO ANGLE RADAR (Right inside Step 01!)
+        const radarBox = make("div", "bp-step1-radar-box");
+        radarBox.dataset.bpStep1RadarAngles = "1";
+        const rHead = make("div", "bp-step1-radar-head");
+        const rHeadCopy = make("div");
+        const rChips = make("div", "bp-badge-row");
+        const rChipItems = [
+          make("span", "bp-chip is-lime", `🎯 AUTO-RECOMMEND TỪ KHO ANGLE RADAR (${topAngles.length} ANGLE THẮNG)`),
+          linkedRadarAngleId ? make("span", "bp-chip is-mint", `✅ Clip ${activeClipId} đang dùng Angle ${linkedRadarAngleId}`) : null,
+          prodClips.length > 0 ? make("span", "bp-chip", `📡 ${prodClips.length} clip viral đích danh SP`) : null
+        ].filter(Boolean);
+        rChips.append(...rChipItems);
+        rHeadCopy.append(
+          rChips,
+          make("strong", "bp-step1-radar-title", "Các Angle Thắng Đã Chọn Sẵn Từ Kho Angle Radar (Dùng trực tiếp để Clone 1-1 HOẶC tham chiếu lên Concept Mới)"),
+          make("p", "bp-sub", "Bấm vào bất kỳ thẻ Angle nào bên dưới để xem clip thắng tương ứng dùng cho Clone 1-1, hoặc nạp góc đó làm nguyên liệu tham chiếu cho Concept AHMC.")
+        );
+        const openFullRadarBtn = make("button", "bp-btn-outline bp-btn-sm", "🎯 Mở Kho Radar Angle & Monid.ai →");
+        openFullRadarBtn.type = "button";
+        openFullRadarBtn.addEventListener("click", () => {
+          const rBtn = document.querySelector('[data-studio-view-btn="angles"], [data-studio-view-btn="radar"]');
+          if (rBtn) rBtn.click();
+        });
+        rHead.append(rHeadCopy, openFullRadarBtn);
+        radarBox.append(rHead);
+
+        if (topAngles.length) {
+          const angleStrip = make("div", "bp-step1-angle-strip");
+          topAngles.forEach((ang) => {
+            const isLinkedToClip = linkedRadarAngleId && ang.angle_id === linkedRadarAngleId;
+            const isSelected = effectiveSelectedAngleId === ang.angle_id;
+            const aCard = make("button", `bp-step1-angle-card${isSelected ? " is-selected" : ""}${isLinkedToClip ? " is-linked" : ""}`);
+            aCard.type = "button";
+            aCard.dataset.bpRadarAngleCard = ang.angle_id;
+            const topMeta = make("div", "bp-step1-angle-top");
+            const topPills = [
+              make("span", "bp-tag is-id", `${ang.angle_id} · Fit ${ang.product_fit_score}/100`),
+              make("span", "bp-tag", `Win ${ang.radar_win_index}`),
+              isLinkedToClip ? make("span", "bp-tag is-mint", `✓ Đang áp ${activeClipId}`) : null
+            ].filter(Boolean);
+            topMeta.append(...topPills);
+            const platStr = Array.isArray(ang.platforms) ? ang.platforms.join(" · ") : "multi-platform";
+            const reasonTxt = Array.isArray(ang.why_apply) && ang.why_apply[0] ? ang.why_apply[0] : `${ang.matched_ads_count || 0} ad thắng khớp sản phẩm`;
+            aCard.append(
+              topMeta,
+              make("strong", "bp-step1-angle-name", ang.name || ang.angle_id),
+              make("small", "bp-step1-angle-reason", `${reasonTxt} · ${ang.matched_ads_count || 0} ad (${platStr})`)
+            );
+            aCard.addEventListener("click", () => {
+              state.selectedRadarAngleId = ang.angle_id;
+              render();
+            });
+            angleStrip.append(aCard);
+          });
+          radarBox.append(angleStrip);
+        } else {
+          radarBox.append(make("p", "bp-sub", "Chưa tải được danh sách Angle tự đề xuất — hãy mở Radar Angle để quét dữ liệu hoặc kiểm tra kết nối."));
+        }
+        box.append(radarBox);
+
+        if (state.step1ActionMsg) {
+          box.append(make("div", "bp-status-banner", state.step1ActionMsg));
+        }
+
+        // 1C. 2-Branch Selector inside Step 01: Lộ Trình A (Concept Mới AHMC + Radar + Mega/Negative JSON) vs Lộ Trình B (Clone 1-1 Clip Viral)
+        const pathSwitch = make("div", "bp-subtab-bar");
+        pathSwitch.setAttribute("role", "tablist");
+        pathSwitch.setAttribute("aria-label", "Chọn lộ trình Bước 01");
+        [
+          ["new_ahmc", `🛤️ Lộ Trình A · Concept Mới Chuẩn AHMC (Hook–Meat–CTA + Radar + Mega/Negative JSON)`],
+          ["clone_radar", `🧬 Lộ Trình B · Clone 1-1 Từ Clip Thắng Được Auto-Recommend (${recAds.length + prodClips.length} clip)`]
+        ].forEach(([pm, pl]) => {
+          const pb = make("button", `bp-pill-btn${state.step1PathMode === pm ? " is-active" : ""}`, pl);
+          pb.type = "button";
+          pb.dataset.bpStep1Path = pm;
+          pb.setAttribute("role", "tab");
+          pb.setAttribute("aria-selected", String(state.step1PathMode === pm));
+          pb.addEventListener("click", () => {
+            state.step1PathMode = pm;
+            render();
+          });
+          pathSwitch.append(pb);
+        });
+        box.append(pathSwitch);
+
+        const selectedAngleObj = topAngles.find((a) => a.angle_id === effectiveSelectedAngleId) || null;
+
+        if (state.step1PathMode === "new_ahmc") {
+          // Lộ Trình A: Full AHMC (Hook–Meat–CTA) + Radar Viral Cross-Reference + Detailed MegaPrompt JSON & NegativePrompt JSON
+          const ahmcPanel = make("div", "bp-step1-ahmc-panel");
+          ahmcPanel.dataset.bpStep1AhmcSpec = "1";
+
+          const rIns = activeVariant?.radar_inspiration || null;
+          const hasMegaJson = Boolean(activeVariant?.mega_prompt_json && Object.keys(activeVariant.mega_prompt_json).length);
+          const hasNegJson = Boolean(activeVariant?.negative_prompt_json && Object.keys(activeVariant.negative_prompt_json).length);
+
+          // 4-Input Pipeline Chain Bar
+          const pipeBar = make("div", "bp-step1-ahmc-pipe");
+          [
+            ["1️⃣ Deep Research SP + S0", `${allSources.length} ảnh S0 · ${productTruth?.must_keep?.length || 0} khóa hình học/cầm nắm`, allSources.length > 0],
+            ["2️⃣ Skill Hook–Meat–CTA", `${state.conceptPackGate?.pass ? "AHMC Gate PASS" : "Chuẩn bị Gate"} · ${activeVariant?.visual_family || activeClipObj?.awareness || "Concept"}`, Boolean(activeVariant)],
+            ["3️⃣ Tham Chiếu Angle Viral Radar", rIns ? `${rIns.angle_id} · ${rIns.angle_name} (Win ${rIns.win_index} · ${rIns.platform})` : (selectedAngleObj ? `Đang chọn ${selectedAngleObj.angle_id} (Win ${selectedAngleObj.radar_win_index})` : "Chọn ở dải Radar trên"), Boolean(rIns || selectedAngleObj)],
+            ["4️⃣ Mega & Negative Prompt JSON", hasMegaJson && hasNegJson ? "Đủ Mega JSON + Negative JSON + Taste v4 Sony Cinema" : "Cần sinh bộ JSON chi tiết", hasMegaJson && hasNegJson]
+          ].forEach(([lbl, val, ok]) => {
+            const cell = make("div", `bp-step1-pipe-cell${ok ? " is-ok" : ""}`);
+            cell.append(make("span", "", lbl), make("strong", "", val));
+            pipeBar.append(cell);
+          });
+          ahmcPanel.append(pipeBar);
+
+          // Detailed Hook - Meat - CTA + Radar Learned Pattern Grid
+          const hmcGrid = make("div", "bp-step1-hmc-grid");
+          [
+            [
+              `🎣 HOOK (0–3s)${activeVariant?.visual_hook ? ` · ${activeVariant.visual_hook}` : ""}`,
+              activeVariant?.hook_text || activeClipObj?.hookText || "Chưa có Hook chi tiết — bấm nút Sinh/Nâng cấp AHMC bên dưới.",
+              activeVariant?.psychology ? `Tâm lý: ${activeVariant.psychology} · Giọng điệu: ${activeVariant.verbal_style || "—"}` : ""
+            ],
+            [
+              `🥩 MEAT (Cơ chế & Bằng chứng S0)`,
+              activeVariant?.meat_script || "Chưa có Meat script chi tiết — dùng dữ liệu Deep Research S0 để chứng minh trực diện.",
+              activeVariant?.voiceover_vi ? `VO mẫu: “${String(activeVariant.voiceover_vi).slice(0, 140)}${String(activeVariant.voiceover_vi).length > 140 ? "…" : ""}”` : ""
+            ],
+            [
+              `🛒 CTA (Chốt Đơn · Taste v3/v4 Giỏ Hàng)`,
+              activeVariant?.cta_5_custom || "Check giỏ hàng góc trái bên dưới (Taste v3/v4: không gắn giá cứng trên end-card cuối).",
+              "Taste v4 tự động áp Sony BURANO 8.6K ARRI PL / VENICE 2 X-OCN · Negative Fill da khô matte · Muse 2 tối đa 30s/clip."
+            ],
+            [
+              `📡 BÀI HỌC TỪ ANGLE VIRAL RADAR`,
+              rIns?.learned_pattern || (selectedAngleObj ? `Angle ${selectedAngleObj.angle_id} (${selectedAngleObj.name}): ${(selectedAngleObj.why_apply || []).join(" · ")}` : "Chưa gắn mẫu tham chiếu từ kho Radar."),
+              rIns ? `Nguồn: [${rIns.platform}] ${rIns.source_brand || ""} · “${String(rIns.source_title || "").slice(0, 72)}” (Win ${rIns.win_index})` : ""
+            ]
+          ].forEach(([headTxt, mainTxt, subTxt]) => {
+            const c = make("div", "bp-step1-hmc-card");
+            c.append(make("span", "bp-step1-hmc-lbl", headTxt), make("p", "bp-step1-hmc-main", mainTxt));
+            if (subTxt) c.append(make("small", "bp-step1-hmc-sub", subTxt));
+            hmcGrid.append(c);
+          });
+          ahmcPanel.append(hmcGrid);
+
+          // Detailed MegaPrompt JSON & NegativePrompt JSON Viewer
+          const jsonBar = make("div", "bp-stage-actions");
+          const toggleJsonBtn = make(
+            "button",
+            `bp-btn-outline bp-btn-sm${state.step1JsonOpen ? " is-active" : ""}`,
+            state.step1JsonOpen
+              ? "▲ Ẩn MegaPrompt JSON & NegativePrompt JSON"
+              : `🧬 Xem MegaPrompt JSON & NegativePrompt JSON Chi Tiết (${activeClipId})`
+          );
+          toggleJsonBtn.type = "button";
+          toggleJsonBtn.dataset.bpToggleStep1Json = "1";
+          toggleJsonBtn.addEventListener("click", () => {
+            state.step1JsonOpen = !state.step1JsonOpen;
+            render();
+          });
+
+          const copyJsonBtn = make("button", "bp-btn-outline bp-btn-sm", "📋 Chép Mega + Negative JSON");
+          copyJsonBtn.type = "button";
+          copyJsonBtn.addEventListener("click", async () => {
+            const payload = {
+              concept_id: activeClipId,
+              skill: state.conceptPack?.skill || "ad-hook-meat-cta-engine@1.1-hub",
+              taste_v4_cinema_camera: "Sony BURANO 8.6K (ARRI PL, 16-stop DR) / Sony VENICE 2 (8K X-OCN, Kodak 2383) / Negative Fill Dry Matte Skin",
+              radar_inspiration: rIns || selectedAngleObj || null,
+              product_truth: productTruth || null,
+              mega_prompt_json: activeVariant?.mega_prompt_json || { image_prompt: activeVariant?.image_prompt || "", video_prompt: activeVariant?.video_prompt || "" },
+              negative_prompt_json: activeVariant?.negative_prompt_json || { constraints: activeVariant?.negative_constraints || [] }
+            };
+            try {
+              await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+              copyJsonBtn.textContent = "✅ Đã chép JSON";
+              setTimeout(() => { copyJsonBtn.textContent = "📋 Chép Mega + Negative JSON"; }, 1800);
+            } catch {}
+          });
+
+          const upgradeAhmcBtn = make("button", "bp-btn-outline bp-btn-sm", state.step1ActionBusy ? "⏳ Đang gửi lệnh…" : "🧠 Nâng Cấp Concept + Mega/Negative JSON (AHMC + Radar)");
+          upgradeAhmcBtn.type = "button";
+          upgradeAhmcBtn.disabled = state.step1ActionBusy;
+          upgradeAhmcBtn.addEventListener("click", () => triggerAhmcRadarConceptUpgrade(selectedAngleObj));
+
+          const goS2A = make("button", "bp-btn-primary bp-btn-sm", "⬇ Chốt Brief → Sang Bước 02: Style & Giọng →");
+          goS2A.type = "button";
+          goS2A.addEventListener("click", () => goToVerticalStep("step2_direction", { step2LibTab: "stage1" }));
+
+          jsonBar.append(toggleJsonBtn, copyJsonBtn, upgradeAhmcBtn, goS2A);
+          ahmcPanel.append(jsonBar);
+
+          if (state.step1JsonOpen) {
+            const jsonViewer = make("div", "bp-step1-json-grid");
+            jsonViewer.dataset.bpStep1JsonViewer = "1";
+
+            const megaCol = make("div", "bp-step1-json-box");
+            megaCol.append(
+              make("strong", "", `📦 MEGA PROMPT JSON (${activeClipId} · Khóa S0 + Sony Cinema Taste v4)`),
+              make("pre", "bp-step1-json-pre", JSON.stringify(
+                activeVariant?.mega_prompt_json || {
+                  note: "Concept này chưa có mega_prompt_json chi tiết trong concept_pack — bấm 'Nâng Cấp Concept + Mega/Negative JSON' để Agent Team sinh đầy đủ theo AHMC + Radar.",
+                  product_truth: productTruth || {},
+                  image_prompt: activeVariant?.image_prompt || "",
+                  video_prompt: activeVariant?.video_prompt || ""
+                },
+                null,
+                2
+              ))
+            );
+
+            const negCol = make("div", "bp-step1-json-box");
+            negCol.append(
+              make("strong", "", `🛡️ NEGATIVE PROMPT JSON (${activeClipId} · Chống da nhựa, góc AI & lỗi S0)`),
+              make("pre", "bp-step1-json-pre", JSON.stringify(
+                activeVariant?.negative_prompt_json || {
+                  constraints: activeVariant?.negative_constraints || [],
+                  taste_v4_auto_inject: [
+                    "NO glossy/oily forehead, cheekbones, neck, collarbones, or shoulders",
+                    "NO centered symmetrical smiling AI portrait or golden-beige fake leaf-shadow wall",
+                    "NO double-sided bristles, mid-shaft grip, or hallucinated packaging"
+                  ]
+                },
+                null,
+                2
+              ))
+            );
+
+            jsonViewer.append(megaCol, negCol);
+            ahmcPanel.append(jsonViewer);
+          }
+
+          box.append(ahmcPanel);
+        } else {
+          // Lộ Trình B: Visual Auto-Recommended Winning Ads & Product Viral Clips ready for 1-Click Clone 1-1
+          const clonePanel = make("div", "bp-step1-clone-panel");
+          clonePanel.dataset.bpStep1CloneRecs = "1";
+
+          const filterRow = make("div", "bp-step1-clone-head");
+          const filterLabel = selectedAngleObj
+            ? `Đang ưu tiên clip thắng thuộc Angle ${selectedAngleObj.angle_id} (${selectedAngleObj.name}) + toàn bộ đề xuất khớp S0`
+            : "Top clip viral thật được Agent Team Auto-Recommend từ Kho Angle Radar & Deep Research Sản Phẩm";
+          const clearAngBtn = make("button", "bp-btn-outline bp-btn-sm", state.selectedRadarAngleId ? "✕ Hiện tất cả Angle" : "🧬 Mở Canvas Clone 8-Node (Bước 03) →");
+          clearAngBtn.type = "button";
+          clearAngBtn.addEventListener("click", () => {
+            if (state.selectedRadarAngleId) {
+              state.selectedRadarAngleId = "";
+              render();
+            } else {
+              goToVerticalStep("step3_produce", { step3Lane: "clone", selector: "[data-vc-clone-studio]" });
+            }
+          });
+          filterRow.append(make("strong", "", filterLabel), clearAngBtn);
+          clonePanel.append(filterRow);
+
+          const mergedClonePool = [
+            ...recAds.map((a) => ({
+              kind: "radar_top_ad",
+              id: a.ad_id || a.id,
+              platform: a.platform || "tiktok_vn",
+              angleId: a.primary_angle_id || "A9",
+              title: a.title || "Winning Ad",
+              fitScore: Number(a.fit_score || 75),
+              likes: Number(a.like || 0),
+              views: Number(a.views || 0),
+              ageDays: null,
+              engagementRate: 0,
+              cover: a.cover || "",
+              sourceUrl: a.ad_url || "",
+              tierLabel: a.engagement_label || "🔥 VIRAL",
+              why: Array.isArray(a.why_it_fits) ? a.why_it_fits.slice(0, 2).join(" · ") : ""
+            })),
+            ...prodClips.map((c) => ({
+              kind: "product_viral",
+              id: c.id,
+              platform: c.platform || "tiktok_vn",
+              angleId: c.angleId || "A9",
+              title: c.title || "Product Viral Clip",
+              fitScore: Number(c.fitScore || 75),
+              likes: Number(c.likes || 0),
+              views: Number(c.views || 0),
+              ageDays: c.ageDays ?? null,
+              engagementRate: Number(c.engagementRate || 0),
+              cover: c.thumbUrl || "",
+              sourceUrl: c.sourceUrl || "",
+              tierLabel: c.viralTier === "mega_viral" ? "🔥 MEGA VIRAL" : (c.viralPass ? "⚡ HIGH VIRAL" : "📡 RESEARCH"),
+              why: c.fitReason || ""
+            }))
+          ];
+          const filteredClonePool = state.selectedRadarAngleId
+            ? [
+                ...mergedClonePool.filter((x) => x.angleId === state.selectedRadarAngleId),
+                ...mergedClonePool.filter((x) => x.angleId !== state.selectedRadarAngleId)
+              ]
+            : mergedClonePool;
+
+          if (filteredClonePool.length) {
+            const cGrid = make("div", "bp-step1-clone-grid");
+            filteredClonePool.slice(0, 8).forEach((item) => {
+              const card = make("article", `bp-step1-clone-card${state.selectedRadarAngleId && item.angleId === state.selectedRadarAngleId ? " is-angle-match" : ""}`);
+              if (item.cover && /^\/angle-media\//u.test(item.cover)) {
+                const thumbWrap = make("div", "bp-step1-clone-thumb");
+                const img = new Image();
+                img.src = item.cover;
+                img.alt = item.title;
+                img.loading = "lazy";
+                thumbWrap.append(img, make("span", "bp-step1-clone-badge", `${item.angleId} · Fit ${item.fitScore}`));
+                card.append(thumbWrap);
+              }
+              const bodyCol = make("div", "bp-step1-clone-body");
+              const mRow = make("div", "bp-post-tags");
+              const mItems = [
+                make("span", "bp-tag is-id", item.platform),
+                make("span", "bp-tag is-mint", `${item.angleId} · Fit ${item.fitScore}/100`),
+                make("span", "bp-tag", item.tierLabel),
+                item.ageDays != null ? make("span", "bp-tag", `📅 ${item.ageDays}d`) : null
+              ].filter(Boolean);
+              mRow.append(...mItems);
+
+              const statBits = [];
+              if (item.views > 0) statBits.push(`👁️ ${item.views.toLocaleString("vi-VN")}`);
+              if (item.likes > 0) statBits.push(`❤️ ${item.likes.toLocaleString("vi-VN")}`);
+              if (item.engagementRate > 0) statBits.push(`⚡ ER ${item.engagementRate}%`);
+
+              const actRow = make("div", "bp-stage-actions");
+              const cloneNowBtn = make("button", "bp-btn-primary bp-btn-sm", state.step1ActionBusy ? "⏳ Đang tạo…" : "🧬 Clone 1-1 Clip Này → Bước 03");
+              cloneNowBtn.type = "button";
+              cloneNowBtn.disabled = state.step1ActionBusy || !item.sourceUrl;
+              cloneNowBtn.addEventListener("click", () => launchCloneFromStep1Ad(item));
+              actRow.append(cloneNowBtn);
+              if (item.sourceUrl) {
+                const srcA = make("a", "bp-btn-outline bp-btn-sm", "🔗 Gốc");
+                srcA.href = item.sourceUrl;
+                srcA.target = "_blank";
+                srcA.rel = "noopener noreferrer";
+                actRow.append(srcA);
+              }
+
+              bodyCol.append(
+                mRow,
+                make("strong", "bp-step1-clone-title", item.title),
+                statBits.length ? make("small", "bp-step1-clone-stats", statBits.join(" · ")) : make("small", "bp-step1-clone-stats", item.kind === "product_viral" ? "Clip đích danh sản phẩm" : "Từ kho Radar Angle"),
+                item.why ? make("p", "bp-sub", item.why) : make("p", "bp-sub", "Phù hợp bóc tách frame gốc → thay nhân vật & sản phẩm S0."),
+                actRow
+              );
+              card.append(bodyCol);
+              cGrid.append(card);
+            });
+            clonePanel.append(cGrid);
+          } else {
+            clonePanel.append(make("p", "bp-sub", "Chưa có clip viral được đề xuất — hãy mở Radar Angle & bấm cào Monid.ai 6 nền tảng."));
+          }
+          box.append(clonePanel);
+        }
+
+        // 1D. Quick Clip Switcher Cards (so staff see all clips & clearly see which already have FINAL MP4!)
         const quickHead = make("div", "bp-step1-quick-head");
         quickHead.append(
-          make("strong", "", `Danh sách clip trong dự án (${visibleClipList.length} clip) — bấm vào bất kỳ clip nào để đi đúng lộ trình dọc của clip đó:`),
-          make("small", "bp-post-meta", "Mỗi clip có tiến độ 6 bước riêng biệt và giữ nguyên 100% ảnh thật S0.")
+          make("strong", "", `Danh sách clip trong dự án (${visibleClipList.length} clip) — bấm chọn clip để theo dõi riêng 6 bước dọc:`),
+          make("small", "bp-post-meta", "Nhãn 🏆 FINAL = đã có MP4 qua Cổng CD (≥40/50) sẵn đăng · 🎞️ Raw = mới có nguyên liệu trung gian.")
         );
         const quickGrid = make("div", "bp-step1-clip-grid");
         visibleClipList.slice(0, 14).forEach((c) => {
@@ -3579,9 +4098,9 @@
           const btn = make("button", `bp-clip-quick-card${isSel ? " is-active" : ""}`);
           btn.type = "button";
           const stPill = c.approvedVideo
-            ? make("span", "bp-tag is-mint", `✅ CD ${c.approvedVideo.cdScore ?? 0}/50 · ${Math.round(c.approvedVideo.durationS)}s`)
+            ? make("span", "bp-tag is-mint", `🏆 FINAL · CD ${c.approvedVideo.cdScore ?? 0}/50 · ${Math.round(c.approvedVideo.durationS)}s`)
             : (c.rawVideoCount > 0
-              ? make("span", "bp-tag is-id", `🎬 ${c.rawVideoCount} clip AI`)
+              ? make("span", "bp-tag is-id", `🎞️ Raw: ${c.rawVideoCount} clip AI`)
               : make("span", "bp-tag", c.requiresS0Upload ? "📷 Chờ ảnh S0" : "⏳ Chờ dựng"));
           const topR = make("div", "bp-clip-quick-top");
           topR.append(make("strong", "", c.id), stPill);
@@ -3712,9 +4231,50 @@
         return box;
       };
 
-      // Step 6 Body Builder: Caption Studio + Final Handoff to Tab 02 Social Plan Studio
+      // Step 6 Body Builder: Final Publishing Pack Verification (Final MP4 + 5-Platform Captions) + Caption Studio + Handoff to Tab 02
       const buildStep6PublishBody = () => {
         const box = make("div", "bp-step6-body");
+
+        // Final Publishing Pack Card: pairs Final Video MP4 (Step 05) + Approved Captions (Step 06) unmistakably
+        const finalPack = make("div", "bp-final-pack-box");
+        finalPack.dataset.bpFinalPackBox = "1";
+        finalPack.append(make("strong", "bp-final-pack-title", `📦 BẢNG KIỂM GÓI FINAL ASSET CUỐI CÙNG ĐỂ ĐĂNG — CLIP ${activeClipId}`));
+        const packCols = make("div", "bp-final-pack-cols");
+
+        const colVid = make("div", `bp-final-pack-item${clipMeta.bestApproved ? " is-ready" : " is-missing"}`);
+        if (clipMeta.bestApproved) {
+          const ba = clipMeta.bestApproved;
+          const dlF = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải Final MP4 (${ba.sizeMb} MB)`);
+          dlF.href = ba.downloadUrl;
+          dlF.download = `FINAL-${activeClipId}-${ba.id}.mp4`;
+          colVid.append(
+            make("span", "bp-chip is-lime", "1️⃣ FINAL VIDEO MP4 · SẴN SÀNG"),
+            make("strong", "", `${ba.title} (${Number(ba.durationS).toFixed(1)}s · CD ${ba.cdScore ?? 0}/50)`),
+            dlF
+          );
+        } else {
+          const goS5 = make("button", "bp-btn-outline bp-btn-sm", "↩ Hoàn tất Bước 05 (CD ≥40/50)");
+          goS5.type = "button";
+          goS5.addEventListener("click", () => goToVerticalStep("step5_cd_gate"));
+          colVid.append(
+            make("span", "bp-chip is-amber", "1️⃣ FINAL VIDEO MP4 · CHƯA CÓ"),
+            make("strong", "", `Clip ${activeClipId} chưa có bản MP4 qua cổng duyệt CD — chưa đủ điều kiện đăng.`),
+            goS5
+          );
+        }
+
+        const colCap = make("div", `bp-final-pack-item${clipMeta.clipCaptions.length ? " is-ready" : " is-missing"}`);
+        colCap.append(
+          make("span", `bp-chip ${clipMeta.clipCaptions.length ? "is-mint" : "is-amber"}`, `2️⃣ CAPTION 5 KÊNH · ${clipMeta.clipCaptions.length ? `ĐÃ CÓ ${clipMeta.clipCaptions.length} BẢN` : "CHƯA TẠO"}`),
+          make("strong", "", clipMeta.clipCaptions.length
+            ? "Đã sẵn sàng copy/xuất sang TikTok · FB Reels · IG Reels · Shopee Video · YT Shorts."
+            : "Bấm tạo bộ Caption 5 nền tảng ở khung Caption Studio ngay bên dưới.")
+        );
+
+        packCols.append(colVid, colCap);
+        finalPack.append(packCols);
+        box.append(finalPack);
+
         box.append(buildCaptionStudioPanel());
 
         const handoffBar = make("div", "bp-step6-handoff-bar");
@@ -3764,7 +4324,7 @@
         const isCurrent = state.activeClipStep === stepDef.key;
         const isRecommended = clipMeta.recommendedStep === stepDef.key && !stInfo.done;
 
-        const li = make("li", `bp-vstep${isOpen ? " is-open" : ""}${isCurrent ? " is-current" : ""}${stInfo.done ? " is-done" : ""}${isRecommended ? " is-recommended" : ""}`);
+        const li = make("li", `bp-vstep${isOpen ? " is-open" : ""}${isCurrent ? " is-current" : ""}${stInfo.done ? " is-done" : ""}${isRecommended ? " is-recommended" : ""}${stepDef.isFinalAssetStep ? " is-final-step" : ""}`);
         li.dataset.bpVstep = stepDef.key;
         li.dataset.stepNum = String(idx + 1);
 
@@ -3790,9 +4350,11 @@
           : (isRecommended
             ? make("span", "bp-chip is-lime", "▶ Bước cần làm tiếp")
             : make("span", "bp-chip", "⏳ Chờ thực hiện"));
+        const roleBadge = make("span", `bp-asset-role-pill ${stepDef.assetRoleTone || ""}`, stepDef.assetRoleBadge || "");
         kickerRow.append(
           make("span", "bp-vstep-kicker", `BƯỚC ${stepDef.num} / 06 · CLIP ${activeClipId}`),
-          statusBadge
+          statusBadge,
+          roleBadge
         );
         headText.append(
           kickerRow,
@@ -3818,7 +4380,20 @@
 
         if (isOpen) {
           const bodyWrap = make("div", "bp-vstep-body");
-          bodyWrap.append(make("p", "bp-vstep-guide", `📌 Mục tiêu bước này: ${stepDef.subtitle}`));
+          const stepAssetStrip = make("div", `bp-step-asset-strip ${stepDef.assetRoleTone || ""}`);
+          stepAssetStrip.dataset.bpStepAssetStrip = stepDef.key;
+          const stripTextMap = {
+            step1_brief: `📐 Đầu ra Bước 01: Angle Radar đã chọn + Brief AHMC (Hook–Meat–CTA) + Mega/Negative Prompt JSON · (Chưa phải file video đăng).`,
+            step2_direction: `🎚️ Đầu ra Bước 02: Bộ cấu hình dựng đã khóa (Template + Giọng VieNeu + BGM + FX + Màu Sony Cinema) · (Chưa phải file video đăng).`,
+            step3_produce: `🎞️ Đầu ra Bước 03: Nguyên liệu trung gian RAW (${clipMeta.clipImages.length} ảnh S0 + ${clipMeta.clipVideos.length} clip AI thô + Demo 15–17s) · ⚠️ CHƯA PHẢI FINAL ASSET ĐỂ ĐĂNG.`,
+            step4_expand: `🧩 Đầu ra Bước 04: Kịch bản mở rộng 30s/45s/60s (Muse 2 tối đa 30s/clip) hoặc Biến thể Clone · (Chưa phải file video đăng).`,
+            step5_cd_gate: clipMeta.bestApproved
+              ? `🏆 ĐÂY LÀ FINAL VIDEO ASSET CUỐI CÙNG ĐỂ ĐĂNG (${Number(clipMeta.bestApproved.durationS).toFixed(1)}s · CD SHIP ${clipMeta.bestApproved.cdScore ?? 0}/50 · -14 LUFS).`
+              : `🏆 ĐÂY LÀ CỔNG NHẬN FINAL VIDEO ASSET CUỐI CÙNG — Clip ${activeClipId} sẽ trở thành Final MP4 ngay sau khi qua Cổng CD (≥40/50).`,
+            step6_publish: `📦 ĐÂY LÀ GÓI XUẤT BẢN CUỐI CÙNG: Final Video MP4 (Bước 05) + Bộ Caption 5 kênh (Bước 06) sẵn sàng đưa sang Tab 02 Social Plan đi đăng.`
+          };
+          stepAssetStrip.append(make("strong", "", stripTextMap[stepDef.key] || stepDef.subtitle));
+          bodyWrap.append(stepAssetStrip);
           const builder = stepBodyBuilders[stepDef.key];
           if (typeof builder === "function") {
             bodyWrap.append(builder());

@@ -15,6 +15,19 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.53.0] — 2026-12-20
+
+- **Step 01 Visual Auto-Recommend Radar Angles + Non-Clone AHMC (Hook–Meat–CTA) & Mega/Negative Prompt JSON Command Center + Final-Asset vs Raw Clarity Across Steps 01–06 (`prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `integrations/ahmc-gate.mjs`, `tests/vertical-per-clip-flow.test.mjs`)**:
+  - **Visual Auto-Recommended Winning Angles Inside `Bước 01`**: Hydrates live `/api/integrations/mcp/clone-blueprints`, `/api/angle-radar/product-viral`, and `/api/integrations/mcp/concept-pack` directly inside Tab 01 and surfaces clickable **Auto-Recommended Radar Angle Cards** (`angle_id`, `Fit XX/100`, `Win XX`, platforms, viral proof) highlighting which angle is currently linked to the active clip.
+  - **2 Clear Branch Workflows inside `Bước 01`**:
+    - **Lộ Trình A · Concept Mới Chuẩn AHMC + Radar Viral + Mega/Negative Prompt JSON**: Displays the 4-input pipeline (Deep Research + S0 → Skill `ad-hook-meat-cta-engine` → Radar Winning Angle cross-reference → Detailed `mega_prompt_json` & `negative_prompt_json` with Taste v4 Sony Cinema lock), full Hook/Meat/CTA + Radar Learned Pattern breakdown, expandable side-by-side `MegaPrompt JSON` & `NegativePrompt JSON` inspector with 1-click Copy, and 1-click Agent Team upgrade dispatch.
+    - **Lộ Trình B · Clone 1-1 Từ Clip Viral Auto-Recommend**: Displays visual thumbnail cards from Kho Angle Radar + 6-platform Product Viral Radar filtered by clicked Radar Angle with 1-click `🧬 Clone 1-1 Clip Này → Bước 03` (creating the clone run directly and jumping to Step 03 Canvas 8-Node).
+  - **Unmistakable Final-Asset vs Intermediate Draft Identification Across All 6 Steps**:
+    - Added a persistent **Final Asset Status Banner** (`🏆 FINAL ASSET ĐỂ ĐĂNG` with direct View/Download MP4 vs `⏳ CHƯA CÓ FINAL ASSET` with exact intermediate RAW counts) in the sticky Clip Context Bar.
+    - Tagged every vertical step (`01..06`) with an explicit **Asset Role Pill** and **Step Output Provenance Strip** distinguishing Inputs (`01`), Config (`02`), Intermediate RAW/Demo (`03`), Chain Plan (`04`), **🏆 FINAL VIDEO ASSET (`05`)**, and **📦 FINAL PUBLISHING PACK (`06` — Final MP4 + 5-platform Captions)**.
+  - **AHMC Gate Telemetry (`integrations/ahmc-gate.mjs`)**: Added Muse 2 `30s/clip` segment validation support plus `withRadarInspiration`, `withDetailedMegaJson`, and `withDetailedNegativeJson` coverage stats and advisory warnings.
+  - **Verification**: Extended `tests/vertical-per-clip-flow.test.mjs`, ran `node --check prototype-v2/brand-performance-ui.js`, `node scripts/build-cloudflare.mjs`, `node --test tests/*.test.mjs`, and `python scripts/check-release.py`.
+
 ## [0.52.0] — 2026-12-20
 
 - **Taste v4 Sony Cinema Color Science (BURANO 8.6K ARRI PL · VENICE 2 8K/6K X-OCN · FX5 5K Open Gate 3:2), Negative-Fill Dry Matte Skin & Anti-"AI Look" Framing + Muse 2 Exclusive 30s/Clip Planner (`integrations/pass-e-physics.mjs`, `integrations/media-providers.mjs`, `integrations/video-segment-planner.mjs`, `integrations/video-templates.mjs`, `integrations/viral-radar-and-variant-engine.mjs`, `cloudflare/edited-video-api.mjs`, `prototype-v2/workflow.js`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/video-clone-canvas.js`, `tests/clone-pose-char-lock.test.mjs`, `tests/product-viral-and-variants.test.mjs`)**:

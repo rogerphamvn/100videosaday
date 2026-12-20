@@ -6835,7 +6835,465 @@ html[data-theme="daylight"] .vc-var-studio {
   width: 100%;
 }
 
-/* Daylight / Light Theme Contrast Overrides for v0.50.0 */
+/* v0.53.0 — Final-Asset vs Intermediate Draft Clarity + Step 01 Radar Auto-Recommend & AHMC JSON */
+.bp-final-asset-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--c-line-strong);
+  background: var(--c-panel-2);
+}
+.bp-final-asset-banner.is-ready {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c-lime) 18%, var(--c-panel-2)), color-mix(in srgb, var(--c-mint) 14%, var(--c-panel)));
+  border-color: color-mix(in srgb, var(--c-lime) 72%, var(--c-mint));
+}
+.bp-final-asset-banner.is-pending {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c-amber) 12%, var(--c-panel-2)), var(--c-panel));
+  border-color: color-mix(in srgb, var(--c-amber) 48%, var(--c-line));
+}
+.bp-final-asset-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.bp-final-asset-copy strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--c-txt);
+  line-height: 1.4;
+}
+.bp-final-asset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.bp-asset-role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.03em;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel-2);
+  color: var(--c-txt-2);
+}
+.bp-asset-role-pill.is-role-raw {
+  background: color-mix(in srgb, var(--c-amber) 14%, var(--c-panel-2));
+  border-color: color-mix(in srgb, var(--c-amber) 48%, var(--c-line));
+  color: #fde68a;
+}
+.bp-asset-role-pill.is-role-final {
+  background: linear-gradient(135deg, #c6f24e, #3ddc97);
+  border-color: #c6f24e;
+  color: #08150c;
+  box-shadow: 0 0 12px -4px rgba(198, 242, 78, 0.7);
+}
+.bp-asset-role-pill.is-role-pack {
+  background: color-mix(in srgb, var(--c-mint) 22%, var(--c-panel-2));
+  border-color: var(--c-mint);
+  color: #a7f3d0;
+}
+
+.bp-vstep.is-final-step .bp-vstep-card {
+  border-color: color-mix(in srgb, var(--c-lime) 55%, var(--c-mint));
+}
+.bp-step-asset-strip {
+  margin-top: 12px;
+  padding: 10px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--c-txt);
+}
+.bp-step-asset-strip.is-role-raw {
+  background: color-mix(in srgb, var(--c-amber) 11%, var(--c-panel-2));
+  border-color: color-mix(in srgb, var(--c-amber) 45%, var(--c-line));
+}
+.bp-step-asset-strip.is-role-final,
+.bp-step-asset-strip.is-role-pack {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c-lime) 18%, var(--c-panel-2)), color-mix(in srgb, var(--c-mint) 14%, var(--c-panel)));
+  border-color: color-mix(in srgb, var(--c-lime) 70%, var(--c-mint));
+}
+
+.bp-step5-final-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--c-lime);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c-lime) 20%, var(--c-panel-2)), color-mix(in srgb, var(--c-mint) 14%, var(--c-panel)));
+}
+.bp-step5-final-ribbon.is-draft {
+  border-color: color-mix(in srgb, var(--c-amber) 65%, var(--c-line));
+  background: color-mix(in srgb, var(--c-amber) 12%, var(--c-panel-2));
+}
+.bp-step5-final-ribbon strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 850;
+  color: var(--c-txt);
+}
+.bp-edited-showcase.is-final-asset {
+  border: 2px solid color-mix(in srgb, var(--c-lime) 68%, var(--c-mint));
+  box-shadow: 0 18px 40px -22px rgba(198, 242, 78, 0.45);
+}
+
+.bp-final-pack-box {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--c-mint) 55%, var(--c-line));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c-mint) 12%, var(--c-panel-2)), var(--c-panel));
+}
+.bp-final-pack-title {
+  font-size: 13.5px;
+  font-weight: 850;
+  color: var(--c-txt);
+}
+.bp-final-pack-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.bp-final-pack-item {
+  display: grid;
+  gap: 7px;
+  align-content: space-between;
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel);
+}
+.bp-final-pack-item.is-ready {
+  border-color: color-mix(in srgb, var(--c-lime) 55%, var(--c-mint));
+}
+.bp-final-pack-item strong {
+  font-size: 12.5px;
+  color: var(--c-txt);
+  line-height: 1.4;
+}
+
+/* Step 01 Visual Auto-Recommend Radar Angles + AHMC Deep Spec + Mega/Negative JSON */
+.bp-step1-radar-box {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--c-lime) 42%, var(--c-line-strong));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c-lime) 8%, var(--c-panel-2)), var(--c-panel));
+}
+.bp-step1-radar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bp-step1-radar-title {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 850;
+  color: var(--c-txt);
+}
+.bp-step1-angle-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 9px;
+}
+.bp-step1-angle-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel);
+  color: var(--c-txt);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+.bp-step1-angle-card:hover {
+  border-color: var(--c-lime);
+  transform: translateY(-1px);
+}
+.bp-step1-angle-card.is-selected {
+  border-color: var(--c-lime);
+  background: color-mix(in srgb, var(--c-lime) 14%, var(--c-panel));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-lime) 24%, transparent);
+}
+.bp-step1-angle-card.is-linked {
+  border-color: var(--c-mint);
+}
+.bp-step1-angle-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.bp-step1-angle-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--c-txt);
+  line-height: 1.35;
+}
+.bp-step1-angle-reason {
+  font-size: 11.5px;
+  color: var(--c-txt-2);
+  line-height: 1.4;
+}
+
+.bp-step1-ahmc-panel,
+.bp-step1-clone-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel-2);
+}
+.bp-step1-ahmc-pipe {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.bp-step1-pipe-cell {
+  display: grid;
+  gap: 4px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--c-line);
+  background: var(--c-panel);
+}
+.bp-step1-pipe-cell.is-ok {
+  border-color: color-mix(in srgb, var(--c-mint) 48%, var(--c-line));
+}
+.bp-step1-pipe-cell span {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--c-lime);
+}
+.bp-step1-pipe-cell strong {
+  font-size: 11.5px;
+  color: var(--c-txt);
+  line-height: 1.35;
+}
+.bp-step1-hmc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.bp-step1-hmc-card {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--c-line);
+  background: var(--c-panel);
+}
+.bp-step1-hmc-lbl {
+  font-size: 11px;
+  font-weight: 850;
+  color: var(--c-lime);
+  letter-spacing: 0.02em;
+}
+.bp-step1-hmc-main {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--c-txt);
+  line-height: 1.48;
+}
+.bp-step1-hmc-sub {
+  font-size: 11px;
+  color: var(--c-txt-2);
+  line-height: 1.4;
+}
+.bp-step1-json-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.bp-step1-json-box {
+  display: grid;
+  gap: 6px;
+  padding: 11px;
+  border-radius: 11px;
+  border: 1px solid var(--c-line-strong);
+  background: #090e0c;
+  min-width: 0;
+}
+.bp-step1-json-box strong {
+  font-size: 11.5px;
+  color: #c6f24e;
+}
+.bp-step1-json-pre {
+  margin: 0;
+  max-height: 310px;
+  overflow: auto;
+  padding: 9px;
+  border-radius: 8px;
+  background: #0d1512;
+  color: #d7eee2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.bp-step1-clone-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bp-step1-clone-head strong {
+  font-size: 13px;
+  color: var(--c-txt);
+}
+.bp-step1-clone-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 10px;
+}
+.bp-step1-clone-card {
+  display: grid;
+  gap: 9px;
+  padding: 11px;
+  border-radius: 12px;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel);
+  align-content: space-between;
+}
+.bp-step1-clone-card.is-angle-match {
+  border-color: var(--c-lime);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c-lime) 35%, transparent);
+}
+.bp-step1-clone-thumb {
+  position: relative;
+  height: 138px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #0c1411;
+}
+.bp-step1-clone-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bp-step1-clone-badge {
+  position: absolute;
+  left: 7px;
+  top: 7px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(8, 14, 10, 0.85);
+  color: #c6f24e;
+  font-size: 10.5px;
+  font-weight: 850;
+}
+.bp-step1-clone-body {
+  display: grid;
+  gap: 6px;
+}
+.bp-step1-clone-title {
+  font-size: 12.5px;
+  color: var(--c-txt);
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bp-step1-clone-stats {
+  font-size: 11.5px;
+  font-weight: 750;
+  color: var(--c-mint);
+}
+
+/* Daylight / Light Theme Contrast Overrides for v0.50.0 & v0.53.0 */
+html[data-theme="daylight"] .bp-asset-role-pill.is-role-raw,
+html[data-at-theme="light"] .bp-asset-role-pill.is-role-raw {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+html[data-theme="daylight"] .bp-asset-role-pill.is-role-pack,
+html[data-at-theme="light"] .bp-asset-role-pill.is-role-pack {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #14532d;
+}
+html[data-theme="daylight"] .bp-step1-pipe-cell span,
+html[data-at-theme="light"] .bp-step1-pipe-cell span,
+html[data-theme="daylight"] .bp-step1-hmc-lbl,
+html[data-at-theme="light"] .bp-step1-hmc-lbl {
+  color: #2f5210;
+}
+html[data-theme="daylight"] .bp-step1-clone-stats,
+html[data-at-theme="light"] .bp-step1-clone-stats {
+  color: #166534;
+}
+html[data-theme="daylight"] .bp-final-asset-banner.is-ready,
+html[data-at-theme="light"] .bp-final-asset-banner.is-ready,
+html[data-theme="daylight"] .bp-step5-final-ribbon,
+html[data-at-theme="light"] .bp-step5-final-ribbon {
+  background: linear-gradient(135deg, #ecf7d8, #e1f6eb);
+  border-color: #4a781b;
+}
+html[data-theme="daylight"] .bp-step1-radar-box,
+html[data-at-theme="light"] .bp-step1-radar-box {
+  background: linear-gradient(145deg, #f3f8e8, #ffffff);
+  border-color: #84aa4a;
+}
+html[data-theme="daylight"] .bp-step1-angle-card,
+html[data-at-theme="light"] .bp-step1-angle-card,
+html[data-theme="daylight"] .bp-step1-hmc-card,
+html[data-at-theme="light"] .bp-step1-hmc-card,
+html[data-theme="daylight"] .bp-step1-pipe-cell,
+html[data-at-theme="light"] .bp-step1-pipe-cell,
+html[data-theme="daylight"] .bp-step1-clone-card,
+html[data-at-theme="light"] .bp-step1-clone-card,
+html[data-theme="daylight"] .bp-final-pack-item,
+html[data-at-theme="light"] .bp-final-pack-item {
+  background: #ffffff;
+  border-color: #cad5c7;
+}
+@media (max-width: 980px) {
+  .bp-step1-ahmc-pipe {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bp-step1-hmc-grid,
+  .bp-step1-json-grid,
+  .bp-final-pack-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .bp-step1-ahmc-pipe {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 html[data-theme="daylight"] .bp-wmode-btn,
 html[data-at-theme="light"] .bp-wmode-btn {
   background: #ffffff;
