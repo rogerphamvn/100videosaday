@@ -4490,13 +4490,29 @@ html[data-theme="daylight"] .bp-edited-timeline {
   border: 1px solid var(--c-line);
   color: var(--c-lime);
 }
-.vc-scene-clone-img {
+.vc-scene-clone-body {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
   margin-top: 6px;
-  width: 76px;
-  aspect-ratio: 9 / 14;
+}
+.vc-scene-clone-txt {
+  flex: 1;
+  min-width: 0;
+}
+.vc-scene-dna-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.vc-scene-clone-img {
+  flex: 0 0 108px;
+  width: 108px;
+  aspect-ratio: 9 / 15;
   object-fit: cover;
   border-radius: 7px;
-  border: 1px solid var(--c-lime);
+  border: 1.5px solid var(--c-lime);
 }
 .vc-scene-orig { color: var(--c-txt-2); }
 .vc-scene-clone { color: var(--c-txt); font-weight: 600; }
