@@ -194,7 +194,7 @@ export async function ensureEditedVideoTables(env) {
   ).run();
 }
 
-async function loadProjectProductContext(env, projectId) {
+export async function loadProjectProductContext(env, projectId) {
   const proj = await env.AUTH_DB.prepare(
     'SELECT id, name, product, market FROM production_projects WHERE id = ?'
   ).bind(projectId).first().catch(() => null);

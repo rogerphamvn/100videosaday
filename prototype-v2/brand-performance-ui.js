@@ -954,6 +954,7 @@
     [
       ["all", "Tất cả trụ cột (Full)"],
       ["cd_studio", "🎛️ CD Studio & Chuỗi Video"],
+      ["captions", "✍️ Caption & Backfill"],
       ["libraries", "🎵 Kho BGM · FX · Muse · 132 Style"],
       ["performance", "📊 Portfolio & KPI D6.1"],
       ["clone_media", "🧬 Clone 8-Node & Media/Golden"]
@@ -971,6 +972,7 @@
 
     const showPerf = state.bpSectionFilter === "all" || state.bpSectionFilter === "performance";
     const showCdStudio = state.bpSectionFilter === "all" || state.bpSectionFilter === "cd_studio";
+    const showCaptions = state.bpSectionFilter === "all" || state.bpSectionFilter === "captions";
     const showLibs = state.bpSectionFilter === "all" || state.bpSectionFilter === "libraries";
     const showCloneMedia = state.bpSectionFilter === "all" || state.bpSectionFilter === "clone_media";
 
@@ -2057,6 +2059,22 @@
         tplSec.append(detail);
       }
       wrap.append(tplSec);
+    }
+
+    // 1.32. Multi-Platform Caption Studio & Golden Backfill (v0.47.0)
+    if (showCaptions && window.CaptionStudioUI && state.projectId) {
+      const capHost = make("div", "bp-caption-studio-host");
+      capHost.setAttribute("data-bp-caption-host", "1");
+      wrap.append(capHost);
+      window.CaptionStudioUI.renderCaptionStudioSection(capHost, {
+        projectId: state.projectId,
+        masterPlan: mp,
+        editedVideos: state.editedVideos || [],
+        projectMedia: {
+          sourceImages: allSources,
+          generatedImages: allImages
+        }
+      });
     }
 
     // 1.35. 8-Node Visual Winning Video Clone Studio (Persistent mount so input & canvas state survive rerenders)

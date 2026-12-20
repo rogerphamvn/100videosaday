@@ -607,6 +607,52 @@ export const TOOLS = [
         limit: { type: 'integer', description: 'Maximum styles to return (1-132, default 24).' }
       }
     }
+  },
+  {
+    name: 'chl_caption_studio',
+    description: 'Manage Caption Studio, Multi-Platform Publishing Pack (TikTok, Facebook Reels, Instagram Reels, Shopee Video, YouTube Shorts), Observed Post Metrics, and Scoped Taste Rulebook Backfill (propose/activate/rollback/export JSONL).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['research', 'list', 'generate', 'save', 'approve', 'log_metrics', 'propose_rule', 'activate_rule', 'rollback_rule', 'export_finetune'],
+          description: 'Operation to perform (default list).'
+        },
+        project_id: { type: 'string', description: 'Project ID in Creative Hook Lab (required for all actions except research).' },
+        sku_code: { type: 'string', description: 'Optional SKU code filter or scope.' },
+        platform: { type: 'string', enum: ['tiktok', 'facebook_reels', 'instagram_reels', 'shopee_video', 'youtube_shorts'], description: 'Optional platform filter/scope.' },
+        platforms: { type: 'array', items: { type: 'string' }, description: 'Target platforms for action=generate.' },
+        video_id: { type: 'string', description: 'Optional edited video deliverable ID.' },
+        concept_id: { type: 'string', description: 'Optional concept ID (default C02).' },
+        framework_id: { type: 'string', description: 'Copywriting framework ID (AIDA, PAS, PASS, STORYTELLING, BAB, FAB, HVC, OBJECTION_QA).' },
+        tone_mood: { type: 'string', description: 'Tone profile ID (spa_calm, lab_proof, koc_authentic, direct_response, editorial_luxury, pov_relatable).' },
+        hook_text: { type: 'string', description: 'Optional hook cue for action=generate.' },
+        caption: { type: 'object', description: 'Single caption object for action=save.' },
+        captions: { type: 'array', items: { type: 'object' }, description: 'Batch of caption objects (max 30) for action=save.' },
+        caption_id: { type: 'string', description: 'Caption ID for action=approve or log_metrics.' },
+        qa_status: { type: 'string', enum: ['draft', 'lint_passed', 'cd_approved', 'golden_verified', 'rejected'], description: 'QA promotion status for action=approve.' },
+        publish_status: { type: 'string', enum: ['draft', 'ready_to_post', 'scheduled', 'published', 'archived'], description: 'Publishing status for action=approve.' },
+        authored_by: { type: 'string', description: 'Author ID when generating/saving.' },
+        approved_by: { type: 'string', description: 'Approver ID (must differ from authored_by / proposed_by to block self-approval).' },
+        proposed_by: { type: 'string', description: 'Proposer ID for action=propose_rule.' },
+        finetune_notes: { type: 'string', description: 'Optional Golden/CD review note.' },
+        scheduled_at: { type: 'integer', description: 'Optional UNIX timestamp for scheduled posts.' },
+        external_post_id: { type: 'string', description: 'Optional external post ID after publishing.' },
+        views: { type: 'integer', description: 'Observed views for action=log_metrics.' },
+        ctr_pct: { type: 'number', description: 'Observed CTR % for action=log_metrics.' },
+        saves: { type: 'integer', description: 'Observed saves for action=log_metrics.' },
+        comments: { type: 'integer', description: 'Observed comments for action=log_metrics.' },
+        shares: { type: 'integer', description: 'Observed shares for action=log_metrics.' },
+        orders: { type: 'integer', description: 'Observed orders for action=log_metrics.' },
+        source_origin: { type: 'string', description: 'Source of observed metrics (e.g. manual_entry, tiktok_analytics).' },
+        note: { type: 'string', description: 'Optional note for log_metrics.' },
+        recorded_by: { type: 'string', description: 'Recorder identifier for log_metrics.' },
+        version_id: { type: 'string', description: 'Taste rule versionId for activate_rule or rollback_rule.' },
+        format: { type: 'string', enum: ['jsonl', 'json'], description: 'Export format for action=export_finetune (default jsonl).' },
+        baseUrl: { type: 'string' }
+      }
+    }
   }
 ];
 
@@ -1363,6 +1409,143 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         limit: Number(args?.limit || 24)
       })
     };
+  }
+
+  if (name === 'chl_caption_studio') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const action = String(args?.action || 'list').trim().toLowerCase();
+
+    if (action === 'research') {
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/captions/research', { method: 'GET', token });
+    }
+
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+
+    if (action === 'list') {
+      const qs = new URLSearchParams({ projectId });
+      if (args?.sku_code || args?.skuCode) qs.set('skuCode', String(args.sku_code || args.skuCode));
+      if (args?.platform) qs.set('platform', String(args.platform));
+      if (args?.video_id || args?.videoId) qs.set('videoId', String(args.video_id || args.videoId));
+      return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/captions?${qs.toString()}`, { method: 'GET', token });
+    }
+
+    if (action === 'generate') {
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/captions/generate', {
+        method: 'POST',
+        token,
+        body: {
+          projectId,
+          videoId: args?.video_id ?? args?.videoId,
+          conceptId: args?.concept_id ?? args?.conceptId,
+          platforms: args?.platforms,
+          frameworkId: args?.framework_id ?? args?.frameworkId,
+          toneMood: args?.tone_mood ?? args?.toneMood,
+          hookText: args?.hook_text ?? args?.hookText,
+          authoredBy: args?.authored_by ?? args?.authoredBy
+        }
+      });
+    }
+
+    if (action === 'save') {
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/captions/save', {
+        method: 'POST',
+        token,
+        body: {
+          projectId,
+          caption: args?.caption,
+          captions: args?.captions
+        }
+      });
+    }
+
+    if (action === 'approve') {
+      const captionId = String(args?.caption_id || args?.captionId || '').trim();
+      if (!captionId) throw new Error('caption_id is required for approve.');
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/captions/approve', {
+        method: 'POST',
+        token,
+        body: {
+          projectId,
+          captionId,
+          qaStatus: args?.qa_status ?? args?.qaStatus,
+          publishStatus: args?.publish_status ?? args?.publishStatus,
+          approvedBy: args?.approved_by ?? args?.approvedBy,
+          finetuneNotes: args?.finetune_notes ?? args?.finetuneNotes,
+          scheduledAt: args?.scheduled_at ?? args?.scheduledAt,
+          externalPostId: args?.external_post_id ?? args?.externalPostId
+        }
+      });
+    }
+
+    if (action === 'log_metrics') {
+      const captionId = String(args?.caption_id || args?.captionId || '').trim();
+      if (!captionId) throw new Error('caption_id is required for log_metrics.');
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/captions/metrics', {
+        method: 'POST',
+        token,
+        body: {
+          projectId,
+          captionId,
+          views: args?.views,
+          ctrPct: args?.ctr_pct ?? args?.ctrPct,
+          saves: args?.saves,
+          comments: args?.comments,
+          shares: args?.shares,
+          orders: args?.orders,
+          sourceOrigin: args?.source_origin ?? args?.sourceOrigin,
+          note: args?.note,
+          recordedBy: args?.recorded_by ?? args?.recordedBy
+        }
+      });
+    }
+
+    if (action === 'propose_rule' || action === 'activate_rule' || action === 'rollback_rule') {
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/captions/backfill', {
+        method: 'POST',
+        token,
+        body: {
+          action,
+          projectId,
+          skuCode: args?.sku_code ?? args?.skuCode,
+          platform: args?.platform,
+          proposedBy: args?.proposed_by ?? args?.proposedBy,
+          versionId: args?.version_id ?? args?.versionId,
+          approvedBy: args?.approved_by ?? args?.approvedBy
+        }
+      });
+    }
+
+    if (action === 'export_finetune') {
+      const format = String(args?.format || 'jsonl').trim().toLowerCase() || 'jsonl';
+      const urlPath = `/api/integrations/mcp/captions/export-finetune?projectId=${encodeURIComponent(projectId)}&format=${encodeURIComponent(format)}`;
+      if (format === 'json') {
+        return await callHookLabApi(fetchImpl, base, urlPath, { method: 'GET', token });
+      }
+      const res = await fetchImpl(`${base}${urlPath}`, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/x-ndjson',
+          'User-Agent': `CreativeHookLab-MCP/${SERVER_INFO.version}`,
+          Authorization: `Bearer ${token}`
+        }
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        const parsed = (() => { try { return JSON.parse(text); } catch { return {}; } })();
+        throw new Error(`Hook Lab returned HTTP ${res.status}: ${parsed.message || parsed.error || 'unknown_error'}`);
+      }
+      return {
+        ok: true,
+        projectId,
+        format: 'jsonl',
+        count: text ? text.split('\n').filter(Boolean).length : 0,
+        jsonl: text
+      };
+    }
+
+    throw new Error(`Invalid chl_caption_studio action: ${action}`);
   }
 
   throw new Error(`Unknown tool: ${name}`);
