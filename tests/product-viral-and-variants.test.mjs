@@ -491,4 +491,14 @@ test('DEFAULT_OPUS_TASTE_RULES ships Taste v3 Hyper-Real Skin/Sharpness + No-Pri
   for (const v of variants) {
     assert.doesNotMatch(v.ctaText, /\b\d{2,3}[.,]\d{3}\s*đ|\bGiá minh bạch/iu, `CTA must not hardcode price: ${v.ctaText}`);
   }
+
+  const v4 = DEFAULT_OPUS_TASTE_RULES.find((r) => r.id === 'taste_v4_sony_cinema_anti_ai_and_muse2_30s');
+  assert.ok(v4, 'taste_v4_sony_cinema_anti_ai_and_muse2_30s must exist in DEFAULT_OPUS_TASTE_RULES');
+  assert.equal(v4.version, 4);
+  assert.equal(v4.status, 'approved');
+  assert.equal(v4.approved_by, 'abu_neo_high_owner_verified');
+  assert.match(v4.rule_body.cinema_cameras_and_color, /Sony BURANO 8\.6K/);
+  assert.match(v4.rule_body.cinema_cameras_and_color, /Sony VENICE 2/);
+  assert.match(v4.rule_body.cinema_cameras_and_color, /Sony FX5/);
+  assert.match(v4.rule_body.muse2_exclusive_30s_clip_rule, /muse-video-2-ext/);
 });

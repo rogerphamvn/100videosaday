@@ -8,6 +8,20 @@
 import { getCuratedMediaModels } from './media-providers.mjs';
 
 const VALID_DURATIONS = new Set([15, 30, 45, 60]);
+const MUSE2_MODEL_RE = /(?:^|:|\/)muse-video-2(?:-ext)?$/i;
+
+/**
+ * Exclusive 30s single-clip capability rule:
+ * ONLY Muse Video 2.0 (muse-video-2-ext) supports up to 30s per clip (30s = 1 clip, 45s = 2 clips [30s+15s], 60s = 2 clips [30s+30s]).
+ * All other video models keep the standard 15s segment cadence unchanged.
+ */
+export function isMuse2VideoModel(modelId = '') {
+  return MUSE2_MODEL_RE.test(String(modelId || '').trim());
+}
+
+export function resolveMaxClipSecondsForModel(modelId = '') {
+  return isMuse2VideoModel(modelId) ? 30 : 15;
+}
 const PROVIDER_LABELS = Object.freeze({
   apimart: 'APIMart',
   kie: 'KIE.ai',
@@ -36,7 +50,14 @@ function recommendBadge(model, mediaType, durationSeconds) {
       ? '⭐ Tốt nhất 15s · Siêu rẻ test nhiều góc'
       : `⭐ Tốt nhất ghép ${Math.ceil(durationSeconds / 15)}×15s tiết kiệm`;
   }
-  if (id === 'muse-video-2-ext') return '💎 Muse Video 2.0 Ext · Siêu rẻ $0.012/s · 10 ref @Image · 4–30s';
+  if (id === 'muse-video-2-ext') {
+    const mClips = Math.ceil(durationSeconds / 30);
+    return durationSeconds === 30
+      ? '💎 Muse Video 2.0 Ext · Tạo liền 1 clip 30s (0 ghép) · ~$0.012/s · 10 ref @Image'
+      : durationSeconds >= 45
+        ? `💎 Muse Video 2.0 Ext · Chỉ cần ${mClips} clip (tối đa 30s/clip) · ~$0.012/s · ít vết nối`
+        : '💎 Muse Video 2.0 Ext · Siêu rẻ $0.012/s · Tối đa 30s/clip (30s=1 clip · 60s=2 clip)';
+  }
   if (id === 'minimax-h3/reference-to-video') return '⭐ MiniMax H3 rẻ nhất (KIE) · Stereo · 5 ref free';
   if (id === 'minimax-hailuo-2.3-fast') return '⚡ Hailuo 2.3 Fast · Rẻ & nhanh (tối đa 10s/clip)';
   if (id === 'minimax-h3-max') return '🎬 MiniMax H3 Max · 480P–1080P (APIMart)';
@@ -85,6 +106,20 @@ export function buildModelPriceComparison({ mediaType = 'video', durationSeconds
     const perSec = typeof p.perSecondUsd === 'number' ? p.perSecondUsd : null;
     const per15s = perSec != null ? Number((perSec * 15).toFixed(4)) : null;
     const totalUsd = perSec != null ? Number((perSec * dur).toFixed(4)) : null;
+    const isMuse2 = isMuse2VideoModel(m.modelId);
+    const modelMaxSegS = isMuse2 ? 30 : 15;
+    const modelClipCount = Math.ceil(dur / modelMaxSegS);
+    const modelClipDurS = Math.min(modelMaxSegS, dur);
+    const modelStitchReq = modelClipCount > 1;
+    const stitchStrategy = isMuse2
+      ? (dur <= 30
+          ? `Riêng Muse Video 2.0 Ext tạo liền 1 clip ${dur}s (tối đa 30s/clip, 0 vết cắt ghép).`
+          : dur === 45
+            ? 'Riêng Muse Video 2.0 Ext chỉ cần 2 clip (Clip 1: 30s + Clip 2: 15s) đồng bộ Continuity Bible thay vì 3×15s.'
+            : 'Riêng Muse Video 2.0 Ext chỉ cần 2 clip × 30s đồng bộ Continuity Bible thay vì 4×15s — tối giản vết nối.')
+      : (dur > 15
+          ? `Tạo ${modelClipCount} clip × ${modelClipDurS}s đồng bộ Continuity Bible (Frame cuối Clip N = Anchor Frame đầu Clip N+1) rồi ghép liền mạch thành ${dur}s.`
+          : 'Tạo trực tiếp 1 clip 15s (khuyên dùng Omni Flash 1.2 để test nhanh & tiết kiệm).');
     return {
       provider: m.provider,
       providerLabel: PROVIDER_LABELS[m.provider] || m.provider,
@@ -97,18 +132,16 @@ export function buildModelPriceComparison({ mediaType = 'video', durationSeconds
       estimated30sUsd: perSec != null ? Number((perSec * 30).toFixed(4)) : null,
       estimated45sUsd: perSec != null ? Number((perSec * 45).toFixed(4)) : null,
       estimated60sUsd: perSec != null ? Number((perSec * 60).toFixed(4)) : null,
-      estimatedPerClipUsd: perSec != null ? Number((perSec * clipDurationS).toFixed(4)) : null,
+      estimatedPerClipUsd: perSec != null ? Number((perSec * modelClipDurS).toFixed(4)) : null,
       estimatedTotalUsd: totalUsd,
       durationSeconds: dur,
-      clipCount,
-      clipDurationS,
+      clipCount: modelClipCount,
+      clipDurationS: modelClipDurS,
       maxClipS,
-      stitchRequired: dur > 15,
-      stitchStrategy: dur > 15
-        ? `Tạo ${clipCount} clip × ${clipDurationS}s đồng bộ Continuity Bible (Frame cuối Clip N = Anchor Frame đầu Clip N+1) rồi ghép liền mạch thành ${dur}s.`
-        : 'Tạo trực tiếp 1 clip 15s (khuyên dùng Omni Flash 1.2 để test nhanh & tiết kiệm).',
+      stitchRequired: modelStitchReq,
+      stitchStrategy,
       priceSource: p.measured10sUsd != null ? 'measured_on_system' : (perSec != null ? 'documented_catalog' : 'provider_quote_required'),
-      priceNote: clean(p.note, perSec != null ? `Giá tham chiếu ~$${perSec}/s × ${dur}s (${clipCount}×${clipDurationS}s)` : 'Chưa có bảng giá cố định — cần xem quote provider'),
+      priceNote: clean(p.note, perSec != null ? `Giá tham chiếu ~$${perSec}/s × ${dur}s (${modelClipCount}×${modelClipDurS}s)` : 'Chưa có bảng giá cố định — cần xem quote provider'),
       bestFor: recommendBadge(m, 'video', dur),
       _sort: totalUsd ?? 999
     };
@@ -125,9 +158,26 @@ export function buildModelPriceComparison({ mediaType = 'video', durationSeconds
     stitchRequired: type === 'video' && dur > 15,
     cheapestModel: cleanRows.find((r) => r.estimatedTotalUsd != null) || null,
     models: cleanRows,
-    note: 'Chi phí là ước tính tham chiếu từ catalog/đo thực tế trên hệ thống (không phải cam kết trần của provider). Với video 30s/45s/60s, tổng giá = N clip × 15s ghép nối liên tục.'
+    note: 'Chi phí là ước tính tham chiếu từ catalog/đo thực tế trên hệ thống (không phải cam kết trần của provider). Mặc định các model ghép N clip × 15s; RIÊNG Muse Video 2.0 Ext tạo tối đa 30s/clip (30s = 1 clip, 45s = 30s+15s, 60s = 2×30s).'
   };
 }
+
+const MUSE2_SEGMENT_TEMPLATES = {
+  15: [
+    { role: 'hook_demo_cta', label: 'Clip 1 · Muse 2 Continuous 15s · Hook + Demo S0 + CTA (0–15s)', start: 0, end: 15, beatSummary: '0–3s Hook giữ chân · 3–11s Demo công dụng & bằng chứng thật S0 · 11–15s CTA giỏ hàng' }
+  ],
+  30: [
+    { role: 'full_30s_single_clip', label: 'Clip 1 (Liền 30s · Không ghép) · Hook 0–3s + Demo S0 + Kết quả & CTA (0–30s)', start: 0, end: 30, beatSummary: 'Riêng Muse 2 tạo 1 clip liền 30s: 0–3s Hook · 3–10s Đặt bối cảnh & nỗi đau · 10–22s Demo cận cảnh & chứng minh S0 · 22–30s Kết quả + CTA giỏ hàng' }
+  ],
+  45: [
+    { role: 'hook_meat_30s', label: 'Clip 1 (Muse 2 · 30s) · Hook + Bối cảnh + Demo Vật Lý Lõi S0 (0–30s)', start: 0, end: 30, beatSummary: '0–3s Hook trực diện · 3–12s Nỗi đau & bối cảnh thật · 12–28s Demo cơ chế & bằng chứng vật lý khóa Pass E · 28–30s Dừng neo 3/4 S0' },
+    { role: 'proof_cta_15s', label: 'Clip 2 (Muse 2 · 15s) · Kiểm chứng cuối + Bao bì S0 & CTA Giỏ Hàng (30–45s)', start: 30, end: 45, beatSummary: '30–32s Nối mượt Frame 30s của Clip 1 · 32–39s Kết quả / Treo gọn & Bao bì S0 · 39–45s CTA kiểm tra giỏ hàng (không gắn giá cứng)' }
+  ],
+  60: [
+    { role: 'hook_demo_part1_30s', label: 'Clip 1 (Muse 2 · 30s) · Hook + Câu chuyện + Cơ chế & Demo S0 Phần 1 (0–30s)', start: 0, end: 30, beatSummary: '0–3s Hook dừng lướt · 3–12s Kể câu chuyện & rào cản cũ · 12–28s Giải phẫu S0 + Demo cận cảnh phần 1 · 28–30s Neo khung ổn định chuyển giao' },
+    { role: 'demo_part2_cta_30s', label: 'Clip 2 (Muse 2 · 30s) · Demo Thực Tế + Bảo Quản 7 Ngày + Hộp S0 & CTA (30–60s)', start: 30, end: 60, beatSummary: '30–32s Nối mượt Frame 30s của Clip 1 · 32–46s Demo thao tác thực tế & xóa rào cản · 46–54s Bảo quản & Hộp chính hãng S0 · 54–60s CTA kiểm tra giỏ hàng' }
+  ]
+};
 
 const SEGMENT_TEMPLATES = {
   15: [
@@ -158,7 +208,9 @@ export function planContinuousVideoSegments({
   preferredModel = 'apimart:gemini-omni-1.2-flash'
 } = {}) {
   const dur = VALID_DURATIONS.has(Number(durationSeconds)) ? Number(durationSeconds) : 45;
-  const templates = SEGMENT_TEMPLATES[dur] || SEGMENT_TEMPLATES[45];
+  const isMuse2 = isMuse2VideoModel(preferredModel);
+  const maxSegS = isMuse2 ? 30 : 15;
+  const templates = (isMuse2 ? MUSE2_SEGMENT_TEMPLATES[dur] : SEGMENT_TEMPLATES[dur]) || SEGMENT_TEMPLATES[45];
   const slots = asArray(referenceSlots).map(Number).filter((n) => Number.isInteger(n) && n >= 1);
   const cleanSlots = slots.length ? slots : [8, 9, 10, 11];
 
@@ -167,16 +219,16 @@ export function planContinuousVideoSegments({
   const forbidden = asArray(productTruth.forbidden_changes).slice(0, 5);
   const hookText = clean(concept.hook3s || concept.hook_text, 'Mở cảnh trực diện vào bằng chứng sản phẩm thật');
   const meatText = clean(concept.meatScript || concept.meat_script || concept.subtitle, 'Demo trực tiếp công dụng & chi tiết thật S0');
-  const ctaText = clean(concept.cta5 || concept.cta, 'Bấm giỏ hàng góc trái để đặt hàng chính hãng');
+  const ctaText = clean(concept.cta5 || concept.cta, 'Bấm xem giỏ hàng góc trái bên dưới');
 
   const continuityBible = {
     product_geometry_lock: `${identity}${mustKeep.length ? ` · MUST KEEP: ${mustKeep.join('; ')}` : ''}`,
     reference_slots: cleanSlots,
-    environment_lighting_lock: 'Warm sunlit travertine stone bathroom · consistent soft side-window daylight (4800K–5000K) across ALL clips — zero sudden color temperature shifts.',
-    subject_wardrobe_lock: 'Same natural hand / modest cream linen top across every clip — zero wardrobe or manicure swaps between segments.',
-    camera_color_lock: '9:16 vertical · 35mm f/3.2 consistent natural editorial color grade (warm stone, honey bamboo, velvety cream) · zero baked AI text.',
-    audio_vo_lock: 'Single consistent Vietnamese female VO voice, steady pace (~3.2 words/sec), continuous ambient bathroom room-tone bed + crisp tactile Foley bridging cuts.',
-    forbidden_drift: forbidden.length ? forbidden : ['No deformed product geometry', 'No double-sided bristles', 'No unverified detachable seams']
+    environment_lighting_lock: 'Motivated neutral architectural daylight (5200K–5500K) through diffused side window + heavy black Duvetyne negative fill on shadow side across ALL clips — zero flat golden-beige AI wall wash, zero oily specular skin reflection.',
+    subject_wardrobe_lock: 'Same natural Vietnamese talent, dry matte powder-finished skin (zero oily forehead/collarbone sheen), and modest neutral linen top across every clip — zero wardrobe, skin-tone, or manicure swaps between segments.',
+    camera_color_lock: '9:16 vertical · Sony BURANO 8.6K (ARRI PL, 16-stop DR) / Sony VENICE 2 (8K X-OCN) S-Gamut3.Cine → Kodak 2383 neutral commercial grade · 40mm–50mm ARRI PL prime T4.5–T5.6 dual sharpness (both subject & S0 product razor sharp) · candid off-axis 3/4 framing (NO centered AI portrait) · subtle 35mm organic film grain · zero baked AI text.',
+    audio_vo_lock: 'Single consistent Vietnamese VO voice, steady pace (~3.2 words/sec), continuous ambient room-tone bed + crisp tactile Foley bridging cuts.',
+    forbidden_drift: forbidden.length ? forbidden : ['No deformed product geometry', 'No double-sided bristles', 'No oily/plastic skin sheen', 'No centered symmetrical AI portrait', 'No hardcoded price on final CTA']
   };
 
   const segments = templates.map((tpl, idx) => {
@@ -203,9 +255,11 @@ export function planContinuousVideoSegments({
         ? 'Xem giỏ hàng góc trái'
         : tpl.label.replace(/^Clip \d+ · /, '').slice(0, 42);
 
+    const segDurS = tpl.end - tpl.start;
     const segmentPrompt = [
-      `[CLIP ${idx + 1}/${templates.length} · ${tpl.start}–${tpl.end}s (15s segment for ${dur}s continuous ad) · 9:16]`,
+      `[CLIP ${idx + 1}/${templates.length} · ${tpl.start}–${tpl.end}s (${segDurS}s segment for ${dur}s continuous ad${isMuse2 ? ' · Muse 2 max 30s/clip' : ''}) · 9:16]`,
       `CONTINUITY LOCK: ${continuityBible.environment_lighting_lock} | ${continuityBible.subject_wardrobe_lock}`,
+      `CAMERA & COLOR LOCK: ${continuityBible.camera_color_lock}`,
       `PRODUCT S0 LOCK (slots [${cleanSlots.join(', ')}]): ${continuityBible.product_geometry_lock}`,
       `START ANCHOR: ${startAnchor}`,
       `BEAT ACTION (${tpl.role}): ${tpl.beatSummary}. Concept focus: ${isFirst ? hookText : isLast ? ctaText : meatText}`,
@@ -240,28 +294,32 @@ export function planContinuousVideoSegments({
     concept_id: clean(concept.id, 'C01'),
     target_duration_s: dur,
     clip_count: segments.length,
-    clip_duration_s: 15,
-    stitch_required: dur > 15,
+    clip_duration_s: Math.min(maxSegS, dur),
+    max_clip_duration_s: maxSegS,
+    muse2_extended_mode: isMuse2,
+    stitch_required: segments.length > 1,
     continuity_bible: continuityBible,
     segments,
     cost_comparison: pricing.models.slice(0, 6)
   };
 }
 
-export function validateVideoSegments(segments, targetDurationS) {
+export function validateVideoSegments(segments, targetDurationS, options = {}) {
   const errors = [];
   const dur = Number(targetDurationS || 15);
   if (!VALID_DURATIONS.has(dur)) errors.push(`target_duration_s must be 15, 30, 45, or 60 (got ${dur}).`);
   const list = asArray(segments);
-  const expected = Math.ceil(dur / 15);
+  const inferredModel = options?.modelId || options?.preferredModel || list[0]?.recommended_model || '';
+  const maxSegS = resolveMaxClipSecondsForModel(inferredModel);
+  const expected = Math.ceil(dur / maxSegS);
   if (list.length !== expected) {
-    errors.push(`For ${dur}s video, video_segments must contain exactly ${expected} clips of <=15s (got ${list.length}).`);
+    errors.push(`For ${dur}s video${maxSegS === 30 ? ' (Muse 2 max 30s/clip)' : ''}, video_segments must contain exactly ${expected} clips of <=${maxSegS}s (got ${list.length}).`);
   }
   list.forEach((seg, idx) => {
     const s = safeObj(seg);
     const d = Number(s.duration_s || (Number(s.t_end) - Number(s.t_start)));
-    if (!Number.isFinite(d) || d <= 0 || d > 15) {
-      errors.push(`video_segments[${idx}] duration_s must be 1..15s (got ${d}).`);
+    if (!Number.isFinite(d) || d <= 0 || d > maxSegS) {
+      errors.push(`video_segments[${idx}] duration_s must be 1..${maxSegS}s (got ${d}).`);
     }
     if (idx > 0 && !clean(s.start_frame_anchor)) {
       errors.push(`video_segments[${idx}] missing start_frame_anchor linking to Clip #${idx} end frame.`);

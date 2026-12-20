@@ -219,6 +219,22 @@ export const DEFAULT_OPUS_TASTE_RULES = Object.freeze([
     status: 'approved',
     approved_by: 'abu_neo_high_owner_verified',
     eval_notes: 'Owner feedback on C03 45s (2026-12-20): skin looked slightly plastic/oily at collarbone; require ultra-real texture + sharp subject/product on GPT Image 2.6 and basket-only CTA with zero hardcoded price.'
+  }),
+  Object.freeze({
+    id: 'taste_v4_sony_cinema_anti_ai_and_muse2_30s',
+    version: 4,
+    scope: 'global',
+    source_advisor: 'claude-opus-5.5',
+    rule_title: 'Sony BURANO/VENICE 2/FX5 Cinema Color Science, Negative-Fill Dry Matte Skin, Anti-AI Angles & Muse 2 30s/Clip Rule',
+    rule_body: Object.freeze({
+      cinema_cameras_and_color: 'Grade and photograph every hero keyframe & video clip to true motion-picture camera standards: Sony BURANO 8.6K Full-Frame (ARRI PL, 16-stop dynamic range, X-OCN), Sony VENICE 2 Full-Frame (8K/6K, 16-bit X-OCN, S-Gamut3.Cine → Kodak 2383 Print Emulation), or Sony FX5 Full-Frame 5K (Open Gate 3:2). Replace generic warm-beige AI washes with neutral architectural daylight + heavy black Duvetyne negative fill on the shadow side.',
+      dry_matte_skin_and_dual_sharpness: 'Use film-set translucent powder matte skin prep under negative fill so forehead, nose bridge, cheekbones, neck, collarbones, and shoulders stay 100% DRY MATTE with ZERO oily/waxy specular glare, while ARRI PL cinema prime optics (T4.5–T5.6) hold tack-sharp micro-contrast across BOTH human subject and physical S0 product.',
+      anti_ai_camera_angles: 'Ban dead-center symmetrical smiling AI portraits facing the lens against flat cream walls and fake leaf shadows. Mandate candid off-axis 3/4, rule-of-thirds, mirror-axis, or over-the-shoulder documentary angles with real layered spatial depth.',
+      muse2_exclusive_30s_clip_rule: 'EXCLUSIVELY for muse-video-2-ext (max 30s per clip): plan 30s as 1 continuous clip (0 stitches), 45s as 2 clips (30s + 15s), and 60s as 2 clips (30s + 30s). Keep ALL other video models unchanged at 15s per clip.'
+    }),
+    status: 'approved',
+    approved_by: 'abu_neo_high_owner_verified',
+    eval_notes: 'Owner feedback (2026-12-20): forehead & collarbone still had glossy AI shine; mandate Sony BURANO/VENICE 2/FX5 cinema color + anti-AI camera blocking + Muse 2 30s/clip segment planning.'
   })
 ]);
 

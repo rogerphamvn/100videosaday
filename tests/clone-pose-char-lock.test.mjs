@@ -1,7 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compileMediaInput } from '../integrations/media-providers.mjs';
-import { auditPromptErgonomicGrip, classifySourceRole, orderSourcesForPhysics } from '../integrations/pass-e-physics.mjs';
+import {
+  CINEMA_CAMERA_PROFILES,
+  auditPromptErgonomicGrip,
+  buildHyperRealPhotographyLock,
+  classifySourceRole,
+  orderSourcesForPhysics,
+  selectCinemaCameraProfile
+} from '../integrations/pass-e-physics.mjs';
+import {
+  buildModelPriceComparison,
+  isMuse2VideoModel,
+  planContinuousVideoSegments,
+  resolveMaxClipSecondsForModel,
+  validateVideoSegments
+} from '../integrations/video-segment-planner.mjs';
+import { buildChainExpansionPlan } from '../integrations/video-templates.mjs';
 import { handleVideoClone } from '../cloudflare/video-clone-api.mjs';
 import { TOOLS } from '../mcp/creative-hook-lab-mcp.mjs';
 
@@ -229,7 +244,89 @@ test('GPT Image 2.6 Flare compiler auto-injects Taste v3 Hyper-Real Natural Skin
   ]);
   assert.match(compiled.prompt, /HYPER-REAL RAW PHOTOGRAPHY, NATURAL SKIN TEXTURE & DUAL SHARPNESS LOCK/);
   assert.match(compiled.prompt, /50mm f\/5\.6 deep-focus/);
-  assert.match(compiled.prompt, /TRUE-TO-LIFE NATURAL SKIN TEXTURE \(ANTI-PLASTIC LOCK\)/);
+  assert.match(compiled.prompt, /Sony BURANO 8\.6K Full-Frame Digital Motion Picture Camera/);
+  assert.match(compiled.prompt, /HEAVY BLACK DUVETYNE NEGATIVE FILL/);
+  assert.match(compiled.prompt, /ANTI-"AI LOOK" MOTION-PICTURE FRAMING/);
+  assert.match(compiled.prompt, /TRUE-TO-LIFE NATURAL SKIN TEXTURE \(ANTI-PLASTIC LOCK/);
   assert.match(compiled.prompt, /DRY MATTE collarbones\/shoulders/);
   assert.match(compiled.prompt, /\[hyperreal_skin_anti_plastic\]/);
+  assert.match(compiled.prompt, /\[cinema_anti_ai_framing\]/);
+});
+
+test('Taste v4 Sony Cinema profiles support BURANO 8.6K ARRI PL, VENICE 2 X-OCN (2383), and FX5 5K Open Gate 3:2', () => {
+  assert.equal(Object.keys(CINEMA_CAMERA_PROFILES).length, 4);
+  assert.equal(selectCinemaCameraProfile('sony_burano_arri_pl').id, 'sony_burano_arri_pl');
+  assert.equal(selectCinemaCameraProfile('Sony VENICE 2 8K X-OCN Kodak 2383').id, 'sony_venice2_xocn_2383');
+  assert.equal(selectCinemaCameraProfile('Sony FX5 Full-Frame 5K open gate 3:2 handheld').id, 'sony_fx5_opengate_docu');
+
+  const veniceLock = buildHyperRealPhotographyLock({
+    promptText: 'Vietnamese woman testing matte ceramic carafe in side window daylight',
+    mediaType: 'image',
+    modelId: 'gpt-image-2.6-flare',
+    cinemaProfile: 'sony_venice2_xocn_2383'
+  });
+  assert.equal(veniceLock.profile.id, 'sony_venice2_xocn_2383');
+  assert.match(veniceLock.lines.join('\n'), /Sony VENICE 2 Full-Frame 8K\/6K/);
+  assert.match(veniceLock.lines.join('\n'), /Kodak 2383 Print Film Emulation/);
+  assert.match(veniceLock.lines.join('\n'), /DRY MATTE forehead, nose bridge, cheekbones, neck/);
+});
+
+test('Muse 2 exclusive 30s/clip rule: 30s=1 clip, 45s=2 clips (30s+15s), 60s=2 clips (30s+30s) while other models stay 15s/clip', () => {
+  assert.equal(isMuse2VideoModel('muse-video-2-ext'), true);
+  assert.equal(isMuse2VideoModel('apimart:muse-video-2-ext'), true);
+  assert.equal(isMuse2VideoModel('apimart:gemini-omni-1.2-flash'), false);
+  assert.equal(isMuse2VideoModel('kie:minimax-h3/reference-to-video'), false);
+  assert.equal(resolveMaxClipSecondsForModel('muse-video-2-ext'), 30);
+  assert.equal(resolveMaxClipSecondsForModel('gemini-omni-1.2-flash'), 15);
+
+  // Price matrix gives Muse 2 1 clip for 30s & 2 clips for 60s, while Omni Flash stays 2 & 4 clips
+  const p30 = buildModelPriceComparison({ mediaType: 'video', durationSeconds: 30 });
+  const muse30 = p30.models.find((m) => m.modelId === 'muse-video-2-ext');
+  const omni30 = p30.models.find((m) => m.modelId === 'gemini-omni-1.2-flash');
+  assert.equal(muse30.clipCount, 1);
+  assert.equal(muse30.clipDurationS, 30);
+  assert.equal(muse30.stitchRequired, false);
+  assert.equal(omni30.clipCount, 2);
+  assert.equal(omni30.clipDurationS, 15);
+  assert.equal(omni30.stitchRequired, true);
+
+  const p60 = buildModelPriceComparison({ mediaType: 'video', durationSeconds: 60 });
+  const muse60 = p60.models.find((m) => m.modelId === 'muse-video-2-ext');
+  const omni60 = p60.models.find((m) => m.modelId === 'gemini-omni-1.2-flash');
+  assert.equal(muse60.clipCount, 2);
+  assert.equal(muse60.clipDurationS, 30);
+  assert.equal(omni60.clipCount, 4);
+  assert.equal(omni60.clipDurationS, 15);
+
+  // Segment planner & validator for Muse 2 (30s=1, 45s=30+15, 60s=30+30) vs Omni (30s=2x15, 45s=3x15, 60s=4x15)
+  const segM30 = planContinuousVideoSegments({ durationSeconds: 30, preferredModel: 'apimart:muse-video-2-ext' });
+  assert.equal(segM30.clip_count, 1);
+  assert.equal(segM30.stitch_required, false);
+  assert.equal(segM30.segments[0].duration_s, 30);
+  assert.equal(validateVideoSegments(segM30.segments, 30, { modelId: 'muse-video-2-ext' }).valid, true);
+
+  const segM45 = planContinuousVideoSegments({ durationSeconds: 45, preferredModel: 'apimart:muse-video-2-ext' });
+  assert.equal(segM45.clip_count, 2);
+  assert.deepEqual(segM45.segments.map((s) => s.duration_s), [30, 15]);
+  assert.equal(validateVideoSegments(segM45.segments, 45).valid, true);
+
+  const segM60 = planContinuousVideoSegments({ durationSeconds: 60, preferredModel: 'apimart:muse-video-2-ext' });
+  assert.equal(segM60.clip_count, 2);
+  assert.deepEqual(segM60.segments.map((s) => s.duration_s), [30, 30]);
+  assert.equal(validateVideoSegments(segM60.segments, 60).valid, true);
+
+  const segOmni60 = planContinuousVideoSegments({ durationSeconds: 60, preferredModel: 'apimart:gemini-omni-1.2-flash' });
+  assert.equal(segOmni60.clip_count, 4);
+  assert.deepEqual(segOmni60.segments.map((s) => s.duration_s), [15, 15, 15, 15]);
+  assert.equal(validateVideoSegments(segOmni60.segments, 60).valid, true);
+
+  // Chain expansion plan honors Muse 2 30s/clip exclusively while keeping default models at 15s/clip
+  const chainMuse30 = buildChainExpansionPlan({ targetDurationS: 30, videoModelId: 'muse-video-2-ext' });
+  assert.equal(chainMuse30.clipCount, 1);
+  assert.equal(chainMuse30.clips[0].range, '0–30s');
+  const chainMuse60 = buildChainExpansionPlan({ targetDurationS: 60, videoModelId: 'muse-video-2-ext' });
+  assert.equal(chainMuse60.clipCount, 2);
+  assert.deepEqual(chainMuse60.clips.map((c) => c.range), ['0–30s', '30–60s']);
+  const chainStd60 = buildChainExpansionPlan({ targetDurationS: 60, videoModelId: 'gemini-omni-1.2-flash' });
+  assert.equal(chainStd60.clipCount, 4);
 });

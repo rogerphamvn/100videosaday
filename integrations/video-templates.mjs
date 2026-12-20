@@ -10,6 +10,7 @@ import {
   autoSelectCdDirection,
   auditDeepScriptCompliance
 } from './cd-creative-direction.mjs';
+import { isMuse2VideoModel } from './video-segment-planner.mjs';
 
 export const VIDEO_TEMPLATES = Object.freeze([
   {
@@ -475,10 +476,13 @@ export function buildChainExpansionPlan({
   fxPackId = null,
   museStyleSlug = null,
   explainerStyleId = null,
-  productContext = null
+  productContext = null,
+  videoModelId = ''
 } = {}) {
   const validDur = [30, 45, 60].includes(Number(targetDurationS)) ? Number(targetDurationS) : 30;
-  const clipCount = Math.round(validDur / 15);
+  const isMuse2 = isMuse2VideoModel(videoModelId);
+  const maxClipS = isMuse2 ? 30 : 15;
+  const clipCount = isMuse2 ? Math.ceil(validDur / 30) : Math.round(validDur / 15);
   const tpl = VIDEO_TEMPLATES.find((t) => t.id === templateId) || VIDEO_TEMPLATES[0];
   const ctx = normalizeProductContext(productContext);
   const cdDirection = autoSelectCdDirection({
@@ -512,11 +516,17 @@ export function buildChainExpansionPlan({
       ? `Mức đầu tư ${retailText} cho ${ctx.skuName} quy đổi theo số lần sử dụng hằng ngày tiết kiệm hơn hẳn việc thay đồ giá rẻ liên tục.`
       : `Bài toán chi phí dài hạn cho thấy đầu tư một lần vào ${ctx.skuName} giúp tránh tốn kém thay thế hàng kém bền.`;
 
-  const depthTierLabel = validDur === 60
-    ? '60s · Mini-Documentary: Nghi Thức 7 Ngày & Unboxing S0 (4×15s)'
-    : validDur === 45
-      ? '45s · Đào Sâu Vật Lý & Phá Rào Cản Mua Hàng (3×15s)'
-      : '30s · Chốt Nhanh Core Conversion (2×15s)';
+  const depthTierLabel = isMuse2
+    ? (validDur === 60
+        ? '60s · Mini-Documentary (Riêng Muse 2: 2×30s liền mạch, ít vết nối)'
+        : validDur === 45
+          ? '45s · Đào Sâu Vật Lý & Phá Rào Cản (Riêng Muse 2: 2 clip = 30s + 15s)'
+          : '30s · Core Conversion Liền Mạch (Riêng Muse 2: 1 clip × 30s, 0 vết ghép)')
+    : (validDur === 60
+        ? '60s · Mini-Documentary: Nghi Thức 7 Ngày & Unboxing S0 (4×15s)'
+        : validDur === 45
+          ? '45s · Đào Sâu Vật Lý & Phá Rào Cản Mua Hàng (3×15s)'
+          : '30s · Chốt Nhanh Core Conversion (2×15s)');
 
   const depthSummaryVi = validDur === 60
     ? `Mở đủ 4 tầng nội dung (Hook lõi → Giải phẫu S0 → Lab vật lý & phá rào cản → Nghi thức 7 ngày + Unboxing S0) trên nền ${bgmTrack.titleVi} (${bgmTrack.bpm} BPM) và gói FX ${fxPack.titleVi}.`
@@ -524,69 +534,120 @@ export function buildChainExpansionPlan({
       ? `Mở thêm Tầng 3 Phòng Lab Vật Lý & Phá Rào Cản Mua Hàng (30–45s) trên nền ${bgmTrack.titleVi} (${bgmTrack.bpm} BPM) và gói FX ${fxPack.titleVi}.`
       : `Giữ 2 tầng chuyển đổi trực diện 0–30s với nhịp ${bgmTrack.titleVi} (${bgmTrack.bpm} BPM) và gói FX ${fxPack.titleVi}.`;
 
-  const clips = [
-    {
-      clipIndex: 1,
-      range: '0–15s',
-      role: 'Clip 1 · Hook Nỗi Đau & Chứng Minh Lõi (Khóa 100% từ Demo đã chốt)',
-      storyDepthLayer: 'Tầng 1 · Hook Nỗi Đau & Chứng Minh Lõi',
-      unlockedAtDurationS: 30,
-      deepVoScript: `Nếu bạn vẫn gặp tình trạng ${ctx.corePain.toLowerCase()}, hãy nhìn cận cảnh ${ctx.skuName} từ ${ctx.brandName}: ${primaryProof}.`,
-      visualEffectsBeat: `${fxPack.titleVi} (${fxPack.motionRecipeRef}) · ${fxPack.visualLayers.light} · ${fxPack.visualLayers.callout3d}`,
-      bgmDynamicArc: arcs.clip1 || `0–15s: ${bgmTrack.titleVi} (${bgmTrack.bpm} BPM) duck ${bgmTrack.voDuckDb} dB giữ rõ hook mở đầu.`,
-      objectionHandled: 'Chứng minh vấn đề là có thật và sản phẩm giải quyết trực diện trong 3 giây đầu.',
-      continuityAnchor: `Kế thừa nguyên khung hình, bảng màu, style ${tpl.motionRecipeId} và giọng VieNeu-TTS (${voicePreset}) từ Demo ${lockedDemoVideoId || 'đã chốt'}.`,
-      audioNotes: `VieNeu-TTS v3 Turbo 48kHz (${voicePreset}) · ${bgmTrack.titleVi} (${bgmTrack.voDuckDb} dB) · -14.0 LUFS`,
-      sourceEvidenceBasis: `Core Pain + Proof #1 (${ctx.skuCode || ctx.skuName})`
-    },
-    {
-      clipIndex: 2,
-      range: '15–30s',
-      role: 'Clip 2 · Giải Phẫu Cấu Tạo S0 & Thao Tác Hằng Ngày',
-      storyDepthLayer: 'Tầng 2 · Giải Phẫu Cấu Tạo S0 & Thao Tác Hằng Ngày',
-      unlockedAtDurationS: 30,
-      deepVoScript: `Điểm làm nên khác biệt của ${ctx.skuName} nằm ở ${primarySpec} kết hợp ${secondarySpec}. ${ctx.routineNote} mang lại cảm giác chắc chắn, dễ chịu mỗi ngày.`,
-      visualEffectsBeat: `${fxPack.visualLayers.transition} · ${fxPack.visualLayers.type} · ${fxPack.visualLayers.foley}`,
-      bgmDynamicArc: arcs.clip2 || `15–30s: ${bgmTrack.titleVi} nâng lớp nhạc cụ theo nhịp cận cảnh S0.`,
-      objectionHandled: 'Giải đáp thắc mắc sản phẩm thực tế có dễ dùng và khác gì hàng phổ thông.',
-      continuityAnchor: `Nối mượt từ khung cuối Clip 1 sang cận cảnh cấu tạo nguyên bản S0 của ${ctx.skuName} và thao tác thực tế.`,
-      audioNotes: `Giữ đồng bộ giọng ${voicePreset} + Foley chạm bề mặt thật + ${bgmTrack.titleVi} duck ${bgmTrack.voDuckDb} dB`,
-      sourceEvidenceBasis: `Key Specs S0 (${ctx.keySpecs.slice(0, 2).join(' · ')})`
+  let clips;
+  if (isMuse2) {
+    clips = [
+      {
+        clipIndex: 1,
+        range: '0–30s',
+        role: 'Clip 1 (Muse 2 · 30s Liền Mạch) · Hook Nỗi Đau + Giải Phẫu S0 & Thao Tác',
+        storyDepthLayer: 'Tầng 1 + Tầng 2 · Hook Lõi + Giải Phẫu Cấu Tạo S0 (0–30s không cắt ghép)',
+        unlockedAtDurationS: 30,
+        deepVoScript: `Nếu bạn vẫn gặp tình trạng ${ctx.corePain.toLowerCase()}, hãy nhìn cận cảnh ${ctx.skuName} từ ${ctx.brandName}: ${primaryProof}. Điểm khác biệt nằm ở ${primarySpec} kết hợp ${secondarySpec}. ${ctx.routineNote} mang lại cảm giác chắc chắn, dễ chịu mỗi ngày.`,
+        visualEffectsBeat: `${fxPack.titleVi} (${fxPack.motionRecipeRef}) · Sony BURANO 8.6K ARRI PL + Negative Fill · ${fxPack.visualLayers.callout3d}`,
+        bgmDynamicArc: arcs.clip1 || `0–30s: ${bgmTrack.titleVi} (${bgmTrack.bpm} BPM) duck ${bgmTrack.voDuckDb} dB mượt từ Hook sang Giải phẫu S0.`,
+        objectionHandled: 'Chứng minh vấn đề là có thật, giải phẫu cấu tạo S0 và thao tác thực tế trong 1 take liền 30s.',
+        continuityAnchor: `Riêng Muse Video 2.0 Ext tạo liền 30s không vết cắt — giữ khóa S0, màu Sony BURANO/VENICE 2, da matte và giọng VieNeu-TTS (${voicePreset}) từ Demo ${lockedDemoVideoId || 'đã chốt'}.`,
+        audioNotes: `VieNeu-TTS v3 Turbo 48kHz (${voicePreset}) · ${bgmTrack.titleVi} (${bgmTrack.voDuckDb} dB) · -14.0 LUFS`,
+        sourceEvidenceBasis: `Core Pain + Proof #1 + Key Specs S0 (${ctx.skuCode || ctx.skuName})`
+      }
+    ];
+    if (validDur === 45) {
+      clips.push({
+        clipIndex: 2,
+        range: '30–45s',
+        role: 'Clip 2 (Muse 2 · 15s) · Phòng Lab Vật Lý Sâu & CTA Giỏ Hàng',
+        storyDepthLayer: 'Tầng 3 · Phòng Lab Vật Lý Sâu & Phá Rào Cản Mua Hàng (30–45s)',
+        unlockedAtDurationS: 45,
+        deepVoScript: `Kiểm chứng trực tiếp tại góc thử nghiệm: ${secondaryProof} giúp ${ctx.skuName} giữ nguyên hiệu năng mà không xuống cấp sớm. ${priceLine} Bấm xem giỏ hàng góc trái bên dưới để kiểm tra ưu đãi hiện hành.`,
+        visualEffectsBeat: `Telemetry Lab Overlay + ${fxPack.visualLayers.callout3d} + Muse (${activeMuseSlug}) 1x real-time`,
+        bgmDynamicArc: arcs.clip3 || `30–45s: ${bgmTrack.titleVi} đẩy năng lượng rõ nét và chime kết TVC.`,
+        objectionHandled: 'Phá bỏ rào cản lớn nhất về độ bền thực tế và dẫn thẳng về giỏ hàng (không gắn giá cứng).',
+        continuityAnchor: `Nối mượt từ Frame 30s cuối Clip 1 sang khung kiểm chứng vật lý S0 của ${ctx.skuName} — chỉ 1 vết ghép cho toàn bộ clip 45s.`,
+        audioNotes: `Giọng ${voicePreset} + SFX lab click + duck ${bgmTrack.voDuckDb} dB · Master -14.0 LUFS`,
+        sourceEvidenceBasis: `Physics Proof + Value Anchor (${retailText || 'Chi phí sử dụng dài hạn'})`
+      });
+    } else if (validDur === 60) {
+      clips.push({
+        clipIndex: 2,
+        range: '30–60s',
+        role: 'Clip 2 (Muse 2 · 30s Liền Mạch) · Lab Vật Lý + Nghi Thức 7 Ngày, Unboxing S0 & CTA Giỏ Hàng',
+        storyDepthLayer: 'Tầng 3 + Tầng 4 · Lab Vật Lý + Nghi Thức 7 Ngày & Unboxing S0 (30–60s)',
+        unlockedAtDurationS: 60,
+        deepVoScript: `Kiểm chứng trực tiếp tại góc thử nghiệm: ${secondaryProof} giúp ${ctx.skuName} bền bỉ dài lâu. Sau 7 ngày duy trì thói quen, chỉ cần ${ctx.careNote.toLowerCase()}. Mỗi bộ sản phẩm từ ${ctx.brandName} đi kèm ${ctx.packagingNote.toLowerCase()} — bấm xem giỏ hàng góc trái bên dưới.`,
+        visualEffectsBeat: `Sony VENICE 2 X-OCN 2383 Grade + Telemetry Lab Overlay + Hero Endcard S0 (${activeExplainerId})`,
+        bgmDynamicArc: arcs.clip4 || `30–60s: ${bgmTrack.titleVi} mở cao trào ấm áp (emotional bloom) và chime kết TVC.`,
+        objectionHandled: 'Phá rào cản độ bền, hướng dẫn bảo quản 7 ngày và xác thực bao bì chính hãng S0 chỉ trong Clip 2 (30s).',
+        continuityAnchor: `Nối mượt từ Frame 30s cuối Clip 1 sang cảnh kiểm chứng + bảo quản + mở hộp ${ctx.packagingNote} — cả clip 60s chỉ cần đúng 2 clip × 30s!`,
+        audioNotes: `Emotional bloom ${bgmTrack.titleVi} + chime kết · Master tổng 60s chuẩn -14.0 LUFS / TP <= -1.0 dBTP`,
+        sourceEvidenceBasis: `Physics Proof + 7-Day Care Routine + Official S0 Packaging (${ctx.brandName})`
+      });
     }
-  ];
+  } else {
+    clips = [
+      {
+        clipIndex: 1,
+        range: '0–15s',
+        role: 'Clip 1 · Hook Nỗi Đau & Chứng Minh Lõi (Khóa 100% từ Demo đã chốt)',
+        storyDepthLayer: 'Tầng 1 · Hook Nỗi Đau & Chứng Minh Lõi',
+        unlockedAtDurationS: 30,
+        deepVoScript: `Nếu bạn vẫn gặp tình trạng ${ctx.corePain.toLowerCase()}, hãy nhìn cận cảnh ${ctx.skuName} từ ${ctx.brandName}: ${primaryProof}.`,
+        visualEffectsBeat: `${fxPack.titleVi} (${fxPack.motionRecipeRef}) · ${fxPack.visualLayers.light} · ${fxPack.visualLayers.callout3d}`,
+        bgmDynamicArc: arcs.clip1 || `0–15s: ${bgmTrack.titleVi} (${bgmTrack.bpm} BPM) duck ${bgmTrack.voDuckDb} dB giữ rõ hook mở đầu.`,
+        objectionHandled: 'Chứng minh vấn đề là có thật và sản phẩm giải quyết trực diện trong 3 giây đầu.',
+        continuityAnchor: `Kế thừa nguyên khung hình, bảng màu, style ${tpl.motionRecipeId} và giọng VieNeu-TTS (${voicePreset}) từ Demo ${lockedDemoVideoId || 'đã chốt'}.`,
+        audioNotes: `VieNeu-TTS v3 Turbo 48kHz (${voicePreset}) · ${bgmTrack.titleVi} (${bgmTrack.voDuckDb} dB) · -14.0 LUFS`,
+        sourceEvidenceBasis: `Core Pain + Proof #1 (${ctx.skuCode || ctx.skuName})`
+      },
+      {
+        clipIndex: 2,
+        range: '15–30s',
+        role: 'Clip 2 · Giải Phẫu Cấu Tạo S0 & Thao Tác Hằng Ngày',
+        storyDepthLayer: 'Tầng 2 · Giải Phẫu Cấu Tạo S0 & Thao Tác Hằng Ngày',
+        unlockedAtDurationS: 30,
+        deepVoScript: `Điểm làm nên khác biệt của ${ctx.skuName} nằm ở ${primarySpec} kết hợp ${secondarySpec}. ${ctx.routineNote} mang lại cảm giác chắc chắn, dễ chịu mỗi ngày.`,
+        visualEffectsBeat: `${fxPack.visualLayers.transition} · ${fxPack.visualLayers.type} · ${fxPack.visualLayers.foley}`,
+        bgmDynamicArc: arcs.clip2 || `15–30s: ${bgmTrack.titleVi} nâng lớp nhạc cụ theo nhịp cận cảnh S0.`,
+        objectionHandled: 'Giải đáp thắc mắc sản phẩm thực tế có dễ dùng và khác gì hàng phổ thông.',
+        continuityAnchor: `Nối mượt từ khung cuối Clip 1 sang cận cảnh cấu tạo nguyên bản S0 của ${ctx.skuName} và thao tác thực tế.`,
+        audioNotes: `Giữ đồng bộ giọng ${voicePreset} + Foley chạm bề mặt thật + ${bgmTrack.titleVi} duck ${bgmTrack.voDuckDb} dB`,
+        sourceEvidenceBasis: `Key Specs S0 (${ctx.keySpecs.slice(0, 2).join(' · ')})`
+      }
+    ];
 
-  if (clipCount >= 3) {
-    clips.push({
-      clipIndex: 3,
-      range: '30–45s',
-      role: 'Clip 3 · Phòng Lab Vật Lý Sâu & Phá Rào Cản Mua Hàng',
-      storyDepthLayer: 'Tầng 3 · Phòng Lab Vật Lý Sâu & Phá Rào Cản Khách Hàng',
-      unlockedAtDurationS: 45,
-      deepVoScript: `Kiểm chứng trực tiếp tại góc thử nghiệm: ${secondaryProof} giúp ${ctx.skuName} giữ nguyên hiệu năng mà không xuống cấp sớm. ${priceLine}`,
-      visualEffectsBeat: `Telemetry Lab Overlay + ${fxPack.visualLayers.callout3d} + Muse (${activeMuseSlug}) 1x real-time`,
-      bgmDynamicArc: arcs.clip3 || `30–45s: ${bgmTrack.titleVi} đẩy năng lượng rõ nét khi bóc tách bằng chứng vật lý & giá trị.`,
-      objectionHandled: 'Phá bỏ rào cản lớn nhất của người mua về độ bền thực tế và sự xứng đáng của mức giá.',
-      continuityAnchor: `Nối từ cảnh thao tác cuối Clip 2 sang khung kiểm chứng vật lý S0 của ${ctx.skuName} và bảng đối chiếu giá trị sạch.`,
-      audioNotes: `Nhịp nhấn thông số rõ ràng với giọng ${voicePreset} + SFX lab click + duck ${bgmTrack.voDuckDb} dB`,
-      sourceEvidenceBasis: `Physics Proof + Value Anchor (${retailText || 'Chi phí sử dụng dài hạn'})`
-    });
-  }
+    if (clipCount >= 3) {
+      clips.push({
+        clipIndex: 3,
+        range: '30–45s',
+        role: 'Clip 3 · Phòng Lab Vật Lý Sâu & Phá Rào Cản Mua Hàng',
+        storyDepthLayer: 'Tầng 3 · Phòng Lab Vật Lý Sâu & Phá Rào Cản Khách Hàng',
+        unlockedAtDurationS: 45,
+        deepVoScript: `Kiểm chứng trực tiếp tại góc thử nghiệm: ${secondaryProof} giúp ${ctx.skuName} giữ nguyên hiệu năng mà không xuống cấp sớm. ${priceLine}`,
+        visualEffectsBeat: `Telemetry Lab Overlay + ${fxPack.visualLayers.callout3d} + Muse (${activeMuseSlug}) 1x real-time`,
+        bgmDynamicArc: arcs.clip3 || `30–45s: ${bgmTrack.titleVi} đẩy năng lượng rõ nét khi bóc tách bằng chứng vật lý & giá trị.`,
+        objectionHandled: 'Phá bỏ rào cản lớn nhất của người mua về độ bền thực tế và sự xứng đáng của mức giá.',
+        continuityAnchor: `Nối từ cảnh thao tác cuối Clip 2 sang khung kiểm chứng vật lý S0 của ${ctx.skuName} và bảng đối chiếu giá trị sạch.`,
+        audioNotes: `Nhịp nhấn thông số rõ ràng với giọng ${voicePreset} + SFX lab click + duck ${bgmTrack.voDuckDb} dB`,
+        sourceEvidenceBasis: `Physics Proof + Value Anchor (${retailText || 'Chi phí sử dụng dài hạn'})`
+      });
+    }
 
-  if (clipCount >= 4) {
-    clips.push({
-      clipIndex: 4,
-      range: '45–60s',
-      role: 'Clip 4 · Nghi Thức Chăm Sóc 7 Ngày, Bảo Quản & Unboxing S0',
-      storyDepthLayer: 'Tầng 4 · Nghi Thức Chăm Sóc 7 Ngày, Bảo Quản Bền Bỉ & Unboxing S0',
-      unlockedAtDurationS: 60,
-      deepVoScript: `Sau 7 ngày duy trì thói quen cùng ${ctx.skuName}, chỉ cần ${ctx.careNote.toLowerCase()}. Mỗi bộ sản phẩm từ ${ctx.brandName} được giao kèm ${ctx.packagingNote.toLowerCase()}, sẵn sàng đồng hành bền bỉ cùng bạn.`,
-      visualEffectsBeat: `Documentary 7-Day Warm Grade + ${fxPack.visualLayers.light} + Hero Endcard S0 (${activeExplainerId})`,
-      bgmDynamicArc: arcs.clip4 || `45–60s: ${bgmTrack.titleVi} mở cao trào ấm áp (emotional bloom) và chime kết TVC.`,
-      objectionHandled: 'Trả lời băn khoăn cách bảo quản lâu bền sau khi mua và xác thực bao bì chính hãng S0.',
-      continuityAnchor: `Nối sang ánh sáng tự nhiên cuối ngày với cảnh bảo quản thực tế và mở hộp ${ctx.packagingNote} của ${ctx.brandName}.`,
-      audioNotes: `Emotional bloom ${bgmTrack.titleVi} + chime kết · Master tổng 60s chuẩn -14.0 LUFS / TP <= -1.0 dBTP`,
-      sourceEvidenceBasis: `7-Day Care Routine + Official S0 Packaging (${ctx.brandName})`
-    });
+    if (clipCount >= 4) {
+      clips.push({
+        clipIndex: 4,
+        range: '45–60s',
+        role: 'Clip 4 · Nghi Thức Chăm Sóc 7 Ngày, Bảo Quản & Unboxing S0',
+        storyDepthLayer: 'Tầng 4 · Nghi Thức Chăm Sóc 7 Ngày, Bảo Quản Bền Bỉ & Unboxing S0',
+        unlockedAtDurationS: 60,
+        deepVoScript: `Sau 7 ngày duy trì thói quen cùng ${ctx.skuName}, chỉ cần ${ctx.careNote.toLowerCase()}. Mỗi bộ sản phẩm từ ${ctx.brandName} được giao kèm ${ctx.packagingNote.toLowerCase()}, sẵn sàng đồng hành bền bỉ cùng bạn.`,
+        visualEffectsBeat: `Documentary 7-Day Warm Grade + ${fxPack.visualLayers.light} + Hero Endcard S0 (${activeExplainerId})`,
+        bgmDynamicArc: arcs.clip4 || `45–60s: ${bgmTrack.titleVi} mở cao trào ấm áp (emotional bloom) và chime kết TVC.`,
+        objectionHandled: 'Trả lời băn khoăn cách bảo quản lâu bền sau khi mua và xác thực bao bì chính hãng S0.',
+        continuityAnchor: `Nối sang ánh sáng tự nhiên cuối ngày với cảnh bảo quản thực tế và mở hộp ${ctx.packagingNote} của ${ctx.brandName}.`,
+        audioNotes: `Emotional bloom ${bgmTrack.titleVi} + chime kết · Master tổng 60s chuẩn -14.0 LUFS / TP <= -1.0 dBTP`,
+        sourceEvidenceBasis: `7-Day Care Routine + Official S0 Packaging (${ctx.brandName})`
+      });
+    }
   }
 
   const complianceAudit = auditDeepScriptCompliance(clips, ctx);
@@ -599,8 +660,11 @@ export function buildChainExpansionPlan({
     voiceEngine: 'VieNeu-TTS v3 Turbo (48 kHz local · $0 API)',
     voicePreset,
     lockedDemoVideoId,
+    videoModelId: videoModelId || null,
+    maxClipDurationS: maxClipS,
+    muse2ExtendedMode: isMuse2,
     targetDurationS: validDur,
-    clipCount,
+    clipCount: clips.length,
     depthTierLabel,
     depthSummaryVi,
     bgmTrack,
@@ -609,7 +673,9 @@ export function buildChainExpansionPlan({
     explainerStyleId: activeExplainerId,
     cdDirection,
     complianceAudit,
-    continuityRule: 'Khóa đồng bộ 100% Product Fidelity S0 + Giọng VieNeu-TTS + BGM Dynamic Arc + Ánh sáng (Frame cuối Clip N = Frame đầu Clip N+1)',
+    continuityRule: isMuse2
+      ? 'Riêng Muse Video 2.0 Ext tạo tối đa 30s/clip (30s = 1 clip, 45s = 30s+15s, 60s = 2×30s) · Khóa đồng bộ 100% S0 + Màu Sony Cinema + Giọng VieNeu-TTS + BGM'
+      : 'Khóa đồng bộ 100% Product Fidelity S0 + Giọng VieNeu-TTS + BGM Dynamic Arc + Ánh sáng (Frame cuối Clip N = Frame đầu Clip N+1)',
     clips
   };
 }
