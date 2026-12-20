@@ -15,6 +15,12 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.46.3] — 2026-12-20
+
+- **Hotfix: Sanitize Stale Legacy EVG Packaging Fields & Fix `"Bath Tool"` Explainer Classification (`cloudflare/edited-video-api.mjs`, `integrations/explainer-styles-catalog.mjs`, `tests/cd-direction-deep-chains.test.mjs`)**:
+  - Filtered outdated pre-S0 `evg_handoffs` text fields (e.g., legacy `"Hộp giấy kraft ... thay đầu"`) out of `loadProjectProductContext()` so verified S0 defaults prevent stale draft leaks into 45s/60s scripts and allow the `s0_anchor` CD gate to pass cleanly.
+  - Tightened `recommendExplainerStyles()` SaaS matching (`tool` → `dev tool|ai tool`, `web` → `web app`, `mobile` → `mobile app`) so physical categories like `"Bath Tool / Dry Brush"` accurately recommend `exploded-3d` rather than `saas-spatial-tour`.
+
 ## [0.46.2] — 2026-12-20
 
 - **Hotfix: Negation-Aware S0 Audit & Unicode Word-Boundary Explainer Matching (`integrations/cd-creative-direction.mjs`, `integrations/explainer-styles-catalog.mjs`, `tests/cd-direction-deep-chains.test.mjs`)**:

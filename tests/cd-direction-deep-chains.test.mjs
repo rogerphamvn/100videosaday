@@ -385,9 +385,9 @@ test('Studio Export IA enforces 01 Brand Performance -> 02 Social Plan -> 03 Con
   assert.equal(realBlocked.pass, false);
   assert.ok(realBlocked.s0BlockedHits.includes('thay đầu'));
 
-  const cdCheck = autoSelectCdDirection({ templateId: 'tpl-split-compare', durationS: 45, productContext: { skuName: 'Cây chà lưng & chải khô tre 40cm', category: 'bodycare', keySpecs: ['Đầu cọ liền khối, không tháo rời, không thay đầu'] } });
+  const cdCheck = autoSelectCdDirection({ templateId: 'tpl-split-compare', durationS: 45, productContext: { skuName: 'Cây chà lưng & chải khô tre 40cm', category: 'Cây chà lưng & bàn chải khô (Bath Tool / Dry Brush)', keySpecs: ['Đầu cọ liền khối, không tháo rời, không thay đầu'] } });
   assert.equal(typeof cdCheck.score, 'number');
   assert.ok(cdCheck.score >= 50 && cdCheck.score <= 99, `cdDirection.score must be finite 50..99, got ${cdCheck.score}`);
   assert.equal(cdCheck.allGatesPass, true, `Negated S0 truth statements ("không tháo rời, không thay đầu") must pass S0 gate: ${JSON.stringify(cdCheck.gates)}`);
-  assert.notEqual(cdCheck.recommendedExplainerStyleId, 'saas-spatial-tour', 'Vietnamese "chải khô" must not falsely match SaaS keyword "ai"');
+  assert.equal(cdCheck.recommendedExplainerStyleId, 'exploded-3d', 'Bath Tool / Dry Brush must recommend physical exploded-3d instead of saas-spatial-tour');
 });

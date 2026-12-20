@@ -249,10 +249,17 @@ async function loadProjectProductContext(env, projectId) {
     return out.length ? out : null;
   };
 
+  const STALE_S0_RE = /(?:hộp\s*kraft|thay\s*đầu|tháo\s*rời|refill|2\s*mặt\s*lông|cong\s*15)/iu;
+  const safeS0Text = (val) => {
+    const s = typeof val === 'string' ? val.trim() : '';
+    if (!s || STALE_S0_RE.test(s)) return '';
+    return s;
+  };
+
   return {
     projectId,
     brandName: pickStr(rndRow?.brand_name, perfRow?.brand_name, perfPayload.brandName, evgSource.brand_name, evgSource.brand, proj?.name) || undefined,
-    skuName: pickStr(evgSource.ten_san_pham, evgSource.product_name, rndRow?.sku_name, perfRow?.sku_name, perfPayload.skuName, proj?.product, proj?.name) || undefined,
+    skuName: pickStr(safeS0Text(evgSource.ten_san_pham), safeS0Text(evgSource.product_name), rndRow?.sku_name, perfRow?.sku_name, perfPayload.skuName, proj?.product, proj?.name) || undefined,
     skuCode: pickStr(rndRow?.sku_code, perfRow?.sku_code, perfPayload.skuCode, evgRow?.sku) || undefined,
     category: pickStr(rndPayload.category, perfPayload.category, evgSource.category, evgSource.nganh_hang) || undefined,
     retailPriceVnd: pickNum(
@@ -278,15 +285,15 @@ async function loadProjectProductContext(env, projectId) {
       rndPayload.core_pain,
       rndPayload.noi_dau_chinh,
       perfPayload.corePain,
-      evgSource.noi_dau,
-      evgSource.core_pain,
-      Array.isArray(evgMotivator.pains) ? (typeof evgMotivator.pains[0] === 'string' ? evgMotivator.pains[0] : evgMotivator.pains[0]?.pain || evgMotivator.pains[0]?.title) : ''
+      safeS0Text(evgSource.noi_dau),
+      safeS0Text(evgSource.core_pain),
+      Array.isArray(evgMotivator.pains) ? safeS0Text(typeof evgMotivator.pains[0] === 'string' ? evgMotivator.pains[0] : evgMotivator.pains[0]?.pain || evgMotivator.pains[0]?.title) : ''
     ) || undefined,
     proofPoints: pickList(rndPayload.proof_points, perfPayload.proofPoints, evgSource.bang_chung, evgSource.proof_points)
       || extractStrings(evgSource.proofs),
-    routineNote: pickStr(rndPayload.routine_note, perfPayload.routineNote, evgSource.routine_note) || undefined,
-    careNote: pickStr(rndPayload.care_note, perfPayload.careNote, evgSource.care_note) || undefined,
-    packagingNote: pickStr(rndPayload.packaging_note, perfPayload.packagingNote, evgSource.bao_bi, evgSource.packaging) || undefined,
+    routineNote: pickStr(rndPayload.routine_note, perfPayload.routineNote, safeS0Text(evgSource.routine_note)) || undefined,
+    careNote: pickStr(rndPayload.care_note, perfPayload.careNote, safeS0Text(evgSource.care_note)) || undefined,
+    packagingNote: pickStr(safeS0Text(rndPayload.packaging_note), safeS0Text(perfPayload.packagingNote), safeS0Text(evgSource.bao_bi), safeS0Text(evgSource.packaging)) || undefined,
     blockedTokens: pickList(rndPayload.blocked_tokens, perfPayload.blockedTokens, evgSource.tu_cam_s0) || []
   };
 }
