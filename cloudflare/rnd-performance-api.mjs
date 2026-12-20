@@ -214,11 +214,11 @@ export async function handleBrandPerformancePlan(request, env, authMode = 'sessi
 
       const [jobRows, goldenRows, srcRows, editedVideos] = await Promise.all([
         allRows(env.AUTH_DB.prepare(
-          `SELECT j.id, j.media_type, j.provider, j.model_id, j.actual_microusd, j.reserved_microusd, j.created_at,
+          `SELECT j.id, j.media_type, j.provider, j.model_id, j.actual_microusd, j.reserved_microusd, j.hold_reason, j.created_at,
                   q.request_json AS quote_req_json
              FROM media_runtime_jobs j
              LEFT JOIN media_quotes q ON q.id = j.quote_id
-            WHERE j.project_id=? AND j.status='complete'
+            WHERE j.project_id=? AND j.status='complete' AND COALESCE(j.hold_reason, '') NOT LIKE 'superseded%'
             ORDER BY j.created_at DESC LIMIT 40`
         ).bind(projectId)).catch(() => []),
         allRows(env.AUTH_DB.prepare(

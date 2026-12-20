@@ -408,11 +408,14 @@ async function mcpSubmitMedia(input, env) {
     throw new MediaRuntimeError('media_budget_not_active', 'Set an active non-zero media budget for this project first.', 409);
   }
 
-  const [analyzeRow, evgRow] = await Promise.all([
+  const [analyzeRow, researchRow, evgRow] = await Promise.all([
     env.AUTH_DB.prepare("SELECT output_json FROM workflow_stage_outputs WHERE project_id=? AND stage='analyze' AND status IN ('complete','imported') ORDER BY created_at DESC LIMIT 1").bind(projectId).first().catch(() => null),
+    env.AUTH_DB.prepare("SELECT output_json FROM workflow_stage_outputs WHERE project_id=? AND stage='research' AND status IN ('complete','imported') ORDER BY created_at DESC LIMIT 1").bind(projectId).first().catch(() => null),
     env.AUTH_DB.prepare('SELECT payload_json FROM evg_handoffs WHERE project_id=? ORDER BY created_at DESC LIMIT 1').bind(projectId).first().catch(() => null)
   ]);
   const analyzeOut = parse(analyzeRow?.output_json, {}) || {};
+  const researchOut = parse(researchRow?.output_json, {}) || {};
+  const researchErgo = researchOut?.synthesis?.usageErgonomics || analyzeOut?.usageErgonomics || null;
   const evgPayload = parse(evgRow?.payload_json, {}) || {};
   const firstPlanTruth = evgPayload?.['04_video_plan']?.plans?.[0]?.product_truth || {};
   const truthLock = {
@@ -424,7 +427,11 @@ async function mcpSubmitMedia(input, env) {
     materials: truth.materials,
     distinctiveFeatures: truth.distinctive_features,
     referenceSlotMeta: Array.isArray(truth.reference_slots) ? truth.reference_slots : [],
-    useOrientation: truth.use_orientation
+    howToUseErgonomics: truth.how_to_use_ergonomics || researchErgo || undefined,
+    useOrientation: {
+      ...(researchErgo?.primaryGripZone ? { grip: researchErgo.primaryGripZone } : {}),
+      ...(truth.use_orientation || {})
+    }
   };
   const promotedFromId = typeof (input.goldenPromptId || input.promotedFromId || input.promoted_from_id) === 'string'
     ? String(input.goldenPromptId || input.promotedFromId || input.promoted_from_id).trim().slice(0, 128)

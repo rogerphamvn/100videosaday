@@ -226,7 +226,9 @@ export function buildEnglishPhysicsHeader({ productLock = {}, orderedSources = [
     lines.push('=== HARD PHYSICAL ANATOMY LOCK (PASS E++ — NON-NEGOTIABLE) ===');
     if (hasPoseRef) {
       const poseRef = `<Picture ${poseIdx + 1}>`;
-      const charClause = charIdx >= 0 ? ` locked 100% to the exact Vietnamese woman, face, hair, outfit & refreshed bathroom in <Picture ${charIdx + 1}>` : '';
+      const charClause = charIdx >= 0
+        ? ` locked 100% to the exact Vietnamese woman, face, hairline, skin tone, short natural nails, EXACT clothing silhouette/stripe-color, ZERO mismatched jewelry/necklaces & refreshed bathroom in <Picture ${charIdx + 1}> (strict frame-to-frame character & outfit continuity across every scene)`
+        : '';
       lines.push(`0. 1:1 REVERSE-ENGINEERED CLONE POSE & KINEMATIC LEVER LOCK (${poseRef} = ORIGINAL FRAME): Replicate ${poseRef}'s EXACT camera height, framing (MCU/MS/MLS/Full), body orientation (keep FRONT-FACING whenever ${poseRef} is front-facing!), target body zone, and daylight direction 100%. Change ONLY 3 controlled variables: (1) swap subject to our Vietnamese hero woman${charClause}, (2) swap the original brush to the exact 40cm S0 product from the S0 references, (3) subtly refresh bathroom wall/stone texture. KINEMATIC 40CM LEVER ADAPTATION: Because our S0 brush has a full 40cm straight bamboo handle with a 6.5cm tail jute grip (NOT a short palm brush), drop/extend the gripping elbow ~30-35cm outward/downward so ALL fingers wrap 100% DIRECTLY ON TOP OF the 6.5cm woven jute tail sleeve (pinky bordering the ivory cotton loop, >=20cm unobstructed bare bamboo shaft bridging smoothly to the target body zone) — NEVER shrink the handle, NEVER twist wrists backward behind legs, and NEVER slide fingers onto bare mid-shaft wood!`);
     }
     lines.push('1. STRICTLY ONE-SIDED CONSTRUCTION: Bristles exist on ONE SIDE ONLY. The opposite side of the circular head is 100% SOLID, FLAT, COMPLETELY SMOOTH BARE HONEY-GOLD BAMBOO WOOD (exact wood grain of ' + backRef + ') with ZERO bristles, ZERO tufts, ZERO white collar, and ZERO dots on the wooden back.');

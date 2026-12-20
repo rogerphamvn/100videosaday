@@ -746,7 +746,7 @@ export async function analyzeProduct({ project, sources }, env, options = {}) {
   if (!Array.isArray(sources) || sources.length === 0) throw new WorkflowProviderError('source_required', 'At least one product or packaging image is required.', 409);
   const modelId = requiredStageModel(env, 'analyze');
   const context = boundedStageContext('analyze', { project });
-  const content = [{ type: 'text', text: `Analyze only visible product evidence. Context: ${JSON.stringify(context)}. Creative objective: ${JSON.stringify(options.autopilotDirective||null)}. Return JSON keys productName, category, observedFeatures, targetHypotheses, painPoints, useCases, unknowns. Label inference as hypotheses; never invent claims.` }];
+  const content = [{ type: 'text', text: `Analyze only visible product evidence. Context: ${JSON.stringify(context)}. Creative objective: ${JSON.stringify(options.autopilotDirective||null)}. Return JSON keys productName, category, observedFeatures, usageErgonomics (object with primaryGripZone, workingContactFace, nonWorkingFace, forbiddenGrips), targetHypotheses, painPoints, useCases, unknowns. Carefully inspect where a human hand is designed to grip the product (e.g. anti-slip wrap, handle tail, trigger, insulated ear) and never guess unseen parts. Label inference as hypotheses; never invent claims.` }];
   for (const source of selectVisionSources(sources, 3)) content.push({ type: 'image_url', image_url: { url: source.dataUrl } });
   const result = await callOpenRouterJson({ modelId, stage: 'analyze', imageInput: true, system: 'You are an evidence-bounded product analyst. Output JSON only.', content }, env, options);
   try { result.output = validateWorkflowStageOutput('analyze', result.output); }
@@ -756,7 +756,7 @@ export async function analyzeProduct({ project, sources }, env, options = {}) {
 
 export async function researchProduct({ project, analysis }, env, options = {}) {
   requireAiExecutionEnabled(env, options);
-  const query = `${project.product}; ${analysis.productName || ''}; ${analysis.category || ''}; ${options.autopilotDirective?.goal||''}`.slice(0, 400);
+  const query = `${project.product}; ${analysis.productName || ''}; ${analysis.category || ''}; proper how to use ergonomic grip technique; ${options.autopilotDirective?.goal||''}`.slice(0, 400);
   if (String(env?.WORKFLOW_RESEARCH_PROVIDER || 'JEV').toUpperCase() === 'OPENROUTER') {
     return researchWithOpenRouter({ project, analysis, query }, env, options);
   }
@@ -772,8 +772,8 @@ export async function researchProduct({ project, analysis }, env, options = {}) 
   const context = boundedStageContext('research', { project, analysis });
   const result = await callOpenRouterJson({
     modelId, stage: 'research',
-    system: 'Synthesize only from supplied dated evidence. Output JSON only and cite evidence IDs on every claim.',
-    content: JSON.stringify({ ...context, evidence: jev.evidence, required: { keys: ['motivators', 'trends', 'painPoints', 'useCases'], item: { statement: 'string', evidenceRefs: ['source-id'] } } })
+    system: 'Synthesize only from supplied dated evidence. You MUST also deep-research and document proper real-world product usage & ergonomic grip (how to hold, contact face, step-by-step posture, and forbidden wrong grips). Output JSON only and cite evidence IDs on every claim.',
+    content: JSON.stringify({ ...context, evidence: jev.evidence, required: { keys: ['motivators', 'trends', 'painPoints', 'useCases', 'usageErgonomics'], item: { statement: 'string', evidenceRefs: ['source-id'] }, usageErgonomics: { primaryGripZone: 'exact designed hand grip zone', workingContactFace: 'active surface touching skin/target', nonWorkingFace: 'opposite non-working side', correctUsageSteps: ['step-by-step ergonomic posture & motion'], forbiddenUsageMistakes: ['wrong grips/postures to ban in AI image/video'] } } })
   }, env, options);
   try {
     if (!result.output || typeof result.output !== 'object') throw new WorkflowProviderError('model_output_invalid', 'Research synthesis must be an object.', 502);
@@ -886,14 +886,23 @@ async function researchWithOpenRouter({ project, analysis, query }, env, options
     modelId,
     stage: 'research',
     webSearch: true,
-    system: 'Research current product demand, pain points, motivators, use cases and creative trends with the supplied web-search tool. Output JSON only. Every evidence URL must come from the tool citations. Do not invent publication dates.',
+    system: 'Research current product demand, pain points, motivators, use cases, creative trends, AND mandatory proper real-world product usage & ergonomic grip instructions (exact hand grip zone, contact face, ergonomic posture/motion, and common usage mistakes to ban in AI visuals) with the supplied web-search tool. Output JSON only. Every evidence URL must come from the tool citations. Do not invent publication dates.',
     content: JSON.stringify({
       query,
       market: normalizeMarket(project.market),
       analysis: context.analysis,
       required: {
         evidence: [{ id: 'source-1', url: 'https://cited-source.example/path', sourceType: 'official|search|marketplace|social|forum|video|ads|other' }],
-        synthesis: Object.fromEntries(['motivators', 'trends', 'painPoints', 'useCases'].map((field) => [field, [{ statement: 'string', evidenceRefs: ['source-1'] }]])),
+        synthesis: {
+          ...Object.fromEntries(['motivators', 'trends', 'painPoints', 'useCases'].map((field) => [field, [{ statement: 'string', evidenceRefs: ['source-1'] }]])),
+          usageErgonomics: {
+            primaryGripZone: 'exact designed grip zone where hand MUST hold',
+            workingContactFace: 'exact working face touching skin/target',
+            nonWorkingFace: 'exact opposite non-working face',
+            correctUsageSteps: ['step-by-step proper ergonomic posture & movement'],
+            forbiddenUsageMistakes: ['wrong grips or awkward postures to ban']
+          }
+        },
         hypotheses: [{ text: 'string', basedOn: ['source-1'] }]
       }
     })
@@ -941,7 +950,7 @@ export async function createStrategy({ project, analysis, research }, env, optio
   const context = boundedStageContext('strategy', { project, analysis, research });
   const result = await callOpenRouterJson({
     modelId, stage: 'strategy',
-    system: 'MANDATORY SKILL: ad-hook-meat-cta-engine@1.1-hub. Create evidence-linked motivators (3 DISTINCT buying motives, never repeat the same motive), taste, and testable hooks across distinct Schwartz awareness tiers (Unaware hooks MUST NOT mention brand name or price) with unique visual families and subtitles (never reuse motivator text verbatim across cards). Product truth from real S0 photos is absolute — NEVER invent unverified features (e.g., detachable head, refill, kraft box) or unverified numbers (Rule 4b). For 30s/45s/60s video concepts, plan synchronized 15s continuous segments with locked Continuity Bible + start/end frame anchors. Output JSON only. Do not claim performance.',
+    system: 'MANDATORY SKILL: ad-hook-meat-cta-engine@1.1-hub. Create evidence-linked motivators (3 DISTINCT buying motives, never repeat the same motive), taste, and testable hooks across distinct Schwartz awareness tiers (Unaware hooks MUST NOT mention brand name or price) with unique visual families and subtitles (never reuse motivator text verbatim across cards). Product truth from real S0 photos AND deep-researched usageErgonomics (exact hand grip zone, contact face, ergonomic posture) are absolute — NEVER invent unverified features or show wrong mid-shaft/awkward product grips. For multi-scene/clone videos, lock 100% character face, hair, outfit & accessory continuity across every scene. For 30s/45s/60s video concepts, plan synchronized 15s continuous segments with locked Continuity Bible + start/end frame anchors. Output JSON only. Do not claim performance.',
     content: JSON.stringify({
       ...context,
       autopilotDirective:options.autopilotDirective||null,
