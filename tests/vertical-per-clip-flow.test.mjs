@@ -51,9 +51,23 @@ test('Vertical 6-Step Per-Clip Guided Workflow preserves 01->02->03 horizontal t
   assert.doesNotMatch(bpJs, /Sương Mềm|Tinh Mơ|139\.000/iu, 'brand-performance-ui.js must stay 100% product-agnostic');
   assert.doesNotMatch(bpJs, /\.append\(\s*[^;]*:\s*null/m, 'DOM .append() calls must filter(Boolean) rather than passing raw null');
 
-  // 6. Dark + Daylight + Responsive CSS coverage
+  // 6. Step 01 Visual Auto-Recommend Radar Angles + Non-Clone AHMC Mega/Negative JSON + Final-Asset vs Raw Clarity across Steps 01..06
+  assert.match(bpJs, /bpStep1RadarAngles/, 'Step 01 must surface visual auto-recommended Radar Angles');
+  assert.match(bpJs, /bpRadarAngleCard/, 'Step 01 must render clickable Radar Angle cards');
+  assert.match(bpJs, /bpStep1AhmcSpec/, 'Step 01 Lộ Trình A must display AHMC (Hook-Meat-CTA) + Radar Inspiration spec');
+  assert.match(bpJs, /bpStep1JsonViewer/, 'Step 01 must include detailed MegaPrompt JSON & NegativePrompt JSON inspector');
+  assert.match(bpJs, /bpStep1CloneRecs/, 'Step 01 Lộ Trình B must display visual auto-recommended winning clips for 1-click clone');
+  assert.match(bpJs, /bpFinalAssetBanner/, 'Sticky clip context bar must display Final-Asset vs Intermediate Draft status banner');
+  assert.match(bpJs, /bpStepAssetStrip/, 'Every step must display explicit step output role vs Final Asset provenance strip');
+  assert.match(bpJs, /bpStep5FinalRibbon/, 'Step 05 must unmistakably highlight FINAL VIDEO ASSET vs Draft');
+  assert.match(bpJs, /bpFinalPackBox/, 'Step 06 must pair Final MP4 + 5-platform Captions in Final Publishing Pack');
+
+  // 7. Dark + Daylight + Responsive CSS coverage
   assert.match(css, /\.bp-vflow-list\s*\{/, 'Vertical flow timeline CSS must be defined');
   assert.match(css, /\.bp-clip-bar\s*\{/, 'Sticky clip context bar CSS must be defined');
+  assert.match(css, /\.bp-final-asset-banner\s*\{/, 'Final Asset status banner CSS must be defined');
+  assert.match(css, /\.bp-step1-radar-box\s*\{/, 'Step 01 visual Radar Angle box CSS must be defined');
+  assert.match(css, /\.bp-step1-json-pre\s*\{/, 'Step 01 Mega/Negative JSON viewer CSS must be defined');
   assert.match(css, /html\[data-theme="daylight"\]\s+\.bp-vstep-card/, 'Daylight theme contrast rules must exist for vertical step cards');
   assert.match(css, /@media\s*\(max-width:\s*680px\)/, 'Mobile responsive rules must exist for vertical stepper');
 });
