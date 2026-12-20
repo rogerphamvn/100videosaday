@@ -28,6 +28,10 @@ import {
   MUSE_REPO_META
 } from '../integrations/muse-video-prompts.mjs';
 import { searchExplainerStyles } from '../integrations/explainer-styles-catalog.mjs';
+import {
+  buildProductViralSearchQueries,
+  resolveOrchestrationPlan
+} from '../integrations/viral-radar-and-variant-engine.mjs';
 import '../prototype-v2/deliverables-export.js';
 
 const DEFAULT_BASE_URL = (process.env.HOOKLAB_BASE_URL || process.env.CHL_BASE_URL || 'https://100videosaday.happy-candlevn.workers.dev').replace(/\/+$/, '');
@@ -652,6 +656,72 @@ export const TOOLS = [
         recorded_by: { type: 'string', description: 'Recorder identifier for log_metrics.' },
         version_id: { type: 'string', description: 'Taste rule versionId for activate_rule or rollback_rule.' },
         format: { type: 'string', enum: ['jsonl', 'json'], description: 'Export format for action=export_finetune (default jsonl).' },
+        baseUrl: { type: 'string' }
+      }
+    }
+  },
+  {
+    name: 'chl_product_viral_radar',
+    description: 'Deep-research & manage product-specific viral/hot clips across all 4 platforms (TikTok VN, Douyin, Instagram Reels, Facebook Reels) under strict Viral Engagement Gate. Supports Dual-Brain orchestration (MCP: Neo High CD + Opus 5.5 Taste Advisor; Cloud: Opus 5.5 CD -> Sub-Agents).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['list', 'build_queries', 'ingest_clips', 'run_research', 'delete'],
+          description: 'Operation to perform (default list).'
+        },
+        project_id: { type: 'string', description: 'Project ID in Creative Hook Lab.' },
+        platform: { type: 'string', enum: ['tiktok_vn', 'douyin', 'instagram_reels', 'facebook_reels'], description: 'Optional platform filter.' },
+        orchestration_mode: { type: 'string', enum: ['mcp_neo_high', 'cloud_opus'], description: 'Dual-Brain mode (default mcp_neo_high).' },
+        product_name: { type: 'string', description: 'Product name for query building/scoring.' },
+        category: { type: 'string', description: 'Product category.' },
+        english_name: { type: 'string', description: 'Optional English product keyword for IG Reels.' },
+        chinese_keyword: { type: 'string', description: 'Optional Chinese product keyword for Douyin.' },
+        keywords: { type: 'array', items: { type: 'string' }, description: 'Optional product keywords.' },
+        pains: { type: 'array', items: { type: 'string' }, description: 'Optional customer pain points.' },
+        clips: { type: 'array', items: { type: 'object' }, description: 'Verified real clips array for action=ingest_clips (NEVER fabricate URLs or metrics).' },
+        clip_id: { type: 'string', description: 'Clip ID for action=delete.' },
+        baseUrl: { type: 'string' }
+      }
+    }
+  },
+  {
+    name: 'chl_winner_variant_studio',
+    description: 'Duplicate a winning cloned video into multiple diverse angle/hook/mood/offer demo variants, inspect/update demos, manage versioned Opus 5.5 Taste Learning rules (with non-self-approval + rollback), and multi-select batch-produce 1, 2, or N variants in one shot.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['list', 'duplicate_winner', 'update_demo', 'toggle_select', 'batch_produce', 'list_taste_rules', 'propose_taste_rule', 'approve_taste_rule', 'rollback_taste_rule'],
+          description: 'Operation to perform (default list).'
+        },
+        project_id: { type: 'string', description: 'Project ID in Creative Hook Lab.' },
+        parent_run_id: { type: 'string', description: 'Parent winning video_clone_runs ID.' },
+        orchestration_mode: { type: 'string', enum: ['mcp_neo_high', 'cloud_opus'], description: 'Dual-Brain mode: mcp_neo_high (CD Neo High + Advisor Opus 5.5 Taste) or cloud_opus (Cloud CD Opus 5.5 -> Sub-Agents).' },
+        count: { type: 'integer', description: 'Number of distinct variants to generate (2-6, default 4).' },
+        axes: { type: 'array', items: { type: 'string' }, description: 'Optional subset of variation axes (hook_interrupt, angle_swap, setting_mood, voice_pacing, offer_cta, style_preset).' },
+        video_model_id: { type: 'string', description: 'Target video model ID (default muse-video-2-ext at $0.012/s).' },
+        voice_preset: { type: 'string', description: 'Voice preset name (e.g. Thục Đoan, Hải Đăng).' },
+        queue_demo_job: { type: 'boolean', description: 'Queue lightweight demo preview job.' },
+        custom_variants: { type: 'array', items: { type: 'object' }, description: 'Optional bespoke CD-authored variant overrides.' },
+        variant_id: { type: 'string', description: 'Variant ID for update_demo or toggle_select.' },
+        variant_ids: { type: 'array', items: { type: 'string' }, description: 'Array of 1, 2, or N checked variant IDs for toggle_select or batch_produce.' },
+        selected: { type: 'boolean', description: 'Selection state for toggle_select.' },
+        demo_thumb_url: { type: 'string', description: 'Demo keyframe thumbnail URL for update_demo.' },
+        demo_video_url: { type: 'string', description: 'Demo preview video URL for update_demo.' },
+        demo_status: { type: 'string', description: 'Demo status (blueprint_ready, demo_queued, demo_ready, producing, done).' },
+        hook_text: { type: 'string', description: 'Updated hook text.' },
+        cta_text: { type: 'string', description: 'Updated CTA text.' },
+        taste_notes: { type: 'array', items: { type: 'string' }, description: 'Updated taste notes.' },
+        scope: { type: 'string', description: 'Taste rule scope (global or project:<id>).' },
+        rule_id: { type: 'string', description: 'Taste rule ID for approve_taste_rule or rollback_taste_rule.' },
+        rule_title: { type: 'string', description: 'Taste rule title for propose_taste_rule.' },
+        rule_body: { type: 'object', description: 'Taste rule JSON payload for propose_taste_rule.' },
+        source_advisor: { type: 'string', description: 'Proposing advisor (default claude-opus-5.5).' },
+        approved_by: { type: 'string', description: 'Independent approver ID (must differ from source_advisor).' },
+        eval_notes: { type: 'string', description: 'Evaluation or rollback reason.' },
         baseUrl: { type: 'string' }
       }
     }
@@ -1550,6 +1620,147 @@ export async function handleToolCall(name, args = {}, deps = {}) {
     }
 
     throw new Error(`Invalid chl_caption_studio action: ${action}`);
+  }
+
+  if (name === 'chl_product_viral_radar') {
+    const action = String(args?.action || 'list').trim().toLowerCase();
+    if (action === 'build_queries') {
+      const orchestration = resolveOrchestrationPlan(args?.orchestration_mode || args?.orchestrationMode || 'mcp_neo_high');
+      const queries = buildProductViralSearchQueries({
+        name: args?.product_name || args?.productName || '',
+        category: args?.category || '',
+        englishName: args?.english_name || args?.englishName || '',
+        chineseKeyword: args?.chinese_keyword || args?.chineseKeyword || '',
+        keywords: args?.keywords || [],
+        pains: args?.pains || []
+      });
+      return { ok: true, orchestration, queries };
+    }
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    if (action === 'list') {
+      const plat = args?.platform ? `&platform=${encodeURIComponent(args.platform)}` : '';
+      return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/angle-radar/product-viral?projectId=${encodeURIComponent(projectId)}${plat}`, {
+        method: 'GET',
+        token
+      });
+    }
+    if (action === 'ingest_clips' || action === 'run_research' || action === 'delete') {
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/angle-radar/product-viral/research', {
+        method: 'POST',
+        token,
+        body: {
+          action: action === 'ingest_clips' ? 'ingest' : action,
+          projectId,
+          orchestrationMode: args?.orchestration_mode || args?.orchestrationMode || 'mcp_neo_high',
+          productName: args?.product_name || args?.productName,
+          category: args?.category,
+          englishName: args?.english_name || args?.englishName,
+          chineseKeyword: args?.chinese_keyword || args?.chineseKeyword,
+          keywords: args?.keywords,
+          pains: args?.pains,
+          clips: args?.clips,
+          clipId: args?.clip_id || args?.clipId
+        }
+      });
+    }
+    throw new Error(`Invalid chl_product_viral_radar action: ${action}`);
+  }
+
+  if (name === 'chl_winner_variant_studio') {
+    const action = String(args?.action || 'list').trim().toLowerCase();
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+
+    if (action === 'list_taste_rules') {
+      const sc = args?.scope ? `?scope=${encodeURIComponent(args.scope)}` : '';
+      return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/taste-rules${sc}`, { method: 'GET', token });
+    }
+    if (action === 'propose_taste_rule' || action === 'approve_taste_rule' || action === 'rollback_taste_rule') {
+      const apiAction = action === 'propose_taste_rule' ? 'propose' : action === 'approve_taste_rule' ? 'approve' : 'rollback';
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/taste-rules', {
+        method: 'POST',
+        token,
+        body: {
+          action: apiAction,
+          scope: args?.scope || 'global',
+          ruleId: args?.rule_id || args?.ruleId,
+          ruleTitle: args?.rule_title || args?.ruleTitle,
+          ruleBody: args?.rule_body || args?.ruleBody,
+          sourceAdvisor: args?.source_advisor || args?.sourceAdvisor || 'claude-opus-5.5',
+          approvedBy: args?.approved_by || args?.approvedBy,
+          evalNotes: args?.eval_notes || args?.evalNotes
+        }
+      });
+    }
+
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required.');
+    const parentRunId = String(args?.parent_run_id || args?.parentRunId || '').trim();
+
+    if (action === 'list') {
+      const pr = parentRunId ? `&parentRunId=${encodeURIComponent(parentRunId)}` : '';
+      return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/video-clone/variants?projectId=${encodeURIComponent(projectId)}${pr}`, {
+        method: 'GET',
+        token
+      });
+    }
+    if (action === 'duplicate_winner') {
+      if (!parentRunId) throw new Error('parent_run_id is required for duplicate_winner.');
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/video-clone/variants/duplicate', {
+        method: 'POST',
+        token,
+        body: {
+          projectId,
+          parentRunId,
+          orchestrationMode: args?.orchestration_mode || args?.orchestrationMode || 'mcp_neo_high',
+          count: args?.count ?? 4,
+          axes: args?.axes,
+          videoModelId: args?.video_model_id || args?.videoModelId || 'muse-video-2-ext',
+          voicePreset: args?.voice_preset || args?.voicePreset,
+          queueDemoJob: Boolean(args?.queue_demo_job ?? args?.queueDemoJob),
+          customVariants: args?.custom_variants || args?.customVariants
+        }
+      });
+    }
+    if (action === 'update_demo' || action === 'toggle_select') {
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/video-clone/variants/demo', {
+        method: 'POST',
+        token,
+        body: {
+          action,
+          projectId,
+          variantId: args?.variant_id || args?.variantId,
+          variantIds: args?.variant_ids || args?.variantIds,
+          selected: args?.selected,
+          demoThumbUrl: args?.demo_thumb_url ?? args?.demoThumbUrl,
+          demoVideoUrl: args?.demo_video_url ?? args?.demoVideoUrl,
+          demoStatus: args?.demo_status || args?.demoStatus,
+          hookText: args?.hook_text || args?.hookText,
+          ctaText: args?.cta_text || args?.ctaText,
+          voicePreset: args?.voice_preset || args?.voicePreset,
+          videoModelId: args?.video_model_id || args?.videoModelId,
+          tasteNotes: args?.taste_notes || args?.tasteNotes
+        }
+      });
+    }
+    if (action === 'batch_produce') {
+      if (!parentRunId) throw new Error('parent_run_id is required for batch_produce.');
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/video-clone/variants/batch-produce', {
+        method: 'POST',
+        token,
+        body: {
+          projectId,
+          parentRunId,
+          variantIds: args?.variant_ids || args?.variantIds || [],
+          orchestrationMode: args?.orchestration_mode || args?.orchestrationMode || 'mcp_neo_high',
+          videoModelId: args?.video_model_id || args?.videoModelId
+        }
+      });
+    }
+    throw new Error(`Invalid chl_winner_variant_studio action: ${action}`);
   }
 
   throw new Error(`Unknown tool: ${name}`);

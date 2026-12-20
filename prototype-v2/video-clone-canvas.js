@@ -106,7 +106,15 @@
       cloneCount: 1,
       hookVariants: 3,
       videoModelId: "gemini-omni-1.2-flash",
-      resizeObserver: null
+      resizeObserver: null,
+      variantsByRun: {},
+      tasteRules: [],
+      variantMode: "mcp_neo_high", // mcp_neo_high | cloud_opus
+      variantCount: 4,
+      variantVideoModelId: "muse-video-2-ext",
+      variantBusy: false,
+      variantStatusMsg: "",
+      variantLoadedRunId: ""
     };
 
     function syncSelectedRadarToActiveRun() {
@@ -162,6 +170,9 @@
           });
         }
         syncSelectedRadarToActiveRun();
+        if (state.activeRunId) {
+          loadVariantsForRun(state.activeRunId, { silent: true });
+        }
       } catch (err) {
         state.statusMsg = `Không tải được dữ liệu Clone 8-Node: ${err.message}`;
       } finally {
@@ -317,6 +328,369 @@
           svgEl.appendChild(dot);
         }
       }
+    }
+
+    async function loadVariantsForRun(runId, opts = {}) {
+      if (!state.projectId || !runId) return;
+      try {
+        const res = await fetch(
+          `/api/video-clone/variants?projectId=${encodeURIComponent(state.projectId)}&parentRunId=${encodeURIComponent(runId)}`,
+          { credentials: "same-origin", headers: { Accept: "application/json" } }
+        );
+        if (!res.ok) return;
+        const payload = await res.json().catch(() => ({}));
+        state.variantsByRun[runId] = Array.isArray(payload.variants) ? payload.variants : [];
+        if (Array.isArray(payload.approvedTasteRules)) {
+          state.tasteRules = payload.approvedTasteRules;
+        }
+        state.variantLoadedRunId = runId;
+        if (!opts.silent) render();
+        else render();
+      } catch {
+        // Ignore transient network errors
+      }
+    }
+
+    async function duplicateWinnerVariants(activeRun) {
+      if (!state.projectId || !activeRun || state.variantBusy) return;
+      state.variantBusy = true;
+      state.variantStatusMsg = state.variantMode === "mcp_neo_high"
+        ? `🧠 Creative Director Neo High + Advisor Taste Opus 5.5 đang nhân bản ${state.variantCount} phiên bản đa dạng angle từ clip thắng...`
+        : `☁️ Cloud Director Claude Opus 5.5 đang lập kế hoạch ${state.variantCount} biến thể & phân việc sub-agent...`;
+      render();
+      try {
+        const res = await fetch("/api/video-clone/variants/duplicate", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            projectId: state.projectId,
+            parentRunId: activeRun.id,
+            count: state.variantCount,
+            videoModelId: state.variantVideoModelId,
+            voicePreset: state.voicePreset,
+            orchestrationMode: state.variantMode,
+            queueDemoJob: state.variantMode === "mcp_neo_high"
+          })
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
+        state.variantsByRun[activeRun.id] = Array.isArray(payload.variants) ? payload.variants : [];
+        const plannerTag = payload.plannerOrigin ? ` · Nguồn plan: ${payload.plannerOrigin}` : "";
+        state.variantStatusMsg = `✅ Đã tạo bộ Demo ${state.variantsByRun[activeRun.id].length} biến thể đa dạng angle (${payload.orchestration?.shortLabel || state.variantMode}${plannerTag}). Tick chọn 1, 2 hoặc nhiều bản rồi bấm Sản xuất hàng loạt!`;
+      } catch (err) {
+        state.variantStatusMsg = `❌ Lỗi nhân bản biến thể: ${err.message}`;
+      } finally {
+        state.variantBusy = false;
+        render();
+      }
+    }
+
+    async function toggleVariantSelection(activeRun, variantId, selected) {
+      if (!state.projectId || !activeRun) return;
+      const list = state.variantsByRun[activeRun.id] || [];
+      const target = list.find((v) => v.id === variantId);
+      if (target) target.selected = Boolean(selected);
+      render();
+      try {
+        await fetch("/api/video-clone/variants/demo", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            action: "toggle_select",
+            projectId: state.projectId,
+            variantId,
+            selected: Boolean(selected)
+          })
+        });
+      } catch {
+        // Keep optimistic selection
+      }
+    }
+
+    async function toggleAllVariants(activeRun, selectAll) {
+      const list = state.variantsByRun[activeRun.id] || [];
+      if (!list.length) return;
+      list.forEach((v) => { v.selected = Boolean(selectAll); });
+      render();
+      try {
+        await fetch("/api/video-clone/variants/demo", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            action: "toggle_select",
+            projectId: state.projectId,
+            variantIds: list.map((v) => v.id),
+            selected: Boolean(selectAll)
+          })
+        });
+      } catch {}
+    }
+
+    async function batchProduceSelectedVariants(activeRun) {
+      const list = state.variantsByRun[activeRun.id] || [];
+      const picked = list.filter((v) => v.selected);
+      if (!picked.length || state.variantBusy) return;
+      state.variantBusy = true;
+      state.variantStatusMsg = `🚀 Đang tạo hàng loạt ${picked.length} biến thể (${picked.map((v) => v.variantCode).join(", ")}) ở chế độ ${state.variantMode === "mcp_neo_high" ? "MCP · CD Neo High" : "Cloud · CD Opus 5.5"}...`;
+      render();
+      try {
+        const res = await fetch("/api/video-clone/variants/batch-produce", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            projectId: state.projectId,
+            parentRunId: activeRun.id,
+            variantIds: picked.map((v) => v.id),
+            orchestrationMode: state.variantMode,
+            videoModelId: state.variantVideoModelId
+          })
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
+        state.variantsByRun[activeRun.id] = Array.isArray(payload.variants) ? payload.variants : list;
+        state.variantStatusMsg = `✅ Đã phát lệnh sản xuất hàng loạt ${payload.selectedCount} biến thể (Batch ${payload.batchId} · Ước tính ${payload.formattedTotalEstUsd} · ${payload.orchestration?.shortLabel}). Các bản mới đã xuất hiện trong danh sách Lịch sử bên trái!`;
+        await fetchAll();
+      } catch (err) {
+        state.variantStatusMsg = `❌ Lỗi sản xuất hàng loạt: ${err.message}`;
+      } finally {
+        state.variantBusy = false;
+        render();
+      }
+    }
+
+    function renderVariantStudioSection(activeRun) {
+      const wrap = make("section", "vc-var-studio");
+      wrap.setAttribute("data-vc-variant-studio", activeRun.id);
+
+      const variants = state.variantsByRun[activeRun.id] || [];
+      const selected = variants.filter((v) => v.selected);
+      const selectedTotalUsd = selected.reduce((s, v) => s + Number(v.estUsd || 0), 0);
+
+      // Header + Dual-Brain Mode Switch
+      const head = make("div", "vc-var-head");
+      const copy = make("div");
+      copy.append(
+        make("span", "bp-chip is-lime", "🧬 Nhân Bản Đa Biến Thể Từ Clip Thắng · Demo → Chọn 1/Nhiều Bản → Sản Xuất 1 Lần"),
+        make("h4", "vc-var-title", "Mở rộng nhiều góc thắng từ bản Clone này"),
+        make(
+          "p",
+          "vc-var-sub",
+          "Tạo trước bộ Demo nhiều biến thể (đổi Hook 3s, góc nỗi đau, bối cảnh ASMR, giọng TVC đối lập, Offer CTA, cắt nhanh 15s) giữ nguyên khóa S0 & công thái học → xem so sánh → tick chọn 1, 2 hoặc nhiều bản sản xuất cùng lúc."
+        )
+      );
+
+      const modeRow = make("div", "vc-var-modes");
+      [
+        { id: "mcp_neo_high", label: "🧠 MCP · CD Neo High + Taste Opus 5.5" },
+        { id: "cloud_opus", label: "☁️ Cloud · CD Opus 5.5 → Sub-Agents" }
+      ].forEach((m) => {
+        const b = make("button", `vc-var-mode-btn${state.variantMode === m.id ? " is-active" : ""}`, m.label);
+        b.type = "button";
+        b.setAttribute("data-vc-var-mode", m.id);
+        b.addEventListener("click", () => {
+          state.variantMode = m.id;
+          render();
+        });
+        modeRow.append(b);
+      });
+      head.append(copy, modeRow);
+      wrap.append(head);
+
+      // Controls bar
+      const ctrl = make("div", "vc-var-controls");
+      const cntLbl = make("label", "vc-var-field");
+      cntLbl.append(make("span", "", "Số biến thể Demo"));
+      const cntSel = document.createElement("select");
+      [3, 4, 6].forEach((n) => {
+        const opt = document.createElement("option");
+        opt.value = String(n);
+        opt.textContent = `${n} phiên bản đa dạng góc`;
+        if (state.variantCount === n) opt.selected = true;
+        cntSel.append(opt);
+      });
+      cntSel.addEventListener("change", (e) => { state.variantCount = Number(e.target.value) || 4; });
+      cntLbl.append(cntSel);
+
+      const modLbl = make("label", "vc-var-field");
+      modLbl.append(make("span", "", "Model video khi sản xuất"));
+      const modSel = document.createElement("select");
+      VIDEO_MODELS.forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = m.label;
+        if (state.variantVideoModelId === m.id) opt.selected = true;
+        modSel.append(opt);
+      });
+      modSel.addEventListener("change", (e) => { state.variantVideoModelId = e.target.value; });
+      modLbl.append(modSel);
+
+      const dupBtn = make(
+        "button",
+        "bp-btn-primary bp-btn-sm",
+        state.variantBusy ? "⏳ Đang nhân bản bộ Demo..." : `✨ Tạo Bộ Demo (${state.variantCount} biến thể)`
+      );
+      dupBtn.type = "button";
+      dupBtn.disabled = state.variantBusy;
+      dupBtn.setAttribute("data-vc-var-duplicate", "1");
+      dupBtn.addEventListener("click", () => duplicateWinnerVariants(activeRun));
+
+      ctrl.append(cntLbl, modLbl, dupBtn);
+
+      if (variants.length) {
+        const allSelected = selected.length === variants.length;
+        const selAllBtn = make("button", "bp-btn-outline bp-btn-sm", allSelected ? "☐ Bỏ chọn hết" : `☑️ Chọn tất cả (${variants.length})`);
+        selAllBtn.type = "button";
+        selAllBtn.addEventListener("click", () => toggleAllVariants(activeRun, !allSelected));
+        ctrl.append(selAllBtn);
+      }
+      wrap.append(ctrl);
+
+      // Taste Learning Rules audit drawer (versioned, non-self-approved, rollback-ready)
+      if (state.tasteRules.length) {
+        const tasteDet = document.createElement("details");
+        tasteDet.className = "vc-var-taste-drawer";
+        const maxVer = state.tasteRules.reduce((m, r) => Math.max(m, Number(r.version || 1)), 1);
+        tasteDet.append(make(
+          "summary",
+          "",
+          `🎨 Taste Profile v${maxVer} từ Cố vấn Claude Opus 5.5 (${state.tasteRules.length} rule đã duyệt độc lập · hỗ trợ rollback · cấm tự duyệt)`
+        ));
+        const tList = make("div", "vc-var-taste-list");
+        state.tasteRules.forEach((rule) => {
+          const row = make("div", "vc-var-taste-item");
+          row.append(
+            make("strong", "", `v${rule.version} · ${rule.ruleTitle}`),
+            make("small", "", `Cố vấn đề xuất: ${rule.sourceAdvisor} · Duyệt độc lập bởi: ${rule.approvedBy || "—"} · ${rule.evalNotes || ""}`)
+          );
+          tList.append(row);
+        });
+        tasteDet.append(tList);
+        wrap.append(tasteDet);
+      }
+
+      if (state.variantStatusMsg) {
+        wrap.append(make("div", "bp-status-banner", state.variantStatusMsg));
+      }
+
+      // Variant Demo Cards Grid
+      if (!variants.length) {
+        wrap.append(make(
+          "p",
+          "bp-empty",
+          "Chưa có biến thể nhân bản nào cho bản thắng này. Bấm \"✨ Tạo Bộ Demo\" để Agent Team (MCP Neo High + Taste Opus 5.5 hoặc Cloud Opus 5.5) tạo ngay 3–6 bản Demo đa dạng angle để so sánh & chọn sản xuất."
+        ));
+      } else {
+        const grid = make("div", "vc-var-grid");
+        variants.forEach((v) => {
+          const card = make("article", `vc-var-card${v.selected ? " is-selected" : ""}`);
+          card.setAttribute("data-vc-var-card", v.variantCode);
+
+          const cHead = make("div", "vc-var-card-head");
+          const chkLabel = make("label", "vc-var-check");
+          const chk = document.createElement("input");
+          chk.type = "checkbox";
+          chk.checked = Boolean(v.selected);
+          chk.addEventListener("change", () => toggleVariantSelection(activeRun, v.id, chk.checked));
+          chkLabel.append(chk, make("strong", "", `${v.variantCode} · ${v.angleId}`));
+
+          const statusTxt = v.status === "producing"
+            ? "🚀 Đang sản xuất"
+            : v.demoStatus === "demo_ready"
+              ? "✅ Demo sẵn sàng"
+              : "🧪 Blueprint Demo";
+          cHead.append(
+            chkLabel,
+            make("span", `bp-chip ${v.status === "producing" ? "is-mint" : "is-lime"}`, statusTxt),
+            make("span", "bp-chip", `~$${Number(v.estUsd || 0).toFixed(2)}`)
+          );
+
+          // Demo preview media (video or keyframe thumb)
+          const preview = make("div", "vc-var-preview");
+          if (v.demoVideoUrl) {
+            const vid = document.createElement("video");
+            vid.src = v.demoVideoUrl;
+            vid.controls = true;
+            vid.muted = true;
+            vid.playsInline = true;
+            vid.preload = "metadata";
+            preview.append(vid);
+          } else if (v.demoThumbUrl) {
+            const img = document.createElement("img");
+            img.src = v.demoThumbUrl;
+            img.alt = v.title;
+            img.loading = "lazy";
+            preview.append(img);
+          } else {
+            preview.append(make("div", "vc-var-preview-empty", `${v.variantCode} · ${v.angleLabel}`));
+          }
+          preview.append(make("span", "vc-var-preview-tag", `${v.targetDurationS}s · ${v.voicePreset} · ${v.videoModelId}`));
+
+          const body = make("div", "vc-var-body");
+          body.append(
+            make("h5", "vc-var-card-title", v.title),
+            make("p", "vc-var-hook", `🎯 Hook 3s: "${v.hookText}"`),
+            make("p", "vc-var-cta", `🛒 CTA: "${v.ctaText}"`),
+            make("div", "vc-var-meta-line", `Taste v${v.tasteProfileVersion} (ước lượng trước render: ${v.tasteScore}/100) · ${v.directorModel}`)
+          );
+
+          if (Array.isArray(v.sceneDiffs) && v.sceneDiffs.length) {
+            const det = document.createElement("details");
+            det.className = "vc-var-diffs";
+            det.append(make("summary", "", `📋 Xem ${v.sceneDiffs.length} thay đổi cảnh & khóa S0/công thái học`));
+            const ul = document.createElement("ul");
+            v.sceneDiffs.forEach((sd) => {
+              ul.append(make("li", "", `[${sd.timeRange || `Cảnh ${sd.scene}`}] ${sd.change} · Khóa: ${sd.lock}`));
+            });
+            det.append(ul);
+            body.append(det);
+          }
+
+          if (v.childRunId) {
+            const jumpChild = make("button", "bp-btn-outline bp-btn-sm", `🧭 Mở Canvas 8-Node (${v.childRunId})`);
+            jumpChild.type = "button";
+            jumpChild.addEventListener("click", () => {
+              if (state.runs.some((r) => r.id === v.childRunId)) {
+                state.activeRunId = v.childRunId;
+                render();
+              } else {
+                fetchAll();
+              }
+            });
+            body.append(jumpChild);
+          }
+
+          card.append(cHead, preview, body);
+          grid.append(card);
+        });
+        wrap.append(grid);
+
+        // Multi-Select Batch Action Bar
+        const batchBar = make("div", "vc-var-batch-bar");
+        const summaryText = selected.length
+          ? `Đã chọn ${selected.length} biến thể (${selected.map((v) => v.variantCode).join(", ")}) · Ước tính tổng $${selectedTotalUsd.toFixed(2)} · Chế độ: ${state.variantMode === "mcp_neo_high" ? "MCP · Neo High" : "Cloud · Opus 5.5"}`
+          : "Tick chọn 1, 2 hoặc nhiều biến thể ở trên để sản xuất hàng loạt 1 lần";
+        batchBar.append(make("strong", "", summaryText));
+
+        const prodBtn = make(
+          "button",
+          "bp-btn-primary",
+          state.variantBusy
+            ? "⏳ Đang phát lệnh sản xuất..."
+            : `🚀 Sản xuất hàng loạt (${selected.length} bản · ~$${selectedTotalUsd.toFixed(2)})`
+        );
+        prodBtn.type = "button";
+        prodBtn.disabled = state.variantBusy || selected.length === 0;
+        prodBtn.setAttribute("data-vc-var-batch-produce", "1");
+        prodBtn.addEventListener("click", () => batchProduceSelectedVariants(activeRun));
+        batchBar.append(prodBtn);
+        wrap.append(batchBar);
+      }
+
+      return wrap;
     }
 
     function openCompareModal(run) {
@@ -827,6 +1201,7 @@
           item.addEventListener("click", () => {
             state.activeRunId = r.id;
             syncSelectedRadarToActiveRun();
+            loadVariantsForRun(r.id, { silent: true });
             render();
           });
           sideList.append(item);
@@ -915,7 +1290,8 @@
           `> antigravity-real-frame-extractor · ${hasReal ? "5/5 real FFmpeg frames verified" : "awaiting FFmpeg extraction"} · ${activeRun.progressLabel}`
         );
 
-        stage.append(stHead, boardWrap, foot);
+        const variantStudio = renderVariantStudioSection(activeRun);
+        stage.append(stHead, boardWrap, foot, variantStudio);
 
         requestAnimationFrame(() => drawWires(board, svg));
         if (typeof ResizeObserver !== "undefined") {
