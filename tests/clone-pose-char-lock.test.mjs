@@ -152,3 +152,45 @@ test('GET /api/video-clone sorts completed 1:1 runs before unstarted 0/5 runs', 
   assert.equal(res.status, 200);
   assert.match(capturedSql, /WHEN status = 'done' AND final_video_id IS NOT NULL THEN 0/);
 });
+
+test('APIMart muse-video-2-ext compiles aspect_ratio, 720p, image_urls and @Image1 reference header', () => {
+  const pair = {
+    megaPrompt: {
+      mediaType: 'video',
+      productLock: {
+        identity: 'Tinh Mơ Sương Mềm 40cm 1 mặt lông',
+        geometry: ['40cm straight bamboo handle', '6.5cm woven jute tail grip'],
+        useOrientation: {
+          contactFace: '0.08mm cream bristles inward',
+          oppositeFace: 'smooth honey bamboo back outward',
+          cameraSees: '3/4 back + 4mm white collar + visible bristle fringe',
+          failCondition: 'never bristles facing camera or mid-shaft grip'
+        }
+      },
+      creative: {
+        durationS: 6,
+        shots: [{ startS: 0, endS: 6, visual: 'Soapy hand wraps 100% around the 6.5 cm woven jute tail grip testing slip resistance.' }]
+      },
+      taste: { direction: 'documentary spa', mood: 'warm' },
+      output: { aspectRatio: '9:16', widthPx: 720, heightPx: 1280, colorSpace: 'sRGB' }
+    },
+    negativePrompt: { constraints: [{ severity: 'critical', category: 'physics', instruction: 'no mid-shaft grip' }] }
+  };
+  const compiled = compileMediaInput(pair, {
+    provider: 'apimart',
+    mediaType: 'video',
+    modelId: 'muse-video-2-ext',
+    parameters: { aspectRatio: '9:16', duration: 6, resolution: '720p' }
+  }, [
+    { id: 'kf1', kind: 'product', refRole: 'approved_first_frame', source_slot: 0, data_url: TINY_PNG, media_type: 'image/png', name: 'kf1.png' },
+    { id: 's0', kind: 'product', source_slot: 6, data_url: TINY_PNG, media_type: 'image/png', name: 'slot6.jpg' }
+  ]);
+  assert.equal(compiled.aspect_ratio, '9:16');
+  assert.equal(compiled.resolution, '720p');
+  assert.equal(compiled.duration, 6);
+  assert.equal(compiled.nsfw_check, false);
+  assert.equal(Array.isArray(compiled.image_urls), true);
+  assert.equal(compiled.image_urls.length, 2);
+  assert.match(compiled.prompt, /@Image1=APPROVED_FIRST_FRAME_LOCK/);
+  assert.match(compiled.prompt, /@Image2=S0_PRODUCT/);
+});

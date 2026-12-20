@@ -240,7 +240,7 @@ export const TOOLS = [
         project_id: { type: 'string' },
         provider: { type: 'string', enum: ['apimart', 'kie', 'openrouter', 'fal'] },
         media_type: { type: 'string', enum: ['image', 'video'] },
-        model_id: { type: 'string', description: 'e.g. minimax-h3/reference-to-video, minimax-h3/image-edit, MiniMax-H3, MiniMax-H3-Max, MiniMax-Hailuo-2.3-Fast, gemini-omni-1.2-flash, gpt-image-2.5-flare, happywan-prime, gemini-nano-banana-3' },
+        model_id: { type: 'string', description: 'e.g. muse-video-2-ext, minimax-h3/reference-to-video, minimax-h3/image-edit, MiniMax-H3, MiniMax-H3-Max, MiniMax-Hailuo-2.3-Fast, gemini-omni-1.2-flash, gpt-image-2.5-flare, happywan-prime, gemini-nano-banana-3' },
         prompt: { type: 'string' },
         negative_prompt: { type: 'string' },
         product_lock: { type: 'object', description: 'Optional extra Pass A-E lock merged on top of the AHMC pack product_truth.' },

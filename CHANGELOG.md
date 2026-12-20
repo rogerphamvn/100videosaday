@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.48.3] — 2026-12-20
+
+- **APIMart `muse-video-2-ext` Video Model Adapter, Pricing & Canvas Selector (`integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `integrations/video-segment-planner.mjs`, `prototype-v2/video-clone-canvas.js`, `mcp/creative-hook-lab-mcp.mjs`, `tests/clone-pose-char-lock.test.mjs`)**:
+  - Added curated APIMart video adapter for `muse-video-2-ext` (`720p`, `4–30s`, `~$0.012/s`, up to 10 `image_urls` with explicit `@Image1..@Image10` reference header, `aspect_ratio`, `nsfw_check: false`, automatic APIMart `data:image/` → public HTTPS upload, and expanded APIMart CDN host allowlist).
+  - Tuned D1 budget reservation cap in `cloudflare/media-runtime.mjs` (`Math.min(600_000, Math.max(150_000, Math.ceil(clipDur * 22_000)))`) so 5–7s `muse-video-2-ext` clips reserve ~`$0.15` instead of locking `$2.00`.
+  - Surfaced `muse-video-2-ext` in `chl_compare_model_prices` (`integrations/video-segment-planner.mjs`), MCP tool schema (`chl_generate_media`), and Canvas 8 Node video model dropdown (`prototype-v2/video-clone-canvas.js`).
+  - **Verification**: Added unit test in `tests/clone-pose-char-lock.test.mjs`, ran `scripts/build-cloudflare.mjs`, `node --test tests/*.test.mjs`, `scripts/test-media-runtime.mjs`, and `python scripts/check-release.py`.
+
 ## [0.48.2] — 2026-12-20
 
 - **Systemic Research-Driven Ergonomic Grip Guardrail, Stage-01/02 Deep Usage Ergonomics & Strict Frame-to-Frame Character/Outfit Continuity (`integrations/pass-e-physics.mjs`, `integrations/ahmc-gate.mjs`, `integrations/workflow-providers.mjs`, `cloudflare/media-runtime.mjs`, `cloudflare/rnd-performance-api.mjs`, `tests/clone-pose-char-lock.test.mjs`)**:
