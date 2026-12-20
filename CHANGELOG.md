@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.48.2] — 2026-12-20
+
+- **Systemic Research-Driven Ergonomic Grip Guardrail, Stage-01/02 Deep Usage Ergonomics & Strict Frame-to-Frame Character/Outfit Continuity (`integrations/pass-e-physics.mjs`, `integrations/ahmc-gate.mjs`, `integrations/workflow-providers.mjs`, `cloudflare/media-runtime.mjs`, `cloudflare/rnd-performance-api.mjs`, `tests/clone-pose-char-lock.test.mjs`)**:
+  - **Stage 01 Analyze & Stage 02 Deep Research Mandatory Usage Ergonomics (`integrations/workflow-providers.mjs`, `cloudflare/media-runtime.mjs`)**: Upgraded `analyzeProduct`, `researchProduct`, `researchWithOpenRouter`, and `createStrategy` so EVERY future product onboarded into Creative Hook Lab is automatically deep-researched for `usageErgonomics` (`primaryGripZone`, `workingContactFace`, `nonWorkingFace`, `correctUsageSteps`, `forbiddenUsageMistakes`) and auto-injected into Pass E++ (`mcpSubmitMedia`).
+  - **Deterministic Ergonomic Grip Guardrail & Strict Outfit/Accessory Continuity (`integrations/pass-e-physics.mjs`, `integrations/ahmc-gate.mjs`, `cloudflare/media-runtime.mjs`)**: Added negation-aware `auditPromptErgonomicGrip()` invoked by AHMC Gate (both `image_prompt` and `video_prompt`) and `mcpSubmitMedia()` (HTTP `422 prompt_ergonomic_grip_violation` before provider spend). Upgraded Pass E++ Rule `0.` (`hasPoseRef`) and Rule `3.` (`HARD ERGONOMIC GRIP LAW`) to enforce 100% tail jute-wrap grip with `30–35 cm` kinematic elbow offset AND strict cross-scene character, outfit silhouette, stripe-color, and jewelry/accessory continuity.
+  - **Clean Superseded-Draft Exclusion (`cloudflare/rnd-performance-api.mjs`)**: Filtered `hold_reason LIKE 'superseded%'` (alongside `needs_retest` golden rows) out of `projectMedia.images`/`videos` so rejected test drafts never pollute template preview cards while keeping historical spend accounting intact.
+  - **Verification**: Added unit tests in `tests/clone-pose-char-lock.test.mjs`, ran `scripts/build-cloudflare.mjs`, `node --test tests/*.test.mjs`, `test-pass-e-physics`, `test-ahmc-gate`, `test-media-runtime`, `test-workflow`, `test-rnd-performance-planner`, and `python scripts/check-release.py`.
+
 ## [0.48.1] — 2026-12-20
 
 - **D1 Media Budget Envelope Ceiling Migration (`cloudflare/migrations/0028_raise_media_budget_cap_15usd.sql`)**:

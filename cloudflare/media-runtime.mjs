@@ -2,7 +2,7 @@ import { validatePromptPair } from './prompt-validation.mjs';
 import { runVisionQaGate } from './vision-qa-gate.mjs';
 import { autoSaveCompletedJob } from './golden-prompt-api.mjs';
 import { evaluateAhmcPack, AHMC_PACK_VERSION } from '../integrations/ahmc-gate.mjs';
-import { isPackagingScene } from '../integrations/pass-e-physics.mjs';
+import { auditPromptErgonomicGrip, isPackagingScene } from '../integrations/pass-e-physics.mjs';
 import { buildModelPriceComparison, planContinuousVideoSegments } from '../integrations/video-segment-planner.mjs';
 import {
   MediaProviderError, compileMediaInput, discoverMediaModels, estimateFalCost,
@@ -292,6 +292,11 @@ async function mcpSubmitMedia(input, env) {
 
   const fullSnapshot = await currentSources(env, projectId);
   const truth = pack.product_truth || {};
+  // Deterministic Research Ergonomic Grip Guard (v0.48.2): block prompts instructing mid-shaft/neck/head grip on tail-grip products BEFORE spending provider credits!
+  const gripCheck = auditPromptErgonomicGrip(promptText, truth);
+  if (!gripCheck.ok) {
+    throw new MediaRuntimeError('prompt_ergonomic_grip_violation', `Prompt violates product research ergonomic grip rules: ${gripCheck.errors.join(' | ')}`, 422, { errors: gripCheck.errors });
+  }
   const requestedSlotsRaw = Array.isArray(input.referenceSlots) ? input.referenceSlots : (Array.isArray(variant.reference_slots) ? variant.reference_slots : null);
   const requestedSlots = requestedSlotsRaw ? requestedSlotsRaw.map(Number).filter(Number.isInteger) : null;
   const excludedSlots = new Set((Array.isArray(truth.reference_slots) ? truth.reference_slots : []).filter((r) => String(r?.use || '').toLowerCase() === 'exclude').map((r) => Number(r.slot)));
@@ -403,11 +408,14 @@ async function mcpSubmitMedia(input, env) {
     throw new MediaRuntimeError('media_budget_not_active', 'Set an active non-zero media budget for this project first.', 409);
   }
 
-  const [analyzeRow, evgRow] = await Promise.all([
+  const [analyzeRow, researchRow, evgRow] = await Promise.all([
     env.AUTH_DB.prepare("SELECT output_json FROM workflow_stage_outputs WHERE project_id=? AND stage='analyze' AND status IN ('complete','imported') ORDER BY created_at DESC LIMIT 1").bind(projectId).first().catch(() => null),
+    env.AUTH_DB.prepare("SELECT output_json FROM workflow_stage_outputs WHERE project_id=? AND stage='research' AND status IN ('complete','imported') ORDER BY created_at DESC LIMIT 1").bind(projectId).first().catch(() => null),
     env.AUTH_DB.prepare('SELECT payload_json FROM evg_handoffs WHERE project_id=? ORDER BY created_at DESC LIMIT 1').bind(projectId).first().catch(() => null)
   ]);
   const analyzeOut = parse(analyzeRow?.output_json, {}) || {};
+  const researchOut = parse(researchRow?.output_json, {}) || {};
+  const researchErgo = researchOut?.synthesis?.usageErgonomics || analyzeOut?.usageErgonomics || null;
   const evgPayload = parse(evgRow?.payload_json, {}) || {};
   const firstPlanTruth = evgPayload?.['04_video_plan']?.plans?.[0]?.product_truth || {};
   const truthLock = {
@@ -419,7 +427,11 @@ async function mcpSubmitMedia(input, env) {
     materials: truth.materials,
     distinctiveFeatures: truth.distinctive_features,
     referenceSlotMeta: Array.isArray(truth.reference_slots) ? truth.reference_slots : [],
-    useOrientation: truth.use_orientation
+    howToUseErgonomics: truth.how_to_use_ergonomics || researchErgo || undefined,
+    useOrientation: {
+      ...(researchErgo?.primaryGripZone ? { grip: researchErgo.primaryGripZone } : {}),
+      ...(truth.use_orientation || {})
+    }
   };
   const promotedFromId = typeof (input.goldenPromptId || input.promotedFromId || input.promoted_from_id) === 'string'
     ? String(input.goldenPromptId || input.promotedFromId || input.promoted_from_id).trim().slice(0, 128)
