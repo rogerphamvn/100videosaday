@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compileMediaInput } from '../integrations/media-providers.mjs';
+import { classifySourceRole, orderSourcesForPhysics } from '../integrations/pass-e-physics.mjs';
+import { handleVideoClone } from '../cloudflare/video-clone-api.mjs';
+import { TOOLS } from '../mcp/creative-hook-lab-mcp.mjs';
+
+const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+function makeImagePair() {
+  return {
+    megaPrompt: {
+      schemaVersion: '1.0.0',
+      promptId: 'mp_clone_1to1',
+      revision: 1,
+      mediaType: 'image',
+      productLock: {
+        identity: 'Tinh Mơ Sương Mềm 40cm 1 mặt lông kem 0.08mm',
+        geometry: ['1 mặt đệm lông dày mịn; mặt lưng gỗ tre nhẵn trơn không có lông'],
+        materials: ['Tre tự nhiên'],
+        distinctiveFeatures: ['Vòng cổ trắng 4mm', 'Cán tre 40cm liền khối'],
+        packaging: [],
+        logo: [],
+        exactText: []
+      },
+      taste: { direction: '1:1 candid bathroom tutorial', mood: ['natural'], palette: ['warm travertine'], lighting: ['soft daylight'], photography: ['9:16'], antiGenericRules: [] },
+      creative: {
+        scene: 'Replicate Picture 1 pose 1:1 front-facing raised-leg calf dry brushing with Vietnamese woman from Picture 2 holding the S0 40cm bamboo brush ergonomically.',
+        composition: '9:16 vertical',
+        camera: 'eye-level tripod 1:1 match',
+        subjectAction: 'brushing front lower leg upward',
+        supportingProps: ['low wooden bath stool'],
+        textOverlays: []
+      },
+      output: { aspectRatio: '9:16', widthPx: 1080, heightPx: 1920, colorSpace: 'sRGB' }
+    },
+    negativePrompt: {
+      schemaVersion: '1.0.0',
+      negativePromptId: 'np_clone_1to1',
+      megaPromptId: 'mp_clone_1to1',
+      megaPromptRevision: 1,
+      mediaType: 'image',
+      constraints: [{ severity: 'hard', category: 'product_geometry', instruction: 'backward twisted wrist behind leg, double-sided bristles' }]
+    }
+  };
+}
+
+test('1:1 Clone pins POSE_COMPOSITION_REF (#1), CHARACTER_IDENTITY_REF (#2), then S0 BackFace + Front refs', () => {
+  const pair = makeImagePair();
+  const sources = [
+    { id: 'pose_1', kind: 'product', source_slot: -2, refRole: 'pose_reference', filename: 'orig_f4.jpg', data_url: TINY_PNG, fromApprovedJob: true },
+    { id: 'char_1', kind: 'product', source_slot: -1, refRole: 'character_reference', filename: 'hero_kf1.png', data_url: 'https://cdn.kie.ai/hero_kf1.png', fromApprovedJob: true },
+    { id: 's8', kind: 'product', source_slot: 8, filename: 'S0_08_Front_RoundHead.jpg', data_url: TINY_PNG },
+    { id: 's11', kind: 'product', source_slot: 11, filename: 'S0_11_BackFace_HandScale.jpg', data_url: TINY_PNG }
+  ];
+
+  const ordered = orderSourcesForPhysics(sources, {
+    promptText: pair.megaPrompt.creative.scene,
+    productLock: pair.megaPrompt.productLock
+  });
+  assert.equal(classifySourceRole(ordered.ordered[0]).code, 'POSE_COMPOSITION_REF');
+  assert.equal(classifySourceRole(ordered.ordered[1]).code, 'CHARACTER_IDENTITY_REF');
+  assert.equal(ordered.ordered[2].source_slot, 11, 'S0 BackFace must come right after pose & character locks');
+
+  // MiniMax H3 compact prompt preserves Picture 1 = POSE, Picture 2 = CHARACTER
+  const mmCompiled = compileMediaInput(pair, {
+    provider: 'kie',
+    mediaType: 'image',
+    modelId: 'minimax-h3/image-edit',
+    parameters: { aspectRatio: '9:16', resolution: '2K' }
+  }, sources);
+  assert.equal(mmCompiled.image_urls[0], TINY_PNG);
+  assert.equal(mmCompiled.image_urls[1], 'https://cdn.kie.ai/hero_kf1.png');
+  assert.match(mmCompiled.prompt, /<Picture 1>\(ORIGINAL_POSE_COMPOSITION_REF_COPY_1TO1\)/);
+  assert.match(mmCompiled.prompt, /<Picture 2>\(HERO_CHARACTER_OUTFIT_ROOM_LOCK\)/);
+
+  // Canonical prompt (Nano Banana 3) opens with Pass E++ and includes 1:1 Clone Pose & Composition Lock
+  const nbCompiled = compileMediaInput(pair, {
+    provider: 'kie',
+    mediaType: 'image',
+    modelId: 'nano-banana-3',
+    parameters: { aspectRatio: '9:16', resolution: '1K' }
+  }, sources);
+  assert.ok(nbCompiled.prompt.startsWith('=== HARD PHYSICAL ANATOMY LOCK (PASS E++'));
+  assert.match(nbCompiled.prompt, /1:1 REVERSE-ENGINEERED CLONE POSE & COMPOSITION LOCK \(<Picture 1>/);
+  assert.match(nbCompiled.prompt, /<Picture 1>.*\[POSE_COMPOSITION_REF\]/);
+  assert.match(nbCompiled.prompt, /<Picture 2>.*\[CHARACTER_IDENTITY_REF\]/);
+});
+
+test('MCP chl_generate_media exposes pose_reference_data_url & character_ref_job_id while keeping 38 tools', () => {
+  assert.equal(TOOLS.length, 38);
+  const genTool = TOOLS.find((t) => t.name === 'chl_generate_media');
+  assert.ok(genTool?.inputSchema?.properties?.pose_reference_data_url);
+  assert.ok(genTool?.inputSchema?.properties?.character_ref_job_id);
+});
+
+test('GET /api/video-clone sorts completed 1:1 runs before unstarted 0/5 runs', async () => {
+  let capturedSql = '';
+  const mockDb = {
+    prepare(sql) {
+      if (sql.includes('FROM video_clone_runs') && sql.includes('ORDER BY')) capturedSql = sql;
+      return {
+        bind() { return this; },
+        async run() { return { success: true }; },
+        async first() { return { id: 'clone_done' }; },
+        async all() {
+          if (sql.includes('FROM edited_video_deliverables')) return { results: [] };
+          return {
+            results: [
+              { id: 'clone_done', project_id: 'proj_1', status: 'done', final_video_id: 'ev_1', source_url: 'https://instagram.com/reel/A/', source_platform: 'instagram', source_title: 'Done Run', product_name: 'S0', nodes_json: '[]', created_at: 100, updated_at: 200 }
+            ]
+          };
+        }
+      };
+    }
+  };
+  const res = await handleVideoClone(
+    new Request('https://example.test/api/video-clone?projectId=proj_1', { method: 'GET' }),
+    { AUTH_DB: mockDb },
+    'session',
+    '/api/video-clone'
+  );
+  assert.equal(res.status, 200);
+  assert.match(capturedSql, /WHEN status = 'done' AND final_video_id IS NOT NULL THEN 0/);
+});

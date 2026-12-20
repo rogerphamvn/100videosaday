@@ -62,6 +62,24 @@ export function isSingleSidedProduct(productLock = {}) {
 }
 
 export function classifySourceRole(source = {}, slotMetaMap = new Map()) {
+  if (source.refRole === 'pose_reference') {
+    return {
+      code: 'POSE_COMPOSITION_REF',
+      label: 'ORIGINAL EXTRACTED VIDEO FRAME — 1:1 POSE, FRAMING, CAMERA HEIGHT, ARM/LEG POSITION & LIGHTING TEMPLATE (copy pose & framing 100%, change ONLY hero woman to Vietnamese character + replace brush with S0 product + subtle bathroom finish refresh)'
+    };
+  }
+  if (source.refRole === 'character_reference') {
+    return {
+      code: 'CHARACTER_IDENTITY_REF',
+      label: 'APPROVED HERO CHARACTER & BATHROOM LOCK FROM SHOT #1 — KEEP IDENTICAL VIETNAMESE WOMAN FACE, LONG DARK HAIR, MODEST CREAM OUTFIT & TRAVERTINE BATHROOM ACROSS ALL 5 SHOTS'
+    };
+  }
+  if (source.refRole === 'approved_first_frame') {
+    return {
+      code: 'APPROVED_FRAME_0',
+      label: 'APPROVED 1:1 CLONED FRAME 0 — START VIDEO STRICTLY FROM THIS EXACT FRAME WITH ZERO MORPHING'
+    };
+  }
   const slot = Number(source.source_slot || source.slot || 0);
   const meta = slotMetaMap.get(slot);
   const text = `${source.filename || ''} ${meta?.use || ''} ${meta?.notes || ''}`;
@@ -100,14 +118,16 @@ export function orderSourcesForPhysics(sources = [], { promptText = '', productL
     if (Number.isInteger(Number(item?.slot))) slotMetaMap.set(Number(item.slot), item);
   }
   const baseOrdered = [...sources].sort((a, b) => Number(a.source_slot || 0) - Number(b.source_slot || 0));
+  const pinnedFront = baseOrdered.filter((s) => s?.fromApprovedJob === true);
+  const s0Candidates = baseOrdered.filter((s) => s?.fromApprovedJob !== true);
   const contact = isContactPressScene(promptText);
   const singleSided = isSingleSidedProduct(productLock);
   const packagingScene = isPackagingScene(promptText, baseOrdered);
-  const hasPackagingRef = baseOrdered.some((s) => classifySourceRole(s, slotMetaMap).code === 'PACKAGING_BOX');
+  const hasPackagingRef = s0Candidates.some((s) => classifySourceRole(s, slotMetaMap).code === 'PACKAGING_BOX');
 
   if (!contact || !singleSided) {
     return {
-      ordered: baseOrdered,
+      ordered: [...pinnedFront, ...s0Candidates],
       slotMetaMap,
       contactScene: contact,
       singleSided,
@@ -120,7 +140,7 @@ export function orderSourcesForPhysics(sources = [], { promptText = '', productL
   const backs = [];
   const fronts = [];
   const others = [];
-  for (const s of baseOrdered) {
+  for (const s of s0Candidates) {
     const role = classifySourceRole(s, slotMetaMap);
     if (role.code === 'SMOOTH_WOOD_BACK') backs.push(s);
     else if (role.code === 'SINGLE_SIDED_FRONT') fronts.push(s);
@@ -129,7 +149,7 @@ export function orderSourcesForPhysics(sources = [], { promptText = '', productL
 
   if (!backs.length) {
     return {
-      ordered: baseOrdered,
+      ordered: [...pinnedFront, ...s0Candidates],
       slotMetaMap,
       contactScene: true,
       singleSided: true,
@@ -139,8 +159,8 @@ export function orderSourcesForPhysics(sources = [], { promptText = '', productL
     };
   }
 
-  // Put smooth wood back FIRST, then at most 2 front/angle refs + any box/other refs
-  const ordered = [...backs, ...fronts.slice(0, 2), ...others];
+  // Keep pinned clone/Frame-0 refs FIRST (-2 pose, -1 character, 0 approved frame), then smooth wood back, then at most 2 front/angle refs + any box/other refs
+  const ordered = [...pinnedFront, ...backs, ...fronts.slice(0, 2), ...others];
   return {
     ordered,
     slotMetaMap,
@@ -154,17 +174,29 @@ export function orderSourcesForPhysics(sources = [], { promptText = '', productL
 
 export function buildEnglishPhysicsHeader({ productLock = {}, orderedSources = [], slotMetaMap = new Map(), contactScene = false, singleSided = false, hasPackagingRef = false } = {}) {
   const lines = [];
+  const poseIdx = orderedSources.findIndex((s) => classifySourceRole(s, slotMetaMap).code === 'POSE_COMPOSITION_REF');
+  const charIdx = orderedSources.findIndex((s) => classifySourceRole(s, slotMetaMap).code === 'CHARACTER_IDENTITY_REF');
+  const hasPoseRef = poseIdx >= 0;
   if (singleSided) {
     const backIdx = orderedSources.findIndex((s) => classifySourceRole(s, slotMetaMap).code === 'SMOOTH_WOOD_BACK');
     const backRef = backIdx >= 0 ? `<Picture ${backIdx + 1}>` : 'the back-face reference photo';
     lines.push('=== HARD PHYSICAL ANATOMY LOCK (PASS E++ — NON-NEGOTIABLE) ===');
+    if (hasPoseRef) {
+      const poseRef = `<Picture ${poseIdx + 1}>`;
+      const charClause = charIdx >= 0 ? ` locked 100% to the exact Vietnamese woman, face, hair, outfit & refreshed bathroom in <Picture ${charIdx + 1}>` : '';
+      lines.push(`0. 1:1 REVERSE-ENGINEERED CLONE POSE & COMPOSITION LOCK (${poseRef} = ORIGINAL FRAME): Replicate ${poseRef}'s EXACT camera height, framing (MCU/MS/MLS/Full), body orientation (keep FRONT-FACING whenever ${poseRef} is front-facing!), natural ergonomic posture, arm/leg geometry, and daylight direction 100%. Change ONLY 3 controlled variables: (1) swap subject to our Vietnamese hero woman${charClause}, (2) swap the old brush to the exact S0 product from the S0 references, (3) subtly refresh bathroom wall/stone texture. ZERO backward awkward wrist twists.`);
+    }
     lines.push('1. STRICTLY ONE-SIDED CONSTRUCTION: Bristles exist on ONE SIDE ONLY. The opposite side of the circular head is 100% SOLID, FLAT, COMPLETELY SMOOTH BARE HONEY-GOLD BAMBOO WOOD (exact wood grain of ' + backRef + ') with ZERO bristles, ZERO tufts, ZERO white collar, and ZERO dots on the wooden back.');
     if (contactScene) {
-      lines.push('2. CONTACT SCENE CAMERA PHYSICS (CRITICAL): Because the bristle underside is pressed against the target (tomato/skin), the TOP/OUTER surface facing upward toward the camera MUST be 100% SOLID SMOOTH BARE BAMBOO WOOD ONLY. Use a LOW EYE-LEVEL 3/4 SIDE-PROFILE CAMERA ANGLE (0–20 degrees) showing: (top) solid smooth bare bamboo wood cap → (middle) thin 4mm matte-white collar rim → (bottom) dense cream bristles gently touching the target. NEVER draw bristles on top of the wood cap!');
+      lines.push(hasPoseRef
+        ? `2. CONTACT SCENE PHYSICS (CLONE 1:1): Follow ${`<Picture ${poseIdx + 1}>`}'s exact camera framing & body posture while ensuring the cream 0.08mm bristles face INWARD gently against skin/target and the opposite outer face of the brush head is 100% SOLID SMOOTH BARE BAMBOO WOOD ONLY (with thin 4mm matte-white collar rim between wood cap and bristles). NEVER draw bristles on both sides!`
+        : '2. CONTACT SCENE CAMERA PHYSICS (CRITICAL): Because the bristle underside is pressed against the target (tomato/skin), the TOP/OUTER surface facing upward toward the camera MUST be 100% SOLID SMOOTH BARE BAMBOO WOOD ONLY. Use a LOW EYE-LEVEL 3/4 SIDE-PROFILE CAMERA ANGLE (0–20 degrees) showing: (top) solid smooth bare bamboo wood cap → (middle) thin 4mm matte-white collar rim → (bottom) dense cream bristles gently touching the target. NEVER draw bristles on top of the wood cap!');
     } else {
       lines.push('2. SINGLE-SIDE ORIENTATION: Show clearly which single face holds the cream 0.08mm bristles (framed by the 4mm matte-white collar) and keep the opposite face 100% solid smooth bare honey-bamboo wood.');
     }
-    lines.push('3. PROPORTIONS & ONE-PIECE BODY: Wide circular round head (~8.5cm diameter) flaring seamlessly into a straight 40cm one-piece bamboo handle (handle ≈ 3.1x head diameter), NO detachable seam/joint, NO curved shaft, tail 6.5cm sand-brown jute wrap with knotted ivory cotton hanging loop. Hand grips ONLY the tail jute wrap.');
+    lines.push(hasPoseRef
+      ? `3. PROPORTIONS & ONE-PIECE BODY: Wide circular round head (~8.5cm diameter) flaring seamlessly into a straight 40cm one-piece bamboo handle (handle ≈ 3.1x head diameter), NO detachable seam/joint, NO curved shaft, tail 6.5cm sand-brown jute wrap with knotted ivory cotton hanging loop. Hand grips the straight bamboo handle or jute-wrapped tail naturally and ergonomically to match ${`<Picture ${poseIdx + 1}>`}'s exact gesture.`
+      : '3. PROPORTIONS & ONE-PIECE BODY: Wide circular round head (~8.5cm diameter) flaring seamlessly into a straight 40cm one-piece bamboo handle (handle ≈ 3.1x head diameter), NO detachable seam/joint, NO curved shaft, tail 6.5cm sand-brown jute wrap with knotted ivory cotton hanging loop. Hand grips ONLY the tail jute wrap.');
     if (hasPackagingRef) {
       const boxIdx = orderedSources.findIndex((s) => classifySourceRole(s, slotMetaMap).code === 'PACKAGING_BOX');
       const boxRef = boxIdx >= 0 ? `<Picture ${boxIdx + 1}>` : 'the packaging reference photo';

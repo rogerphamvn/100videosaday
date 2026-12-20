@@ -120,8 +120,8 @@ const REAL_SEED_DNdkhSKRazA = {
       sampleT: 1.92,
       frameUrl: '/angle-media/ig_DNdkhSKRazA_f1.jpg',
       onScreenText: '30 second dry brushing tutorial',
-      origAction: 'Cận cảnh (CU) nữ cầm cọ cầm tay tròn cạnh má trong phòng tắm đá ấm — mở hook tutorial 30 giây',
-      cloneAction: 'Cận cảnh tay cầm Sương Mềm 40 cm (đầu tròn 8.5 cm + vòng cổ trắng 4 mm + dây đay, U5 ẩn danh) trên nền phòng tắm đá ấm'
+      origAction: 'Cận trung cảnh (MCU) trực diện: nữ tóc dài mặc áo ba lỗ kem cười nhìn thẳng máy, tay phải cầm cọ cạnh má phải, ngón tay trái chạm nhẹ đầu lông mềm',
+      cloneAction: 'Clone 1-1 góc MCU trực diện: nhân vật nữ VN (Minh Anh) mặc áo tank kem tinh giản cười nhìn máy, tay phải cầm cây Sương Mềm 40cm chéo cạnh má/vai khoe rõ đầu tròn 8.5cm + vòng cổ trắng 4mm, ngón tay trái vuốt nhẹ lớp lông mịn 0.08mm'
     },
     {
       idx: 2,
@@ -129,8 +129,8 @@ const REAL_SEED_DNdkhSKRazA = {
       sampleT: 7.24,
       frameUrl: '/angle-media/ig_DNdkhSKRazA_f2.jpg',
       onScreenText: 'Move to the upper part of torso moving out towards that armpit',
-      origAction: 'Trung cảnh (MS) giơ tay chải vùng thân trên hướng ra phía nách bằng cọ khô',
-      cloneAction: 'Góc sau vai kín đáo (áo linen kem, U5 0 mặt) dùng mặt lông mịn 0.08 mm chải vùng lưng trên — cán dài 40 cm tự với không mỏi'
+      origAction: 'Trung cảnh (MS) trực diện: tay trái giơ ngang sang phải, tay phải đưa cọ chải nhẹ vùng vai/ngực trên hướng ra phía nách',
+      cloneAction: 'Clone 1-1 góc MS trực diện: giữ nguyên nhân vật nữ VN & tay trái giơ ngang phải, tay phải cầm tự nhiên giữa thân cán tre 40cm lướt mặt lông 0.08mm mềm mượt qua vùng vai trên hướng về nách (tư thế công thái học 100%)'
     },
     {
       idx: 3,
@@ -138,8 +138,8 @@ const REAL_SEED_DNdkhSKRazA = {
       sampleT: 14.73,
       frameUrl: '/angle-media/ig_DNdkhSKRazA_f3.jpg',
       onScreenText: 'Then always work your way back up',
-      origAction: 'Trung cảnh (MS) duỗi cánh tay, chải khô dọc từ cổ tay ngược lên vai',
-      cloneAction: 'Trung cảnh tay cầm cán tre Sương Mềm chải dọc cẳng tay từ cổ tay lên vai — thấy rõ 1 mặt lông kem mịn không rát đỏ'
+      origAction: 'Trung cảnh (MS) trực diện: duỗi cẳng tay trái ra trước, cúi nhẹ nhìn tay phải cầm cọ chải khô dọc cẳng tay hướng ngược lên khuỷu/vai',
+      cloneAction: 'Clone 1-1 góc MS trực diện: giữ nguyên góc máy & ánh sáng, tay phải cầm tự nhiên cán tre Sương Mềm 40cm lướt mặt lông mịn 0.08mm dọc cẳng tay trái hướng lên vai (thấy rõ mặt lưng tre nhẵn & vòng cổ trắng 4mm)'
     },
     {
       idx: 4,
@@ -147,8 +147,8 @@ const REAL_SEED_DNdkhSKRazA = {
       sampleT: 24.88,
       frameUrl: '/angle-media/ig_DNdkhSKRazA_f4.jpg',
       onScreenText: 'Starting at the top and moving down toward the feet and back up',
-      origAction: 'Toàn-trung cảnh (MLS) nghiêng người chải khô dọc bắp chân từ mắt cá ngược lên',
-      cloneAction: 'Trung cảnh chải khô bắp chân bằng cán tre dài 40 cm (thao tác thoải mái không cúi gập, giữ nguyên cấu trúc S0)'
+      origAction: 'Trung-toàn cảnh (MLS) trực diện nghiêng 3/4: nhấc chân phải đặt thoải mái phía trước, cúi nhẹ nhìn cẳng chân, tay cầm cọ chải dọc mặt trước/ngoài ống chân hướng lên gối',
+      cloneAction: 'Clone 1-1 góc MLS trực diện: gác chân phải thoải mái lên ghế gỗ thấp phía trước (0 quay lưng vặn cổ tay), cúi nhẹ tự nhiên dùng cán tre Sương Mềm 40cm chải mượt từ cổ chân ngược lên gối — thao tác công thái học chuẩn 100% clip gốc'
     },
     {
       idx: 5,
@@ -156,8 +156,8 @@ const REAL_SEED_DNdkhSKRazA = {
       sampleT: 32.92,
       frameUrl: '/angle-media/ig_DNdkhSKRazA_f5.jpg',
       onScreenText: 'Finish with the stomach and always be sure to wash off after',
-      origAction: 'Góc sau lưng quấn khăn trắng bước vào buồng tắm đá kết thúc routine',
-      cloneAction: 'Kết routine tắm sạch + Hero hộp trắng Tinh Mơ SƯƠNG MỀM đặt cạnh cây chà lưng tre 40 cm + CTA 139.000đ (TT 06/2011)'
+      origAction: 'Toàn cảnh phòng tắm: quấn khăn tắm trắng kín đáo bước vui vẻ vào buồng tắm đá bên phải kết thúc routine',
+      cloneAction: 'Clone 1-1 toàn cảnh phòng tắm đá travertine ấm: cùng nhân vật nữ VN quấn khăn tắm spa trắng tinh tươm bước vào cửa buồng tắm bên phải, tay cầm/treo cây Sương Mềm 40cm bằng dây cotton ráo nước (+ khung chốt hộp trắng chính hãng 2.5s cuối)'
     }
   ]
 };
@@ -175,8 +175,11 @@ function sanitizeExtractedFrames(rawList) {
         sampleT: f.sampleT != null ? Number(f.sampleT) : (f.sample_t != null ? Number(f.sample_t) : null),
         frameUrl,
         onScreenText: cleanStr(f.onScreenText || f.on_screen_text || '', 180),
-        origAction: cleanStr(f.origAction || f.orig_action || '', 260),
-        cloneAction: cleanStr(f.cloneAction || f.clone_action || '', 260)
+        origAction: cleanStr(f.origAction || f.orig_action || '', 320),
+        cloneAction: cleanStr(f.cloneAction || f.clone_action || '', 360),
+        ...(f.cameraAngle || f.camera_angle ? { cameraAngle: cleanStr(f.cameraAngle || f.camera_angle, 120) } : {}),
+        ...(f.poseLock || f.pose_lock ? { poseLock: cleanStr(f.poseLock || f.pose_lock, 180) } : {}),
+        ...(f.ergonomicGrip || f.ergonomic_grip ? { ergonomicGrip: cleanStr(f.ergonomicGrip || f.ergonomic_grip, 180) } : {})
       };
     })
     .filter((f) => f && (f.frameUrl || f.origAction));
@@ -271,11 +274,11 @@ export function buildDefault8Nodes({
       key: 'character',
       title: 'NHÂN VẬT & KHÓA S0',
       status: hasRealFrames ? 'done' : 'pending',
-      metric: hasRealFrames ? 'Đã đối chiếu nhân vật → S0' : 'Chờ xong Node 03',
-      summary: 'Chuyển thể nhân vật bản gốc sang quy tắc U5 Tinh Mơ (ẩn danh 0 mặt, kín đáo, giữ ánh sáng & góc máy tương đồng 1-1)',
+      metric: hasRealFrames ? 'Đã khóa nhân vật VN 1-1 + S0' : 'Chờ xong Node 03',
+      summary: 'Reverse-engineering 100% khung hình, góc máy, tư thế & nhịp cắt bản gốc · chỉ đổi đúng 3 biến kiểm soát: Nhân vật nữ VN đồng nhất 5/5 cảnh + Sản phẩm thật S0 + Đổi nhẹ bề mặt phòng tắm',
       characters: Array.isArray(characters) && characters.length ? characters : [
-        { role: 'Góc thao tác U5 (0 mặt)', note: 'Giữ đúng tư thế & ánh sáng bản gốc · trang phục linen sáng kín đáo' },
-        { role: 'Bàn tay cầm Sương Mềm S0', note: 'Khóa 4 điểm thật: đầu tròn 8.5cm · vòng trắng 4mm · cán tre 40cm · dây đay' }
+        { role: 'Nhân vật VN chuẩn 1-1 (Khóa từ Khung #1)', note: 'Giữ nguyên góc trực diện, cử chỉ & tư thế công thái học bản gốc · đồng nhất khuôn mặt/tóc/áo kem 5/5 cảnh' },
+        { role: 'Sản phẩm S0 Sương Mềm 40cm', note: 'Khóa 4 điểm thật: đầu tròn 8.5cm · 1 mặt lông 0.08mm · vòng trắng 4mm · cán tre liền khối 40cm + dây đay' }
       ]
     },
     {
@@ -438,7 +441,14 @@ export async function handleVideoClone(request, env, authMode, pathname) {
       await seedRealExtractedShowcaseIfEmpty(env, projectId);
       const rows = await allRows(
         env.AUTH_DB.prepare(
-          'SELECT * FROM video_clone_runs WHERE project_id = ? ORDER BY created_at DESC LIMIT 30'
+          `SELECT * FROM video_clone_runs
+            WHERE project_id = ?
+            ORDER BY CASE
+              WHEN status = 'done' AND final_video_id IS NOT NULL THEN 0
+              WHEN status = 'running' THEN 1
+              ELSE 2
+            END, updated_at DESC, created_at DESC
+            LIMIT 30`
         ).bind(projectId)
       );
       const runs = rows.map(serializeRun);

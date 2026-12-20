@@ -136,7 +136,10 @@
 
         const runsData = await runsRes.json().catch(() => ({}));
         if (!runsRes.ok) throw new Error(runsData.message || runsData.error || `HTTP ${runsRes.status}`);
-        state.runs = Array.isArray(runsData.runs) ? runsData.runs : [];
+        state.runs = Array.isArray(runsData.runs) ? [...runsData.runs].sort((a, b) => {
+          const rank = (r) => (r.status === "done" && r.finalVideoUrl ? 0 : (Array.isArray(getRunNode(r, "keyframes")?.thumbs) && getRunNode(r, "keyframes").thumbs.length ? 1 : (runHasRealFrames(r) ? 2 : 3)));
+          return (rank(a) - rank(b)) || (Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+        }) : [];
         if (state.runs.length && !state.runs.some((r) => r.id === state.activeRunId)) {
           state.activeRunId = state.runs[0].id;
         }
@@ -462,17 +465,28 @@
             origCell.append(make("code", "vc-scene-ocr", `Chữ trên video gốc: "${sc.onScreenText}"`));
           }
 
-          // Col 3: Planned 1-to-1 S0 clone frame (plus generated thumb when ready)
+          // Col 3: Planned / Generated 1-to-1 S0 clone frame side-by-side at equal scale
           const cloneCell = make("div", "vc-scene-clone");
-          cloneCell.append(make("strong", "vc-scene-col-lbl is-clone", `Khung Clone 1-1 S0 (${cloneThumbs[i] ? "Đã tạo" : "Chờ duyệt Node 05"}):`));
-          cloneCell.append(make("p", "", sc.cloneAction || "Chờ Agent lên khung S0 tương đồng"));
+          cloneCell.append(make("strong", "vc-scene-col-lbl is-clone", `Khung Clone 1-1 (${cloneThumbs[i] ? "✅ Khớp Pose & S0" : "Chờ duyệt Node 05"}):`));
+          const cloneBody = make("div", "vc-scene-clone-body");
           if (cloneThumbs[i]) {
             const cim = new Image();
             cim.className = "vc-scene-clone-img";
             cim.src = cloneThumbs[i];
-            cim.alt = `Khung Clone S0 #${sc.idx}`;
-            cloneCell.append(cim);
+            cim.alt = `Khung Clone 1-1 #${sc.idx}`;
+            cim.loading = "lazy";
+            cloneBody.append(cim);
           }
+          const cloneTxtWrap = make("div", "vc-scene-clone-txt");
+          cloneTxtWrap.append(make("p", "", sc.cloneAction || "Chờ Agent lên khung S0 tương đồng 1-1"));
+          const dnaTags = [sc.cameraAngle, sc.poseLock, sc.ergonomicGrip].filter(Boolean);
+          if (dnaTags.length) {
+            const tagRow = make("div", "vc-scene-dna-tags");
+            dnaTags.forEach((t) => tagRow.append(make("span", "bp-tag", t)));
+            cloneTxtWrap.append(tagRow);
+          }
+          cloneBody.append(cloneTxtWrap);
+          cloneCell.append(cloneBody);
 
           row.append(thumbCell, origCell, cloneCell);
           tableWrap.append(row);
@@ -591,16 +605,20 @@
         const realThumbs = Array.isArray(node.thumbs) ? node.thumbs.filter(Boolean).slice(0, 5) : [];
         const n3 = getRunNode(run, "analyze");
         const realScenes = Array.isArray(n3?.scenes) ? n3.scenes : [];
-        const strip = make("div", "vc-strip-5");
+        const strip = make("div", `vc-strip-5${realThumbs.length ? " vc-strip-clickable" : ""}`);
+        if (realThumbs.length) {
+          strip.title = "Bấm để đối chiếu 5/5 Khung Gốc ↔ Khung Clone 1-1 phóng to";
+          strip.addEventListener("click", () => openCompareModal(run));
+        }
         for (let i = 0; i < 5; i += 1) {
-          const cell = make("div", `vc-strip-cell${realThumbs[i] ? "" : " is-slot-pending"}`);
+          const cell = make("div", `vc-strip-cell${realThumbs[i] ? " is-real" : " is-slot-pending"}`);
           if (realThumbs[i]) {
             const im = new Image();
             im.src = realThumbs[i];
             im.alt = `Clone #${i + 1}`;
             im.loading = "lazy";
             cell.append(im);
-            cell.append(make("span", "vc-strip-num", String(i + 1)));
+            cell.append(make("span", "vc-strip-num", `#${i + 1}`));
           } else {
             const sc = realScenes[i];
             cell.append(make("span", "vc-slot-mark", sc?.sampleT != null ? `#${i + 1}\n${Number(sc.sampleT).toFixed(0)}s` : `#${i + 1}`));
@@ -608,7 +626,12 @@
           strip.append(cell);
         }
         body.append(strip, make("small", "vc-node-sub", `${node.metric || "0/5"} · ${node.summary || ""}`));
-        if (node.key === "keyframes" && !realThumbs.length && runHasRealFrames(run)) {
+        if (node.key === "keyframes" && realThumbs.length > 0) {
+          const cmpStripBtn = make("button", "bp-btn-outline bp-btn-xs vc-node-cta", "⚖️ So Sánh 5/5 Khung Gốc ↔ Clone");
+          cmpStripBtn.type = "button";
+          cmpStripBtn.addEventListener("click", () => openCompareModal(run));
+          body.append(cmpStripBtn);
+        } else if (node.key === "keyframes" && !realThumbs.length && runHasRealFrames(run)) {
           const genBtn = make("button", "bp-btn-primary bp-btn-xs vc-node-cta", "🎨 Duyệt & Tạo 5 Khung S0");
           genBtn.type = "button";
           genBtn.disabled = state.busy;
@@ -787,10 +810,17 @@
             r.finalVideoUrl ? "Xong 1-1" : hasReal ? "Khung thật" : "Chờ bóc"
           );
           topLine.append(make("small", "vc-run-batch", r.batchLabel), badge);
+          const n5Run = getRunNode(r, "keyframes");
+          const kfDoneCount = Array.isArray(n5Run?.thumbs) ? n5Run.thumbs.filter(Boolean).length : 0;
+          const runSubText = r.finalVideoUrl
+            ? (r.progressLabel || "✅ 8/8 node · Đủ 5 khung + 5 clip + MP4 1-1")
+            : kfDoneCount > 0
+              ? `✅ ${kfDoneCount}/5 khung Clone 1-1 · Đang dựng Node 06–08`
+              : (hasReal ? "5 khung FFmpeg thật · Chờ Node 05" : "Chờ Agent bóc khung FFmpeg");
           meta.append(
             topLine,
             make("strong", "vc-run-name", r.sourceTitle),
-            make("span", "vc-run-sub", hasReal ? "5 khung FFmpeg thật · Chờ Node 05" : "Chờ Agent bóc khung FFmpeg")
+            make("span", "vc-run-sub", runSubText)
           );
           item.append(thumb, meta);
           item.addEventListener("click", () => {

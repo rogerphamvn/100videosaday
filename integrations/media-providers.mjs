@@ -293,12 +293,17 @@ function filterMiniMaxAspectRatios(urls) {
   });
   return valid.length ? valid : urls;
 }
-function compileCompactPrompt(promptPair, sources = [], maxChars = 1450) {
+function compileCompactPrompt(promptPair, sources = [], maxChars = 1850) {
   const m = promptPair.megaPrompt, n = promptPair.negativePrompt, c = m.creative;
   const parts = [];
   if (Array.isArray(sources) && sources.length) {
-    const ordered = [...sources].sort((a, b) => (Number(a.source_slot) || 0) - (Number(b.source_slot) || 0));
-    parts.push(`REFS: ${ordered.map((s, i) => `<Picture ${i + 1}>(${s.kind === 'packaging' ? 'BOX' : 'PRODUCT'})`).join(', ')}.`);
+    const labelOf = (s) => {
+      if (s?.refRole === 'pose_reference') return 'ORIGINAL_POSE_COMPOSITION_REF_COPY_1TO1';
+      if (s?.refRole === 'character_reference') return 'HERO_CHARACTER_OUTFIT_ROOM_LOCK';
+      if (s?.refRole === 'approved_first_frame') return 'APPROVED_FRAME_0';
+      return s?.kind === 'packaging' ? 'S0_BOX' : 'S0_PRODUCT';
+    };
+    parts.push(`REFS: ${sources.map((s, i) => `<Picture ${i + 1}>(${labelOf(s)})`).join(', ')}.`);
   }
   if (m.mediaType === 'image') {
     if (c.scene) parts.push(c.scene);
@@ -332,10 +337,7 @@ export function compileMediaInput(promptPair,selection,sources){
     productLock: m.productLock,
     referenceSlotMeta: m.productLock?.referenceSlotMeta || []
   });
-  const approvedFirst = sources.filter((s) => s?.fromApprovedJob === true);
-  const orderedSources = approvedFirst.length
-    ? [...approvedFirst, ...physics.ordered.filter((s) => s?.fromApprovedJob !== true)]
-    : physics.ordered;
+  const orderedSources = physics.ordered;
   const sourceUrls=orderedSources.map(x=>x.data_url);
   if(orderedSources.some(x=>typeof x.data_url!=='string'||!(/^data:image\/(?:jpeg|png|webp);base64,/u.test(x.data_url)||(x.fromApprovedJob===true&&/^https:\/\//u.test(x.data_url)))))throw new MediaProviderError('media_product_reference_invalid','A trusted product source is invalid.',409);
   const adapter=adapterFor(selection.provider,selection.mediaType,selection.modelId);
@@ -349,7 +351,7 @@ export function compileMediaInput(promptPair,selection,sources){
   }
   const isMiniMaxImage = /minimax-h3(?:\/image-edit|-image)/i.test(selection.modelId);
   const isMiniMaxVideo = /minimax-(?:h3|hailuo)/i.test(selection.modelId) && selection.mediaType === 'video';
-  const input={prompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1450):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):compileCanonicalPrompt(promptPair,orderedSources,physics)};
+  const input={prompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1850):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):compileCanonicalPrompt(promptPair,orderedSources,physics)};
   if(selection.mediaType==='image'){
     if(selection.provider==='openrouter'){
       input.input_references=sourceUrls.map(url=>({type:'image_url',image_url:{url}}));

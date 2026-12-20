@@ -10,7 +10,7 @@ import {
 } from '../integrations/media-providers.mjs';
 
 const JSON_HEADERS={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store, max-age=0'};
-const MAX_BODY=262_144, QUOTE_TTL=600, DEFAULT_PROJECT_USD_CAP=2, OWNER_PROJECT_USD_CAP=5, MAX_PROXY_BYTES=134_217_728, INLINE_CHUNK_CHARS=900_000;
+const MAX_BODY=262_144, MAX_MCP_MEDIA_BODY=2_097_152, QUOTE_TTL=600, DEFAULT_PROJECT_USD_CAP=2, OWNER_PROJECT_USD_CAP=15, MAX_PROXY_BYTES=134_217_728, INLINE_CHUNK_CHARS=900_000;
 const encoder=new TextEncoder();
 export class MediaRuntimeError extends Error{constructor(code,message,status=400,details){super(message);this.name='MediaRuntimeError';this.code=code;this.status=status;this.details=details;}}
 const json=(payload,status=200)=>new Response(JSON.stringify(payload),{status,headers:JSON_HEADERS});
@@ -299,37 +299,77 @@ async function mcpSubmitMedia(input, env) {
   if (requestedSlots && requestedSlots.length) {
     refRows = requestedSlots.map((slot) => fullSnapshot.rows.find((r) => Number(r.source_slot) === slot)).filter(Boolean);
   }
+  // Helper: resolve completed image asset URL / data URL from a same-project media_runtime_jobs ID
+  async function loadApprovedImageUrl(jobIdStr, fieldName) {
+    const jid = requiredId(jobIdStr, fieldName);
+    const jRow = await env.AUTH_DB.prepare('SELECT * FROM media_runtime_jobs WHERE id=? AND project_id=?').bind(jid, projectId).first();
+    if (!jRow || jRow.media_type !== 'image' || jRow.status !== 'complete') {
+      throw new MediaRuntimeError(`${fieldName}_invalid`, `${fieldName} must reference a completed image job in this project.`, 409, { [fieldName]: jid });
+    }
+    const jResult = parse(jRow.result_json, {}) || {};
+    let jUrl = '';
+    if (jResult.urls?.[0]) {
+      jUrl = validateProviderAssetUrl(jRow.provider, jResult.urls[0]).toString();
+    } else if (jResult.inline?.[0]) {
+      const item = jResult.inline[0];
+      let b64 = item.base64 || '';
+      if (item.chunked) {
+        const chunks = await rows(env.AUTH_DB.prepare('SELECT base64_chunk FROM media_result_chunks WHERE job_id=? AND asset_index=0 ORDER BY chunk_index').bind(jRow.id));
+        b64 = chunks.map((c) => c.base64_chunk).join('');
+      }
+      if (b64) jUrl = `data:${item.mediaType || 'image/png'};base64,${b64}`;
+    }
+    if (!jUrl) {
+      throw new MediaRuntimeError(`${fieldName}_asset_missing`, `Approved image bytes for ${fieldName} are unavailable.`, 409, { [fieldName]: jid });
+    }
+    return { row: jRow, url: jUrl };
+  }
+
+  // Optional 1:1 Clone Pose/Composition Reference (original extracted video frame) & Hero Character Identity Lock (from Shot #1)
+  const clonePinnedRefs = [];
+  const rawPoseRef = String(input.poseReferenceDataUrl || input.pose_reference_data_url || '').trim();
+  if (mediaType === 'image' && rawPoseRef) {
+    if (!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/u.test(rawPoseRef) || rawPoseRef.length > 1_800_000) {
+      throw new MediaRuntimeError('pose_reference_invalid', 'pose_reference_data_url must be a valid base64 jpeg/png/webp data URL under 1.8 MB.', 400);
+    }
+    clonePinnedRefs.push({
+      id: `pose_${(await hash(rawPoseRef.slice(0, 4096))).slice(0, 12)}`,
+      kind: 'product',
+      source_slot: -2,
+      refRole: 'pose_reference',
+      filename: 'original_extracted_frame_pose_ref.jpg',
+      content_hash: `pose:${(await hash(rawPoseRef.slice(0, 4096))).slice(0, 16)}`,
+      data_url: rawPoseRef,
+      fromApprovedJob: true
+    });
+  }
+  const rawCharRefId = String(input.characterRefJobId || input.character_ref_job_id || '').trim();
+  if (mediaType === 'image' && rawCharRefId) {
+    const charLoaded = await loadApprovedImageUrl(rawCharRefId, 'characterRefJobId');
+    clonePinnedRefs.push({
+      id: `char_${charLoaded.row.id}`,
+      kind: 'product',
+      source_slot: -1,
+      refRole: 'character_reference',
+      filename: `hero_character_lock_${charLoaded.row.id}.png`,
+      content_hash: `char:${charLoaded.row.id}`,
+      data_url: charLoaded.url,
+      fromApprovedJob: true
+    });
+  }
+
   // Optional Frame-0 First-Frame I2V lock from an approved completed image job of this same project (e.g. Node 05 -> Node 06)
   const rawFirstFrameId = String(input.firstFrameJobId || input.first_frame_job_id || '').trim();
   if (mediaType === 'video' && rawFirstFrameId) {
-    const ffId = requiredId(rawFirstFrameId, 'firstFrameJobId');
-    const ffRow = await env.AUTH_DB.prepare('SELECT * FROM media_runtime_jobs WHERE id=? AND project_id=?').bind(ffId, projectId).first();
-    if (!ffRow || ffRow.media_type !== 'image' || ffRow.status !== 'complete') {
-      throw new MediaRuntimeError('first_frame_job_invalid', 'firstFrameJobId must reference a completed image job in this project.', 409, { firstFrameJobId: ffId });
-    }
-    const ffResult = parse(ffRow.result_json, {}) || {};
-    let ffUrl = '';
-    if (ffResult.urls?.[0]) {
-      ffUrl = validateProviderAssetUrl(ffRow.provider, ffResult.urls[0]).toString();
-    } else if (ffResult.inline?.[0]) {
-      const item = ffResult.inline[0];
-      let b64 = item.base64 || '';
-      if (item.chunked) {
-        const chunks = await rows(env.AUTH_DB.prepare('SELECT base64_chunk FROM media_result_chunks WHERE job_id=? AND asset_index=0 ORDER BY chunk_index').bind(ffRow.id));
-        b64 = chunks.map((c) => c.base64_chunk).join('');
-      }
-      if (b64) ffUrl = `data:${item.mediaType || 'image/png'};base64,${b64}`;
-    }
-    if (!ffUrl) {
-      throw new MediaRuntimeError('first_frame_asset_missing', 'Approved keyframe image bytes are unavailable.', 409, { firstFrameJobId: ffId });
-    }
+    const ffLoaded = await loadApprovedImageUrl(rawFirstFrameId, 'firstFrameJobId');
     const firstFrameSource = {
-      id: `ff_${ffRow.id}`,
+      id: `ff_${ffLoaded.row.id}`,
       kind: 'product',
       source_slot: 0,
-      filename: `approved_keyframe_${ffRow.id}.png`,
-      content_hash: `job:${ffRow.id}`,
-      data_url: ffUrl,
+      refRole: 'approved_first_frame',
+      filename: `approved_keyframe_${ffLoaded.row.id}.png`,
+      content_hash: `job:${ffLoaded.row.id}`,
+      data_url: ffLoaded.url,
       fromApprovedJob: true
     };
     const firstFrameOnly = input.firstFrameOnly === true || input.first_frame_only === true;
@@ -339,6 +379,12 @@ async function mcpSubmitMedia(input, env) {
       .filter((r) => r.kind === 'packaging' && !excludedSlots.has(Number(r.source_slot)))
       .sort((a, b) => Number(b.source_slot) - Number(a.source_slot));
     if (pkgRows[0]) refRows.push(pkgRows[0]);
+  }
+  if (clonePinnedRefs.length) {
+    if (!refRows.some((r) => r.kind === 'product')) {
+      throw new MediaRuntimeError('product_source_required', 'At least one real S0 product photo is still required alongside pose/character references.', 409);
+    }
+    refRows = [...clonePinnedRefs, ...refRows];
   }
   const snapshot = { ...fullSnapshot, rows: refRows };
   if (!snapshot.rows.some((r) => r.kind === 'product')) {
@@ -538,7 +584,7 @@ export async function handleMcpMedia(request, env) {
       });
     }
     if (path === '/api/integrations/mcp/media/submit' && request.method === 'POST') {
-      return await mcpSubmitMedia(await boundedJson(request), env);
+      return await mcpSubmitMedia(await boundedJson(request, MAX_MCP_MEDIA_BODY), env);
     }
     const poll = path.match(/^\/api\/integrations\/mcp\/media\/([A-Za-z0-9._:-]+)\/poll$/u);
     if (poll && request.method === 'POST') return await pollJob(env, poll[1]);
