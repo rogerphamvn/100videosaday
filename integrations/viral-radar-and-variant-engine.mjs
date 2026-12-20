@@ -39,7 +39,15 @@ export const VIDEO_MODEL_RATES_USD_PER_SEC = Object.freeze({
   'minimax-h3/reference-to-video': 0.065
 });
 
-export const KEYFRAME_UNIT_USD = 0.02;
+export const IMAGE_MODEL_RATES_USD = Object.freeze({
+  'gpt-image-2.6-flare': 0.035,
+  'gpt-image-2.5-flare': 0.034,
+  'nano-banana-3': 0.02,
+  'minimax-h3/image-edit': 0.009
+});
+
+export const DEFAULT_IMAGE_MODEL_ID = 'gpt-image-2.6-flare';
+export const KEYFRAME_UNIT_USD = 0.035;
 
 export const ORCHESTRATION_MODES = Object.freeze({
   mcp_neo_high: Object.freeze({
@@ -60,7 +68,7 @@ export const ORCHESTRATION_MODES = Object.freeze({
     }),
     executors: Object.freeze([
       { role: 'Research & Reverse-Engineer Agent', model: 'Hydrogen / Flash (MCP)' },
-      { role: 'Visual & Keyframe Designer', model: 'Hydrogen / Flash + Nano Banana 3 / GPT Image' },
+      { role: 'Visual & Keyframe Designer', model: 'Hydrogen / Flash + GPT Image 2.6 Flare (APIMart)' },
       { role: 'Motion & Post-Edit Agent', model: 'HyperFrames + Muse Video 2.0 Ext + VieNeu-TTS' }
     ]),
     targetAgent: 'antigravity-neo-high-cd'
@@ -84,7 +92,7 @@ export const ORCHESTRATION_MODES = Object.freeze({
     executors: Object.freeze([
       { role: 'Cloud Research Sub-Agent', model: 'Gemini 3.8 Flash + OpenRouter Web Search' },
       { role: 'Cloud Prompt & Copy Sub-Agent', model: 'Gemini 3.8 Flash' },
-      { role: 'Cloud Media Worker', model: 'APIMart Muse Video 2.0 Ext / Omni Flash + KIE Nano Banana 3' }
+      { role: 'Cloud Media Worker', model: 'APIMart GPT Image 2.6 Flare + Muse Video 2.0 Ext' }
     ]),
     targetAgent: 'cloud-opus-5.5-cd'
   })
@@ -179,6 +187,21 @@ export const DEFAULT_OPUS_TASTE_RULES = Object.freeze([
     status: 'approved',
     approved_by: 'abu_neo_high_owner_verified',
     eval_notes: 'Aligned with repository product & evidence boundaries.'
+  }),
+  Object.freeze({
+    id: 'taste_v2_zero_packaging_occlusion',
+    version: 2,
+    scope: 'global',
+    source_advisor: 'claude-opus-5.5',
+    rule_title: 'Strict Zero Packaging & Hero Product Text Occlusion',
+    rule_body: Object.freeze({
+      zero_occlusion: 'NEVER place floating spec cards, price badges, pills, or karaoke lines over ANY pixel of the hero product head/handle, brand logo, or retail packaging box.',
+      negative_space_framing: 'When generating packshot/outro keyframes (prefer apimart:gpt-image-2.6-flare), frame product + packaging inside lower/middle 60% (y=33%..92%) leaving clean top 28-30% unobstructed background wall for slim editorial spec/price header.',
+      instant_price_legibility: 'Show final price immediately (no blank initial odometer frame) and verify end-card contact_sheet at -4.5s, -2.5s, and -0.5s before shipping.'
+    }),
+    status: 'approved',
+    approved_by: 'abu_neo_high_owner_verified',
+    eval_notes: 'Owner feedback on C10 end-card (2026-12-20): floating spec card covered brush head & Sương Mềm retail box crown.'
   })
 ]);
 
@@ -537,13 +560,16 @@ export const VARIATION_AXES = Object.freeze([
   })
 ]);
 
-export function estimateVariantCostUsd(videoModelId = 'muse-video-2-ext', durationS = 20, keyframeCount = 4) {
+export function estimateVariantCostUsd(videoModelId = 'muse-video-2-ext', durationS = 20, keyframeCount = 4, imageModelId = DEFAULT_IMAGE_MODEL_ID) {
   const rate = VIDEO_MODEL_RATES_USD_PER_SEC[videoModelId] ?? VIDEO_MODEL_RATES_USD_PER_SEC['muse-video-2-ext'];
+  const imgRate = IMAGE_MODEL_RATES_USD[imageModelId] ?? KEYFRAME_UNIT_USD;
   const dur = Math.max(5, Math.min(60, Number(durationS) || 20));
   const kf = Math.max(1, Math.min(8, Number(keyframeCount) || 4));
   const videoUsd = dur * rate;
-  const keyframeUsd = kf * KEYFRAME_UNIT_USD;
+  const keyframeUsd = kf * imgRate;
   return {
+    imageModelId,
+    imageUnitUsd: imgRate,
     videoModelId,
     ratePerSec: rate,
     durationS: dur,

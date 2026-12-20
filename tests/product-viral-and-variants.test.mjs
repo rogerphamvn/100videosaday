@@ -268,12 +268,19 @@ test('validateTasteRuleApproval blocks self-approval and requires independent ap
   assert.equal(validateTasteRuleApproval({ sourceAdvisor: 'claude-opus-5.5', approvedBy: 'owner_roger' }).ok, true);
 });
 
-test('buildWinnerVariantBlueprints produces 4 distinct variants locking ergonomics and $0.012/s muse pricing', () => {
+test('buildWinnerVariantBlueprints produces 4 distinct variants locking ergonomics, GPT 2.6 + Muse 2.0 Ext pricing & Taste v2 zero-packaging-occlusion', () => {
   const cost = estimateVariantCostUsd('muse-video-2-ext', 20, 4);
+  assert.equal(cost.imageModelId, 'gpt-image-2.6-flare');
+  assert.equal(cost.imageUnitUsd, 0.035);
   assert.equal(cost.ratePerSec, 0.012);
   assert.equal(cost.videoUsd, 0.24);
-  assert.equal(cost.keyframeUsd, 0.08);
-  assert.equal(cost.totalUsd, 0.32);
+  assert.equal(cost.keyframeUsd, 0.14);
+  assert.equal(cost.totalUsd, 0.38);
+
+  const v2Rule = DEFAULT_OPUS_TASTE_RULES.find((r) => r.id === 'taste_v2_zero_packaging_occlusion');
+  assert.ok(v2Rule, 'Expected taste_v2_zero_packaging_occlusion rule in DEFAULT_OPUS_TASTE_RULES');
+  assert.equal(v2Rule.version, 2);
+  assert.notEqual(v2Rule.approved_by, v2Rule.source_advisor);
 
   const variants = buildWinnerVariantBlueprints({
     parentRun: { id: 'clone_win_1', productName: 'Phễu Gốm V60', sourceDurationS: 25 },
