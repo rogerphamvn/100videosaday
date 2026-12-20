@@ -26,56 +26,149 @@ export const MONID_PLATFORM_SPECS = Object.freeze({
   tiktok_vn: Object.freeze({
     id: 'tiktok_vn',
     label: 'TikTok',
-    discoverQuery: 'tiktok search videos by keyword hashtag engagement views likes',
+    discoverQuery: 'tiktok search videos by keyword engagement views likes',
     preferredEndpoints: [
-      { provider: 'litescrape', endpoint: '/tiktok/search-hashtag', inputBuilder: (kw) => ({ hashtag: kw.replace(/^#+/u, '').replace(/\s+/gu, ''), count: 20 }) },
-      { provider: 'tikhub', endpoint: '/api/v1/tiktok/app/v3/fetch_general_search_result', inputBuilder: (kw) => ({ keyword: kw, count: 20, sort_type: '1', publish_time: '90' }) },
-      { provider: 'scrapecreators', endpoint: '/v1/tiktok/search/keyword', inputBuilder: (kw) => ({ query: kw, region: 'VN', sort_by: 'most-liked', date_posted: 'last-90-days' }) }
+      {
+        provider: 'sft',
+        endpoint: '/free/tiktok/search',
+        inputBuilder: (kw, { maxAgeDays = 90 } = {}) => ({
+          body: {
+            query: kw,
+            limit: 20,
+            sortBy: 'most-liked',
+            postedWithin: maxAgeDays <= 7 ? 'this-week' : maxAgeDays <= 35 ? 'this-month' : maxAgeDays <= 95 ? 'last-3-months' : 'last-6-months'
+          }
+        })
+      },
+      {
+        provider: 'tikhub',
+        endpoint: '/api/v1/tiktok/app/v3/fetch_general_search_result',
+        inputBuilder: (kw) => ({
+          queryParams: { keyword: kw, count: 20, sort_type: 1, publish_time: 90 }
+        })
+      },
+      {
+        provider: 'scrapecreators',
+        endpoint: '/tiktok/search-keyword',
+        inputBuilder: (kw, { maxAgeDays = 90 } = {}) => ({
+          queryParams: {
+            query: kw,
+            sort_by: 'most-liked',
+            date_posted: maxAgeDays <= 35 ? 'this-month' : maxAgeDays <= 95 ? 'last-3-months' : 'last-6-months'
+          }
+        })
+      }
     ]
   }),
   douyin: Object.freeze({
     id: 'douyin',
     label: 'Douyin',
-    discoverQuery: 'douyin search videos keyword likes views engagement',
+    discoverQuery: 'douyin search videos keyword likes views',
     preferredEndpoints: [
-      { provider: 'everyinfra', endpoint: '/douyin/search', inputBuilder: (kw) => ({ keyword: kw, count: 20, sort_type: 1, publish_time: 90 }) },
-      { provider: 'tikhub', endpoint: '/api/v1/douyin/app/v3/fetch_video_search_result', inputBuilder: (kw) => ({ keyword: kw, count: 20, sort_type: '1', publish_time: '90' }) }
+      {
+        provider: 'everyinfra',
+        endpoint: '/douyin/search',
+        inputBuilder: (kw, { maxAgeDays = 90 } = {}) => ({
+          body: {
+            keyword: kw,
+            sort: 'most_liked',
+            publish_time: maxAgeDays <= 7 ? 'one_week' : 'half_year',
+            limit: 20
+          }
+        })
+      },
+      {
+        provider: 'tikhub',
+        endpoint: '/api/v1/douyin/search/fetch_general_search_v2',
+        inputBuilder: (kw, { maxAgeDays = 90 } = {}) => ({
+          body: {
+            keyword: kw,
+            sort_type: '1',
+            content_type: '1',
+            publish_time: maxAgeDays <= 7 ? '7' : '180'
+          }
+        })
+      }
     ]
   }),
   instagram_reels: Object.freeze({
     id: 'instagram_reels',
     label: 'Instagram Reels',
-    discoverQuery: 'instagram search popular reels posts hashtag views likes',
+    discoverQuery: 'instagram search reels keyword posts',
     preferredEndpoints: [
-      { provider: 'litescrape', endpoint: '/instagram/search-popular', inputBuilder: (kw) => ({ query: kw, count: 20 }) },
-      { provider: 'scrapecreators', endpoint: '/v2/instagram/reels/search', inputBuilder: (kw) => ({ query: kw }) }
+      {
+        provider: 'litescrape',
+        endpoint: '/instagram/search-popular',
+        inputBuilder: (kw) => ({ queryParams: { query: kw } })
+      },
+      {
+        provider: 'scrapecreators',
+        endpoint: '/instagram/search-reels',
+        inputBuilder: (kw, { maxAgeDays = 90 } = {}) => ({
+          queryParams: {
+            query: kw,
+            date_posted: maxAgeDays <= 35 ? 'last-month' : 'last-year'
+          }
+        })
+      }
     ]
   }),
   facebook_reels: Object.freeze({
     id: 'facebook_reels',
     label: 'Facebook Reels',
-    discoverQuery: 'facebook search reels posts videos likes views',
+    discoverQuery: 'facebook search videos keyword posts',
     preferredEndpoints: [
-      { provider: 'everyinfra', endpoint: '/facebook/search', inputBuilder: (kw) => ({ query: kw, type: 'videos', count: 15 }) },
-      { provider: 'scrapecreators', endpoint: '/v1/facebook/search', inputBuilder: (kw) => ({ query: kw }) }
+      {
+        provider: 'scrapecreators',
+        endpoint: '/facebook/search-videos',
+        inputBuilder: (kw) => ({ queryParams: { query: kw } })
+      },
+      {
+        provider: 'everyinfra',
+        endpoint: '/facebook/search',
+        inputBuilder: (kw) => ({ body: { keyword: kw } })
+      }
     ]
   }),
   youtube_shorts: Object.freeze({
     id: 'youtube_shorts',
     label: 'YouTube Shorts',
-    discoverQuery: 'youtube search shorts videos views likes published date',
+    discoverQuery: 'youtube search shorts videos views likes',
     preferredEndpoints: [
-      { provider: 'simple-free-tools', endpoint: '/free/youtube/search', inputBuilder: (kw) => ({ query: `${kw} #shorts`, maxResults: 20 }) },
-      { provider: 'scrapecreators', endpoint: '/v1/youtube/search', inputBuilder: (kw) => ({ query: `${kw} shorts` }) }
+      {
+        provider: 'litescrape',
+        endpoint: '/youtube/search',
+        inputBuilder: (kw, { maxAgeDays = 90 } = {}) => ({
+          queryParams: {
+            q: kw,
+            type: 'shorts',
+            upload_date: maxAgeDays <= 35 ? 'this_month' : 'this_year',
+            sort_by: 'popularity'
+          }
+        })
+      },
+      {
+        provider: 'sft',
+        endpoint: '/free/youtube/search',
+        inputBuilder: (kw) => ({ body: { query: `${kw} shorts`, limit: 10 } })
+      }
     ]
   }),
   threads: Object.freeze({
     id: 'threads',
     label: 'Threads',
-    discoverQuery: 'threads topic posts search trending likes replies',
+    discoverQuery: 'threads search posts keyword topic',
     preferredEndpoints: [
-      { provider: 'everyinfra', endpoint: '/threads/topic_posts', inputBuilder: (kw) => ({ topic: kw, count: 20 }) },
-      { provider: 'everyinfra', endpoint: '/threads/trending', inputBuilder: () => ({ count: 20 }) }
+      {
+        provider: 'scrapecreators',
+        endpoint: '/threads/search',
+        inputBuilder: (kw) => ({ queryParams: { query: kw } })
+      },
+      {
+        provider: 'everyinfra',
+        endpoint: '/threads/topic_posts',
+        inputBuilder: (kw) => ({ body: { topic: kw.replace(/\s+/gu, ''), sort: 'top' } })
+      }
     ]
   })
 });
@@ -243,7 +336,7 @@ export function extractRawItemsFromMonidOutput(output) {
     if (!cur || typeof cur !== 'object' || seen.has(cur)) continue;
     seen.add(cur);
 
-    for (const key of ['items', 'videos', 'aweme_list', 'posts', 'reels', 'results', 'threads', 'list', 'data', 'edges', 'nodes', 'search_list', 'entries']) {
+    for (const key of ['items', 'videos', 'video_results', 'shorts', 'shorts_results', 'aweme_list', 'posts', 'reels', 'results', 'threads', 'list', 'data', 'edges', 'nodes', 'search_list', 'entries']) {
       const val = cur[key];
       if (Array.isArray(val) && val.length && typeof val[0] === 'object') {
         for (const item of val) {
@@ -435,23 +528,38 @@ export async function monidRunAndPoll(apiKey, { provider, endpoint, input = {} }
   return { ok: true, status: 200, runId, costUsd, output };
 }
 
-function buildGenericDiscoverInput(schemaProps = {}, keyword = '') {
-  const input = {};
+function buildFieldBag(schemaProps = {}, keyword = '') {
+  const bag = {};
   const keys = Object.keys(schemaProps || {});
   const kwKeys = ['keyword', 'query', 'q', 'search', 'topic', 'hashtag', 'searchTerms', 'keywords'];
-  const matchedKey = kwKeys.find((k) => keys.includes(k)) || keys[0];
-  if (matchedKey) {
-    const propType = schemaProps[matchedKey]?.type;
-    if (propType === 'array') input[matchedKey] = [keyword];
-    else input[matchedKey] = matchedKey === 'hashtag' ? keyword.replace(/^#+/u, '').replace(/\s+/gu, '') : keyword;
-  } else {
-    input.query = keyword;
-    input.keyword = keyword;
-  }
+  const matchedKey = kwKeys.find((k) => keys.includes(k));
+  if (!matchedKey) return null;
+  const propType = schemaProps[matchedKey]?.type;
+  if (propType === 'array') bag[matchedKey] = [keyword];
+  else bag[matchedKey] = matchedKey === 'hashtag' || matchedKey === 'topic' ? keyword.replace(/^#+/u, '').replace(/\s+/gu, '') : keyword;
   for (const lk of ['limit', 'count', 'maxItems', 'maxResults']) {
-    if (keys.includes(lk)) input[lk] = 20;
+    if (keys.includes(lk)) bag[lk] = 10;
   }
-  return input;
+  return bag;
+}
+
+function buildGenericDiscoverInput(inspectData = {}, keyword = '') {
+  const inp = inspectData?.input || {};
+  const qpProps = inp?.queryParams?.properties;
+  const bodyProps = inp?.body?.properties;
+  const out = {};
+  if (qpProps && typeof qpProps === 'object') {
+    const qp = buildFieldBag(qpProps, keyword);
+    if (qp) out.queryParams = qp;
+  }
+  if (bodyProps && typeof bodyProps === 'object') {
+    const bd = buildFieldBag(bodyProps, keyword);
+    if (bd) out.body = bd;
+  }
+  if (out.queryParams || out.body) return out;
+  const flatProps = inspectData?.inputSchema?.properties || inp?.properties || {};
+  const flat = buildFieldBag(flatProps, keyword);
+  return flat || null;
 }
 
 /**
@@ -504,13 +612,13 @@ export async function crawlMultiPlatformViaMonid({
     let platCost = 0;
     const errors = [];
 
-    // 1. Try curated low-cost / free Monid endpoints first
+    // 1. Try curated low-cost / free Monid endpoints first (verified live queryParams/body schemas)
     for (const candidate of spec.preferredEndpoints) {
       if (spentUsd >= budgetCap) break;
       const run = await monidRunAndPoll(key, {
         provider: candidate.provider,
         endpoint: candidate.endpoint,
-        input: candidate.inputBuilder(kw)
+        input: candidate.inputBuilder(kw, { maxAgeDays })
       }, { fetchImpl, pollDelayMs });
       platCost += run.costUsd || 0;
       spentUsd += run.costUsd || 0;
@@ -529,12 +637,14 @@ export async function crawlMultiPlatformViaMonid({
       }
     }
 
-    // 2. Dynamic /v1/discover failover if curated endpoints returned empty/degraded
+    // 2. Dynamic /v1/discover failover if curated endpoints returned empty/degraded (keyword-targeted endpoints ONLY)
     if (!rawClips.length && spentUsd < budgetCap) {
       const disc = await monidDiscover(key, spec.discoverQuery, { limit: 4, fetchImpl });
       if (disc.ok && disc.endpoints.length) {
         const affordable = disc.endpoints
           .filter((ep) => {
+            const epPath = String(ep?.endpoint || ep?.path || '');
+            if (/trending/i.test(epPath)) return false; // Never pull off-topic global trending feeds
             const pVal = Number(ep?.price?.amount?.value ?? ep?.priceValue ?? 0);
             return !Number.isFinite(pVal) || pVal <= 0.02;
           })
@@ -545,8 +655,8 @@ export async function crawlMultiPlatformViaMonid({
           const epPath = ep.endpoint || ep.path;
           if (!prov || !epPath) continue;
           const ins = await monidFetchJson('/v1/inspect', key, { method: 'POST', body: { provider: prov, endpoint: epPath }, fetchImpl });
-          const schemaProps = ins.data?.inputSchema?.properties || ins.data?.input?.properties || {};
-          const dynInput = buildGenericDiscoverInput(schemaProps, kw);
+          const dynInput = buildGenericDiscoverInput(ins.data || {}, kw);
+          if (!dynInput) continue;
           const run = await monidRunAndPoll(key, { provider: prov, endpoint: epPath, input: dynInput }, { fetchImpl, pollDelayMs });
           platCost += run.costUsd || 0;
           spentUsd += run.costUsd || 0;
