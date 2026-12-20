@@ -4898,6 +4898,397 @@ html[data-theme="daylight"] .vc-stage {
   .vc-compare-grid, .vc-compare-scene-row, .bp-exp-grid { grid-template-columns: 1fr; }
 }
 
+/* ---------- v0.46.0: Studio IA 1-2-3 Switch + SKU Drill Bar + CD BGM/FX Console + Deep Chain Cards ---------- */
+.sv-live-switch {
+  background: var(--c-panel-2) !important;
+  border-color: var(--c-line-strong) !important;
+}
+.sv-live-switch button {
+  color: var(--c-txt-2) !important;
+}
+.sv-live-switch button:hover {
+  color: var(--c-txt) !important;
+  background: color-mix(in srgb, var(--c-elev) 75%, transparent) !important;
+}
+.sv-live-switch button.is-active {
+  background: var(--c-lime) !important;
+  border-color: var(--c-lime) !important;
+  color: var(--c-on-lime) !important;
+}
+.sv-live-switch button.is-active .sv-tab-text small {
+  color: var(--c-on-lime) !important;
+  opacity: 0.88;
+}
+html[data-theme="daylight"] .sv-live-switch,
+html[data-at-theme="light"] .sv-live-switch {
+  background: #f0ece1 !important;
+  border-color: #c8d2c7 !important;
+}
+html[data-theme="daylight"] .sv-live-switch button.is-active,
+html[data-at-theme="light"] .sv-live-switch button.is-active {
+  background: #123c2d !important;
+  border-color: #123c2d !important;
+  color: #ffffff !important;
+}
+html[data-theme="daylight"] .sv-live-switch button.is-active .sv-tab-text small,
+html[data-at-theme="light"] .sv-live-switch button.is-active .sv-tab-text small {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.sv-sku-drill-bar {
+  background: var(--c-panel) !important;
+  border-bottom-color: var(--c-line-strong) !important;
+  color: var(--c-txt) !important;
+}
+.sv-drill-brand { color: var(--c-txt-2) !important; }
+.sv-drill-sku { color: var(--c-lime) !important; }
+.sv-drill-select {
+  background: var(--c-panel-2) !important;
+  border-color: var(--c-line-strong) !important;
+  color: var(--c-txt) !important;
+}
+html[data-theme="daylight"] .sv-sku-drill-bar,
+html[data-at-theme="light"] .sv-sku-drill-bar {
+  background: #fffdf6 !important;
+  border-bottom-color: #d2dacd !important;
+  color: #142219 !important;
+}
+html[data-theme="daylight"] .sv-drill-sku,
+html[data-at-theme="light"] .sv-drill-sku {
+  color: #123c2d !important;
+}
+html[data-theme="daylight"] .sv-drill-select,
+html[data-at-theme="light"] .sv-drill-select {
+  background: #f5f2e8 !important;
+  border-color: #c2cec4 !important;
+  color: #142219 !important;
+}
+
+/* Tab 1 Pillar Focus Bar */
+.bp-pillar-focus-bar {
+  position: sticky;
+  top: 8px;
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c-panel) 94%, var(--c-lime) 6%);
+  border: 1px solid var(--c-line-strong);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.55);
+}
+.bp-pillar-focus-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-lime);
+}
+.bp-pillar-focus-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+html[data-theme="daylight"] .bp-pillar-focus-bar {
+  background: rgba(255, 253, 246, 0.96);
+  border-color: #c5d1c1;
+  box-shadow: 0 8px 20px -12px rgba(20, 34, 25, 0.18);
+}
+html[data-theme="daylight"] .bp-pillar-focus-label {
+  color: #2f5210 !important;
+}
+
+/* Multi-SKU Drill-Down CTA Row */
+.bp-sku-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--c-line);
+}
+.bp-sku-actions > button {
+  flex: 1 1 140px;
+  min-height: 36px;
+}
+
+/* Creative Director In-Charge Console (BGM + FX + Kho Style) */
+.bp-cd-console {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  margin-top: 4px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--c-panel-2) 88%, var(--c-lime) 12%), var(--c-bg));
+  border: 1.5px solid color-mix(in srgb, var(--c-lime) 42%, var(--c-line));
+}
+.bp-cd-console-standalone {
+  margin-top: 12px;
+}
+.bp-cd-console-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.bp-cd-console-title {
+  margin: 2px 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--c-txt);
+}
+.bp-cd-gates-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bp-cd-pickers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.bp-cd-picker-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--c-panel-2);
+  border: 1px solid var(--c-line);
+}
+.bp-cd-picker-card label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--c-lime);
+}
+.bp-cd-picker-card select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-bg);
+  color: var(--c-txt);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.bp-cd-picker-meta {
+  display: grid;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--c-txt-2);
+  line-height: 1.45;
+}
+.bp-cd-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.bp-cd-diff-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line-strong);
+}
+.bp-cd-diff-bar.is-synced {
+  border-color: var(--c-mint);
+  background: color-mix(in srgb, var(--c-mint) 10%, var(--c-panel));
+}
+.bp-cd-diff-bar.is-pending {
+  border-color: var(--c-amber);
+  background: color-mix(in srgb, var(--c-amber) 10%, var(--c-panel));
+}
+.bp-cd-diff-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+.bp-cd-diff-copy strong {
+  font-size: 13px;
+  color: var(--c-txt);
+}
+.bp-cd-diff-copy small {
+  font-size: 11.5px;
+  color: var(--c-txt-2);
+}
+
+/* Master BGM + FX Libraries Showcase */
+.bp-av-lib-sec {
+  display: grid;
+  gap: 14px;
+}
+.bp-av-lib-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.bp-av-lib-col {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--c-panel-2);
+  border: 1px solid var(--c-line);
+}
+.bp-av-lib-grid {
+  display: grid;
+  gap: 8px;
+}
+.bp-av-lib-card {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-line);
+  min-width: 0;
+}
+.bp-av-lib-card.is-selected {
+  border-color: var(--c-lime);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-lime) 38%, transparent);
+}
+.bp-av-lib-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bp-av-lib-head strong {
+  font-size: 13px;
+  color: var(--c-txt);
+}
+
+/* Stage 3 Deep Chain Cards (30s / 45s / 60s) */
+.bp-deep-chain-head {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c-lime) 8%, var(--c-panel-2));
+  border: 1px solid color-mix(in srgb, var(--c-lime) 35%, var(--c-line));
+}
+.bp-deep-clip-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--c-panel-2);
+  border: 1px solid var(--c-line);
+  min-width: 0;
+}
+.bp-deep-clip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bp-deep-clip-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.bp-deep-clip-title strong {
+  font-size: 13.5px;
+  color: var(--c-txt);
+}
+.bp-deep-clip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bp-deep-clip-cell {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-line);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--c-txt-2);
+  min-width: 0;
+}
+.bp-deep-clip-cell b {
+  display: block;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-lime);
+  margin-bottom: 2px;
+}
+
+/* Daylight theme parity for v0.46.0 components */
+html[data-theme="daylight"] .bp-cd-console {
+  background: linear-gradient(155deg, #f3f7e8, #ffffff);
+  border-color: #93b85a;
+}
+html[data-theme="daylight"] .bp-cd-picker-card,
+html[data-theme="daylight"] .bp-cd-diff-bar,
+html[data-theme="daylight"] .bp-av-lib-col,
+html[data-theme="daylight"] .bp-deep-clip-card {
+  background: #ffffff;
+  border-color: #d1d9ce;
+}
+html[data-theme="daylight"] .bp-av-lib-card,
+html[data-theme="daylight"] .bp-deep-clip-cell,
+html[data-theme="daylight"] .bp-cd-picker-card select {
+  background: #f6f4ec;
+  border-color: #d7d2c4;
+  color: #142219;
+}
+html[data-theme="daylight"] .bp-cd-console-title,
+html[data-theme="daylight"] .bp-cd-diff-copy strong,
+html[data-theme="daylight"] .bp-av-lib-head strong,
+html[data-theme="daylight"] .bp-deep-clip-title strong {
+  color: #142219 !important;
+}
+html[data-theme="daylight"] .bp-cd-picker-card label,
+html[data-theme="daylight"] .bp-deep-clip-cell b {
+  color: #2f5210 !important;
+}
+html[data-theme="daylight"] .bp-deep-chain-head {
+  background: #eef6e0;
+  border-color: #93b85a;
+}
+
+@media (max-width: 1024px) {
+  .bp-cd-pickers,
+  .bp-av-lib-split {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .bp-deep-clip-grid {
+    grid-template-columns: 1fr;
+  }
+  .bp-pillar-focus-pills .bp-pill-btn,
+  .bp-cd-picker-actions > button,
+  .bp-cd-diff-bar button,
+  .bp-sku-actions > button {
+    min-height: 44px;
+  }
+}
+
 /* ---------- Reduced Motion Enforcement ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

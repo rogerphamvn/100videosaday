@@ -545,11 +545,21 @@ export const TOOLS = [
       properties: {
         project_id: { type: 'string', description: 'Project ID in Creative Hook Lab.' },
         concept_id: { type: 'string', description: 'Concept ID (default C02).' },
-        action: { type: 'string', enum: ['get', 'select_template', 'revoice_demo', 'build_demo', 'lock_demo_17s', 'plan_chain', 'reset_stage1'], description: 'Workflow step action (default get). Use revoice_demo or build_demo to trigger a real Antigravity revoice/rebuild job.' },
+        action: {
+          type: 'string',
+          enum: ['get', 'select_template', 'revoice_demo', 'build_demo', 'lock_demo_17s', 'plan_chain', 'reset_stage1', 'update_cd_direction', 'cd_approve_direction', 'remix_cd_direction'],
+          description: 'Workflow step action (default get). Supports Creative Director BGM/FX actions: update_cd_direction, cd_approve_direction, remix_cd_direction.'
+        },
         template_id: { type: 'string', description: 'Selected Stage 1 template ID (e.g. tpl-split-compare, tpl-product-demo-3d).' },
         voice_preset: { type: 'string', description: 'Selected VieNeu-TTS v3 Turbo voice preset (4 female: Ngọc Huyền, Trúc Ly, Thục Đoan, Thùy Dung; 3 male: Hải Đăng, Adam, Quang Sơn).' },
-        explainer_style_id: { type: 'string', description: 'Optional doorlessai/explainer-video style ID for build_demo.' },
-        demo_video_id: { type: 'string', description: 'CD-approved 15-17s demo deliverable ID to lock at Stage 2.' },
+        bgm_id: { type: 'string', description: 'Optional Creative Director BGM profile ID (e.g. bgm-botanical-dew, bgm-crisp-lab, bgm-punch-hook).' },
+        fx_pack_id: { type: 'string', description: 'Optional Creative Director Visual FX Pack ID (e.g. fx-lab-telemetry, fx-kinetic-editorial).' },
+        muse_style_slug: { type: 'string', description: 'Optional Muse Cinematography preset slug.' },
+        explainer_style_id: { type: 'string', description: 'Optional doorlessai/explainer-video style ID for build_demo or CD direction.' },
+        auto_pick_by_cd: { type: 'boolean', description: 'When true, lets Creative Director auto-select the highest-scoring BGM, Visual FX, Muse & Explainer combo.' },
+        cd_approve_now: { type: 'boolean', description: 'When true on update_cd_direction or remix_cd_direction, evaluates the 4 CD gates and approves if all pass.' },
+        approved_by: { type: 'string', description: 'Reviewer identifier for cd_approve_direction (default creative-director-neo).' },
+        demo_video_id: { type: 'string', description: 'CD-approved 15-17s demo deliverable ID to lock at Stage 2 or remix.' },
         target_chain_duration_s: { type: 'integer', enum: [30, 45, 60], description: 'Target chain length in seconds for Stage 3 (30, 45, or 60).' },
         queue_job: { type: 'boolean', description: 'Queue a video_auto_edit chain expansion job when action=plan_chain.' },
         baseUrl: { type: 'string' }
@@ -1246,7 +1256,13 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         action,
         templateId: args?.template_id ?? args?.templateId,
         voicePreset: args?.voice_preset ?? args?.voicePreset,
+        bgmId: args?.bgm_id ?? args?.bgmId,
+        fxPackId: args?.fx_pack_id ?? args?.fxPackId,
+        museStyleSlug: args?.muse_style_slug ?? args?.museStyleSlug,
         explainerStyleId: args?.explainer_style_id ?? args?.explainerStyleId,
+        autoPickByCd: args?.auto_pick_by_cd ?? args?.autoPickByCd,
+        cdApproveNow: args?.cd_approve_now ?? args?.cdApproveNow,
+        approvedBy: args?.approved_by ?? args?.approvedBy,
         demoVideoId: args?.demo_video_id ?? args?.demoVideoId,
         targetChainDurationS: args?.target_chain_duration_s ?? args?.targetChainDurationS,
         queueJob: Boolean(args?.queue_job ?? args?.queueJob)

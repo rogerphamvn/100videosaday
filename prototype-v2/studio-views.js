@@ -24,8 +24,12 @@
     jsonTab: "mega",
     selectedWinnerIndex: 0,
     mutations: { hook: true, setting: true, format: true },
-    liveStudioTab: "concept",
-    liveStudioFullscreen: false
+    liveStudioTab: "brand",
+    liveStudioFullscreen: false,
+    activeSkuCode: "",
+    activeBrandName: "",
+    skuList: [],
+    lastBrandRefreshPid: ""
   };
 
   function isSafeImageSrc(src) {
@@ -821,6 +825,117 @@
     }));
   }
 
+  function syncStudioUrlParams(tab, skuCode) {
+    try {
+      const url = new URL(location.href);
+      if (tab && ["brand", "social", "concept"].includes(tab)) {
+        url.searchParams.set("studioTab", tab);
+      } else {
+        url.searchParams.delete("studioTab");
+      }
+      if (skuCode && skuCode !== "all") {
+        url.searchParams.set("sku", skuCode);
+      } else {
+        url.searchParams.delete("sku");
+      }
+      history.replaceState(null, "", url);
+    } catch {
+      // Ignore URL update errors in restricted environments
+    }
+  }
+
+  function renderSkuDrillBar() {
+    const drillBar = $("[data-sv-sku-drill-bar]");
+    if (!drillBar) return;
+    const tab = ["brand", "social", "concept"].includes(viewState.liveStudioTab) ? viewState.liveStudioTab : "brand";
+    if (tab === "brand") {
+      drillBar.hidden = true;
+      drillBar.replaceChildren();
+      return;
+    }
+
+    const spData = globalThis.CreativeDeliverables
+      ? globalThis.CreativeDeliverables.buildSocialPlanData(viewState.snapshot || {}, currentEvg())
+      : null;
+    const fallbackBrand = clean(viewState.activeBrandName || spData?.brandMeta?.brand || viewState.snapshot?.project?.name, "Brand đang chọn");
+    const fallbackSku = clean(spData?.brandMeta?.sku || viewState.snapshot?.project?.product, "");
+    const activeSku = clean(viewState.activeSkuCode || fallbackSku, "");
+
+    const skuOptions = [];
+    const seen = new Set();
+    asArray(viewState.skuList).forEach((s) => {
+      const code = clean(s?.skuCode || s?.sku || "");
+      if (code && !seen.has(code)) {
+        seen.add(code);
+        skuOptions.push({ skuCode: code, skuName: clean(s?.skuName || s?.name, code) });
+      }
+    });
+    if (fallbackSku && !seen.has(fallbackSku)) {
+      seen.add(fallbackSku);
+      skuOptions.unshift({ skuCode: fallbackSku, skuName: clean(spData?.brandMeta?.product, fallbackSku) });
+    }
+    if (activeSku && !seen.has(activeSku)) {
+      seen.add(activeSku);
+      skuOptions.push({ skuCode: activeSku, skuName: activeSku });
+    }
+
+    drillBar.hidden = false;
+    drillBar.replaceChildren();
+
+    const left = make("div", "sv-drill-left");
+    const backBtn = make("button", "sv-btn-outline sv-drill-btn", "← 01 Brand Performance");
+    backBtn.type = "button";
+    backBtn.addEventListener("click", () => {
+      viewState.liveStudioTab = "brand";
+      syncLiveStudioModeUi();
+      syncStudioUrlParams("brand", viewState.activeSkuCode);
+    });
+
+    const ctxBadge = make("div", "sv-drill-context");
+    ctxBadge.append(
+      make("span", "sv-drill-brand", fallbackBrand),
+      make("span", "sv-drill-arrow", "→"),
+      make("strong", "sv-drill-sku", activeSku ? `SKU: ${activeSku}` : "Tất cả SKU"),
+      make("span", "sv-pill is-sage", tab === "social" ? "02 Social Plan" : "03 Concept Demo")
+    );
+    left.append(backBtn, ctxBadge);
+
+    const right = make("div", "sv-drill-right");
+    if (skuOptions.length) {
+      const sel = document.createElement("select");
+      sel.className = "sv-drill-select";
+      sel.setAttribute("aria-label", "Chuyển nhanh SKU");
+      skuOptions.forEach((opt) => {
+        const o = new Option(`${opt.skuCode} · ${opt.skuName}`, opt.skuCode);
+        if (opt.skuCode === activeSku) o.selected = true;
+        sel.add(o);
+      });
+      sel.addEventListener("change", () => {
+        viewState.activeSkuCode = sel.value;
+        syncStudioUrlParams(viewState.liveStudioTab, viewState.activeSkuCode);
+        renderSkuDrillBar();
+        if (viewState.view === "export") renderExportView(extractContext());
+      });
+      right.append(sel);
+    }
+
+    const siblingTab = tab === "social" ? "concept" : "social";
+    const switchBtn = make(
+      "button",
+      "sv-btn-forest sv-drill-btn",
+      tab === "social" ? "02 Social Plan ↔ 03 Concept Demo →" : "← 03 Concept Demo ↔ 02 Social Plan"
+    );
+    switchBtn.type = "button";
+    switchBtn.addEventListener("click", () => {
+      viewState.liveStudioTab = siblingTab;
+      syncLiveStudioModeUi();
+      syncStudioUrlParams(siblingTab, viewState.activeSkuCode);
+    });
+    right.append(switchBtn);
+
+    drillBar.append(left, right);
+  }
+
   function syncLiveStudioModeUi() {
     const cdMount = $("[data-sv-live-concept-mount]");
     const spMount = $("[data-sv-live-social-mount]");
@@ -828,20 +943,24 @@
     const shell = $("[data-sv-live-studio-shell]");
     const fsHead = $("[data-sv-fullscreen-head]");
     const fsBtn = $("[data-sv-live-studio-fullscreen]");
-    const tab = ["concept", "social", "brand"].includes(viewState.liveStudioTab) ? viewState.liveStudioTab : "concept";
+    const tab = ["brand", "social", "concept"].includes(viewState.liveStudioTab) ? viewState.liveStudioTab : "brand";
 
     $$("[data-sv-live-studio-tab]").forEach((btn) => {
       const active = btn.dataset.svLiveStudioTab === tab;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", String(active));
     });
-    if (cdMount) cdMount.hidden = tab !== "concept";
-    if (spMount) spMount.hidden = tab !== "social";
     if (bpMount) bpMount.hidden = tab !== "brand";
-    if (tab === "brand" && window.BrandPerformanceUI) {
-      const pid = viewState.snapshot?.project?.id || new URLSearchParams(location.search).get("projectId");
-      if (pid) window.BrandPerformanceUI.refresh(pid);
+    if (spMount) spMount.hidden = tab !== "social";
+    if (cdMount) cdMount.hidden = tab !== "concept";
+    if (tab === "brand" && viewState.view === "export" && window.BrandPerformanceUI) {
+      const pid = viewState.snapshot?.project?.id || viewState.projectId || new URLSearchParams(location.search).get("projectId") || "";
+      if (pid && (viewState.lastBrandRefreshPid !== pid || !bpMount?.children.length)) {
+        viewState.lastBrandRefreshPid = pid;
+        window.BrandPerformanceUI.refresh(pid);
+      }
     }
+    renderSkuDrillBar();
     if (shell) shell.classList.toggle("is-fullscreen", viewState.liveStudioFullscreen);
     if (fsHead) fsHead.hidden = !viewState.liveStudioFullscreen;
     if (fsBtn) {
@@ -862,6 +981,13 @@
     const spData = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg());
     const cdData = globalThis.CreativeDeliverables.buildConceptDetailData(ctx.snap, currentEvg());
 
+    if (!viewState.activeBrandName && spData.brandMeta?.brand) {
+      viewState.activeBrandName = spData.brandMeta.brand;
+    }
+    if (!viewState.activeSkuCode && spData.brandMeta?.sku) {
+      viewState.activeSkuCode = spData.brandMeta.sku;
+    }
+
     spGates.replaceChildren(
       make("span", `sv-pill ${spData.skuAllocation.length ? "is-sage" : "is-amber"}`, `SKU: ${spData.brandMeta.sku}`),
       make("span", `sv-pill ${spData.channels.length ? "is-sage" : "is-amber"}`, `${spData.channels.length} kênh`),
@@ -877,11 +1003,11 @@
     );
 
     if (cdMount) {
-      globalThis.CreativeDeliverables.mountConceptStudio(cdMount, cdData, { standalone: false });
+      globalThis.CreativeDeliverables.mountConceptStudio(cdMount, cdData, { standalone: false, activeSkuCode: viewState.activeSkuCode });
     }
     if (spMount) {
       if (typeof spMount._spCancelAnim === "function") spMount._spCancelAnim();
-      globalThis.CreativeDeliverables.mountSocialPlanStudio(spMount, spData, { standalone: false });
+      globalThis.CreativeDeliverables.mountSocialPlanStudio(spMount, spData, { standalone: false, activeSkuCode: viewState.activeSkuCode });
     }
     syncLiveStudioModeUi();
   }
@@ -1746,10 +1872,31 @@
   $$("[data-sv-live-studio-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.svLiveStudioTab;
-      viewState.liveStudioTab = target === "social" ? "social" : target === "brand" ? "brand" : "concept";
+      viewState.liveStudioTab = target === "social" ? "social" : target === "concept" ? "concept" : "brand";
+      if (viewState.liveStudioTab === "brand") {
+        viewState.lastBrandRefreshPid = "";
+      }
       syncLiveStudioModeUi();
+      syncStudioUrlParams(viewState.liveStudioTab, viewState.activeSkuCode);
     });
   });
+
+  window.addEventListener("studio:drill-sku", (event) => {
+    const detail = event.detail || {};
+    const targetTab = ["brand", "social", "concept"].includes(detail.tab) ? detail.tab : "social";
+    if (detail.brandName) viewState.activeBrandName = clean(detail.brandName);
+    if (detail.skuCode) viewState.activeSkuCode = clean(detail.skuCode);
+    if (Array.isArray(detail.skus) && detail.skus.length) viewState.skuList = detail.skus;
+    viewState.liveStudioTab = targetTab;
+    if (viewState.view !== "export") {
+      switchView("export");
+    } else {
+      syncLiveStudioModeUi();
+    }
+    syncStudioUrlParams(targetTab, viewState.activeSkuCode);
+    $("[data-sv-live-studio-shell]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
   const toggleLiveFullscreen = (forceState) => {
     viewState.liveStudioFullscreen = typeof forceState === "boolean" ? forceState : !viewState.liveStudioFullscreen;
     syncLiveStudioModeUi();
@@ -1766,6 +1913,7 @@
   window.addEventListener("workflow:snapshot", (event) => {
     viewState.projectId = event.detail?.projectId || "";
     viewState.snapshot = event.detail?.snapshot || null;
+    viewState.lastBrandRefreshPid = "";
     renderActiveView();
   });
   window.addEventListener("workflow:evg-handoffs", (event) => {
@@ -1783,6 +1931,15 @@
   initTheme();
   initProjectQuickPick();
 
-  const initialView = new URLSearchParams(location.search).get("view") || "autopilot";
+  const initParams = new URLSearchParams(location.search);
+  const initStudioTab = initParams.get("studioTab");
+  if (initStudioTab && ["brand", "social", "concept"].includes(initStudioTab)) {
+    viewState.liveStudioTab = initStudioTab;
+  }
+  const initSku = initParams.get("sku");
+  if (initSku) {
+    viewState.activeSkuCode = initSku;
+  }
+  const initialView = initParams.get("view") || "autopilot";
   switchView(initialView);
 })();
