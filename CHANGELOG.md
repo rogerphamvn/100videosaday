@@ -15,6 +15,13 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.53.1] — 2026-12-20
+
+- **Live Monid.ai 6-Platform Input Schema Calibration (`integrations/monid-social-radar.mjs`, `tests/monid-social-radar.test.mjs`)**:
+  - Aligned all 6 platforms (`tiktok_vn`, `douyin`, `instagram_reels`, `facebook_reels`, `youtube_shorts`, `threads`) to exact live `api.monid.ai/v1/inspect` `{ queryParams, body }` input contracts: `sft/free/tiktok/search` (`$0`), `tikhub/api/v1/tiktok/app/v3/fetch_general_search_result`, `everyinfra/douyin/search` (`publish_time: half_year|one_week`, `sort: most_liked`), `tikhub/api/v1/douyin/search/fetch_general_search_v2`, `litescrape/instagram/search-popular`, `scrapecreators/instagram/search-reels`, `scrapecreators/facebook/search-videos`, `litescrape/youtube/search` (`type: shorts`), `sft/free/youtube/search` (`$0`), `scrapecreators/threads/search`, and `everyinfra/threads/topic_posts`.
+  - Updated dynamic `/v1/discover` failover to wrap inspected schemas into `{ queryParams, body }` and strictly skip non-keyword global `trending` feeds so off-topic viral posts cannot contaminate product-specific crawls.
+  - **Verification**: Ran `node --test tests/*.test.mjs` (`34/34 PASS`), `node scripts/test-cloudflare.mjs`, `node scripts/test-angle-radar.mjs`, `python scripts/check-release.py` (`RELEASE PASS`), and live `api.monid.ai/v1/inspect` schema verification across all 6 social platforms.
+
 ## [0.53.0] — 2026-12-20
 
 - **Step 01 Visual Auto-Recommend Radar Angles + Non-Clone AHMC (Hook–Meat–CTA) & Mega/Negative Prompt JSON Command Center + Final-Asset vs Raw Clarity Across Steps 01–06 (`prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `integrations/ahmc-gate.mjs`, `tests/vertical-per-clip-flow.test.mjs`)**:

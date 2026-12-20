@@ -191,9 +191,10 @@ test('crawlMultiPlatformViaMonid handles sync 200, async 202 polling, /v1/discov
     }
 
     if (u.endsWith('/v1/run')) {
-      if (body.provider === 'litescrape' && body.endpoint === '/tiktok/search-hashtag') {
+      if (body.provider === 'sft' && body.endpoint === '/free/tiktok/search') {
+        assert.ok(body.input?.body?.query, 'sft/free/tiktok/search must pass input.body.query');
         return new Response(JSON.stringify({
-          price: { amount: { value: 0.00015 } },
+          price: { amount: { value: 0 } },
           output: {
             items: [
               {
@@ -217,9 +218,12 @@ test('crawlMultiPlatformViaMonid handles sync 200, async 202 polling, /v1/discov
         }), { status: 200 });
       }
       if (body.provider === 'everyinfra' && body.endpoint === '/douyin/search') {
+        assert.ok(body.input?.body?.keyword, 'everyinfra/douyin/search must pass input.body.keyword');
+        assert.equal(body.input?.body?.publish_time, 'half_year');
         return new Response(JSON.stringify({ runId: 'run_dy_async_1', status: 'RUNNING' }), { status: 202 });
       }
       if (body.provider === 'litescrape' && body.endpoint === '/instagram/search-popular') {
+        assert.ok(body.input?.queryParams?.query, 'litescrape/instagram/search-popular must pass input.queryParams.query');
         return new Response(JSON.stringify({
           price: { amount: { value: 0.00015 } },
           output: {
@@ -238,10 +242,10 @@ test('crawlMultiPlatformViaMonid handles sync 200, async 202 polling, /v1/discov
           }
         }), { status: 200 });
       }
-      if (body.provider === 'everyinfra' && body.endpoint === '/facebook/search') {
+      if (body.provider === 'scrapecreators' && body.endpoint === '/facebook/search-videos') {
         return new Response(JSON.stringify({ error: 'temporarily_degraded' }), { status: 503 });
       }
-      if (body.provider === 'scrapecreators' && body.endpoint === '/v1/facebook/search') {
+      if (body.provider === 'everyinfra' && body.endpoint === '/facebook/search') {
         return new Response(JSON.stringify({ error: 'no_results' }), { status: 404 });
       }
       if (body.provider === 'fallback_fb' && body.endpoint === '/fb/reels_search') {
@@ -265,11 +269,12 @@ test('crawlMultiPlatformViaMonid handles sync 200, async 202 polling, /v1/discov
           }
         }), { status: 200 });
       }
-      if (body.provider === 'simple-free-tools' && body.endpoint === '/free/youtube/search') {
+      if (body.provider === 'litescrape' && body.endpoint === '/youtube/search') {
+        assert.equal(body.input?.queryParams?.type, 'shorts');
         return new Response(JSON.stringify({
-          price: { amount: { value: 0 } },
+          price: { amount: { value: 0.00015 } },
           output: {
-            videos: [
+            shorts_results: [
               {
                 videoId: 'ytShortV60AA',
                 title: 'Ceramic V60 Pour-Over Technique #shorts',
@@ -284,9 +289,10 @@ test('crawlMultiPlatformViaMonid handles sync 200, async 202 polling, /v1/discov
           }
         }), { status: 200 });
       }
-      if (body.provider === 'everyinfra' && body.endpoint === '/threads/topic_posts') {
+      if (body.provider === 'scrapecreators' && body.endpoint === '/threads/search') {
+        assert.ok(body.input?.queryParams?.query, 'scrapecreators/threads/search must pass input.queryParams.query');
         return new Response(JSON.stringify({
-          price: { amount: { value: 0.000556 } },
+          price: { amount: { value: 0.00188 } },
           output: {
             threads: [
               {
@@ -330,7 +336,7 @@ test('crawlMultiPlatformViaMonid handles sync 200, async 202 polling, /v1/discov
   assert.equal(res.totalRejectedLowEngagement, 1, '1100-view TikTok clip must be rejected as low engagement');
   assert.equal(pollCounter, 2, 'Async HTTP 202 Douyin run must poll /v1/runs/:id until COMPLETED');
   assert.equal(res.byPlatform.facebook_reels.endpoint, 'fallback_fb/fb/reels_search', 'FB Reels must failover cleanly via /v1/discover + /v1/inspect');
-  assert.equal(res.byPlatform.youtube_shorts.costUsd, 0, 'Simple Free Tools YouTube Shorts must cost $0');
+  assert.equal(res.byPlatform.tiktok_vn.costUsd, 0, 'sft/free/tiktok/search must cost $0');
   assert.ok(res.totalCostUsd > 0 && res.totalCostUsd < 0.01);
 
   const coveredPlatforms = new Set(res.clips.map((c) => c.platform));
@@ -451,7 +457,7 @@ test('Migration 0030 preserves existing AES-GCM Vault rows, enables provider=mon
   assert.equal(crawlJson.clips.length, 1);
   assert.equal(crawlJson.clips[0].ageDays, 7);
   assert.ok(crawlJson.clips[0].engagementRate > 5);
-  assert.equal(crawlJson.clips[0].monidEndpoint, 'litescrape/tiktok/search-hashtag');
+  assert.equal(crawlJson.clips[0].monidEndpoint, 'sft/free/tiktok/search');
   assert.equal(crawlJson.clips[0].evidenceStatus, 'verified_live_crawl');
 
   // 4. Verify MCP tool #39 chl_product_viral_radar keeps TOOLS.length === 40 and routes monid_status & monid_crawl
