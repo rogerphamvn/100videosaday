@@ -8,6 +8,11 @@ import {
   EXPLAINER_REPO_META,
   searchExplainerStyles
 } from '../integrations/explainer-styles-catalog.mjs';
+import {
+  CD_BGM_CATALOG,
+  CD_VISUAL_FX_PACKS,
+  autoSelectCdDirection
+} from '../integrations/cd-creative-direction.mjs';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -158,13 +163,99 @@ export async function ensureEditedVideoTables(env) {
     locked_demo_at INTEGER,
     target_chain_duration_s INTEGER NOT NULL DEFAULT 30,
     chain_plan_json TEXT,
+    selected_bgm_id TEXT,
+    selected_fx_pack_id TEXT,
+    selected_muse_style_slug TEXT,
+    selected_explainer_style_id TEXT,
+    cd_direction_approved INTEGER NOT NULL DEFAULT 0,
+    cd_direction_json TEXT,
     updated_by TEXT NOT NULL DEFAULT 'owner',
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`).run();
+  // Ensure 0026 CD Direction columns exist on pre-0026 databases without breaking idempotency
+  const flowCols = await allRows(env.AUTH_DB.prepare('PRAGMA table_info(video_production_flows)')).catch(() => []);
+  const flowColNames = new Set(flowCols.map((c) => String(c.name || '')));
+  const flowMigrations = [
+    ['selected_bgm_id', 'ALTER TABLE video_production_flows ADD COLUMN selected_bgm_id TEXT'],
+    ['selected_fx_pack_id', 'ALTER TABLE video_production_flows ADD COLUMN selected_fx_pack_id TEXT'],
+    ['selected_muse_style_slug', 'ALTER TABLE video_production_flows ADD COLUMN selected_muse_style_slug TEXT'],
+    ['selected_explainer_style_id', 'ALTER TABLE video_production_flows ADD COLUMN selected_explainer_style_id TEXT'],
+    ['cd_direction_approved', 'ALTER TABLE video_production_flows ADD COLUMN cd_direction_approved INTEGER NOT NULL DEFAULT 0'],
+    ['cd_direction_json', 'ALTER TABLE video_production_flows ADD COLUMN cd_direction_json TEXT']
+  ];
+  for (const [col, sql] of flowMigrations) {
+    if (flowColNames.size && !flowColNames.has(col)) {
+      await env.AUTH_DB.prepare(sql).run().catch(() => {});
+    }
+  }
   await env.AUTH_DB.prepare(
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_video_prod_flow_proj_concept ON video_production_flows(project_id, concept_id)'
   ).run();
+}
+
+async function loadProjectProductContext(env, projectId) {
+  const proj = await env.AUTH_DB.prepare(
+    'SELECT id, name, product, market FROM production_projects WHERE id = ?'
+  ).bind(projectId).first().catch(() => null);
+
+  const rndRow = await env.AUTH_DB.prepare(
+    'SELECT brand_name, sku_code, sku_name, payload_json, computed_plan_json FROM brand_rnd_handoffs WHERE project_id = ? ORDER BY updated_at DESC LIMIT 1'
+  ).bind(projectId).first().catch(() => null);
+
+  const perfRow = await env.AUTH_DB.prepare(
+    'SELECT * FROM brand_performance_plans WHERE project_id = ? ORDER BY updated_at DESC LIMIT 1'
+  ).bind(projectId).first().catch(() => null);
+
+  const evgRow = await env.AUTH_DB.prepare(
+    'SELECT sku, payload_json FROM evg_handoffs WHERE project_id = ? ORDER BY created_at DESC LIMIT 1'
+  ).bind(projectId).first().catch(() => null);
+
+  const rndPayload = safeParse(rndRow?.payload_json, null) || {};
+  const rndPlan = safeParse(rndRow?.computed_plan_json, null) || {};
+  const perfPayload = safeParse(perfRow?.payload_json || perfRow?.plan_json, null) || {};
+  const evgPayload = safeParse(evgRow?.payload_json, null) || {};
+  const evgSource = evgPayload['01_nguon_that'] || evgPayload.source || {};
+
+  const pickStr = (...vals) => {
+    for (const v of vals) {
+      if (typeof v === 'string' && v.trim()) return v.trim();
+    }
+    return '';
+  };
+  const pickNum = (...vals) => {
+    for (const v of vals) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
+    return null;
+  };
+  const pickList = (...vals) => {
+    for (const v of vals) {
+      if (Array.isArray(v)) {
+        const clean = v.map((x) => (typeof x === 'string' ? x.trim() : '')).filter(Boolean);
+        if (clean.length) return clean;
+      }
+    }
+    return null;
+  };
+
+  return {
+    projectId,
+    brandName: pickStr(rndRow?.brand_name, perfRow?.brand_name, perfPayload.brandName, evgSource.brand_name, proj?.name) || undefined,
+    skuName: pickStr(rndRow?.sku_name, perfRow?.sku_name, perfPayload.skuName, evgSource.ten_san_pham, proj?.product, proj?.name) || undefined,
+    skuCode: pickStr(rndRow?.sku_code, perfRow?.sku_code, perfPayload.skuCode, evgRow?.sku) || undefined,
+    category: pickStr(rndPayload.category, perfPayload.category, evgSource.category) || undefined,
+    retailPriceVnd: pickNum(rndPayload.retail_price_vnd, rndPayload.gia_ban, rndPlan.retailPriceVnd, perfPayload.retailPriceVnd, evgSource.gia_ban),
+    comparePriceVnd: pickNum(rndPayload.compare_price_vnd, rndPayload.gia_so_sanh, rndPlan.comparePriceVnd, perfPayload.comparePriceVnd),
+    keySpecs: pickList(rndPayload.key_specs, rndPayload.usp_vat_ly, perfPayload.keySpecs, evgSource.diem_noi_bat),
+    corePain: pickStr(rndPayload.core_pain, rndPayload.noi_dau_chinh, perfPayload.corePain, evgSource.noi_dau) || undefined,
+    proofPoints: pickList(rndPayload.proof_points, perfPayload.proofPoints, evgSource.bang_chung),
+    routineNote: pickStr(rndPayload.routine_note, perfPayload.routineNote) || undefined,
+    careNote: pickStr(rndPayload.care_note, perfPayload.careNote) || undefined,
+    packagingNote: pickStr(rndPayload.packaging_note, perfPayload.packagingNote, evgSource.bao_bi) || undefined,
+    blockedTokens: pickList(rndPayload.blocked_tokens, perfPayload.blockedTokens, evgSource.tu_cam_s0) || []
+  };
 }
 
 const CD_STATUS_BY_VERDICT = {
@@ -593,10 +684,11 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
       await ensureEditedVideoTables(env);
       const projectId = requiredId(url.searchParams.get('projectId') || url.searchParams.get('project_id'), 'projectId');
       const conceptId = cleanStr(url.searchParams.get('conceptId') || url.searchParams.get('concept_id') || 'C02', 40) || 'C02';
-      const row = await env.AUTH_DB.prepare(
-        'SELECT * FROM video_production_flows WHERE project_id = ? AND concept_id = ?'
-      ).bind(projectId, conceptId).first();
-      const videos = await listReadyEditedVideos(env, projectId, 24);
+      const [row, videos, productContext] = await Promise.all([
+        env.AUTH_DB.prepare('SELECT * FROM video_production_flows WHERE project_id = ? AND concept_id = ?').bind(projectId, conceptId).first(),
+        listReadyEditedVideos(env, projectId, 24),
+        loadProjectProductContext(env, projectId)
+      ]);
       const matchingDemo = videos.find((v) => v.id === row?.locked_demo_video_id)
         || videos.find((v) => v.conceptId === conceptId && v.cdStatus === 'cd_approved')
         || videos.find((v) => v.cdStatus === 'cd_approved')
@@ -604,12 +696,34 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
       const selectedTemplateId = row?.selected_template_id || matchingDemo?.templateId || 'tpl-split-compare';
       const selectedVoicePreset = row?.selected_voice_preset || 'Ngọc Huyền';
       const targetChainDurationS = [30, 45, 60].includes(Number(row?.target_chain_duration_s)) ? Number(row.target_chain_duration_s) : 30;
-      const chainPlan = safeParse(row?.chain_plan_json, null) || buildChainExpansionPlan({
+      const cdDirectionApproved = Number(row?.cd_direction_approved || 0) === 1;
+      const storedCd = safeParse(row?.cd_direction_json, null);
+      const cdDirection = autoSelectCdDirection({
+        conceptId,
+        templateId: selectedTemplateId,
+        durationS: targetChainDurationS,
+        productContext,
+        selectedBgmId: row?.selected_bgm_id || null,
+        selectedFxPackId: row?.selected_fx_pack_id || null,
+        selectedMuseStyleSlug: row?.selected_muse_style_slug || null,
+        selectedExplainerStyleId: row?.selected_explainer_style_id || null,
+        selectedVoicePreset
+      });
+      if (cdDirectionApproved && storedCd?.approvedBy) {
+        cdDirection.approvedBy = storedCd.approvedBy;
+        cdDirection.approvedAt = storedCd.approvedAt || null;
+      }
+      const chainPlan = buildChainExpansionPlan({
         conceptId,
         templateId: selectedTemplateId,
         voicePreset: selectedVoicePreset,
         targetDurationS: targetChainDurationS,
-        lockedDemoVideoId: row?.locked_demo_video_id || matchingDemo?.id || null
+        lockedDemoVideoId: row?.locked_demo_video_id || matchingDemo?.id || null,
+        bgmId: cdDirection.selectedBgmId,
+        fxPackId: cdDirection.selectedFxPackId,
+        museStyleSlug: cdDirection.selectedMuseStyleSlug,
+        explainerStyleId: cdDirection.selectedExplainerStyleId,
+        productContext
       });
       return json({
         ok: true,
@@ -624,12 +738,20 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
           lockedDemoVideoId: row?.locked_demo_video_id || null,
           lockedDemoAt: row?.locked_demo_at != null ? Number(row.locked_demo_at) : null,
           targetChainDurationS,
+          selectedBgmId: cdDirection.selectedBgmId,
+          selectedFxPackId: cdDirection.selectedFxPackId,
+          selectedMuseStyleSlug: cdDirection.selectedMuseStyleSlug,
+          selectedExplainerStyleId: cdDirection.selectedExplainerStyleId,
+          cdDirectionApproved,
+          cdDirection,
           chainPlan,
           updatedBy: row?.updated_by || 'system',
           updatedAt: row?.updated_at != null ? Number(row.updated_at) : null
         },
         stage1Versions: STAGE1_TEMPLATE_VERSIONS,
         voiceCatalog: VIENEU_TVC_VOICES,
+        bgmCatalog: CD_BGM_CATALOG,
+        fxPackCatalog: CD_VISUAL_FX_PACKS,
         explainerMeta: EXPLAINER_REPO_META,
         matchingDemo
       });
@@ -645,9 +767,10 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
       const action = cleanStr(body.action || 'select_template', 40).toLowerCase();
       const ts = nowSeconds();
       const flowId = `flow_${projectId}_${conceptId}`;
-      const existing = await env.AUTH_DB.prepare(
-        'SELECT * FROM video_production_flows WHERE project_id = ? AND concept_id = ?'
-      ).bind(projectId, conceptId).first();
+      const [existing, productContext] = await Promise.all([
+        env.AUTH_DB.prepare('SELECT * FROM video_production_flows WHERE project_id = ? AND concept_id = ?').bind(projectId, conceptId).first(),
+        loadProjectProductContext(env, projectId)
+      ]);
 
       let currentStage = existing?.current_stage || 'stage1_template_pick';
       let selectedTemplateId = existing?.selected_template_id || 'tpl-split-compare';
@@ -656,9 +779,29 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
       let lockedDemoVideoId = existing?.locked_demo_video_id || null;
       let lockedDemoAt = existing?.locked_demo_at != null ? Number(existing.locked_demo_at) : null;
       let targetChainDurationS = [30, 45, 60].includes(Number(existing?.target_chain_duration_s)) ? Number(existing.target_chain_duration_s) : 30;
+      let selectedBgmId = existing?.selected_bgm_id || null;
+      let selectedFxPackId = existing?.selected_fx_pack_id || null;
+      let selectedMuseStyleSlug = existing?.selected_muse_style_slug || null;
+      let selectedExplainerStyleId = existing?.selected_explainer_style_id || null;
+      let cdDirectionApproved = Number(existing?.cd_direction_approved || 0) === 1;
+      const storedCd = safeParse(existing?.cd_direction_json, null);
+      let approvedBy = cdDirectionApproved ? (storedCd?.approvedBy || 'creative-director-neo') : null;
+      let approvedAt = cdDirectionApproved ? (storedCd?.approvedAt || null) : null;
       let queuedJobId = null;
       let actionMessage = null;
-      const explainerStyleId = cleanStr(body.explainerStyleId || body.explainer_style_id || '', 80) || null;
+
+      const reqBgmId = cleanStr(body.bgmId || body.bgm_id || '', 80);
+      const reqFxPackId = cleanStr(body.fxPackId || body.fx_pack_id || '', 80);
+      const reqMuseSlug = cleanStr(body.museStyleSlug || body.muse_style_slug || '', 120);
+      const reqExplainerId = cleanStr(body.explainerStyleId || body.explainer_style_id || '', 80);
+      const autoPickByCd = body.autoPickByCd === true || body.auto_pick_by_cd === true;
+      const cdApproveNow = body.cdApproveNow === true || body.cd_approve_now === true;
+
+      if (reqBgmId) selectedBgmId = reqBgmId;
+      if (reqFxPackId) selectedFxPackId = reqFxPackId;
+      if (reqMuseSlug) selectedMuseStyleSlug = reqMuseSlug;
+      if (reqExplainerId) selectedExplainerStyleId = reqExplainerId;
+      const explainerStyleId = selectedExplainerStyleId || reqExplainerId || null;
 
       if (action === 'reset_stage1') {
         currentStage = 'stage1_template_pick';
@@ -724,6 +867,9 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
             motionRecipeId: tpl?.motionRecipeId || null,
             voiceEngine: selectedVoiceEngine,
             voicePreset: selectedVoicePreset,
+            bgmId: selectedBgmId,
+            fxPackId: selectedFxPackId,
+            museStyleSlug: selectedMuseStyleSlug,
             explainerStyleId,
             targetDurationS: 17,
             zeroPaidApiSpend: true,
@@ -776,8 +922,140 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         const reqVoice = cleanStr(body.voicePreset || body.voice_preset, 60);
         if (reqVoice) selectedVoicePreset = reqVoice;
         currentStage = 'stage3_chain_expand';
+      } else if (action === 'update_cd_direction' || action === 'cd_approve_direction' || action === 'remix_cd_direction') {
+        const reqTpl = cleanStr(body.templateId || body.template_id || '', 80);
+        if (reqTpl) {
+          if (!tplById.has(reqTpl)) {
+            return json({ error: 'invalid_template_id', message: `Mẫu dựng không hợp lệ: ${reqTpl}` }, 400);
+          }
+          selectedTemplateId = reqTpl;
+        }
+        const reqVoice = cleanStr(body.voicePreset || body.voice_preset || '', 60);
+        if (reqVoice) selectedVoicePreset = reqVoice;
+        const rawDur = Number(body.targetChainDurationS ?? body.target_chain_duration_s ?? body.targetDurationS ?? targetChainDurationS);
+        if ([30, 45, 60].includes(rawDur)) targetChainDurationS = rawDur;
+        if (autoPickByCd) {
+          selectedBgmId = null;
+          selectedFxPackId = null;
+          selectedMuseStyleSlug = null;
+          selectedExplainerStyleId = null;
+        }
       } else {
         return json({ error: 'invalid_action', message: `Action không hợp lệ: ${action}` }, 400);
+      }
+
+      const cdDirection = autoSelectCdDirection({
+        conceptId,
+        templateId: selectedTemplateId,
+        durationS: targetChainDurationS,
+        productContext,
+        selectedBgmId,
+        selectedFxPackId,
+        selectedMuseStyleSlug,
+        selectedExplainerStyleId,
+        selectedVoicePreset
+      });
+
+      selectedBgmId = cdDirection.selectedBgmId;
+      selectedFxPackId = cdDirection.selectedFxPackId;
+      selectedMuseStyleSlug = cdDirection.selectedMuseStyleSlug;
+      selectedExplainerStyleId = cdDirection.selectedExplainerStyleId;
+
+      if (action === 'update_cd_direction') {
+        if (cdApproveNow && cdDirection.allGatesPass) {
+          cdDirectionApproved = true;
+          approvedBy = cleanStr(body.approvedBy || body.approved_by || 'creative-director-neo', 80) || 'creative-director-neo';
+          approvedAt = ts;
+        } else {
+          cdDirectionApproved = false;
+          approvedBy = null;
+          approvedAt = null;
+        }
+        actionMessage = autoPickByCd
+          ? `Creative Director đã tự động chọn BGM "${cdDirection.bgmTrack.titleVi}" + FX "${cdDirection.fxPack.titleVi}".`
+          : `Đã cập nhật hướng BGM "${cdDirection.bgmTrack.titleVi}" + FX "${cdDirection.fxPack.titleVi}" (${cdDirectionApproved ? 'đã duyệt CD' : 'chờ duyệt CD'}).`;
+      } else if (action === 'cd_approve_direction') {
+        if (!cdDirection.allGatesPass) {
+          return json({
+            error: 'cd_direction_gates_failed',
+            message: 'Chưa thể duyệt CD Direction vì có cổng kiểm tra chưa đạt.',
+            gates: cdDirection.gates
+          }, 422);
+        }
+        cdDirectionApproved = true;
+        approvedBy = cleanStr(body.approvedBy || body.approved_by || 'creative-director-neo', 80) || 'creative-director-neo';
+        approvedAt = ts;
+        actionMessage = `Creative Director (${approvedBy}) đã duyệt 4/4 cổng cho combo "${cdDirection.bgmTrack.titleVi}" + "${cdDirection.fxPack.titleVi}".`;
+      } else if (action === 'remix_cd_direction') {
+        if (!cdDirectionApproved) {
+          if (cdApproveNow && cdDirection.allGatesPass) {
+            cdDirectionApproved = true;
+            approvedBy = cleanStr(body.approvedBy || body.approved_by || 'creative-director-neo', 80) || 'creative-director-neo';
+            approvedAt = ts;
+          } else {
+            return json({
+              error: 'cd_direction_approval_required',
+              message: 'Cần Creative Director duyệt hướng BGM + Visual FX + Style (cd_approve_direction) trước khi xếp lệnh remix.'
+            }, 422);
+          }
+        }
+        const demoId = cleanStr(body.demoVideoId || body.demo_video_id || body.videoId || lockedDemoVideoId || '', 96) || null;
+        queuedJobId = `cdremix_${crypto.randomUUID().slice(0, 10)}`;
+        await env.AUTH_DB.prepare(
+          `CREATE TABLE IF NOT EXISTS agent_bridge_jobs (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            concept_id TEXT,
+            target_agent TEXT NOT NULL,
+            task_type TEXT NOT NULL,
+            model_hint TEXT,
+            prompt_text TEXT,
+            payload_json TEXT,
+            status TEXT NOT NULL DEFAULT 'queued',
+            origin TEXT NOT NULL DEFAULT 'session_ui',
+            claimed_by TEXT,
+            result_json TEXT,
+            error_message TEXT,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            completed_at INTEGER
+          )`
+        ).run();
+        await env.AUTH_DB.prepare(
+          `INSERT INTO agent_bridge_jobs
+            (id, project_id, concept_id, target_agent, task_type, model_hint, prompt_text, payload_json, status, origin, created_at, updated_at)
+           VALUES (?, ?, ?, 'antigravity', 'video_cd_remix', ?, ?, ?, 'queued', ?, ?, ?)`
+        ).bind(
+          queuedJobId,
+          projectId,
+          conceptId,
+          `${cdDirection.bgmTrack.id} · ${cdDirection.fxPack.id} · VieNeu-TTS (${selectedVoicePreset})`,
+          `Remix video ${demoId || conceptId} for ${proj.name} via MCP FFmpeg/HyperFrames using BGM "${cdDirection.bgmTrack.titleVi}" (${cdDirection.bgmTrack.voDuckDb} dB duck) + FX "${cdDirection.fxPack.titleVi}" + Muse ${selectedMuseStyleSlug} + Explainer ${selectedExplainerStyleId}, master -14 LUFS`,
+          JSON.stringify({
+            action: 'remix_cd_direction',
+            bgmTrack: cdDirection.bgmTrack,
+            fxPack: cdDirection.fxPack,
+            museStyleSlug: selectedMuseStyleSlug,
+            explainerStyleId: selectedExplainerStyleId,
+            voiceEngine: selectedVoiceEngine,
+            voicePreset: selectedVoicePreset,
+            demoVideoId: demoId,
+            targetDurationS: targetChainDurationS,
+            audioTargetLufs: -14,
+            voDuckDb: cdDirection.bgmTrack.voDuckDb,
+            requiresFreshCdGate: true,
+            zeroPaidApiSpend: true
+          }),
+          authMode === 'api_token' ? 'api_token' : 'session_ui',
+          ts,
+          ts
+        ).run();
+        actionMessage = `Đã xếp cấu hình remix cho MCP FFmpeg/HyperFrames (Job: ${queuedJobId} · $0 API · -14 LUFS / duck ${cdDirection.bgmTrack.voDuckDb} dB). MP4 mới xuất sẽ bắt đầu ở trạng thái pending_cd_review để CD kiểm định lại.`;
+      }
+
+      if (cdDirectionApproved && approvedBy) {
+        cdDirection.approvedBy = approvedBy;
+        cdDirection.approvedAt = approvedAt;
       }
 
       const chainPlan = buildChainExpansionPlan({
@@ -785,7 +1063,12 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         templateId: selectedTemplateId,
         voicePreset: selectedVoicePreset,
         targetDurationS: targetChainDurationS,
-        lockedDemoVideoId
+        lockedDemoVideoId,
+        bgmId: selectedBgmId,
+        fxPackId: selectedFxPackId,
+        museStyleSlug: selectedMuseStyleSlug,
+        explainerStyleId: selectedExplainerStyleId,
+        productContext
       });
 
       if (action === 'plan_chain' && (body.queueJob === true || body.queue_job === true)) {
@@ -818,8 +1101,8 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
           queuedJobId,
           projectId,
           conceptId,
-          `${chainPlan.motionRecipeId} · VieNeu-TTS (${selectedVoicePreset})`,
-          `Expand locked 17s demo (${lockedDemoVideoId}) into ${targetChainDurationS}s (${chainPlan.clipCount}x15s) TVC chain for ${proj.name} using VieNeu-TTS ${selectedVoicePreset}`,
+          `${chainPlan.motionRecipeId} · VieNeu-TTS (${selectedVoicePreset}) · ${cdDirection.bgmTrack.id}`,
+          `Expand locked 17s demo (${lockedDemoVideoId}) into ${targetChainDurationS}s (${chainPlan.clipCount}x15s) TVC chain for ${proj.name} using VieNeu-TTS ${selectedVoicePreset} + ${cdDirection.bgmTrack.titleVi} + ${cdDirection.fxPack.titleVi}`,
           JSON.stringify({ ...chainPlan, zeroPaidApiSpend: true, audioTargetLufs: -14 }),
           authMode === 'api_token' ? 'api_token' : 'session_ui',
           ts,
@@ -831,8 +1114,10 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
       await env.AUTH_DB.prepare(
         `INSERT INTO video_production_flows
           (id, project_id, concept_id, current_stage, selected_template_id, selected_voice_engine, selected_voice_preset,
-           locked_demo_video_id, locked_demo_at, target_chain_duration_s, chain_plan_json, updated_by, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           locked_demo_video_id, locked_demo_at, target_chain_duration_s, chain_plan_json,
+           selected_bgm_id, selected_fx_pack_id, selected_muse_style_slug, selected_explainer_style_id,
+           cd_direction_approved, cd_direction_json, updated_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(project_id, concept_id) DO UPDATE SET
            current_stage = excluded.current_stage,
            selected_template_id = excluded.selected_template_id,
@@ -842,6 +1127,12 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
            locked_demo_at = excluded.locked_demo_at,
            target_chain_duration_s = excluded.target_chain_duration_s,
            chain_plan_json = excluded.chain_plan_json,
+           selected_bgm_id = excluded.selected_bgm_id,
+           selected_fx_pack_id = excluded.selected_fx_pack_id,
+           selected_muse_style_slug = excluded.selected_muse_style_slug,
+           selected_explainer_style_id = excluded.selected_explainer_style_id,
+           cd_direction_approved = excluded.cd_direction_approved,
+           cd_direction_json = excluded.cd_direction_json,
            updated_by = excluded.updated_by,
            updated_at = excluded.updated_at`
       ).bind(
@@ -856,6 +1147,12 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         lockedDemoAt,
         targetChainDurationS,
         JSON.stringify(chainPlan),
+        selectedBgmId,
+        selectedFxPackId,
+        selectedMuseStyleSlug,
+        selectedExplainerStyleId,
+        cdDirectionApproved ? 1 : 0,
+        JSON.stringify(cdDirection),
         updatedBy,
         ts,
         ts
@@ -876,12 +1173,20 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
           lockedDemoVideoId,
           lockedDemoAt,
           targetChainDurationS,
+          selectedBgmId,
+          selectedFxPackId,
+          selectedMuseStyleSlug,
+          selectedExplainerStyleId,
+          cdDirectionApproved,
+          cdDirection,
           chainPlan,
           updatedBy,
           updatedAt: ts
         },
         stage1Versions: STAGE1_TEMPLATE_VERSIONS,
         voiceCatalog: VIENEU_TVC_VOICES,
+        bgmCatalog: CD_BGM_CATALOG,
+        fxPackCatalog: CD_VISUAL_FX_PACKS,
         explainerMeta: EXPLAINER_REPO_META
       });
     }
@@ -1203,3 +1508,5 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
     return json({ error: error?.code || 'edited_video_error', message: error?.message || 'Edited video operation failed.' }, status);
   }
 }
+
+export { handleEditedVideos as handleEditedVideoDeliverables };

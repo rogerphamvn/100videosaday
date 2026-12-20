@@ -665,9 +665,27 @@
           <section class="sv-export-bar" aria-label="Thanh xuất bản và chuyển đổi Studio trực tiếp">
             <div class="sv-export-bar-top">
               <div class="sv-live-switch" role="tablist" aria-label="Xem trực tiếp Studio">
-                <button type="button" role="tab" aria-selected="true" class="is-active" data-sv-live-studio-tab="concept">🎨 Xem trực tiếp: 10-Concept Demo Studio</button>
-                <button type="button" role="tab" aria-selected="false" data-sv-live-studio-tab="social">📅 Xem trực tiếp: Social Plan Studio</button>
-                <button type="button" role="tab" aria-selected="false" data-sv-live-studio-tab="brand">📊 Brand Performance &amp; Multi-SKU Plan</button>
+                <button type="button" role="tab" aria-selected="true" class="is-active" data-sv-live-studio-tab="brand">
+                  <span class="sv-step-badge">01</span>
+                  <span class="sv-tab-text">
+                    <strong>📊 Brand Performance &amp; Multi-SKU</strong>
+                    <small>Quản trị tổng thể Brand, Multi-SKU, Preset, Style, BGM &amp; KPI</small>
+                  </span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-sv-live-studio-tab="social">
+                  <span class="sv-step-badge">02</span>
+                  <span class="sv-tab-text">
+                    <strong>📅 Social Plan Studio</strong>
+                    <small>Phân bổ kênh, lịch &amp; ngân sách theo từng Brand → SKU</small>
+                  </span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-sv-live-studio-tab="concept">
+                  <span class="sv-step-badge">03</span>
+                  <span class="sv-tab-text">
+                    <strong>🎬 Concept Demo Studio</strong>
+                    <small>10-Concept Demo, kịch bản, prompt &amp; media theo từng SKU</small>
+                  </span>
+                </button>
               </div>
               <div class="sv-export-actions">
                 <button type="button" class="sv-btn-forest" data-sv-dl-concept-html><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Tải Concept Detail HTML</button>
@@ -695,9 +713,10 @@
               <strong>Đang xem Studio ở chế độ toàn màn hình</strong>
               <button type="button" class="sv-btn-outline" data-sv-live-studio-exit-fs>✕ Thu gọn (ESC)</button>
             </div>
-            <div class="sv-live-studio-mount" data-sv-live-concept-mount></div>
+            <div class="sv-sku-drill-bar" data-sv-sku-drill-bar hidden></div>
+            <div class="sv-live-studio-mount" data-sv-live-brand-mount></div>
             <div class="sv-live-studio-mount" data-sv-live-social-mount hidden></div>
-            <div class="sv-live-studio-mount" data-sv-live-brand-mount hidden></div>
+            <div class="sv-live-studio-mount" data-sv-live-concept-mount hidden></div>
           </section>
           <footer class="gd-footer-bar" data-guided-footer="4">
             <button type="button" class="sv-btn-outline gd-footer-prev" data-gd-prev="creative"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg> Quay lại Kịch bản Opus 5.5</button>

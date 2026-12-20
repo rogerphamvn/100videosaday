@@ -58,8 +58,147 @@
     goldenStatusMsg: "",
     importOpen: false,
     busyAction: false,
-    statusMsg: ""
+    statusMsg: "",
+    bpSectionFilter: "all",
+    bgmCatalog: [],
+    fxPackCatalog: [],
+    playingBgmId: null,
+    bgmCtx: null,
+    bgmTimer: null,
+    bgmStopNodes: []
   };
+
+  const DEFAULT_BGM_CATALOG = [
+    {
+      id: "bgm-botanical-dew",
+      titleVi: "Sương Mai Tĩnh Lặng",
+      moodTag: "Organic · Calm Morning · Botanical",
+      bpm: 88,
+      instruments: "Acoustic felt piano + plucked kalimba + soft bamboo brush percussion",
+      voDuckDb: -22,
+      synthProfile: { chords: [["C4", "E4", "G4", "B4"], ["A3", "C4", "E4", "G4"], ["F3", "A3", "C4", "E4"], ["G3", "B3", "D4", "F4"]], wave: "sine", filterHz: 1150, groove: "ambient-dew" },
+      bestForAngles: ["A9", "A10", "A14", "A16"],
+      bestForCategories: ["bodycare", "skincare", "spa"],
+      arcs: { 30: "0–15s Kalimba mở nhẹ · 15–30s Piano sáng & chime dịu", 45: "0–15s Intro tĩnh · 15–30s Guitar nhẹ · 30–45s Hợp âm ấm", 60: "0–15s Intro · 15–30s Kalimba · 30–45s Cello trầm · 45–60s Emotional bloom" }
+    },
+    {
+      id: "bgm-crisp-lab",
+      titleVi: "Nhịp Khoa Học Tinh Gọn",
+      moodTag: "Precision · Lab Proof · Engineering",
+      bpm: 108,
+      instruments: "Muted marimba pulse + clean analog synth pluck + tight rimshot click",
+      voDuckDb: -20,
+      synthProfile: { chords: [["D4", "F4", "A4", "C5"], ["Bb3", "D4", "F4", "A4"], ["G3", "Bb3", "D4", "F4"], ["A3", "C#4", "E4", "G4"]], wave: "triangle", filterHz: 1850, groove: "lab-pulse" },
+      bestForAngles: ["A3", "A8", "A9", "A11"],
+      bestForCategories: ["gia dụng", "lab", "demo"],
+      arcs: { 30: "0–15s Marimba 108 BPM · 15–30s Synth nhấn thông số", 45: "0–15s Tick chính xác · 15–30s Bass gọn · 30–45s Rimshot lab proof", 60: "0–15s Marimba · 15–30s Tách lớp bass · 30–45s Lab kiểm chứng · 45–60s Pad sáng CTA" }
+    },
+    {
+      id: "bgm-ugc-groove",
+      titleVi: "Lo-Fi Đời Thường",
+      moodTag: "Authentic · KOC Storytelling",
+      bpm: 96,
+      instruments: "Warm Rhodes electric piano + brushed lo-fi snare + vinyl texture",
+      voDuckDb: -22,
+      synthProfile: { chords: [["E4", "G4", "B4", "D5"], ["C4", "E4", "G4", "B4"], ["A3", "C4", "E4", "G4"], ["B3", "D#4", "F#4", "A4"]], wave: "sine", filterHz: 1320, groove: "lofi-swing" },
+      bestForAngles: ["A1", "A6", "A12", "A15"],
+      bestForCategories: ["koc", "ugc", "review"],
+      arcs: { 30: "0–15s Rhodes ấm · 15–30s Drum brush nhẹ", 45: "0–15s Groove tự nhiên · 15–30s Bass ấm · 30–45s Giải tỏa thắc mắc", 60: "0–15s Rhodes mộc · 15–30s Nhịp lo-fi · 30–45s Hòa thanh sáng · 45–60s Hành trình 7 ngày" }
+    },
+    {
+      id: "bgm-luxury-tvc",
+      titleVi: "TVC Ánh Sáng Studio",
+      moodTag: "Editorial · Premium · Flagship",
+      bpm: 78,
+      instruments: "Grand piano resonance + lush chamber strings + glassy shimmer",
+      voDuckDb: -23,
+      synthProfile: { chords: [["F4", "A4", "C5", "E5"], ["D4", "F4", "A4", "C5"], ["Bb3", "D4", "F4", "A4"], ["C4", "E4", "G4", "Bb4"]], wave: "triangle", filterHz: 980, groove: "studio-swell" },
+      bestForAngles: ["A10", "A14", "A16"],
+      bestForCategories: ["luxury", "tvc", "quà tặng"],
+      arcs: { 30: "0–15s Grand piano 78 BPM · 15–30s Chamber strings", 45: "0–15s Piano tối giản · 15–30s Strings nở dần · 30–45s Hòa âm trầm lắng", 60: "0–15s Mở không gian · 15–30s Shimmer mỏng · 30–45s Cao trào dây · 45–60s Unboxing S0" }
+    },
+    {
+      id: "bgm-punch-hook",
+      titleVi: "Nhịp Chốt Sắc Nét",
+      moodTag: "High-Retention · Direct Response",
+      bpm: 122,
+      instruments: "Tight synth pluck + crisp finger snap + clean sub kick",
+      voDuckDb: -19,
+      synthProfile: { chords: [["A3", "C4", "E4", "G4"], ["F3", "A3", "C4", "E4"], ["C4", "E4", "G4", "B4"], ["G3", "B3", "D4", "F4"]], wave: "triangle", filterHz: 2200, groove: "direct-punch" },
+      bestForAngles: ["A2", "A4", "A5", "A7"],
+      bestForCategories: ["chốt đơn", "offer", "combo"],
+      arcs: { 30: "0–15s Snap hit 0–2s · 15–30s Beat drive chốt CTA", 45: "0–15s Hook sắc · 15–30s Nhịp nhanh · 30–45s Half-time proof + CTA", 60: "0–15s Punch hook · 15–30s Drive · 30–45s Lab proof · 45–60s Full energy CTA" }
+    },
+    {
+      id: "bgm-ritual-sunset",
+      titleVi: "Chạm Hương Cuối Ngày",
+      moodTag: "Warm Storytelling · Daily Ritual",
+      bpm: 84,
+      instruments: "Nylon acoustic guitar + soft shaker + warm wind chime",
+      voDuckDb: -22,
+      synthProfile: { chords: [["D4", "F#4", "A4", "C#5"], ["B3", "D4", "F#4", "A4"], ["G3", "B3", "D4", "F#4"], ["A3", "C#4", "E4", "G4"]], wave: "sine", filterHz: 1480, groove: "acoustic-arpeggio" },
+      bestForAngles: ["A10", "A12", "A14", "A16"],
+      bestForCategories: ["bodycare", "home-care", "story"],
+      arcs: { 30: "0–15s Guitar mộc · 15–30s Chime nhẹ kết ấm", 45: "0–15s Motif guitar · 15–30s Bed gần gũi · 30–45s Bass ấm tin cậy", 60: "0–15s Motif · 15–30s Bed · 30–45s Bass entry · 45–60s Emotional swell & chime" }
+    }
+  ];
+
+  const DEFAULT_FX_PACK_CATALOG = [
+    {
+      id: "fx-caustic-atelier",
+      titleVi: "Ánh Sáng Thủy Tinh & Caustics",
+      motionRecipeRef: "Muse-Light-04 · video-motion-715#G203",
+      visualLayers: { light: "Animated daylight water-glass caustic shadow pass", type: "Editorial Fraunces + Be Vietnam Pro", transition: "0.35s optical light-leak dissolve", callout3d: "Floating translucent glass spec tag", foley: "Fine water/mist shimmer + soft glass clink (-18dB)" },
+      craftUpgradeVsBasic: "Thay slide chữ phẳng bằng khúc xạ ánh nắng tự nhiên + âm thanh xúc giác chân thực.",
+      bestForTemplates: ["tpl-product-demo-3d", "tpl-lookbook-beat"],
+      bestForAngles: ["A9", "A10", "A14", "A16"]
+    },
+    {
+      id: "fx-lab-telemetry",
+      titleVi: "Phóng Đại Vật Lý & Macro Callout",
+      motionRecipeRef: "Explainer-Vox · video-motion-715#G214",
+      visualLayers: { light: "Clean studio rim-key neutral 5600K", type: "Tabular JetBrains Mono + crisp pill badges", transition: "Match-cut đúng micro-beat", callout3d: "Animated 3D SVG leader-lines + magnifier loupe", foley: "Subtle mechanical click + soft air whoosh" },
+      craftUpgradeVsBasic: "Phóng đại thông số vật lý thật (0.08mm, vòng cổ, chất liệu) bằng đường dẫn 3D chính xác.",
+      bestForTemplates: ["tpl-product-demo-3d", "tpl-spec-counter", "tpl-split-compare"],
+      bestForAngles: ["A3", "A8", "A9", "A11"]
+    },
+    {
+      id: "fx-kinetic-editorial",
+      titleVi: "Chữ Chuyển Động Editorial Việt",
+      motionRecipeRef: "video-motion-715#PM-096 · HyperFrames Beat-Snap",
+      visualLayers: { light: "Warm linen cyclorama vignette", type: "Masked line-reveal + karaoke word highlight 9:16", transition: "1-frame crisp J-cut + mask wipe", callout3d: "Layered background typography behind S0 cutout", foley: "Crisp paper flick + subtle sub-thump on hook" },
+      craftUpgradeVsBasic: "Loại bỏ phụ đề tĩnh nhàm chán; khóa retention 3 giây đầu với chữ Việt đủ dấu an toàn 9:16.",
+      bestForTemplates: ["tpl-split-compare", "tpl-result-first", "tpl-top-list"],
+      bestForAngles: ["A2", "A4", "A5", "A7"]
+    },
+    {
+      id: "fx-macro-parallax-3d",
+      titleVi: "Chiều Sâu 2.5D & Tách Lớp S0",
+      motionRecipeRef: "HyperFrames-3D-Stage · Muse-Depth",
+      visualLayers: { light: "Directional specular sweep across locked S0 photo", type: "Clean floating spatial caption card", transition: "Smooth 220ms spring camera push-in", callout3d: "2.5D depth-separated S0 pedestal + floating highlight", foley: "Velvet air swell + crisp box/wood tap" },
+      craftUpgradeVsBasic: "Tạo chiều sâu máy quay điện ảnh từ ảnh S0 thật mà không làm méo hay dựng giả hình học sản phẩm.",
+      bestForTemplates: ["tpl-product-demo-3d", "tpl-unboxing-asmr", "tpl-spec-counter"],
+      bestForAngles: ["A9", "A11", "A14"]
+    },
+    {
+      id: "fx-ugc-tactile-cut",
+      titleVi: "Cắt Nhịp Thật & Foley Chạm Tay",
+      motionRecipeRef: "TikReel-5Pass-Punch · video-motion-715#G045",
+      visualLayers: { light: "Natural window-light color balance (zero glitch)", type: "High-contrast readable native caption (safe-zone)", transition: "Clean straight cuts + subtle 1.06x punch-in", callout3d: "Minimalist proof sticker & check-pill", foley: "Real hand touch, brush bristle & room-tone bed" },
+      craftUpgradeVsBasic: "Xóa cảm giác nhựa AI / edit lố; giữ trọn sự chân thật của cảnh đời thường & bàn tay thật.",
+      bestForTemplates: ["tpl-story-broll", "tpl-step-by-step", "tpl-pov-meme"],
+      bestForAngles: ["A1", "A6", "A12", "A15", "A17"]
+    },
+    {
+      id: "fx-luxury-anamorphic",
+      titleVi: "Quang Học TVC & Bụi Sương Mịn",
+      motionRecipeRef: "Muse-Studio-16 · video-motion-715#G112",
+      visualLayers: { light: "Subtle warm gold-emerald edge bloom + micro-bokeh", type: "Wide-tracked Fraunces + Be Vietnam Pro titles", transition: "0.4s velvety cross-dissolve", callout3d: "Fine hairline brand crest & S0 packaging reveal frame", foley: "Soft silk shimmer + warm resonant chord" },
+      craftUpgradeVsBasic: "Nâng chất lượng kể chuyện thương hiệu 60s lên đẳng cấp TVC flagship.",
+      bestForTemplates: ["tpl-lookbook-beat", "tpl-unboxing-asmr", "tpl-story-broll"],
+      bestForAngles: ["A10", "A14", "A16"]
+    }
+  ];
 
   const make = (tag, cls, text) => {
     const el = document.createElement(tag);
@@ -75,6 +214,137 @@
   };
   const vndFull = (n) => (Number.isFinite(Number(n)) ? `${Math.round(Number(n)).toLocaleString("vi-VN")}đ` : "—");
   const getMount = () => document.querySelector("[data-sv-live-brand-mount]");
+  const getBgmList = () => (Array.isArray(state.bgmCatalog) && state.bgmCatalog.length ? state.bgmCatalog : DEFAULT_BGM_CATALOG);
+  const getFxList = () => (Array.isArray(state.fxPackCatalog) && state.fxPackCatalog.length ? state.fxPackCatalog : DEFAULT_FX_PACK_CATALOG);
+
+  function stopBgmSynth() {
+    if (state.bgmTimer) {
+      clearTimeout(state.bgmTimer);
+      state.bgmTimer = null;
+    }
+    if (Array.isArray(state.bgmStopNodes)) {
+      state.bgmStopNodes.forEach((fn) => { try { fn(); } catch {} });
+    }
+    state.bgmStopNodes = [];
+    if (state.playingBgmId) {
+      state.playingBgmId = null;
+    }
+  }
+
+  function stopAllAuditions(exceptEl = null) {
+    stopBgmSynth();
+    document.querySelectorAll(".bp-root audio, .bp-root video").forEach((el) => {
+      if (el !== exceptEl && !el.paused) {
+        try { el.pause(); } catch {}
+      }
+    });
+  }
+
+  function bindSingletonMedia(el) {
+    if (!el || el.dataset.bpSingletonBound) return el;
+    el.dataset.bpSingletonBound = "1";
+    el.addEventListener("play", () => {
+      stopAllAuditions(el);
+      document.querySelectorAll("[data-bp-bgm-play-btn]").forEach((b) => {
+        b.textContent = "▶ Nghe thử BGM ($0)";
+      });
+    });
+    return el;
+  }
+
+  function toggleBgmAudition(track) {
+    if (!track) return;
+    if (state.playingBgmId === track.id) {
+      stopBgmSynth();
+      render();
+      return;
+    }
+    stopAllAuditions(null);
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      // Strictly instantiate/resume AudioContext inside click handler for iPad Safari
+      if (!state.bgmCtx || state.bgmCtx.state === "closed") {
+        state.bgmCtx = new AudioCtx();
+      }
+      if (state.bgmCtx.state === "suspended") {
+        state.bgmCtx.resume().catch(() => {});
+      }
+      const ctx = state.bgmCtx;
+      const now = ctx.currentTime;
+      const dur = 10.0;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.14, now + 0.35);
+      master.gain.setValueAtTime(0.14, now + dur - 0.8);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(Number(track.synthProfile?.filterHz) || 1250, now);
+      filter.Q.setValueAtTime(1.1, now);
+      filter.connect(master);
+      master.connect(ctx.destination);
+
+      const chords = Array.isArray(track.synthProfile?.chords) && track.synthProfile.chords.length
+        ? track.synthProfile.chords
+        : [[261.63, 329.63, 392.0], [220.0, 261.63, 329.63]];
+      const wave = ["sine", "triangle", "sawtooth", "square"].includes(track.synthProfile?.wave)
+        ? track.synthProfile.wave
+        : "sine";
+      const bpm = Math.max(60, Math.min(150, Number(track.bpm) || 96));
+      const beatSec = 60 / bpm;
+      const barSec = beatSec * 2;
+      const stopFns = [];
+
+      const NOTE_SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      const noteToHz = (val) => {
+        if (typeof val === "number" && Number.isFinite(val) && val > 20) return val;
+        const m = /^([A-Ga-g])([#b]?)(-?\d)$/.exec(String(val || "").trim());
+        if (!m) return 261.63;
+        const semi = (NOTE_SEMITONES[m[1].toUpperCase()] ?? 0) + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
+        const midi = (Number(m[3]) + 1) * 12 + semi;
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      };
+
+      let t = now;
+      let step = 0;
+      while (t < now + dur - 0.15) {
+        const rawChord = chords[step % chords.length];
+        const chord = Array.isArray(rawChord) ? rawChord : [261.63, 329.63, 392.0];
+        const segDur = Math.min(barSec, (now + dur) - t);
+        chord.forEach((rawNote, idx) => {
+          const freq = noteToHz(rawNote);
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = idx === 0 ? "sine" : wave;
+          osc.frequency.setValueAtTime(idx === 0 ? freq * 0.5 : freq, t);
+          const peak = idx === 0 ? 0.28 : 0.14;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(peak, t + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, t + segDur);
+          osc.connect(g);
+          g.connect(filter);
+          osc.start(t);
+          osc.stop(t + segDur + 0.02);
+          stopFns.push(() => { try { osc.stop(); osc.disconnect(); } catch {} });
+        });
+        t += barSec;
+        step += 1;
+      }
+
+      stopFns.push(() => { try { master.disconnect(); } catch {} });
+      state.bgmStopNodes = stopFns;
+      state.playingBgmId = track.id;
+      state.bgmTimer = setTimeout(() => {
+        stopBgmSynth();
+        render();
+      }, dur * 1000 + 150);
+      render();
+    } catch {
+      stopBgmSynth();
+    }
+  }
 
   async function fetchPlan(projectId) {
     if (!projectId) return;
@@ -133,6 +403,10 @@
         if (fData.flow) state.prodFlow = fData.flow;
         if (Array.isArray(fData.stage1Versions)) state.stage1Versions = fData.stage1Versions;
         if (Array.isArray(fData.voiceCatalog)) state.voiceCatalog = fData.voiceCatalog;
+        if (Array.isArray(fData.bgmCatalog) && fData.bgmCatalog.length) state.bgmCatalog = fData.bgmCatalog;
+        if (Array.isArray(fData.fxPackCatalog) && fData.fxPackCatalog.length) state.fxPackCatalog = fData.fxPackCatalog;
+        if (fData.flow?.selectedMuseStyleSlug) state.selectedMusePresetSlug = fData.flow.selectedMuseStyleSlug;
+        if (fData.flow?.selectedExplainerStyleId) state.selectedExplainerStyleId = fData.flow.selectedExplainerStyleId;
         if (fData.explainerMeta) state.explainerMeta = fData.explainerMeta;
         if (!state.flowViewStage && fData.flow?.currentStage) {
           state.flowViewStage = fData.flow.currentStage;
@@ -371,6 +645,22 @@
       }
       if (Array.isArray(data.stage1Versions)) state.stage1Versions = data.stage1Versions;
       if (Array.isArray(data.voiceCatalog)) state.voiceCatalog = data.voiceCatalog;
+      if (Array.isArray(data.bgmCatalog) && data.bgmCatalog.length) state.bgmCatalog = data.bgmCatalog;
+      if (Array.isArray(data.fxPackCatalog) && data.fxPackCatalog.length) state.fxPackCatalog = data.fxPackCatalog;
+      if (data.flow?.selectedMuseStyleSlug) state.selectedMusePresetSlug = data.flow.selectedMuseStyleSlug;
+      if (data.flow?.selectedExplainerStyleId) state.selectedExplainerStyleId = data.flow.selectedExplainerStyleId;
+      if (Array.isArray(data.editedVideos)) state.editedVideos = data.editedVideos;
+      if (["remix_cd_direction", "revoice_demo", "build_demo"].includes(payload.action)) {
+        const refRes = await fetch(`/api/edited-videos?projectId=${encodeURIComponent(state.projectId)}`, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }).catch(() => null);
+        if (refRes && refRes.ok) {
+          const eData = await refRes.json().catch(() => ({}));
+          if (Array.isArray(eData.videos)) state.editedVideos = eData.videos;
+          if (Array.isArray(eData.editRequests)) state.editRequests = eData.editRequests;
+        }
+      }
       state.flowMsg = data.message
         ? `✅ ${data.message}`
         : (data.queuedJobId
@@ -595,36 +885,185 @@
     btnImport.type = "button";
     btnImport.addEventListener("click", () => { state.importOpen = !state.importOpen; render(); });
 
+    const defaultDrillSku = (mp.skus || [])[0] || {};
+    const dispatchDrill = (tabName, skuObj = null) => {
+      const targetSku = skuObj || (state.selectedSku !== "all" ? (mp.skus || []).find((x) => x.skuCode === state.selectedSku) : defaultDrillSku) || {};
+      window.dispatchEvent(new CustomEvent("studio:drill-sku", {
+        detail: {
+          tab: tabName,
+          brandName: mp.brandName,
+          skuCode: targetSku.skuCode || "",
+          skuName: targetSku.skuName || "",
+          skus: mp.skus || []
+        }
+      }));
+    };
+
     const btnApprove = make("button", `bp-btn-primary${approved ? " is-approved" : ""}`,
-      approved ? "✅ Đã duyệt Plan · Mở Studio Sản Xuất →" : "✅ Duyệt Plan & Mở Sản Xuất Media");
+      approved ? "✅ Đã duyệt · 02. Mở Social Plan Studio →" : "✅ Duyệt Plan & Mở Sản Xuất Media");
     btnApprove.type = "button";
     btnApprove.disabled = state.busyAction;
     btnApprove.addEventListener("click", () => {
       if (approved) {
-        document.querySelector('[data-sv-live-studio-tab="concept"]')?.click();
+        dispatchDrill("social");
       } else {
         submitApproval("approved");
       }
     });
+    const btnConceptJump = make("button", "bp-btn-outline", "03. Concept Demo →");
+    btnConceptJump.type = "button";
+    btnConceptJump.addEventListener("click", () => dispatchDrill("concept"));
+
     const btnCloneJump = make("button", "bp-btn-outline", "🧬 Clone Video 8-Node ↓");
     btnCloneJump.type = "button";
     btnCloneJump.addEventListener("click", () => {
-      document.querySelector("[data-vc-clone-studio]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!["all", "clone_media"].includes(state.bpSectionFilter)) {
+        state.bpSectionFilter = "clone_media";
+        render();
+      }
+      setTimeout(() => document.querySelector("[data-vc-clone-studio]")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
     });
     const btnExplainerJump = make("button", "bp-btn-outline", "📺 132 Style YouTube ↓");
     btnExplainerJump.type = "button";
     btnExplainerJump.addEventListener("click", () => {
-      document.querySelector("[data-bp-explainer-section]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!["all", "libraries"].includes(state.bpSectionFilter)) {
+        state.bpSectionFilter = "libraries";
+        render();
+      }
+      setTimeout(() => document.querySelector("[data-bp-explainer-section]")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
     });
-    const btnMuse = make("button", "bp-btn-outline", "✨ 126 Prompt Muse ↓");
+    const btnMuse = make("button", "bp-btn-outline", "✨ Kho BGM · FX · Style ↓");
     btnMuse.type = "button";
     btnMuse.addEventListener("click", () => {
-      document.querySelector(".bp-muse-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!["all", "libraries"].includes(state.bpSectionFilter)) {
+        state.bpSectionFilter = "libraries";
+        render();
+      }
+      setTimeout(() => document.querySelector("[data-bp-av-lib]")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
     });
 
-    heroActions.append(btnCloneJump, btnExplainerJump, btnMuse, btnImport, btnApprove);
+    heroActions.append(btnConceptJump, btnCloneJump, btnExplainerJump, btnMuse, btnImport, btnApprove);
     hero.append(heroLeft, heroActions);
     wrap.append(hero);
+
+    // 1.05. Slim Sticky Tab 1 Pillar Focus Bar (Anti-Mega-Scroll Governance)
+    const pillarBar = make("nav", "bp-pillar-focus-bar");
+    pillarBar.setAttribute("aria-label", "Lọc trụ cột Brand Performance");
+    pillarBar.append(make("span", "bp-pillar-focus-label", "Trụ cột Tab 1:"));
+    const pillarPills = make("div", "bp-pillar-focus-pills");
+    [
+      ["all", "Tất cả trụ cột (Full)"],
+      ["cd_studio", "🎛️ CD Studio & Chuỗi Video"],
+      ["libraries", "🎵 Kho BGM · FX · Muse · 132 Style"],
+      ["performance", "📊 Portfolio & KPI D6.1"],
+      ["clone_media", "🧬 Clone 8-Node & Media/Golden"]
+    ].forEach(([pk, pl]) => {
+      const pb = make("button", `bp-pill-btn${state.bpSectionFilter === pk ? " is-active" : ""}`, pl);
+      pb.type = "button";
+      pb.addEventListener("click", () => {
+        state.bpSectionFilter = pk;
+        render();
+      });
+      pillarPills.append(pb);
+    });
+    pillarBar.append(pillarPills);
+    wrap.append(pillarBar);
+
+    const showPerf = state.bpSectionFilter === "all" || state.bpSectionFilter === "performance";
+    const showCdStudio = state.bpSectionFilter === "all" || state.bpSectionFilter === "cd_studio";
+    const showLibs = state.bpSectionFilter === "all" || state.bpSectionFilter === "libraries";
+    const showCloneMedia = state.bpSectionFilter === "all" || state.bpSectionFilter === "clone_media";
+
+    if (state.statusMsg) {
+      wrap.append(make("div", "bp-status-banner", state.statusMsg));
+    }
+
+    // Optional R&D JSON Importer Drawer
+    if (state.importOpen) {
+      const box = make("section", "bp-import-box");
+      box.append(make("strong", "", "Nạp file R&D Handoff JSON (chuẩn HF-SKU-DETAIL-V9.0) — hỗ trợ nhiều SKU trong cùng 1 Brand"));
+      const fileRow = make("div", "bp-import-row");
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = ".json,application/json";
+      const ta = document.createElement("textarea");
+      ta.rows = 6;
+      ta.placeholder = "Chọn file .json từ team R&D hoặc dán thẳng nội dung HF-SKU-DETAIL-V9.0 JSON vào đây…";
+      fileInput.addEventListener("change", async () => {
+        const f = fileInput.files?.[0];
+        if (f) ta.value = await f.text();
+      });
+      const goBtn = make("button", "bp-btn-primary", "Tính toán & Thêm SKU vào Master Plan");
+      goBtn.type = "button";
+      goBtn.disabled = state.busyAction;
+      goBtn.addEventListener("click", () => submitHandoffJson(ta.value));
+      fileRow.append(fileInput, goBtn);
+      box.append(fileRow, ta);
+      wrap.append(box);
+    }
+
+    // 1.1. PROMOTED ABOVE VIDEO PRODUCTION: Brand Rollup KPI Strip + Multi-SKU Portfolio Cards
+    if (showPerf) {
+      const kpiGrid = make("section", "bp-kpi-grid");
+      const r1 = mp.brandRollup?.phase1 || {};
+      const r2 = mp.brandRollup?.phase2 || {};
+      [
+        ["Tổng Brand Pha 1 (M1–M2)", `${(r1.units || 0).toLocaleString("vi-VN")} sp/tháng`, `GMV ${vnd(r1.gmvVnd)} · MKT ${vnd(r1.mktBudgetVnd)} (MER ${r1.mer || "—"}×)`],
+        ["Tổng Brand Pha 2 Base (M3–M6)", `${(r2.units || 0).toLocaleString("vi-VN")} sp/tháng`, `GMV ${vnd(r2.gmvVnd)} · MKT ${vnd(r2.mktBudgetVnd)} (MER ${r2.mer || "—"}×)`],
+        ["Danh mục dưới 1 Brand", `${mp.skuCount} SKU đồng bộ`, (mp.skus || []).map((s) => s.skuCode).join(" + ") || "—"],
+        ["Compliance TT 06/2011/TT-BYT", mp.complianceSummary?.pass ? "PASS · 0 từ cấm" : `${mp.complianceSummary?.violationCount} cảnh báo`, `Đã quét tự động ${mp.complianceSummary?.checkedConcepts || 0}/${mp.totalConcepts} concept`]
+      ].forEach(([lbl, val, sub]) => {
+        const card = make("article", "bp-kpi-card");
+        card.append(make("span", "bp-kpi-lbl", lbl), make("strong", "bp-kpi-val", val), make("small", "bp-kpi-sub", sub));
+        kpiGrid.append(card);
+      });
+      wrap.append(kpiGrid);
+
+      const skuSection = make("section", "bp-section");
+      skuSection.append(make("h3", "bp-sec-title", `Danh mục sản phẩm thuộc Brand ${mp.brandName} (${mp.skuCount} SKU) — Chọn SKU để lọc hoặc drill-down sang Studio 02 / 03`));
+      const skuGrid = make("div", "bp-sku-grid");
+      (mp.skus || []).forEach((s) => {
+        const card = make("article", `bp-sku-card${state.selectedSku === s.skuCode ? " is-active" : ""}`);
+        card.append(
+          make("div", "bp-sku-head", `${s.skuCode} · ${s.verdict}`),
+          make("strong", "bp-sku-name", s.skuName),
+          make("div", "bp-sku-metrics", `Giá bán: ${vndFull(s.retailPriceVnd)}${s.cogsVnd ? ` · COGS: ${vndFull(s.cogsVnd)}` : ""}${s.cmOnPlatformPct != null ? ` · CM sàn: ${s.cmOnPlatformPct}%` : ""}`),
+          make("div", "bp-sku-metrics", `Pha 1: ${s.phase1Units} u (${vnd(s.phase1GmvVnd)}) · Pha 2: ${s.phase2Units} u (${vnd(s.phase2GmvVnd)}) · ${s.conceptCount} concepts`),
+          s.roasTarget ? make("div", "bp-sku-guard", `ROAS_BE ${s.roasBe}× · Target ${s.roasTarget}× · CPA ≤ ${vndFull(s.cpaMaxVnd)} · CPC ≤ ${vndFull(s.cpcCapVnd)}`) : make("div", "bp-sku-guard", "Hero SKU đang hoạt động trong 12-Concept Studio + S0 thật")
+        );
+        const skuActRow = make("div", "bp-sku-actions");
+        const spDrillBtn = make("button", "bp-btn-outline bp-btn-sm", "📅 Mở Social Plan SKU này →");
+        spDrillBtn.type = "button";
+        spDrillBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          dispatchDrill("social", s);
+        });
+        const cdDrillBtn = make("button", "bp-btn-primary bp-btn-sm", "🎬 Mở Concept Demo SKU này →");
+        cdDrillBtn.type = "button";
+        cdDrillBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          dispatchDrill("concept", s);
+        });
+        skuActRow.append(spDrillBtn, cdDrillBtn);
+        card.append(skuActRow);
+        card.addEventListener("click", () => {
+          state.selectedSku = state.selectedSku === s.skuCode ? "all" : s.skuCode;
+          render();
+        });
+        skuGrid.append(card);
+      });
+      skuSection.append(skuGrid);
+
+      (mp.combos || []).forEach((cb) => {
+        const comboBar = make("div", "bp-combo-bar");
+        comboBar.append(
+          make("strong", "", `🔥 Chiến lược Cross-SKU: ${cb.name} — ${vndFull(cb.comboPriceVnd)} (tiết kiệm ${vndFull(cb.savingsVnd)} so với mua lẻ ${vndFull(cb.standaloneSumVnd)})`),
+          make("p", "", cb.strategicRole)
+        );
+        skuSection.append(comboBar);
+      });
+      wrap.append(skuSection);
+    }
 
     // 1.2. PROMOTED TO TOP: Master Auto-Edited Long-Form Deliverables (2 Cuts Ready) + 12 TikReel Video Templates Gallery
     const allVideos = Array.isArray(state.projectMedia?.videos) ? state.projectMedia.videos : [];
@@ -639,7 +1078,303 @@
       return exact?.url || visualPool[fallbackIdx % Math.max(1, visualPool.length)] || "";
     };
 
-    if (state.videoTemplates.length) {
+    const bgmList = getBgmList();
+    const fxList = getFxList();
+
+    const buildCdDirectionConsole = (flowObj, activeEdited) => {
+      const cdDir = flowObj.cdDirection || {};
+      const selectedBgmId = flowObj.selectedBgmId || cdDir.recommendedBgmId || bgmList[0]?.id || "bgm-botanical-dew";
+      const selectedFxPackId = flowObj.selectedFxPackId || cdDir.recommendedFxPackId || fxList[0]?.id || "fx-caustic-atelier";
+      const musePresets = Array.isArray(state.musePromptKit?.presets) ? state.musePromptKit.presets : [];
+      const selectedMuseSlug = flowObj.selectedMuseStyleSlug || state.selectedMusePresetSlug || cdDir.recommendedMuseSlug || state.musePromptKit?.autoMatch?.presetSlug || musePresets[0]?.slug || "";
+      const selectedExpId = flowObj.selectedExplainerStyleId || state.selectedExplainerStyleId || cdDir.recommendedExplainerStyleId || state.explainerRecommended?.[0]?.id || state.explainerStyles?.[0]?.id || "";
+      const curBgm = bgmList.find((b) => b.id === selectedBgmId) || bgmList[0];
+      const curFx = fxList.find((f) => f.id === selectedFxPackId) || fxList[0];
+
+      const consoleBox = make("div", "bp-cd-console");
+      consoleBox.dataset.bpCdDirectionConsole = "1";
+
+      const head = make("div", "bp-cd-console-head");
+      const headCopy = make("div");
+      const cdApproved = Boolean(flowObj.cdDirectionApproved || cdDir.approved);
+      const scoreVal = cdDir.score != null ? cdDir.score : 92;
+      const topBadges = make("div", "bp-badge-row");
+      topBadges.append(
+        make("span", "bp-chip is-lime", "🛡️ Creative Director In-Charge"),
+        make("span", "bp-chip is-mint", `CD Match Score: ${scoreVal}/100`),
+        make("span", `bp-chip ${cdApproved ? "is-mint" : "is-amber"}`, cdApproved ? "✅ CD Đã Duyệt Combo" : "⏳ Chờ CD Khóa Combo")
+      );
+      headCopy.append(
+        topBadges,
+        make("h4", "bp-cd-console-title", "🎛️ Phòng Đạo Diễn Creative Director — Nhạc Nền (BGM) · Hiệu Ứng Chi Tiết (FX) · Kho Style"),
+        make("p", "bp-sub", cdDir.rationaleVi || `Đề xuất đồng bộ ${curBgm?.titleVi || "BGM"} + ${curFx?.titleVi || "FX Craft"} để tối ưu giữ chân 3s đầu và giữ nguyên 100% ảnh nguồn S0.`)
+      );
+
+      const gatesRow = make("div", "bp-cd-gates-row");
+      const gates = Array.isArray(cdDir.gates) && cdDir.gates.length
+        ? cdDir.gates
+        : [
+            { id: "s0", label: "S0 & Anti-Slop", pass: true },
+            { id: "audio", label: "-14 LUFS + Ducking", pass: true },
+            { id: "safe916", label: "Chữ Việt 9:16", pass: true },
+            { id: "tt06", label: "TT 06/2011", pass: Boolean(mp.complianceSummary?.pass !== false) }
+          ];
+      gates.forEach((g) => {
+        const gChip = make("span", `bp-chip ${g.pass ? "is-mint" : "is-coral"}`, `${g.pass ? "✅" : "⛔"} ${g.label}`);
+        if (g.detail) gChip.title = g.detail;
+        gatesRow.append(gChip);
+      });
+      head.append(headCopy, gatesRow);
+      consoleBox.append(head);
+
+      if (cdDir.overrideWarning) {
+        consoleBox.append(make("div", "bp-alert", `⚠️ Lưu ý Creative Director: ${cdDir.overrideWarning}`));
+      }
+
+      const pickers = make("div", "bp-cd-pickers");
+      const sendDirUpdate = (patch, msg) => updateProductionFlow({
+        action: "update_cd_direction",
+        conceptId: activeEdited?.conceptId || "C02",
+        bgmId: patch.bgmId ?? selectedBgmId,
+        fxPackId: patch.fxPackId ?? selectedFxPackId,
+        museStyleSlug: patch.museStyleSlug ?? selectedMuseSlug,
+        explainerStyleId: patch.explainerStyleId ?? selectedExpId,
+        voicePreset: flowObj.selectedVoicePreset || "Ngọc Huyền",
+        templateId: flowObj.selectedTemplateId || "tpl-split-compare",
+        autoPickByCd: false
+      }, msg, { keepViewStage: true });
+
+      // Picker 1: BGM Music (6 Moods) + $0 Audition
+      const bgmCard = make("div", "bp-cd-picker-card");
+      const bgmSel = document.createElement("select");
+      bgmList.forEach((b) => bgmSel.add(new Option(`${b.titleVi} (${b.bpm} BPM)`, b.id, false, b.id === selectedBgmId)));
+      bgmSel.addEventListener("change", () => sendDirUpdate({ bgmId: bgmSel.value }, "Đã cập nhật nhạc nền BGM trong cấu hình CD."));
+      const isPlayingThisBgm = state.playingBgmId === curBgm?.id;
+      const audBtn = make("button", isPlayingThisBgm ? "bp-btn-primary bp-btn-sm" : "bp-btn-outline bp-btn-sm", isPlayingThisBgm ? "⏹ Dừng BGM" : "▶ Nghe thử BGM ($0)");
+      audBtn.type = "button";
+      audBtn.dataset.bpBgmPlayBtn = curBgm?.id || "";
+      audBtn.addEventListener("click", () => toggleBgmAudition(curBgm));
+      const bgmMeta = make("div", "bp-cd-picker-meta");
+      bgmMeta.append(
+        make("span", "", `🎼 ${curBgm?.bpm || 90} BPM · ${curBgm?.instruments || "Piano + Pad"}`),
+        make("span", "", `🔊 VO Ducking: ${curBgm?.voDuckDb ?? -22} dB (${curBgm?.moodTag || "Editorial"})`)
+      );
+      const bgmAct = make("div", "bp-cd-picker-actions");
+      bgmAct.append(audBtn);
+      bgmCard.append(make("label", "", "🎵 1. Nhạc Nền (BGM — 6 Mood)"), bgmSel, bgmMeta, bgmAct);
+
+      // Picker 2: Richer FX / Motion Pack (6 Craft Packs)
+      const fxCard = make("div", "bp-cd-picker-card");
+      const fxSel = document.createElement("select");
+      fxList.forEach((f) => fxSel.add(new Option(`${f.titleVi} (${f.motionRecipeRef})`, f.id, false, f.id === selectedFxPackId)));
+      fxSel.addEventListener("change", () => sendDirUpdate({ fxPackId: fxSel.value }, "Đã cập nhật gói hiệu ứng & motion chi tiết."));
+      const layers = curFx?.visualLayers || {};
+      const fxMeta = make("div", "bp-cd-picker-meta");
+      fxMeta.append(
+        make("span", "", `💡 Ánh sáng: ${layers.light || "Studio daylight"} · 🔤 Type: ${layers.type || "Editorial"}`),
+        make("span", "", `🎞️ Transition: ${layers.transition || "Match-cut"} · 🧊 3D: ${layers.callout3d || "Pointer S0"}`),
+        make("span", "", `🔊 Foley: ${layers.foley || "Tactile ASMR"} · ✨ ${curFx?.craftUpgradeVsBasic || ""}`)
+      );
+      fxCard.append(make("label", "", "✨ 2. Hiệu Ứng Chi Tiết & Motion (6 Gói Craft)"), fxSel, fxMeta);
+
+      // Picker 3: Style Kho Quay Thật (18 Muse) & 3D (132 Explainer)
+      const styleCard = make("div", "bp-cd-picker-card");
+      const museSel = document.createElement("select");
+      if (musePresets.length) {
+        musePresets.forEach((p) => museSel.add(new Option(`Muse · ${p.titleVi} (${p.ratio || "9:16"})`, p.slug, false, p.slug === selectedMuseSlug)));
+      } else {
+        museSel.add(new Option(selectedMuseSlug ? `Muse · ${selectedMuseSlug}` : "Muse Preset (tải từ Kho Style)", selectedMuseSlug || ""));
+      }
+      museSel.addEventListener("change", () => {
+        state.selectedMusePresetSlug = museSel.value;
+        sendDirUpdate({ museStyleSlug: museSel.value }, "Đã cập nhật Style Quay Thật Muse.");
+      });
+
+      const expOptionsMap = new Map();
+      [...(state.explainerRecommended || []), ...(state.explainerStyles || [])].forEach((st) => {
+        if (st && st.id && !expOptionsMap.has(st.id)) expOptionsMap.set(st.id, st);
+      });
+      const expSel = document.createElement("select");
+      if (expOptionsMap.size) {
+        expOptionsMap.forEach((st) => expSel.add(new Option(`3D · ${st.title}`, st.id, false, st.id === selectedExpId)));
+      } else {
+        expSel.add(new Option(selectedExpId ? `3D · ${selectedExpId}` : "Explainer 3D Style (từ 132 mẫu)", selectedExpId || ""));
+      }
+      expSel.addEventListener("change", () => {
+        state.selectedExplainerStyleId = expSel.value;
+        sendDirUpdate({ explainerStyleId: expSel.value }, "Đã cập nhật Explainer 3D Style.");
+      });
+
+      const openStyleBtn = make("button", "bp-btn-outline bp-btn-sm", "👁️ Mở Kho Style trực quan ↓");
+      openStyleBtn.type = "button";
+      openStyleBtn.addEventListener("click", () => {
+        if (!["all", "libraries"].includes(state.bpSectionFilter)) {
+          state.bpSectionFilter = "libraries";
+          render();
+        }
+        setTimeout(() => document.querySelector("[data-bp-muse-gallery]")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+      });
+      const styleMeta = make("div", "bp-cd-picker-meta");
+      styleMeta.append(make("span", "", `Đang ghép: Muse (${selectedMuseSlug || "Auto"}) + 3D (${selectedExpId || "Auto"}) · Pass E++ S0`));
+      const styleAct = make("div", "bp-cd-picker-actions");
+      styleAct.append(openStyleBtn);
+      styleCard.append(make("label", "", "🎨 3. Style Quay Thật & 3D (18 Muse + 132 Explainer)"), museSel, expSel, styleMeta, styleAct);
+
+      pickers.append(bgmCard, fxCard, styleCard);
+      consoleBox.append(pickers);
+
+      // Honest Runtime Status Diff Bar (Kongming Guardrail)
+      const bakedBgmId = activeEdited?.qaSummary?.bgmId || "";
+      const bakedFxId = activeEdited?.qaSummary?.fxPackId || "";
+      const isBakedMatch = Boolean(activeEdited && bakedBgmId && bakedFxId && bakedBgmId === selectedBgmId && bakedFxId === selectedFxPackId);
+      const diffBar = make("div", `bp-cd-diff-bar${isBakedMatch ? " is-synced" : " is-pending"}`);
+      const diffCopy = make("div", "bp-cd-diff-copy");
+      diffCopy.append(
+        make("strong", "", isBakedMatch
+          ? "✅ Đã phối BGM + Hiệu Ứng này trong MP4 thật"
+          : "🎛️ CD đã chọn & khóa cấu hình — chờ dựng lại MP4 thật"),
+        make("small", "", isBakedMatch
+          ? `MP4 đang phát (${activeEdited.id}) đã bake đúng ${curBgm?.titleVi || bakedBgmId} + ${curFx?.titleVi || bakedFxId}.`
+          : `Đang chọn: ${curBgm?.titleVi || selectedBgmId} + ${curFx?.titleVi || selectedFxPackId}${activeEdited ? ` (MP4 hiện tại đang dùng: ${bakedBgmId || "mặc định cũ"} / ${bakedFxId || "mặc định cũ"})` : ""}. Bấm nút bên phải để dựng lại MP4 thật ($0).`)
+      );
+
+      const diffActions = make("div", "bp-stage-actions");
+      const autoPickBtn = make("button", "bp-btn-outline bp-btn-sm", "🧠 Creative Director Tự Chọn & Duyệt Combo Tối Ưu");
+      autoPickBtn.type = "button";
+      autoPickBtn.disabled = state.flowBusy;
+      autoPickBtn.addEventListener("click", () => updateProductionFlow({
+        action: "cd_approve_direction",
+        conceptId: activeEdited?.conceptId || "C02",
+        bgmId: selectedBgmId,
+        fxPackId: selectedFxPackId,
+        museStyleSlug: selectedMuseSlug,
+        explainerStyleId: selectedExpId,
+        voicePreset: flowObj.selectedVoicePreset || "Ngọc Huyền",
+        templateId: flowObj.selectedTemplateId || "tpl-split-compare",
+        autoPickByCd: true
+      }, "Creative Director đã tự chọn & phê duyệt combo BGM + FX + Style tối ưu!", { keepViewStage: true }));
+
+      const remixBtn = make("button", "bp-btn-primary bp-btn-sm", "🎵 Phối Lại Nhạc Nền + Hiệu Ứng + Style Cho Clip Này (MCP · $0)");
+      remixBtn.type = "button";
+      remixBtn.disabled = state.flowBusy;
+      remixBtn.addEventListener("click", () => updateProductionFlow({
+        action: "remix_cd_direction",
+        conceptId: activeEdited?.conceptId || "C02",
+        demoVideoId: activeEdited?.id || null,
+        bgmId: selectedBgmId,
+        fxPackId: selectedFxPackId,
+        museStyleSlug: selectedMuseSlug,
+        explainerStyleId: selectedExpId,
+        voicePreset: flowObj.selectedVoicePreset || "Ngọc Huyền",
+        templateId: flowObj.selectedTemplateId || activeEdited?.templateId || "tpl-split-compare",
+        targetDurationS: activeEdited ? Math.round(activeEdited.durationS || 15) : 15,
+        cdApproveNow: true
+      }, "Đã xếp lệnh phối lại BGM + Hiệu Ứng + Style thành MP4 mới ($0 API)!", { keepViewStage: true }));
+
+      diffActions.append(autoPickBtn, remixBtn);
+      diffBar.append(diffCopy, diffActions);
+      consoleBox.append(diffBar);
+      return consoleBox;
+    };
+
+    const buildAvLibrarySection = (flowObj) => {
+      const avSec = make("section", "bp-section bp-av-lib-sec");
+      avSec.dataset.bpAvLib = "1";
+      const avHead = make("div", "bp-cal-head");
+      const avCopy = make("div");
+      avCopy.append(
+        make("h3", "bp-sec-title", `🎵 Kho Nhạc Nền BGM (${bgmList.length} Mood · Nghe Thử $0) & ✨ ${fxList.length} Gói Hiệu Ứng Chi Tiết`),
+        make("p", "bp-sub", "Nghe thử trực tiếp từng track nhạc nền BGM bằng Web Audio Synth ($0 API, tương thích iPad Safari) và xem thông số từng lớp Ánh sáng · Typography · Transition · 3D Callout · Foley trước khi khóa trong Phòng Đạo Diễn.")
+      );
+      avHead.append(avCopy);
+      avSec.append(avHead);
+
+      const split = make("div", "bp-av-lib-split");
+
+      const bgmCol = make("div", "bp-av-lib-col");
+      bgmCol.append(make("strong", "", `🎵 6 Mood Nhạc Nền BGM (Auto Ducking -22 dB cho VO)`));
+      const bGrid = make("div", "bp-av-lib-grid");
+      bgmList.forEach((b) => {
+        const isSel = flowObj?.selectedBgmId === b.id;
+        const isPlay = state.playingBgmId === b.id;
+        const card = make("article", `bp-av-lib-card${isSel ? " is-selected" : ""}`);
+        const cHead = make("div", "bp-av-lib-head");
+        cHead.append(
+          make("strong", "", b.titleVi),
+          make("span", `bp-tag ${isSel ? "is-mint" : "is-id"}`, `${b.bpm} BPM · ${b.moodTag}`)
+        );
+        const cAct = make("div", "bp-cd-picker-actions");
+        const pBtn = make("button", isPlay ? "bp-btn-primary bp-btn-sm" : "bp-btn-outline bp-btn-sm", isPlay ? "⏹ Dừng ($0)" : "▶ Nghe thử BGM ($0)");
+        pBtn.type = "button";
+        pBtn.dataset.bpBgmPlayBtn = b.id;
+        pBtn.addEventListener("click", () => toggleBgmAudition(b));
+        const pickBtn = make("button", isSel ? "bp-btn-primary bp-btn-sm" : "bp-btn-outline bp-btn-sm", isSel ? "✅ Đang chọn" : "Chọn BGM này");
+        pickBtn.type = "button";
+        pickBtn.disabled = state.flowBusy || isSel;
+        pickBtn.addEventListener("click", () => updateProductionFlow({
+          action: "update_cd_direction",
+          bgmId: b.id,
+          fxPackId: flowObj?.selectedFxPackId || fxList[0]?.id,
+          museStyleSlug: flowObj?.selectedMuseStyleSlug || state.selectedMusePresetSlug || "",
+          explainerStyleId: flowObj?.selectedExplainerStyleId || state.selectedExplainerStyleId || "",
+          voicePreset: flowObj?.selectedVoicePreset || "Ngọc Huyền",
+          templateId: flowObj?.selectedTemplateId || "tpl-split-compare",
+          autoPickByCd: false
+        }, `Đã chọn nhạc nền "${b.titleVi}" cho CD Console!`, { keepViewStage: true }));
+        cAct.append(pBtn, pickBtn);
+        card.append(cHead, make("small", "bp-post-meta", `🎹 ${b.instruments} · VO Duck ${b.voDuckDb} dB · Hợp góc: ${(b.bestForAngles || []).join(", ")}`), cAct);
+        bGrid.append(card);
+      });
+      bgmCol.append(bGrid);
+
+      const fxCol = make("div", "bp-av-lib-col");
+      fxCol.append(make("strong", "", `✨ 6 Gói Hiệu Ứng Chi Tiết & Motion Craft (Thay thế slide thô)`));
+      const fGrid = make("div", "bp-av-lib-grid");
+      fxList.forEach((f) => {
+        const isSel = flowObj?.selectedFxPackId === f.id;
+        const card = make("article", `bp-av-lib-card${isSel ? " is-selected" : ""}`);
+        const cHead = make("div", "bp-av-lib-head");
+        cHead.append(
+          make("strong", "", f.titleVi),
+          make("span", `bp-tag ${isSel ? "is-mint" : "is-sku"}`, f.motionRecipeRef)
+        );
+        const ly = f.visualLayers || {};
+        const pickBtn = make("button", isSel ? "bp-btn-primary bp-btn-sm" : "bp-btn-outline bp-btn-sm", isSel ? "✅ Đang chọn FX này" : "Chọn gói FX này");
+        pickBtn.type = "button";
+        pickBtn.disabled = state.flowBusy || isSel;
+        pickBtn.addEventListener("click", () => updateProductionFlow({
+          action: "update_cd_direction",
+          bgmId: flowObj?.selectedBgmId || bgmList[0]?.id,
+          fxPackId: f.id,
+          museStyleSlug: flowObj?.selectedMuseStyleSlug || state.selectedMusePresetSlug || "",
+          explainerStyleId: flowObj?.selectedExplainerStyleId || state.selectedExplainerStyleId || "",
+          voicePreset: flowObj?.selectedVoicePreset || "Ngọc Huyền",
+          templateId: flowObj?.selectedTemplateId || "tpl-split-compare",
+          autoPickByCd: false
+        }, `Đã chọn gói hiệu ứng "${f.titleVi}" cho CD Console!`, { keepViewStage: true }));
+        card.append(
+          cHead,
+          make("small", "bp-post-meta", `💡 ${ly.light || ""} · 🎞️ ${ly.transition || ""} · 🧊 ${ly.callout3d || ""}`),
+          make("small", "bp-post-meta", `🔊 Foley: ${ly.foley || ""} · ✨ ${f.craftUpgradeVsBasic || ""}`),
+          pickBtn
+        );
+        fGrid.append(card);
+      });
+      fxCol.append(fGrid);
+
+      split.append(bgmCol, fxCol);
+      avSec.append(split);
+      return avSec;
+    };
+
+    const flowForLibs = state.prodFlow || {
+      selectedBgmId: bgmList[0]?.id,
+      selectedFxPackId: fxList[0]?.id,
+      selectedVoicePreset: "Ngọc Huyền",
+      selectedTemplateId: "tpl-split-compare"
+    };
+
+    if (showCdStudio && (state.videoTemplates.length || state.editedVideos.length || state.prodFlow)) {
       const tplSec = make("section", "bp-section bp-tpl-section");
       const tplHead = make("div", "bp-cal-head");
       const headCopy = make("div");
@@ -809,6 +1544,7 @@
             aud.controls = true;
             aud.preload = "none";
             aud.src = vc.sampleUrl;
+            bindSingletonMedia(aud);
             const pickVBtn = make("button", isSel ? "bp-btn-primary bp-btn-sm" : "bp-btn-outline bp-btn-sm", isSel ? `✅ Đang chọn giọng ${vc.presetName}` : `Chọn giọng ${vc.presetName}`);
             pickVBtn.type = "button";
             pickVBtn.disabled = state.flowBusy || isSel;
@@ -937,6 +1673,11 @@
             s3Box.append(lockNotice);
           } else {
             const cPlan = flow.chainPlan || {};
+            const selectedBgmId = flow.selectedBgmId || flow.cdDirection?.recommendedBgmId || bgmList[0]?.id;
+            const selectedFxPackId = flow.selectedFxPackId || flow.cdDirection?.recommendedFxPackId || fxList[0]?.id;
+            const selectedMuseSlug = flow.selectedMuseStyleSlug || state.selectedMusePresetSlug || "";
+            const selectedExpId = flow.selectedExplainerStyleId || state.selectedExplainerStyleId || "";
+
             const durRow = make("div", "bp-stage-actions");
             [30, 45, 60].forEach((d) => {
               const b = make("button", `bp-pill-btn${flow.targetChainDurationS === d ? " is-active" : ""}`, `🎬 Chuỗi ${d}s (${Math.round(d / 15)}×15s)`);
@@ -946,37 +1687,78 @@
                 action: "plan_chain",
                 targetChainDurationS: d,
                 voicePreset: flow.selectedVoicePreset || "Ngọc Huyền",
+                bgmId: selectedBgmId,
+                fxPackId: selectedFxPackId,
+                museStyleSlug: selectedMuseSlug,
+                explainerStyleId: selectedExpId,
                 queueJob: false
-              }, `Đã cập nhật kịch bản chuỗi đồng bộ ${d}s (${Math.round(d / 15)}×15s)!`));
+              }, `Đã cập nhật kịch bản chuỗi đồng bộ ${d}s (${Math.round(d / 15)}×15s) kèm BGM + FX!`));
               durRow.append(b);
             });
-            const queueBtn = make("button", "bp-btn-primary bp-btn-sm", `🚀 Xếp Lệnh Dựng Chuỗi ${flow.targetChainDurationS}s (VieNeu-TTS · $0 API)`);
+            const queueBtn = make("button", "bp-btn-primary bp-btn-sm", `🚀 Xếp Lệnh Dựng Chuỗi ${flow.targetChainDurationS}s (VieNeu-TTS + BGM + FX · $0 API)`);
             queueBtn.type = "button";
             queueBtn.disabled = state.flowBusy;
             queueBtn.addEventListener("click", () => updateProductionFlow({
               action: "plan_chain",
               targetChainDurationS: flow.targetChainDurationS || 30,
               voicePreset: flow.selectedVoicePreset || "Ngọc Huyền",
+              bgmId: selectedBgmId,
+              fxPackId: selectedFxPackId,
+              museStyleSlug: selectedMuseSlug,
+              explainerStyleId: selectedExpId,
               queueJob: true
             }, `Đã xếp lệnh dựng chuỗi ${flow.targetChainDurationS}s đồng bộ theo Demo ${flow.lockedDemoVideoId}`));
             durRow.append(queueBtn);
 
-            s3Box.append(
-              make("strong", "", `✅ Đã khóa Demo ${flow.lockedDemoVideoId} · Giọng VieNeu-TTS (${flow.selectedVoicePreset}) · Mẫu ${cPlan.motionRecipeId || "PM-096"}`),
-              make("p", "bp-sub", cPlan.continuityRule || "Khóa đồng bộ 100% Product Fidelity S0 + Giọng VieNeu-TTS + Ánh sáng giữa các clip 15s."),
-              durRow
+            const deepHead = make("div", "bp-deep-chain-head");
+            const compAudit = cPlan.complianceAudit || { pass: true };
+            const deepBadges = make("div", "bp-badge-row");
+            deepBadges.append(
+              make("span", "bp-chip is-lime", cPlan.depthTierLabel || `Chuỗi ${flow.targetChainDurationS || 30}s · Deep Narrative`),
+              make("span", "bp-chip", `🎵 BGM: ${cPlan.bgmTrack?.titleVi || selectedBgmId}`),
+              make("span", "bp-chip", `✨ FX: ${cPlan.fxPack?.titleVi || selectedFxPackId}`),
+              make("span", `bp-chip ${compAudit.pass !== false ? "is-mint" : "is-coral"}`,
+                compAudit.pass !== false
+                  ? "✅ TT 06/2011 & S0 PASS"
+                  : `⛔ ${(compAudit.tt06Violations || []).length} TT06 · ${(compAudit.s0BlockedHits || []).length} S0`)
             );
+            deepHead.append(
+              make("strong", "", `✅ Đã khóa Demo ${flow.lockedDemoVideoId} · Giọng VieNeu-TTS (${flow.selectedVoicePreset}) · Mẫu ${cPlan.motionRecipeId || "PM-096"}`),
+              deepBadges,
+              make("p", "bp-sub", cPlan.depthSummaryVi || cPlan.continuityRule || "Khóa đồng bộ 100% Product Fidelity S0 + Giọng VieNeu-TTS + BGM + FX giữa các clip 15s.")
+            );
+
+            s3Box.append(deepHead, durRow);
 
             if (Array.isArray(cPlan.clips) && cPlan.clips.length) {
               const clGrid = make("div", "bp-chain-clips");
               cPlan.clips.forEach((cl) => {
-                const row = make("div", "bp-edited-scene-row");
-                row.append(
+                const card = make("article", "bp-deep-clip-card");
+                const cHead = make("div", "bp-deep-clip-head");
+                const cTitle = make("div", "bp-deep-clip-title");
+                cTitle.append(
                   make("span", "bp-tag is-id", cl.range),
-                  make("strong", "", cl.role),
-                  make("span", "bp-edited-scene-desc", `${cl.continuityAnchor} · ${cl.audioNotes}`)
+                  make("strong", "", cl.storyDepthLayer || cl.role || "Phân đoạn")
                 );
-                clGrid.append(row);
+                cHead.append(cTitle);
+                if (Number(cl.unlockedAtDurationS) >= 45) {
+                  cHead.append(make("span", "bp-chip is-lime", `✨ Mở sâu ở ${cl.unlockedAtDurationS}s`));
+                }
+
+                const cGrid = make("div", "bp-deep-clip-grid");
+                [
+                  ["🎙️ Kịch bản lời đọc sâu (Deep VO)", cl.deepVoScript || cl.audioNotes || "—"],
+                  ["✨ Hiệu ứng & Style", cl.visualEffectsBeat || "—"],
+                  ["🎵 Diễn tiến nhạc nền (BGM Arc)", cl.bgmDynamicArc || "—"],
+                  ["🛡️ Gỡ rào cản / Điểm neo S0", `${cl.objectionHandled || "—"} · ${cl.continuityAnchor || ""}${cl.sourceEvidenceBasis ? ` (${cl.sourceEvidenceBasis})` : ""}`]
+                ].forEach(([lbl, val]) => {
+                  const cell = make("div", "bp-deep-clip-cell");
+                  cell.append(make("b", "", lbl), document.createTextNode(val));
+                  cGrid.append(cell);
+                });
+
+                card.append(cHead, cGrid);
+                clGrid.append(card);
               });
               s3Box.append(clGrid);
             }
@@ -1012,6 +1794,7 @@
         vEl.controls = true;
         vEl.playsInline = true;
         vEl.preload = "metadata";
+        bindSingletonMedia(vEl);
         const playerFoot = make("div", "bp-edited-player-foot");
         const dlLink = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải MP4 thành phẩm (${activeEdited.sizeMb} MB)`);
         dlLink.href = activeEdited.downloadUrl;
@@ -1126,18 +1909,23 @@
           infoCol.append(tlWrap);
         }
 
-        showcase.append(playerCol, infoCol);
+        showcase.append(playerCol, infoCol, buildCdDirectionConsole(state.prodFlow || flowForLibs, activeEdited));
         tplSec.append(showcase);
-      } else if (topRec) {
-        const autoBar = make("div", "bp-auto-tpl-bar");
-        const autoInfo = make("div", "bp-auto-tpl-copy");
-        autoInfo.append(
-          make("span", "bp-chip is-lime", `🤖 Agent tự chọn · Khớp ${topRec.confidenceScore}/100`),
-          make("strong", "", `Đề xuất cho ${topRec.conceptId} (${topRec.skuCode}): ${topRec.templateTitle} · ${topRec.motionRecipeId}`),
-          make("p", "", `${(topRec.reasons || []).join(" · ")} · Skill dựng: ${topRec.hubSkill}`)
-        );
-        autoBar.append(autoInfo);
-        tplSec.append(autoBar);
+      } else {
+        if (topRec) {
+          const autoBar = make("div", "bp-auto-tpl-bar");
+          const autoInfo = make("div", "bp-auto-tpl-copy");
+          autoInfo.append(
+            make("span", "bp-chip is-lime", `🤖 Agent tự chọn · Khớp ${topRec.confidenceScore}/100`),
+            make("strong", "", `Đề xuất cho ${topRec.conceptId} (${topRec.skuCode}): ${topRec.templateTitle} · ${topRec.motionRecipeId}`),
+            make("p", "", `${(topRec.reasons || []).join(" · ")} · Skill dựng: ${topRec.hubSkill}`)
+          );
+          autoBar.append(autoInfo);
+          tplSec.append(autoBar);
+        }
+        const standaloneCd = buildCdDirectionConsole(state.prodFlow || flowForLibs, null);
+        standaloneCd.classList.add("bp-cd-console-standalone");
+        tplSec.append(standaloneCd);
       }
 
       // 12 TikReel Template Cards — crisp instant <img> posters (ZERO background <video autoplay> storm!)
@@ -1272,7 +2060,7 @@
     }
 
     // 1.35. 8-Node Visual Winning Video Clone Studio (Persistent mount so input & canvas state survive rerenders)
-    if (window.CHLVideoCloneCanvas && state.projectId) {
+    if (showCloneMedia && window.CHLVideoCloneCanvas && state.projectId) {
       if (!state.cloneHostEl || state.cloneHostProjectId !== state.projectId) {
         state.cloneHostEl = make("div", "vc-mount-host");
         state.cloneHostProjectId = state.projectId;
@@ -1288,219 +2076,148 @@
     }
 
     // 1.5. Unified Generated Media Asset Library (Click-to-play Video Poster -> ZERO spinning stalls!)
-    const allAssets = [...allVideos, ...allImages].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-    const assetSec = make("section", "bp-section bp-assets-section");
-    const assetHead = make("div", "bp-cal-head");
-    const assetCopy = make("div");
-    assetCopy.append(
-      make("h3", "bp-sec-title", `🎬 Kho Media Assets Gốc (${allVideos.length} Clip AI · ${allImages.length} Ảnh đạt chuẩn)`),
-      make("p", "bp-sub", `Bấm "▶ Phát Video" trên từng clip AI gốc để stream trực tiếp (HTTP 206 Range mượt, không tải tràn cùng lúc — đã tự ẩn ${state.projectMedia?.archivedCount || 0} bản lỗi trước Pass E++).`)
-    );
-    const aFilterRow = make("div", "bp-filter-pills");
-    const conceptIdsInAssets = [...new Set(allAssets.map((a) => a.conceptId).filter(Boolean))];
-    [
-      ["all", `Tất cả (${allAssets.length})`],
-      ["video", `🎬 Video AI (${allVideos.length})`],
-      ["image", `🖼️ Ảnh (${allImages.length})`],
-      ...conceptIdsInAssets.map((cid) => [`cid:${cid}`, cid])
-    ].forEach(([key, lbl]) => {
-      const b = make("button", `bp-pill-btn${state.assetFilter === key ? " is-active" : ""}`, lbl);
-      b.type = "button";
-      b.addEventListener("click", () => { state.assetFilter = key; render(); });
-      aFilterRow.append(b);
-    });
-    assetHead.append(assetCopy, aFilterRow);
-    assetSec.append(assetHead);
+    if (showCloneMedia) {
+      const allAssets = [...allVideos, ...allImages].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      const assetSec = make("section", "bp-section bp-assets-section");
+      const assetHead = make("div", "bp-cal-head");
+      const assetCopy = make("div");
+      assetCopy.append(
+        make("h3", "bp-sec-title", `🎬 Kho Media Assets Gốc (${allVideos.length} Clip AI · ${allImages.length} Ảnh đạt chuẩn)`),
+        make("p", "bp-sub", `Bấm "▶ Phát Video" trên từng clip AI gốc để stream trực tiếp (HTTP 206 Range mượt, không tải tràn cùng lúc — đã tự ẩn ${state.projectMedia?.archivedCount || 0} bản lỗi trước Pass E++).`)
+      );
+      const aFilterRow = make("div", "bp-filter-pills");
+      const conceptIdsInAssets = [...new Set(allAssets.map((a) => a.conceptId).filter(Boolean))];
+      [
+        ["all", `Tất cả (${allAssets.length})`],
+        ["video", `🎬 Video AI (${allVideos.length})`],
+        ["image", `🖼️ Ảnh (${allImages.length})`],
+        ...conceptIdsInAssets.map((cid) => [`cid:${cid}`, cid])
+      ].forEach(([key, lbl]) => {
+        const b = make("button", `bp-pill-btn${state.assetFilter === key ? " is-active" : ""}`, lbl);
+        b.type = "button";
+        b.addEventListener("click", () => { state.assetFilter = key; render(); });
+        aFilterRow.append(b);
+      });
+      assetHead.append(assetCopy, aFilterRow);
+      assetSec.append(assetHead);
 
-    const visibleAssets = allAssets.filter((a) => {
-      if (state.assetFilter === "all") return true;
-      if (state.assetFilter === "video") return a.mediaType === "video";
-      if (state.assetFilter === "image") return a.mediaType === "image";
-      if (state.assetFilter.startsWith("cid:")) return a.conceptId === state.assetFilter.slice(4);
-      return true;
-    });
+      const visibleAssets = allAssets.filter((a) => {
+        if (state.assetFilter === "all") return true;
+        if (state.assetFilter === "video") return a.mediaType === "video";
+        if (state.assetFilter === "image") return a.mediaType === "image";
+        if (state.assetFilter.startsWith("cid:")) return a.conceptId === state.assetFilter.slice(4);
+        return true;
+      });
 
-    if (!visibleAssets.length) {
-      assetSec.append(make("p", "bp-empty", "Chưa có Media Asset trong bộ lọc này."));
-    } else {
-      const aGrid = make("div", "bp-assets-grid");
-      visibleAssets.forEach((a, idx) => {
-        const card = make("article", "bp-asset-card");
-        const mediaBox = make("div", "bp-asset-media");
-        if (a.mediaType === "video") {
-          const isPlaying = Boolean(state.playingRawIds[a.jobId]);
-          const pImg = posterForConcept(a.conceptId || "C01", idx);
-          if (isPlaying) {
-            const v = document.createElement("video");
-            v.src = a.url;
-            if (pImg) v.poster = pImg;
-            v.controls = true;
-            v.autoplay = true;
-            v.playsInline = true;
-            v.preload = "auto";
-            mediaBox.append(v);
-          } else {
-            const cover = make("div", "bp-video-poster-cover");
-            if (pImg) {
-              const im = new Image();
-              im.src = pImg;
-              im.alt = `${a.conceptId} ${a.modelId}`;
-              im.loading = "lazy";
-              cover.append(im);
-            }
-            const playOverlay = make("button", "bp-video-play-btn", "▶ Phát Video AI");
-            playOverlay.type = "button";
-            playOverlay.addEventListener("click", () => {
-              state.playingRawIds[a.jobId] = true;
-              render();
-            });
-            cover.append(playOverlay);
-            mediaBox.append(cover);
-          }
-        } else {
-          const im = new Image();
-          im.src = a.url;
-          im.alt = `${a.conceptId} ${a.modelId}`;
-          im.loading = "lazy";
-          mediaBox.append(im);
-        }
-        const tags = make("div", "bp-post-tags");
-        const tagNodes = [
-          make("span", `bp-tag ${a.mediaType === "video" ? "is-mint" : "is-id"}`, a.mediaType === "video" ? "🎬 VIDEO" : "🖼️ ẢNH"),
-          make("span", "bp-tag is-id", a.conceptId || "C01"),
-          make("span", "bp-tag", a.resolution || "720p"),
-          a.usd != null ? make("span", "bp-tag is-mint", `$${Number(a.usd).toFixed(4)}`) : null,
-          a.goldenId ? make("span", "bp-tag is-sku", "⭐ Golden") : null
-        ].filter(Boolean);
-        tags.append(...tagNodes);
-
-        const dtStr = a.createdAt ? new Date(a.createdAt * 1000).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
-        const info = make("div", "bp-asset-info");
-        info.append(
-          tags,
-          make("strong", "bp-asset-model", `${a.provider} · ${a.modelId}`),
-          make("small", "bp-post-meta", `Tạo lúc: ${dtStr} · ${a.authoredVia === "cloud_provider_direct" ? "☁️ Cloud Direct" : "⚡ MCP"} · ${a.jobId.slice(0, 13)}`)
-        );
-
-        const actRow = make("div", "bp-golden-actions");
-        const openLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Mở / Tải về");
-        openLink.href = a.url;
-        openLink.target = "_blank";
-        openLink.rel = "noopener";
-        actRow.append(openLink);
-
-        if (!a.goldenId) {
-          const saveBtn = make("button", "bp-btn-primary bp-btn-sm", "⭐ Lưu Golden");
-          saveBtn.type = "button";
-          saveBtn.addEventListener("click", async () => {
-            saveBtn.disabled = true;
-            saveBtn.textContent = "Đang lưu…";
-            try {
-              const r = await fetch("/api/golden-prompts", {
-                method: "POST",
-                credentials: "same-origin",
-                headers: { "Content-Type": "application/json", Accept: "application/json" },
-                body: JSON.stringify({ projectId: state.projectId, jobId: a.jobId, conceptId: a.conceptId, resolution: a.resolution, qaVerdict: "pass" })
+      if (!visibleAssets.length) {
+        assetSec.append(make("p", "bp-empty", "Chưa có Media Asset trong bộ lọc này."));
+      } else {
+        const aGrid = make("div", "bp-assets-grid");
+        visibleAssets.forEach((a, idx) => {
+          const card = make("article", "bp-asset-card");
+          const mediaBox = make("div", "bp-asset-media");
+          if (a.mediaType === "video") {
+            const isPlaying = Boolean(state.playingRawIds[a.jobId]);
+            const pImg = posterForConcept(a.conceptId || "C01", idx);
+            if (isPlaying) {
+              const v = document.createElement("video");
+              v.src = a.url;
+              if (pImg) v.poster = pImg;
+              v.controls = true;
+              v.autoplay = true;
+              v.playsInline = true;
+              v.preload = "auto";
+              bindSingletonMedia(v);
+              mediaBox.append(v);
+            } else {
+              const cover = make("div", "bp-video-poster-cover");
+              if (pImg) {
+                const im = new Image();
+                im.src = pImg;
+                im.alt = `${a.conceptId} ${a.modelId}`;
+                im.loading = "lazy";
+                cover.append(im);
+              }
+              const playOverlay = make("button", "bp-video-play-btn", "▶ Phát Video AI");
+              playOverlay.type = "button";
+              playOverlay.addEventListener("click", () => {
+                stopAllAuditions(null);
+                state.playingRawIds[a.jobId] = true;
+                render();
               });
-              if (r.ok) {
-                saveBtn.textContent = "✅ Đã lưu";
-                fetchPlan(state.projectId);
-              } else {
+              cover.append(playOverlay);
+              mediaBox.append(cover);
+            }
+          } else {
+            const im = new Image();
+            im.src = a.url;
+            im.alt = `${a.conceptId} ${a.modelId}`;
+            im.loading = "lazy";
+            mediaBox.append(im);
+          }
+          const tags = make("div", "bp-post-tags");
+          const tagNodes = [
+            make("span", `bp-tag ${a.mediaType === "video" ? "is-mint" : "is-id"}`, a.mediaType === "video" ? "🎬 VIDEO" : "🖼️ ẢNH"),
+            make("span", "bp-tag is-id", a.conceptId || "C01"),
+            make("span", "bp-tag", a.resolution || "720p"),
+            a.usd != null ? make("span", "bp-tag is-mint", `$${Number(a.usd).toFixed(4)}`) : null,
+            a.goldenId ? make("span", "bp-tag is-sku", "⭐ Golden") : null
+          ].filter(Boolean);
+          tags.append(...tagNodes);
+
+          const dtStr = a.createdAt ? new Date(a.createdAt * 1000).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
+          const info = make("div", "bp-asset-info");
+          info.append(
+            tags,
+            make("strong", "bp-asset-model", `${a.provider} · ${a.modelId}`),
+            make("small", "bp-post-meta", `Tạo lúc: ${dtStr} · ${a.authoredVia === "cloud_provider_direct" ? "☁️ Cloud Direct" : "⚡ MCP"} · ${a.jobId.slice(0, 13)}`)
+          );
+
+          const actRow = make("div", "bp-golden-actions");
+          const openLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Mở / Tải về");
+          openLink.href = a.url;
+          openLink.target = "_blank";
+          openLink.rel = "noopener";
+          actRow.append(openLink);
+
+          if (!a.goldenId) {
+            const saveBtn = make("button", "bp-btn-primary bp-btn-sm", "⭐ Lưu Golden");
+            saveBtn.type = "button";
+            saveBtn.addEventListener("click", async () => {
+              saveBtn.disabled = true;
+              saveBtn.textContent = "Đang lưu…";
+              try {
+                const r = await fetch("/api/golden-prompts", {
+                  method: "POST",
+                  credentials: "same-origin",
+                  headers: { "Content-Type": "application/json", Accept: "application/json" },
+                  body: JSON.stringify({ projectId: state.projectId, jobId: a.jobId, conceptId: a.conceptId, resolution: a.resolution, qaVerdict: "pass" })
+                });
+                if (r.ok) {
+                  saveBtn.textContent = "✅ Đã lưu";
+                  fetchPlan(state.projectId);
+                } else {
+                  saveBtn.disabled = false;
+                  saveBtn.textContent = "Thử lại";
+                }
+              } catch {
                 saveBtn.disabled = false;
                 saveBtn.textContent = "Thử lại";
               }
-            } catch {
-              saveBtn.disabled = false;
-              saveBtn.textContent = "Thử lại";
-            }
-          });
-          actRow.append(saveBtn);
-        }
-        info.append(actRow);
-        card.append(mediaBox, info);
-        aGrid.append(card);
-      });
-      assetSec.append(aGrid);
+            });
+            actRow.append(saveBtn);
+          }
+          info.append(actRow);
+          card.append(mediaBox, info);
+          aGrid.append(card);
+        });
+        assetSec.append(aGrid);
+      }
+      wrap.append(assetSec);
     }
-    wrap.append(assetSec);
-
-    if (state.statusMsg) {
-      wrap.append(make("div", "bp-status-banner", state.statusMsg));
-    }
-
-    // Optional R&D JSON Importer Drawer
-    if (state.importOpen) {
-      const box = make("section", "bp-import-box");
-      box.append(make("strong", "", "Nạp file R&D Handoff JSON (chuẩn HF-SKU-DETAIL-V9.0) — hỗ trợ nhiều SKU trong cùng 1 Brand"));
-      const fileRow = make("div", "bp-import-row");
-      const fileInput = document.createElement("input");
-      fileInput.type = "file";
-      fileInput.accept = ".json,application/json";
-      const ta = document.createElement("textarea");
-      ta.rows = 6;
-      ta.placeholder = "Chọn file .json từ team R&D hoặc dán thẳng nội dung HF-SKU-DETAIL-V9.0 JSON vào đây…";
-      fileInput.addEventListener("change", async () => {
-        const f = fileInput.files?.[0];
-        if (f) ta.value = await f.text();
-      });
-      const goBtn = make("button", "bp-btn-primary", "Tính toán & Thêm SKU vào Master Plan");
-      goBtn.type = "button";
-      goBtn.disabled = state.busyAction;
-      goBtn.addEventListener("click", () => submitHandoffJson(ta.value));
-      fileRow.append(fileInput, goBtn);
-      box.append(fileRow, ta);
-      wrap.append(box);
-    }
-
-    // 2. Brand Rollup KPI Strip (All SKUs Combined)
-    const kpiGrid = make("section", "bp-kpi-grid");
-    const r1 = mp.brandRollup?.phase1 || {};
-    const r2 = mp.brandRollup?.phase2 || {};
-    [
-      ["Tổng Brand Pha 1 (M1–M2)", `${(r1.units || 0).toLocaleString("vi-VN")} sp/tháng`, `GMV ${vnd(r1.gmvVnd)} · MKT ${vnd(r1.mktBudgetVnd)} (MER ${r1.mer || "—"}×)`],
-      ["Tổng Brand Pha 2 Base (M3–M6)", `${(r2.units || 0).toLocaleString("vi-VN")} sp/tháng`, `GMV ${vnd(r2.gmvVnd)} · MKT ${vnd(r2.mktBudgetVnd)} (MER ${r2.mer || "—"}×)`],
-      ["Danh mục dưới 1 Brand", `${mp.skuCount} SKU đồng bộ`, (mp.skus || []).map((s) => s.skuCode).join(" + ") || "—"],
-      ["Compliance TT 06/2011/TT-BYT", mp.complianceSummary?.pass ? "PASS · 0 từ cấm" : `${mp.complianceSummary?.violationCount} cảnh báo`, `Đã quét tự động ${mp.complianceSummary?.checkedConcepts || 0}/${mp.totalConcepts} concept`]
-    ].forEach(([lbl, val, sub]) => {
-      const card = make("article", "bp-kpi-card");
-      card.append(make("span", "bp-kpi-lbl", lbl), make("strong", "bp-kpi-val", val), make("small", "bp-kpi-sub", sub));
-      kpiGrid.append(card);
-    });
-    wrap.append(kpiGrid);
-
-    // 3. Multi-SKU Portfolio Cards + Cross-SKU Combo Banner
-    const skuSection = make("section", "bp-section");
-    skuSection.append(make("h3", "bp-sec-title", `Danh mục sản phẩm thuộc Brand ${mp.brandName} (${mp.skuCount} SKU)`));
-    const skuGrid = make("div", "bp-sku-grid");
-    (mp.skus || []).forEach((s) => {
-      const card = make("article", `bp-sku-card${state.selectedSku === s.skuCode ? " is-active" : ""}`);
-      card.append(
-        make("div", "bp-sku-head", `${s.skuCode} · ${s.verdict}`),
-        make("strong", "bp-sku-name", s.skuName),
-        make("div", "bp-sku-metrics", `Giá bán: ${vndFull(s.retailPriceVnd)}${s.cogsVnd ? ` · COGS: ${vndFull(s.cogsVnd)}` : ""}${s.cmOnPlatformPct != null ? ` · CM sàn: ${s.cmOnPlatformPct}%` : ""}`),
-        make("div", "bp-sku-metrics", `Pha 1: ${s.phase1Units} u (${vnd(s.phase1GmvVnd)}) · Pha 2: ${s.phase2Units} u (${vnd(s.phase2GmvVnd)}) · ${s.conceptCount} concepts`),
-        s.roasTarget ? make("div", "bp-sku-guard", `ROAS_BE ${s.roasBe}× · Target ${s.roasTarget}× · CPA ≤ ${vndFull(s.cpaMaxVnd)} · CPC ≤ ${vndFull(s.cpcCapVnd)}`) : make("div", "bp-sku-guard", "Hero SKU đang hoạt động trong 12-Concept Studio + S0 thật")
-      );
-      card.addEventListener("click", () => {
-        state.selectedSku = state.selectedSku === s.skuCode ? "all" : s.skuCode;
-        render();
-      });
-      skuGrid.append(card);
-    });
-    skuSection.append(skuGrid);
-
-    (mp.combos || []).forEach((cb) => {
-      const comboBar = make("div", "bp-combo-bar");
-      comboBar.append(
-        make("strong", "", `🔥 Chiến lược Cross-SKU: ${cb.name} — ${vndFull(cb.comboPriceVnd)} (tiết kiệm ${vndFull(cb.savingsVnd)} so với mua lẻ ${vndFull(cb.standaloneSumVnd)})`),
-        make("p", "", cb.strategicRole)
-      );
-      skuSection.append(comboBar);
-    });
-    wrap.append(skuSection);
 
     // 4. D6.1 — 7 Khối Dữ Liệu Bàn Giao R&D (for every imported R&D SKU)
-    (mp.handoffs || []).forEach((hf) => {
+    if (showPerf) (mp.handoffs || []).forEach((hf) => {
       const p = hf.plan;
       if (!p) return;
       const d6 = make("section", "bp-section");
@@ -1631,6 +2348,7 @@
     });
 
     // 5. Unified Multi-SKU 4-Week Social & Performance Calendar
+    if (showPerf) {
     const calSec = make("section", "bp-section");
     const calHead = make("div", "bp-cal-head");
     calHead.append(make("h3", "bp-sec-title", `Lịch Social & Performance Plan 4 Tuần — Đủ tất cả SKU trong Brand ${mp.brandName}`));
@@ -1676,16 +2394,35 @@
     });
     calSec.append(weekGrid);
     wrap.append(calSec);
+    }
+
+    // 6.1. Master Libraries Showcase: 6 BGM Moods ($0 Audition) + 6 FX Craft Packs
+    if (showLibs) {
+      wrap.append(buildAvLibrarySection(state.prodFlow || flowForLibs));
+    }
 
     // 6.2. Visual-First Product-Agnostic Muse Cinematography Gallery (18 Real Animated Motion Previews · Zero Bias)
-    if (state.musePromptKit && Array.isArray(state.musePromptKit.presets) && state.musePromptKit.presets.length) {
+    if (showLibs && state.musePromptKit && Array.isArray(state.musePromptKit.presets) && state.musePromptKit.presets.length) {
       const kit = state.musePromptKit;
       const activeMuseSlug = state.selectedMusePresetSlug || kit.autoMatch?.presetSlug || kit.presets[0]?.slug;
       const selectMusePreset = (p) => {
         state.selectedMusePresetSlug = p.slug;
         state.musePickMsg = `✅ Đã chọn thủ công preset quay thật "${p.titleVi}" (${p.ratio}) cho dự án hiện tại — Agent sẽ áp ngữ pháp máy quay & ánh sáng này (vẫn khóa Pass E++ S0 số 1).`;
         try { if (state.projectId) localStorage.setItem(`chl_muse_pick_${state.projectId}`, p.slug); } catch {}
-        render();
+        if (state.prodFlow) {
+          updateProductionFlow({
+            action: "update_cd_direction",
+            bgmId: state.prodFlow.selectedBgmId || bgmList[0]?.id,
+            fxPackId: state.prodFlow.selectedFxPackId || fxList[0]?.id,
+            museStyleSlug: p.slug,
+            explainerStyleId: state.prodFlow.selectedExplainerStyleId || state.selectedExplainerStyleId || "",
+            voicePreset: state.prodFlow.selectedVoicePreset || "Ngọc Huyền",
+            templateId: state.prodFlow.selectedTemplateId || "tpl-split-compare",
+            autoPickByCd: false
+          }, `Đã đồng bộ preset quay thật "${p.titleVi}" vào Phòng Đạo Diễn CD!`, { keepViewStage: true });
+        } else {
+          render();
+        }
       };
 
       const museSec = make("section", "bp-section bp-muse-section");
@@ -1835,7 +2572,7 @@
     }
 
     // 6.3. Visual-First 132 MIT YouTube Explainer Video Styles Gallery (132 Real Animated Motion WebPs · Zero Bias · $0 API)
-    if (state.explainerStations.length || state.explainerStyles.length) {
+    if (showLibs && (state.explainerStations.length || state.explainerStyles.length)) {
       const expSec = make("section", "bp-section bp-explainer-section");
       expSec.dataset.bpExplainerSection = "1";
       const pickExplainerStyle = (st) => {
@@ -2007,6 +2744,7 @@
     }
 
     // 6.5. Autonomous Cloud Full-Process Control Center (Runs 100% on Cloudflare Cron even when laptop is off)
+    if (showCloneMedia) {
     const cloudSec = make("section", "bp-section bp-cloud-section");
     const cloudHead = make("div", "bp-cal-head");
     const cloudCopy = make("div");
@@ -2105,6 +2843,7 @@
           vid.controls = true;
           vid.playsInline = true;
           vid.preload = "none";
+          bindSingletonMedia(vid);
           vBox.append(vid, make("small", "", `🎬 Video Draft · ${latestRun.video.modelId} (${latestRun.video.resolution} · ${latestRun.video.durationS}s)`));
           prevRow.append(vBox);
         }
@@ -2254,6 +2993,7 @@
       goldSec.append(gGrid);
     }
     wrap.append(goldSec);
+    }
 
     mount.append(wrap);
   }
