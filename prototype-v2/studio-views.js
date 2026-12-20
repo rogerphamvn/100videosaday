@@ -29,7 +29,10 @@
     activeSkuCode: "",
     activeBrandName: "",
     skuList: [],
-    lastBrandRefreshPid: ""
+    lastBrandRefreshPid: "",
+    captionPack: null,
+    editedVideos: [],
+    lastCaptionPid: ""
   };
 
   function isSafeImageSrc(src) {
@@ -969,6 +972,26 @@
     }
   }
 
+  async function refreshCaptionPack(pid, force) {
+    const cleanPid = clean(pid);
+    if (!cleanPid) return;
+    if (!force && viewState.lastCaptionPid === cleanPid) return;
+    viewState.lastCaptionPid = cleanPid;
+    try {
+      const capPromise = (window.CaptionStudioUI && typeof window.CaptionStudioUI.fetchCaptions === "function")
+        ? window.CaptionStudioUI.fetchCaptions(cleanPid, Boolean(force))
+        : fetch(`/api/captions?projectId=${encodeURIComponent(cleanPid)}`).then((r) => r.json());
+      const vidPromise = fetch(`/api/edited-videos?projectId=${encodeURIComponent(cleanPid)}`).then((r) => r.json()).catch(() => ({}));
+      const [capData, vidData] = await Promise.all([capPromise, vidPromise]);
+      if (viewState.projectId !== cleanPid) return;
+      if (capData && capData.ok !== false) viewState.captionPack = capData;
+      if (vidData && Array.isArray(vidData.videos)) viewState.editedVideos = vidData.videos;
+      if (viewState.view === "export") {
+        renderExportView(extractContext());
+      }
+    } catch (_) {}
+  }
+
   function renderExportView(ctx) {
     const spGates = $("[data-sv-sp-gates]");
     const cdGates = $("[data-sv-cd-gates]");
@@ -978,7 +1001,16 @@
 
     globalThis.CreativeDeliverables.ensureStudioStyles();
 
-    const spData = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg());
+    if (viewState.projectId && viewState.lastCaptionPid !== viewState.projectId) {
+      refreshCaptionPack(viewState.projectId, false);
+    }
+
+    const liveCaptions = viewState.captionPack?.captions || [];
+    const liveEditedVideos = viewState.editedVideos || [];
+    const spData = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg(), {
+      captions: liveCaptions,
+      editedVideos: liveEditedVideos
+    });
     const cdData = globalThis.CreativeDeliverables.buildConceptDetailData(ctx.snap, currentEvg());
 
     if (!viewState.activeBrandName && spData.brandMeta?.brand) {
@@ -992,7 +1024,7 @@
       make("span", `sv-pill ${spData.skuAllocation.length ? "is-sage" : "is-amber"}`, `SKU: ${spData.brandMeta.sku}`),
       make("span", `sv-pill ${spData.channels.length ? "is-sage" : "is-amber"}`, `${spData.channels.length} kênh`),
       make("span", `sv-pill ${spData.calendar.length ? "is-sage" : "is-amber"}`, `${spData.calendar.length} lịch bài / plans`),
-      make("span", "sv-pill is-info", "5 Views · Offline")
+      make("span", `sv-pill ${liveCaptions.length ? "is-sage" : "is-info"}`, liveCaptions.length ? `6 Views · ${liveCaptions.length} Caption` : "6 Views · Offline")
     );
 
     cdGates.replaceChildren(
@@ -1007,7 +1039,14 @@
     }
     if (spMount) {
       if (typeof spMount._spCancelAnim === "function") spMount._spCancelAnim();
-      globalThis.CreativeDeliverables.mountSocialPlanStudio(spMount, spData, { standalone: false, activeSkuCode: viewState.activeSkuCode });
+      globalThis.CreativeDeliverables.mountSocialPlanStudio(spMount, spData, {
+        standalone: false,
+        activeSkuCode: viewState.activeSkuCode,
+        projectId: viewState.projectId,
+        captions: liveCaptions,
+        editedVideos: liveEditedVideos,
+        projectMedia: { sourceImages: ctx.sources || [] }
+      });
     }
     syncLiveStudioModeUi();
   }
@@ -1841,13 +1880,19 @@
   // Deliverable export buttons (1-click offline HTML + JSON + CSV)
   $("[data-sv-dl-social-html]")?.addEventListener("click", () => {
     const ctx = extractContext();
-    const data = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg());
+    const data = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg(), {
+      captions: viewState.captionPack?.captions || [],
+      editedVideos: viewState.editedVideos || []
+    });
     const html = globalThis.CreativeDeliverables.compileSocialPlanHtml(data);
     globalThis.CreativeDeliverables.downloadFile(`${data.brandMeta.sku}-Social-Plan-Studio.html`, html, "text/html;charset=utf-8");
   });
   $("[data-sv-dl-social-json]")?.addEventListener("click", () => {
     const ctx = extractContext();
-    const data = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg());
+    const data = globalThis.CreativeDeliverables.buildSocialPlanData(ctx.snap, currentEvg(), {
+      captions: viewState.captionPack?.captions || [],
+      editedVideos: viewState.editedVideos || []
+    });
     globalThis.CreativeDeliverables.downloadFile(`${data.brandMeta.sku}-social-plan-data.json`, JSON.stringify(data, null, 2), "application/json;charset=utf-8");
   });
   $("[data-sv-dl-concept-html]")?.addEventListener("click", () => {
@@ -1914,7 +1959,19 @@
     viewState.projectId = event.detail?.projectId || "";
     viewState.snapshot = event.detail?.snapshot || null;
     viewState.lastBrandRefreshPid = "";
+    viewState.lastCaptionPid = "";
+    viewState.captionPack = null;
     renderActiveView();
+  });
+  window.addEventListener("studio:captions-updated", (event) => {
+    const detail = event.detail || {};
+    if (detail.projectId && detail.projectId === viewState.projectId && detail.data) {
+      viewState.captionPack = detail.data;
+      viewState.lastCaptionPid = detail.projectId;
+      if (viewState.view === "export") {
+        renderExportView(extractContext());
+      }
+    }
   });
   window.addEventListener("workflow:evg-handoffs", (event) => {
     if (event.detail?.projectId !== viewState.projectId) return;

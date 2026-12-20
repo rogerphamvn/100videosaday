@@ -409,7 +409,7 @@
     };
   }
 
-  function buildSocialPlanData(snapshot, evgHandoff) {
+  function buildSocialPlanData(snapshot, evgHandoff, extra = {}) {
     const ctx = collectDataSources(snapshot, evgHandoff);
     const ahmc = snapshot?.ahmcPack && snapshot.ahmcPack.gatePass ? snapshot.ahmcPack : null;
     const ahmcConcepts = ahmc ? buildAhmcConceptsFromPack(ctx, ahmc) : null;
@@ -582,10 +582,58 @@
       }));
     }
 
+    const rawCaptions = asArray(extra?.captions);
+    const rawEditedVideos = asArray(extra?.editedVideos);
+    const vidById = new Map();
+    rawEditedVideos.forEach((v) => {
+      if (v && v.id) vidById.set(clean(v.id), v);
+    });
+    const pubGroups = new Map();
+    rawCaptions.forEach((c) => {
+      if (!c) return;
+      const gKey = clean(c.videoId || c.conceptId || "GENERAL");
+      if (!pubGroups.has(gKey)) {
+        const matchedV = c.videoId ? vidById.get(clean(c.videoId)) : null;
+        pubGroups.set(gKey, {
+          groupKey: gKey,
+          videoId: clean(c.videoId || matchedV?.id || ""),
+          conceptId: clean(c.conceptId || matchedV?.conceptId || ""),
+          skuCode: clean(c.skuCode || matchedV?.skuCode || ctx.sku),
+          title: clean(matchedV?.titleVi || c.conceptId || c.videoId || ctx.productName),
+          mediaStreamUrl: clean(c.mediaStreamUrl || matchedV?.streamUrl || ""),
+          mediaDownloadUrl: clean(c.mediaDownloadUrl || matchedV?.downloadUrl || ""),
+          posterUrl: clean(matchedV?.posterUrl || primaryThumb),
+          platforms: {}
+        });
+      }
+      const grp = pubGroups.get(gKey);
+      const platId = clean(c.platform || "tiktok");
+      grp.platforms[platId] = {
+        id: clean(c.id),
+        platform: platId,
+        frameworkId: clean(c.frameworkId || "PAS"),
+        toneMood: clean(c.toneMood || "warm_editorial"),
+        title: clean(c.title),
+        hookLine: clean(c.hookLine),
+        bodyText: clean(c.bodyText),
+        ctaLine: clean(c.ctaLine),
+        hashtags: asArray(c.hashtags),
+        seoKeywords: asArray(c.seoKeywords),
+        fullCaption: clean(c.fullCaption),
+        charCount: c.charCount ?? clean(c.fullCaption).length,
+        publishingTipVi: clean(c.publishingTipVi),
+        qaStatus: clean(c.qaStatus || "draft"),
+        publishStatus: clean(c.publishStatus || "draft"),
+        platformLint: c.platformLint || null
+      };
+    });
+    const publishingPack = Array.from(pubGroups.values());
+
     return {
       schemaVersion: "creative-hook-lab.social-plan-export/1.0",
       generatedAt: new Date().toISOString(),
       brandMeta: {
+        projectId: clean(ctx.project.id),
         brand: ctx.brandName,
         product: ctx.productName,
         sku: ctx.sku,
@@ -607,7 +655,10 @@
       hooks: planHooks,
       shootList,
       promptAssets,
-      calendar: calendarDays
+      calendar: calendarDays,
+      captions: rawCaptions,
+      editedVideos: rawEditedVideos,
+      publishingPack
     };
   }
 
@@ -1539,6 +1590,30 @@
       .chl-sp-studio .sp-hero-banner,
       .chl-sp-studio .sp-hero-steps,
       .chl-sp-studio .sp-grid-2 { grid-template-columns: 1fr; }
+    }
+    .chl-sp-studio .sp-pub-pack { display: grid; gap: 14px; }
+    .chl-sp-studio .sp-pub-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .chl-sp-studio .sp-pub-title { margin: 0; font-size: 18px; color: var(--ink); }
+    .chl-sp-studio .sp-pub-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--ink-soft); }
+    .chl-sp-studio .sp-pub-mcp-badge { padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #EFE7F0; color: var(--plum); border: 1px solid #DECDE0; }
+    .chl-sp-studio .sp-pub-card { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); gap: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+    .chl-sp-studio .sp-pub-media { display: grid; gap: 8px; align-content: start; min-width: 0; }
+    .chl-sp-studio .sp-pub-video, .chl-sp-studio .sp-pub-poster { width: 100%; border-radius: 12px; max-height: 290px; object-fit: cover; background: #1B1512; border: 1px solid var(--border); }
+    .chl-sp-studio .sp-pub-poster-placeholder { padding: 36px 12px; border-radius: 12px; text-align: center; background: var(--surface-soft); border: 1px dashed var(--border-strong); font-size: 12px; color: var(--ink-soft); }
+    .chl-sp-studio .sp-pub-media-title { font-weight: 700; font-size: 13px; color: var(--ink); }
+    .chl-sp-studio .sp-pub-tags, .chl-sp-studio .sp-pub-media-links, .chl-sp-studio .sp-pub-tabs, .chl-sp-studio .sp-pub-cap-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chl-sp-studio .sp-pub-tag { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); color: var(--ink-soft); font-weight: 600; }
+    .chl-sp-studio .sp-pub-tag.is-mcp { background: #E9F3EC; border-color: #C4DEC9; color: #2D5C3F; }
+    .chl-sp-studio .sp-pub-content { display: grid; gap: 10px; min-width: 0; align-content: start; }
+    .chl-sp-studio .sp-pub-tab { border: 1px solid var(--border); background: var(--surface-soft); color: var(--ink); border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; min-height: 36px; }
+    .chl-sp-studio .sp-pub-tab.is-active { background: var(--plum); color: #FFF8F2; border-color: var(--plum); }
+    .chl-sp-studio .sp-pub-tab.is-empty { opacity: 0.45; cursor: not-allowed; }
+    .chl-sp-studio .sp-pub-copybox { background: #FCF8F3; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--ink); }
+    .chl-sp-studio .sp-pub-hook { padding-left: 10px; border-left: 3px solid var(--plum); font-weight: 600; }
+    .chl-sp-studio .sp-pub-hashtags { font-size: 12px; color: var(--plum); font-weight: 600; }
+    .chl-sp-studio .sp-pub-tip { font-size: 11.5px; color: var(--ink-soft); background: var(--surface-soft); padding: 7px 10px; border-radius: 10px; }
+    @media (max-width: 820px) {
+      .chl-sp-studio .sp-pub-card { grid-template-columns: 1fr; }
     }
   `;
 
@@ -2857,6 +2932,9 @@
     const SHOOTS = Array.isArray(DATA.shootList) ? DATA.shootList : [];
     const HOOKS = Array.isArray(DATA.hooks) ? DATA.hooks : [];
     const PROMPTS = Array.isArray(DATA.promptAssets) ? DATA.promptAssets : [];
+    const CAPTIONS_LIST = Array.isArray(opts.captions) && opts.captions.length ? opts.captions : (Array.isArray(DATA.captions) ? DATA.captions : []);
+    const EDITED_VIDEOS = Array.isArray(opts.editedVideos) && opts.editedVideos.length ? opts.editedVideos : (Array.isArray(DATA.editedVideos) ? DATA.editedVideos : []);
+    const PUBLISHING_PACK = Array.isArray(DATA.publishingPack) ? DATA.publishingPack : [];
     const isStandalone = Boolean(opts.standalone);
 
     const STORE_KEY = `social-plan-status:${META.sku || "default"}`;
@@ -2870,7 +2948,8 @@
       channelFilter: "ALL",
       statusFilter: "ALL",
       hookSearch: "",
-      selectedPromptIdx: 0
+      selectedPromptIdx: 0,
+      pubPackTab: {}
     };
 
     const isSafeImg = (src) => typeof src === "string" && (src.startsWith("data:image/") || src.startsWith("/") || (isStandalone && /^https?:\/\//i.test(src)));
@@ -2931,12 +3010,14 @@
     logoBtn.addEventListener("click", () => switchView("calendar"));
     railTop.appendChild(logoBtn);
 
+    const capTotalCount = CAPTIONS_LIST.length || PUBLISHING_PACK.reduce((sum, g) => sum + Object.keys(g.platforms || {}).length, 0);
     const viewDefs = [
       ["calendar", "📅", "Lịch đăng Calendar", CALENDAR.length],
       ["sku", "🎬", "SKU & Định mức", SKUS.length],
       ["channels", "📡", "Kênh & Waves", CHANNELS.length],
       ["shoot", "🪝", "Shoot List & Hooks", HOOKS.length],
-      ["prompts", "🧩", "Prompt Assets", PROMPTS.length]
+      ["prompts", "🧩", "Prompt Assets", PROMPTS.length],
+      ["captions", "✍️", "Gói Đăng Kênh (Caption + Media)", capTotalCount]
     ];
     const railBtns = new Map();
     viewDefs.forEach(([id, icon, tip, badgeCount]) => {
@@ -2976,9 +3057,12 @@
     const btnGoSku = makeEl("button", "sp-btn-pill plum", "🎬 Xem Định Mức SKU");
     btnGoSku.type = "button";
     btnGoSku.addEventListener("click", () => switchView("sku"));
+    const btnGoCaptions = makeEl("button", "sp-btn-pill plum", `✍️ Mở Gói Đăng Kênh (${capTotalCount} Caption)`);
+    btnGoCaptions.type = "button";
+    btnGoCaptions.addEventListener("click", () => switchView("captions"));
     const btnHeroCsv = makeEl("button", "sp-btn-pill", "⬇ Xuất CSV Lịch Đăng");
     btnHeroCsv.type = "button";
-    heroCta.append(btnGoSku, btnHeroCsv);
+    heroCta.append(btnGoSku, btnGoCaptions, btnHeroCsv);
     heroLeft.appendChild(heroCta);
 
     const heroSteps = makeEl("div", "sp-hero-steps");
@@ -3017,7 +3101,7 @@
 
     // Views
     const viewPanels = {};
-    ["calendar", "sku", "channels", "shoot", "prompts"].forEach((id) => {
+    ["calendar", "sku", "channels", "shoot", "prompts", "captions"].forEach((id) => {
       const sec = makeEl("section", `sp-view-panel${id === state.activeView ? " active" : ""}`);
       sec.dataset.spPanel = id;
       viewPanels[id] = sec;
@@ -3179,7 +3263,7 @@
     promptCard.appendChild(promptSplit);
     viewPanels.prompts.appendChild(promptCard);
 
-    mainCol.append(hero, viewPanels.calendar, viewPanels.sku, viewPanels.channels, viewPanels.shoot, viewPanels.prompts);
+    mainCol.append(hero, viewPanels.calendar, viewPanels.sku, viewPanels.channels, viewPanels.shoot, viewPanels.prompts, viewPanels.captions);
 
     // Right Persistent Rail
     const rightRail = makeEl("aside", "sp-right-rail");
@@ -3274,6 +3358,7 @@
       railBtns.forEach((btn, id) => btn.classList.toggle("active", id === nextView));
       Object.entries(viewPanels).forEach(([id, sec]) => sec.classList.toggle("active", id === nextView));
       if (nextView === "prompts") renderPrompts();
+      if (nextView === "captions") renderCaptionsPanel();
     }
 
     function renderSideStatusBars() {
@@ -3522,9 +3607,120 @@
       }
     })();
 
+    function renderCaptionsPanel() {
+      const mount = viewPanels.captions;
+      if (!mount) return;
+      if (!isStandalone && typeof window !== "undefined" && window.CaptionStudioUI && typeof window.CaptionStudioUI.renderSocialPublishPackPanel === "function") {
+        window.CaptionStudioUI.renderSocialPublishPackPanel(mount, {
+          projectId: META.projectId || opts.projectId || "",
+          captions: CAPTIONS_LIST,
+          editedVideos: EDITED_VIDEOS,
+          projectMedia: opts.projectMedia || null,
+          isStandalone: false
+        });
+        return;
+      }
+
+      // Self-contained offline fallback for standalone HTML exports
+      mount.replaceChildren();
+      const wrap = makeEl("div", "sp-pub-pack");
+      const head = makeEl("div", "sp-pub-head");
+      const hLeft = makeEl("div", "");
+      hLeft.append(
+        makeEl("h3", "sp-pub-title", "✍️ Gói Đăng Kênh (Caption 5 Nền Tảng + Media Đi Kèm)"),
+        makeEl("p", "sp-pub-sub", "Chế độ HTML ngoại tuyến: bấm tab nền tảng để xem và sao chép nhanh caption + hashtag.")
+      );
+      head.append(hLeft, makeEl("span", "sp-pub-mcp-badge", "🔌 Sẵn sàng MCP Auto-Publish"));
+      wrap.appendChild(head);
+
+      const platOrder = ["tiktok", "facebook_reels", "instagram_reels", "shopee_video", "youtube_shorts"];
+      const platLabels = {
+        tiktok: "🎵 TikTok",
+        facebook_reels: "📘 FB Reels",
+        instagram_reels: "📸 IG Reels",
+        shopee_video: "🛒 Shopee Video",
+        youtube_shorts: "▶️ YT Shorts"
+      };
+
+      const groups = PUBLISHING_PACK.length ? PUBLISHING_PACK : (() => {
+        const gMap = new Map();
+        CAPTIONS_LIST.forEach((c) => {
+          const k = String(c.videoId || c.conceptId || "GENERAL");
+          if (!gMap.has(k)) gMap.set(k, { groupKey: k, videoId: c.videoId || "", conceptId: c.conceptId || "", skuCode: c.skuCode || "", title: c.conceptId || c.videoId || "Asset", posterUrl: "", mediaDownloadUrl: c.mediaDownloadUrl || "", mediaStreamUrl: c.mediaStreamUrl || "", platforms: {} });
+          gMap.get(k).platforms[c.platform || "tiktok"] = c;
+        });
+        return Array.from(gMap.values());
+      })();
+
+      if (!groups.length) {
+        wrap.appendChild(makeEl("div", "sp-card", "Chưa có caption trong gói xuất. Tạo bộ caption tại Tab 01 rồi xuất lại."));
+        mount.appendChild(wrap);
+        return;
+      }
+
+      groups.forEach((g) => {
+        const plats = g.platforms || {};
+        const avail = platOrder.filter((p) => Boolean(plats[p]));
+        const curPlat = state.pubPackTab[g.groupKey] && plats[state.pubPackTab[g.groupKey]] ? state.pubPackTab[g.groupKey] : (avail[0] || "tiktok");
+        state.pubPackTab[g.groupKey] = curPlat;
+
+        const card = makeEl("div", "sp-pub-card");
+        const left = makeEl("div", "sp-pub-media");
+        if (isSafeImg(g.posterUrl)) {
+          const img = document.createElement("img");
+          img.className = "sp-pub-poster";
+          img.src = g.posterUrl;
+          img.alt = g.title || g.groupKey;
+          left.appendChild(img);
+        } else {
+          left.appendChild(makeEl("div", "sp-pub-poster-placeholder", g.videoId ? `🎬 ${g.videoId}` : `💡 ${g.conceptId || "Concept"}`));
+        }
+        left.appendChild(makeEl("div", "sp-pub-media-title", g.title || g.groupKey));
+        const tags = makeEl("div", "sp-pub-tags");
+        if (g.conceptId) tags.appendChild(makeEl("span", "sp-pub-tag", g.conceptId));
+        if (g.skuCode) tags.appendChild(makeEl("span", "sp-pub-tag", g.skuCode));
+        left.appendChild(tags);
+
+        const right = makeEl("div", "sp-pub-content");
+        const tabs = makeEl("div", "sp-pub-tabs");
+        platOrder.forEach((pid) => {
+          const b = makeEl("button", `sp-pub-tab${curPlat === pid ? " is-active" : ""}${plats[pid] ? "" : " is-empty"}`, platLabels[pid] || pid);
+          b.type = "button";
+          b.disabled = !plats[pid];
+          b.addEventListener("click", () => {
+            state.pubPackTab[g.groupKey] = pid;
+            renderCaptionsPanel();
+          });
+          tabs.appendChild(b);
+        });
+        right.appendChild(tabs);
+
+        const cap = plats[curPlat];
+        if (cap) {
+          const fullText = cap.fullCaption || [cap.title, cap.hookLine, cap.bodyText, cap.ctaLine, (cap.hashtags || []).join(" ")].filter(Boolean).join("\n\n");
+          const box = makeEl("div", "sp-pub-copybox");
+          if (cap.title) box.appendChild(makeEl("strong", "", cap.title));
+          if (cap.hookLine) box.appendChild(makeEl("div", "sp-pub-hook", cap.hookLine));
+          if (cap.bodyText) box.appendChild(makeEl("div", "", cap.bodyText));
+          if (cap.ctaLine) box.appendChild(makeEl("div", "", cap.ctaLine));
+          if (Array.isArray(cap.hashtags) && cap.hashtags.length) box.appendChild(makeEl("div", "sp-pub-hashtags", cap.hashtags.join(" ")));
+          right.appendChild(box);
+          if (cap.publishingTipVi) right.appendChild(makeEl("div", "sp-pub-tip", `💡 ${cap.publishingTipVi}`));
+          const cBtn = makeEl("button", "sp-btn-pill plum", "📋 Chép Caption + Hashtag");
+          cBtn.type = "button";
+          cBtn.addEventListener("click", () => copyText(fullText, `caption ${platLabels[curPlat] || curPlat}`));
+          right.appendChild(cBtn);
+        }
+        card.append(left, right);
+        wrap.appendChild(card);
+      });
+      mount.appendChild(wrap);
+    }
+
     renderCalendar();
     renderHooks();
     renderPrompts();
+    renderCaptionsPanel();
   }
 
   function compileConceptDetailHtml(data) {

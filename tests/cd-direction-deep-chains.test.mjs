@@ -208,7 +208,7 @@ test('auditDeepScriptCompliance catches TT 06/2011 violations, S0 blocked tokens
 });
 
 test('Worker handleEditedVideoDeliverables + MCP chl_video_production_flow enforce CD Approval Gate before remix_cd_direction', async () => {
-  assert.equal(TOOLS.length, 37, 'Must keep TOOLS.length === 37');
+  assert.equal(TOOLS.length, 38, 'Expected TOOLS.length === 38');
 
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0002_production.sql'), 'utf8'));

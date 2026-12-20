@@ -109,7 +109,7 @@ assert.equal(summary.totalPromotions, 3);
 assert.equal(summary.totalMeasuredUsd, 1.3091);
 
 // 6. Verify MCP tools #28-#33 registered and callable via mocked fetch
-assert.equal(TOOLS.length, 37);
+assert.equal(TOOLS.length, 38);
 assert.ok(TOOLS.some((t) => t.name === 'chl_save_golden_prompt'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_list_golden_prompts'));
 
