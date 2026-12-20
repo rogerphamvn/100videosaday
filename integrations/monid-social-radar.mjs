@@ -97,11 +97,6 @@ export const MONID_PLATFORM_SPECS = Object.freeze({
     discoverQuery: 'instagram search reels keyword posts',
     preferredEndpoints: [
       {
-        provider: 'litescrape',
-        endpoint: '/instagram/search-popular',
-        inputBuilder: (kw) => ({ queryParams: { query: kw } })
-      },
-      {
         provider: 'scrapecreators',
         endpoint: '/instagram/search-reels',
         inputBuilder: (kw, { maxAgeDays = 90 } = {}) => ({
@@ -110,6 +105,11 @@ export const MONID_PLATFORM_SPECS = Object.freeze({
             date_posted: maxAgeDays <= 35 ? 'last-month' : 'last-year'
           }
         })
+      },
+      {
+        provider: 'litescrape',
+        endpoint: '/instagram/search-popular',
+        inputBuilder: (kw) => ({ queryParams: { query: kw } })
       }
     ]
   }),
@@ -202,10 +202,25 @@ export function parsePublishedAtSeconds(raw, nowSec = Math.floor(Date.now() / 10
   if (typeof raw === 'number' && Number.isFinite(raw) && raw > 1_000_000_000) {
     return raw > 1_000_000_000_000 ? Math.floor(raw / 1000) : Math.floor(raw);
   }
-  const str = String(raw).trim();
+  const rawStr = String(raw).trim();
+  const str = rawStr.includes('·') ? rawStr.split('·')[0].trim() : rawStr;
   if (/^\d{10,13}$/u.test(str)) {
     const num = Number(str);
     return num > 1_000_000_000_000 ? Math.floor(num / 1000) : Math.floor(num);
+  }
+  const monDay = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})(?:,\s*(\d{4}))?$/iu.exec(str);
+  if (monDay) {
+    const curYear = new Date(nowSec * 1000).getUTCFullYear();
+    const yr = monDay[3] ? Number(monDay[3]) : curYear;
+    let parsedMs = Date.parse(`${monDay[1]} ${monDay[2]}, ${yr} 00:00:00 UTC`);
+    if (Number.isFinite(parsedMs)) {
+      if (!monDay[3] && Math.floor(parsedMs / 1000) > nowSec + 86400) {
+        parsedMs = Date.parse(`${monDay[1]} ${monDay[2]}, ${yr - 1} 00:00:00 UTC`);
+      }
+      if (Number.isFinite(parsedMs) && parsedMs > 1_000_000_000_000) {
+        return Math.floor(parsedMs / 1000);
+      }
+    }
   }
   const isoMs = Date.parse(str);
   if (Number.isFinite(isoMs) && isoMs > 1_000_000_000_000) {
@@ -336,11 +351,11 @@ export function extractRawItemsFromMonidOutput(output) {
     if (!cur || typeof cur !== 'object' || seen.has(cur)) continue;
     seen.add(cur);
 
-    for (const key of ['items', 'videos', 'video_results', 'shorts', 'shorts_results', 'aweme_list', 'posts', 'reels', 'results', 'threads', 'list', 'data', 'edges', 'nodes', 'search_list', 'entries']) {
+    for (const key of ['items', 'videos', 'video_results', 'shorts', 'shorts_results', 'aweme_list', 'business_data', 'posts', 'reels', 'medias', 'clips', 'results', 'threads', 'list', 'data', 'edges', 'nodes', 'search_list', 'entries']) {
       const val = cur[key];
       if (Array.isArray(val) && val.length && typeof val[0] === 'object') {
         for (const item of val) {
-          const unwrapped = item?.aweme_info || item?.node || item?.item || item?.video || item?.post || item;
+          const unwrapped = item?.data?.aweme_info || item?.aweme_info || item?.node || item?.item || item?.video || item?.post || item?.media || item;
           if (unwrapped && typeof unwrapped === 'object') candidates.push(unwrapped);
         }
       } else if (val && typeof val === 'object' && !Array.isArray(val)) {
@@ -382,13 +397,17 @@ export function normalizeMonidItemsToClips(output, platform, { searchQuery = '',
     seenUrls.add(sourceUrl);
 
     const stats = item.statistics || item.stats || item.metrics || item.engagement || {};
-    const views = toInt(
+    let views = toInt(
       stats.play_count ?? stats.playCount ?? stats.views ?? stats.view_count ?? stats.viewCount
       ?? item.playCount ?? item.play_count ?? item.videoPlayCount ?? item.views ?? item.viewCount ?? item.view_count
     );
+    if (views === 0 && typeof item.relative_time_text === 'string') {
+      const relViewMatch = /(\d+(?:\.\d+)?\s*[KMB]?)\s*views?/iu.exec(item.relative_time_text);
+      if (relViewMatch) views = toInt(relViewMatch[1]);
+    }
     const likes = toInt(
-      stats.digg_count ?? stats.diggCount ?? stats.like_count ?? stats.likeCount ?? stats.likes
-      ?? item.diggCount ?? item.digg_count ?? item.likesCount ?? item.like_count ?? item.likeCount ?? item.likes
+      stats.digg_count ?? stats.diggCount ?? stats.like_count ?? stats.likeCount ?? stats.likes ?? stats.reaction_count
+      ?? item.diggCount ?? item.digg_count ?? item.likesCount ?? item.like_count ?? item.likeCount ?? item.likes ?? item.reaction_count
     );
     const comments = toInt(
       stats.comment_count ?? stats.commentCount ?? stats.comments ?? stats.reply_count
@@ -399,23 +418,32 @@ export function normalizeMonidItemsToClips(output, platform, { searchQuery = '',
       ?? item.shareCount ?? item.share_count ?? item.shares ?? item.repost_count
     );
 
-    const rawTitle = item.desc || item.title || item.caption?.text || item.caption || item.text || item.message || item.snippet?.title || '';
+    const rawTitle = item.desc || item.title || item.caption?.text || item.caption || item.text || item.description || item.message || item.snippet?.title || '';
     const title = cleanStr(typeof rawTitle === 'object' ? (rawTitle.text || '') : rawTitle, 220) || `${MONID_PLATFORM_SPECS[platform]?.label || platform} Viral Clip`;
-    const handleRaw = item.author?.unique_id || item.author?.uniqueId || item.author?.nickname || item.author?.username || item.owner?.username || item.channelTitle || item.authorName || item.username || '';
+    const handleRaw = item.author?.handle || item.author?.unique_id || item.author?.uniqueId || item.author?.username || item.author?.nickname || item.author?.name
+      || item.author_username || item.author_name || item.authorUniqueId || item.authorNickname
+      || item.channel?.handle || item.channel?.name || item.owner?.username || item.channelTitle || item.authorName || item.username || '';
     const creatorHandle = cleanStr(handleRaw, 80);
 
-    const rawDur = Number(item.duration ?? item.video?.duration ?? item.videoDuration ?? item.lengthSeconds ?? 20);
-    const durationS = Number.isFinite(rawDur) && rawDur > 0 ? (rawDur > 600 ? Math.round(rawDur / 1000) : Math.round(rawDur)) : 20;
+    let rawDur = Number(item.durationSeconds ?? item.duration_seconds ?? item.duration_sec ?? item.duration ?? item.video?.duration ?? item.videoDuration ?? item.lengthSeconds ?? item.durationMs ?? item.duration_ms ?? 0);
+    if ((!Number.isFinite(rawDur) || rawDur <= 0) && typeof item.duration_text === 'string') {
+      const dm = /^(\d+):(\d{2})(?::(\d{2}))?$/u.exec(item.duration_text.trim());
+      if (dm) rawDur = dm[3] ? Number(dm[1]) * 3600 + Number(dm[2]) * 60 + Number(dm[3]) : Number(dm[1]) * 60 + Number(dm[2]);
+    }
+    if (!Number.isFinite(rawDur) || rawDur <= 0) rawDur = 20;
+    const durationS = rawDur > 6000 ? Math.round(rawDur / 1000) : Math.round(rawDur);
 
     const thumbUrl = cleanStr(
-      item.cover || item.thumbnail || item.thumbnailUrl || item.displayUrl
+      item.cover_image_url || item.cover || item.thumbnail_url || item.thumbnail || item.thumbnailUrl || item.display_url || item.displayUrl || item.image
       || item.video?.cover?.url_list?.[0] || item.video?.origin_cover?.url_list?.[0]
       || item.image_versions2?.candidates?.[0]?.url || item.thumbnails?.[0]?.url || '',
       500
     );
 
-    const publishedRaw = item.create_time ?? item.createTime ?? item.taken_at ?? item.taken_at_timestamp
-      ?? item.publishedAt ?? item.published_at ?? item.publishedTimeText ?? item.uploadDate ?? item.timestamp ?? item.created_at ?? null;
+    const publishedRaw = item.postedAt ?? item.posted_at ?? item.createdUtc ?? item.created_utc
+      ?? item.create_time ?? item.createTime ?? item.taken_at ?? item.taken_at_timestamp
+      ?? item.publishedAt ?? item.published_at ?? item.publishedTimeText ?? item.uploadDate
+      ?? item.timestamp ?? item.created_at ?? item.creation_time ?? item.publish_time ?? item.relative_time_text ?? null;
 
     clips.push({
       platform,
@@ -482,7 +510,7 @@ export async function monidDiscover(apiKey, query, { limit = 6, minScore = 0.25,
   return { ok: true, endpoints: list };
 }
 
-export async function monidRunAndPoll(apiKey, { provider, endpoint, input = {} }, { fetchImpl = fetch, maxPollAttempts = 8, pollDelayMs = 1500 } = {}) {
+export async function monidRunAndPoll(apiKey, { provider, endpoint, input = {} }, { fetchImpl = fetch, maxPollAttempts = 18, pollDelayMs = 1500 } = {}) {
   const runRes = await monidFetchJson('/v1/run', apiKey, {
     method: 'POST',
     body: { provider, endpoint, input },
@@ -501,7 +529,7 @@ export async function monidRunAndPoll(apiKey, { provider, endpoint, input = {} }
   let payload = runRes.data || {};
   const runId = payload.runId || payload.id;
 
-  // Poll async providers (e.g. HTTP 202 / RUNNING / PENDING)
+  // Poll async providers (e.g. HTTP 202 / RUNNING / PENDING — EveryInfra Douyin often takes 14–18s)
   if ((runRes.status === 202 || ['PENDING', 'RUNNING', 'QUEUED'].includes(String(payload.status || '').toUpperCase())) && runId) {
     for (let i = 0; i < maxPollAttempts; i++) {
       if (pollDelayMs > 0) await new Promise((r) => setTimeout(r, pollDelayMs));
@@ -521,10 +549,37 @@ export async function monidRunAndPoll(apiKey, { provider, endpoint, input = {} }
         };
       }
     }
+    const finalStatus = String(payload.status || '').toUpperCase();
+    if (['PENDING', 'RUNNING', 'QUEUED'].includes(finalStatus)) {
+      return {
+        ok: false,
+        status: 504,
+        runId,
+        costUsd: Number(payload.price?.amount?.value ?? payload.cost?.value ?? payload.costUsd ?? 0) || 0,
+        output: null,
+        error: `monid_run_timeout_${finalStatus.toLowerCase()}`
+      };
+    }
   }
 
   const costUsd = Number(payload.price?.amount?.value ?? payload.cost?.value ?? payload.costUsd ?? 0) || 0;
-  const output = payload.output ?? payload.result ?? payload.data ?? payload;
+  let output = payload.output ?? payload.result ?? payload.data ?? payload;
+
+  // Monid SFS large-payload offloading: automatically fetch signed sfs.monid.ai JSON files
+  const sfsUrl = typeof output?.data?.download_link === 'string' ? output.data.download_link
+    : typeof output?.download_link === 'string' ? output.download_link : '';
+  if (/^https:\/\/sfs\.monid\.ai\//iu.test(sfsUrl)) {
+    try {
+      const sfsRes = await fetchImpl(sfsUrl, { method: 'GET', headers: { Accept: 'application/json' } });
+      if (sfsRes.ok) {
+        const sfsData = await sfsRes.json().catch(() => null);
+        if (sfsData && typeof sfsData === 'object') output = sfsData;
+      }
+    } catch {
+      // Fall back to inline output if signed file download fails
+    }
+  }
+
   return { ok: true, status: 200, runId, costUsd, output };
 }
 
