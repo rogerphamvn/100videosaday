@@ -42,6 +42,7 @@ const CURATED = Object.freeze([
   { provider:'apimart', mediaType:'video', modelId:'seedance-2-5-flash', name:'Seedance 2.5 Flash (APIMart)', description:'Video chạy thử nhanh, tiết kiệm · ~$0.0384/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:30}, aspectRatios:['9:16','16:9','1:1','3:4','4:3','21:9'], pricing:{perSecondUsd:0.0384,currency:'USD',referenceOnly:true} },
   { provider:'apimart', mediaType:'video', modelId:'kling-v4', name:'Kling 4.0 (APIMart)', description:'Chuyển động tự nhiên, ổn định · ~$0.084/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:3,max:15}, aspectRatios:['9:16','16:9','1:1'], pricing:{perSecondUsd:0.084,currency:'USD',referenceOnly:true} },
   { provider:'apimart', mediaType:'video', modelId:'gemini-omni-1.2-flash', name:'Omni Flash 1.2 (APIMart)', description:'Video 720p test nhanh (3–15s) · đo thật 15s + 3 ref S0 = $0.8426 ($0.0562/s)', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:3,max:15}, aspectRatios:['9:16','16:9'], pricing:{perSecondUsd:0.02,measured15sUsd:0.8426,currency:'USD',referenceOnly:true,note:'Catalog $0.02/s · đo thật 15s 720p + 3 ref S0 = $0.8426 ($0.0562/s)'} },
+  { provider:'apimart', mediaType:'video', modelId:'muse-video-2-ext', name:'Muse Video 2.0 Ext (APIMart)', description:'Video 720p siêu tiết kiệm (4–30s · tối đa 10 ảnh ref @Image1..@Image10 · âm thanh đồng bộ) · ~$0.012/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:30}, aspectRatios:['9:16','16:9','1:1','21:9'], pricing:{perSecondUsd:0.012,currency:'USD',referenceOnly:true,note:'APIMart Muse Video 2.0 Ext 720p ~$0.012/s · tối đa 10 ảnh ref @Image1..@Image10 · tự hoàn tiền nếu job lỗi'} },
   { provider:'apimart', mediaType:'video', modelId:'happywan-prime', name:'HappyWan Prime (APIMart)', description:'Bản Prime cao cấp · chuyển động mượt, ánh sáng điện ảnh & giữ sản phẩm tốt · đo thật ~$0.1286/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:15}, aspectRatios:['9:16','16:9','1:1'], pricing:{perSecondUsd:0.1286,measured10sUsd:1.2857,currency:'USD',referenceOnly:true,note:'Đo thật 10s 720P trên hệ thống = $1.2857'} },
   { provider:'apimart', mediaType:'video', modelId:'happywan', name:'HappyWan (APIMart)', description:'Phong cách sáng tạo đa dạng · ~$0.0429/s', source:'verified_curated', endpoint:'videos/generations', adapterImplemented:true, referenceMode:'image_urls', durationType:'number', durations:{min:4,max:15}, aspectRatios:['9:16','16:9','1:1'], pricing:{perSecondUsd:0.0429,currency:'USD',referenceOnly:true} },
   { provider:'kie', mediaType:'image', modelId:'nano-banana-3', name:'Nano Banana 3 (KIE)', description:'Ảnh sản phẩm thật · ~$0.02/ảnh (80 credit miễn phí)', source:'verified_curated', endpoint:'jobs/createTask', adapterImplemented:true, referenceMode:'image_input', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.02,currency:'USD',referenceOnly:true} },
@@ -124,7 +125,7 @@ async function apimartCatalog(mediaType,env,options){
     if(!id||verified.some(x=>x.modelId===id))return null;
     const typeHint=String(item?.type||item?.modality||item?.category||'').toLowerCase();
     const isImage=typeHint.includes('image')||/(image|banana|flux|midjourney|imagen|qwen)/i.test(id);
-    const isVideo=(typeHint.includes('video')||/(seedance|kling|omni|wan|sora|veo|runway|luma|minimax|hailuo)/i.test(id))&&!/(?:-image|image-edit|text-to-image)/i.test(id);
+    const isVideo=(typeHint.includes('video')||/(seedance|kling|omni|wan|sora|veo|runway|luma|minimax|hailuo|muse)/i.test(id))&&!/(?:-image|image-edit|text-to-image)/i.test(id);
     if(mediaType==='video'&&!isVideo)return null;
     if(mediaType==='image'&&(!isImage||isVideo))return null;
     return cleanModel({provider:'apimart',mediaType,modelId:id,name:item?.name||id,description:item?.description||null,source:'live_provider_catalog'});
@@ -351,7 +352,11 @@ export function compileMediaInput(promptPair,selection,sources){
   }
   const isMiniMaxImage = /minimax-h3(?:\/image-edit|-image)/i.test(selection.modelId);
   const isMiniMaxVideo = /minimax-(?:h3|hailuo)/i.test(selection.modelId) && selection.mediaType === 'video';
-  const input={prompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1850):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):compileCanonicalPrompt(promptPair,orderedSources,physics)};
+  const isMuseVideo = /^muse-video/i.test(selection.modelId) && selection.mediaType === 'video';
+  const museRefHeader = isMuseVideo
+    ? `IMAGE REFERENCES (${orderedSources.slice(0, 10).map((s, i) => `@Image${i + 1}=${s?.refRole === 'approved_first_frame' ? 'APPROVED_FIRST_FRAME_LOCK' : s?.refRole === 'character_reference' ? 'HERO_CHARACTER_LOCK' : s?.refRole === 'pose_reference' ? 'POSE_LOCK' : (s?.kind === 'packaging' ? 'S0_PACKAGING' : 'S0_PRODUCT')}`).join(', ')}): Start cleanly from @Image1. SINGLE UNBROKEN CONTINUOUS TAKE, 0 CUTS, 1x REAL-TIME, LOCKED CAMERA, 5 NATURAL FINGERS, ZERO MORPHING. Preserve exact subject, hand grip, and real S0 product geometry across every second.\n`
+    : '';
+  const input={prompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1850):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):isMuseVideo?`${museRefHeader}${compileCompactPrompt(promptPair,orderedSources,3200)}`:compileCanonicalPrompt(promptPair,orderedSources,physics)};
   if(selection.mediaType==='image'){
     if(selection.provider==='openrouter'){
       input.input_references=sourceUrls.map(url=>({type:'image_url',image_url:{url}}));
@@ -403,6 +408,11 @@ export function compileMediaInput(promptPair,selection,sources){
         input.image_urls=validUrls;
       }
       if(selection.modelId==='MiniMax-H3'||selection.modelId==='MiniMax-H3-Max')input.audio=params.generateAudio===true;
+    }else if(/^muse-video/i.test(selection.modelId)){
+      input.aspect_ratio=ratio;
+      input.resolution='720p';
+      input.image_urls=sourceUrls.slice(0,10);
+      input.nsfw_check=false;
     }else{
       input.size=ratio;
       input.resolution=String(params.resolution||'720p').toLowerCase();
@@ -559,7 +569,7 @@ export function validateProviderAssetUrl(provider,candidate){
   if(/^\d{1,3}(?:\.\d{1,3}){3}$/u.test(host)||host.includes(':')||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal'))throw new MediaProviderError('media_asset_url_invalid','Provider asset host is not allowed.',502,{provider});
   const allowed=provider==='fal'?hostMatchesSuffix(host,['storage.googleapis.com','fal.media'])
     :provider==='replicate'?hostMatchesSuffix(host,['replicate.delivery'])
-    :provider==='apimart'?hostMatchesSuffix(host,['apimart.ai','getapib.org','minimax.io','minimaxi.com','hailuoai.video','storage.googleapis.com','googleusercontent.com','aliyuncs.com','volces.com','byteimg.com','myqcloud.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com','blob.core.windows.net','b-cdn.net','aiquickdraw.com'])
+    :provider==='apimart'?hostMatchesSuffix(host,['apimart.ai','getapib.org','minimax.io','minimaxi.com','hailuoai.video','storage.googleapis.com','googleusercontent.com','aliyuncs.com','volces.com','volccdn.com','byteimg.com','bytecdn.cn','myqcloud.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com','blob.core.windows.net','b-cdn.net','aiquickdraw.com','museai.cc','museaigen.com','muse.ai'])
     :provider==='kie'?hostMatchesSuffix(host,['kie.ai','aiquickdraw.com','redpandaai.co','minimax.io','minimaxi.com','hailuoai.video','storage.googleapis.com','googleusercontent.com','amazonaws.com','cloudfront.net','r2.dev','r2.cloudflarestorage.com'])
     :false;
   if(!allowed)throw new MediaProviderError('media_asset_url_invalid','Provider asset host is not allowed.',502,{provider,host});

@@ -36,6 +36,7 @@ function recommendBadge(model, mediaType, durationSeconds) {
       ? '⭐ Tốt nhất 15s · Siêu rẻ test nhiều góc'
       : `⭐ Tốt nhất ghép ${Math.ceil(durationSeconds / 15)}×15s tiết kiệm`;
   }
+  if (id === 'muse-video-2-ext') return '💎 Muse Video 2.0 Ext · Siêu rẻ $0.012/s · 10 ref @Image · 4–30s';
   if (id === 'minimax-h3/reference-to-video') return '⭐ MiniMax H3 rẻ nhất (KIE) · Stereo · 5 ref free';
   if (id === 'minimax-hailuo-2.3-fast') return '⚡ Hailuo 2.3 Fast · Rẻ & nhanh (tối đa 10s/clip)';
   if (id === 'minimax-h3-max') return '🎬 MiniMax H3 Max · 480P–1080P (APIMart)';
