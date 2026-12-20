@@ -332,9 +332,12 @@ export function compileMediaInput(promptPair,selection,sources){
     productLock: m.productLock,
     referenceSlotMeta: m.productLock?.referenceSlotMeta || []
   });
-  const orderedSources = physics.ordered;
+  const approvedFirst = sources.filter((s) => s?.fromApprovedJob === true);
+  const orderedSources = approvedFirst.length
+    ? [...approvedFirst, ...physics.ordered.filter((s) => s?.fromApprovedJob !== true)]
+    : physics.ordered;
   const sourceUrls=orderedSources.map(x=>x.data_url);
-  if(sourceUrls.some(x=>typeof x!=='string'||!/^data:image\/(?:jpeg|png|webp);base64,/u.test(x)))throw new MediaProviderError('media_product_reference_invalid','A trusted product source is invalid.',409);
+  if(orderedSources.some(x=>typeof x.data_url!=='string'||!(/^data:image\/(?:jpeg|png|webp);base64,/u.test(x.data_url)||(x.fromApprovedJob===true&&/^https:\/\//u.test(x.data_url)))))throw new MediaProviderError('media_product_reference_invalid','A trusted product source is invalid.',409);
   const adapter=adapterFor(selection.provider,selection.mediaType,selection.modelId);
   if(!adapter?.adapterImplemented||adapter.referenceMode==='none')throw new MediaProviderError('media_model_adapter_unavailable','This catalog model cannot run with product references in the current adapter.',409,{blockedReason:adapter?.blockedReason||'provider_schema_not_verified'});
   let duration=null;
@@ -391,7 +394,12 @@ export function compileMediaInput(promptPair,selection,sources){
           :(['768P','1080P'].includes(rawRes)?rawRes:'768P');
       input.aspect_ratio=ratio;
       input.resolution=res;
-      input.image_urls=filterMiniMaxAspectRatios(sourceUrls);
+      const validUrls=filterMiniMaxAspectRatios(sourceUrls);
+      if(/Hailuo-2\.3-Fast/i.test(selection.modelId)){
+        input.first_frame_image=validUrls[0];
+      }else{
+        input.image_urls=validUrls;
+      }
       if(selection.modelId==='MiniMax-H3'||selection.modelId==='MiniMax-H3-Max')input.audio=params.generateAudio===true;
     }else{
       input.size=ratio;
@@ -484,7 +492,7 @@ export async function submitMedia(provider,mediaType,modelId,input,env,options={
   const headers={'Content-Type':'application/json',Accept:'application/json'};
   let url,body;
   if(provider==='openrouter'){url=`${OPENROUTER_BASE}/${mediaType==='image'?'images':'videos'}`;Object.assign(headers,authHeaders(provider,env));body={model:modelId,...input};}
-  else if(provider==='apimart'){if(!/^[a-zA-Z0-9._/-]{2,200}$/u.test(modelId))throw new MediaProviderError('media_model_id_invalid','APIMart model ID is invalid.',400);url=`${APIMART_BASE}/${mediaType==='image'?'images':'videos'}/generations`;Object.assign(headers,authHeaders(provider,env));body={model:modelId,...input};if(mediaType==='video'&&Array.isArray(body.image_urls)&&body.image_urls.some(u=>typeof u==='string'&&u.startsWith('data:image/'))){body.image_urls=await resolveApimartVideoImageUrls(body.image_urls,env,options);}}
+  else if(provider==='apimart'){if(!/^[a-zA-Z0-9._/-]{2,200}$/u.test(modelId))throw new MediaProviderError('media_model_id_invalid','APIMart model ID is invalid.',400);url=`${APIMART_BASE}/${mediaType==='image'?'images':'videos'}/generations`;Object.assign(headers,authHeaders(provider,env));body={model:modelId,...input};if(mediaType==='video'&&Array.isArray(body.image_urls)&&body.image_urls.some(u=>typeof u==='string'&&u.startsWith('data:image/'))){body.image_urls=await resolveApimartVideoImageUrls(body.image_urls,env,options);}if(mediaType==='video'&&typeof body.first_frame_image==='string'&&body.first_frame_image.startsWith('data:image/')){body.first_frame_image=(await resolveApimartVideoImageUrls([body.first_frame_image],env,options))[0];}}
   else if(provider==='kie'){
     if(!/^[a-zA-Z0-9._/-]{2,200}$/u.test(modelId))throw new MediaProviderError('media_model_id_invalid','KIE model ID is invalid.',400);
     url=`${KIE_BASE}/jobs/createTask`;Object.assign(headers,authHeaders(provider,env));

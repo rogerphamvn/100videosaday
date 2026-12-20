@@ -15,6 +15,18 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.45.0] — 2026-12-20
+
+- **Frame-0 Approved-Keyframe I2V Pinning (Node 05 → Node 06) + APIMart `MiniMax-Hailuo-2.3-Fast` `first_frame_image` Adapter Fix (`cloudflare/media-runtime.mjs`, `integrations/media-providers.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `tests/first-frame-i2v.test.mjs`)**:
+  - **Approved Frame-0 Keyframe Pinning (`first_frame_job_id` + `first_frame_only`)**:
+    - Added optional `first_frame_job_id` and `first_frame_only` parameters to `mcpSubmitMedia` (`/api/integrations/mcp/media/submit`) and MCP Tool `#21 chl_generate_media` so video generation jobs in Node 06 can pin a verified completed image job (`mjob_*`) from the same project as Frame 0 without polluting `workflow_sources`.
+    - Updated `compileMediaInput` in `integrations/media-providers.mjs` to preserve `fromApprovedJob: true` assets strictly at index `0` (even when `orderSourcesForPhysics` reorders back-face slots) and to accept validated provider HTTPS asset URLs ONLY when `fromApprovedJob === true` while continuing to reject untrusted HTTPS references with `media_product_reference_invalid`.
+  - **APIMart `MiniMax-Hailuo-2.3-Fast` Adapter Fix**:
+    - Mapped `MiniMax-Hailuo-2.3-Fast` in `compileMediaInput` and `submitMedia` to send `first_frame_image` (resolving `data:image/*` via `/uploads/images` when needed) instead of `image_urls`, matching APIMart's live API contract (`MiniMax-Hailuo-2.3-Fast only supports image-to-video; first_frame_image is required`).
+  - **Verification**:
+    - Added `tests/first-frame-i2v.test.mjs` (`2/2` pass), ran repository test & release checks (`scripts/test-cloudflare.mjs`, `scripts/test-edited-videos.mjs`, `scripts/test-muse-prompts.mjs`, `scripts/check-release.py`), deployed Worker (`70933464-726e-426b-b376-037212370998`), and verified live end-to-end 8-Node Clone execution on `clone_proj_9c5ae97_ig_DNdkhSKRazA` (`5/5` real S0-locked keyframes in Node 05 + `5/5` Frame-0-locked `5.88s` 768P I2V clips via `APIMart MiniMax-Hailuo-2.3-Fast` at `\$0.1488/clip` = `\$0.744` total).
+  - **Material Limits**: `first_frame_job_id` is currently exposed via MCP / API submit for verified same-project completed image jobs; in-browser single-click Node 05 → Node 06 automatic cloud triggering still dispatches through the Antigravity MCP agent bridge.
+
 ## [0.44.0] — 2026-12-20
 
 - **150 Product-Agnostic Visual Motion Previews (18 Muse Cinematography + 132 Explainer 3D/YouTube Styles · Zero Bias · `\$0` API) + Dynamic Top-3 Agent Auto-Recommender & Visual Lightbox (`integrations/muse-video-prompts.mjs`, `integrations/explainer-styles-catalog.mjs`, `cloudflare/edited-video-api.mjs`, `cloudflare/worker.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `prototype-v2/style-previews/muse/*.webp`, `prototype-v2/style-previews/explainer/*.webp`, `scripts/build-cloudflare.mjs`, `scripts/test-muse-prompts.mjs`)**:
