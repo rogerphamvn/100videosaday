@@ -141,7 +141,9 @@ test('crawlMultiPlatformViaMonid handles sync 200, async 202 polling, /v1/discov
   const mockFetch = async (url, init = {}) => {
     const u = String(url);
     const body = init.body ? JSON.parse(init.body) : {};
-    assert.equal(init.headers?.Authorization, 'Bearer monid_live_test_key_1234567890');
+    if (!u.startsWith('https://sfs.monid.ai/')) {
+      assert.equal(init.headers?.Authorization, 'Bearer monid_live_test_key_1234567890');
+    }
 
     if (u.endsWith('/v1/auth/whoami')) {
       return new Response(JSON.stringify({ email: 'owner@test.local', workspace: { name: 'Lab' } }), { status: 200 });
@@ -222,10 +224,10 @@ test('crawlMultiPlatformViaMonid handles sync 200, async 202 polling, /v1/discov
         assert.equal(body.input?.body?.publish_time, 'half_year');
         return new Response(JSON.stringify({ runId: 'run_dy_async_1', status: 'RUNNING' }), { status: 202 });
       }
-      if (body.provider === 'litescrape' && body.endpoint === '/instagram/search-popular') {
-        assert.ok(body.input?.queryParams?.query, 'litescrape/instagram/search-popular must pass input.queryParams.query');
+      if (body.provider === 'scrapecreators' && body.endpoint === '/instagram/search-reels') {
+        assert.ok(body.input?.queryParams?.query, 'scrapecreators/instagram/search-reels must pass input.queryParams.query');
         return new Response(JSON.stringify({
-          price: { amount: { value: 0.00015 } },
+          price: { amount: { value: 0.00188 } },
           output: {
             reels: [
               {
@@ -294,20 +296,28 @@ test('crawlMultiPlatformViaMonid handles sync 200, async 202 polling, /v1/discov
         return new Response(JSON.stringify({
           price: { amount: { value: 0.00188 } },
           output: {
-            threads: [
-              {
-                code: 'C9ThreadsHot1',
-                text: 'V60 ceramic dripper changed my morning ritual',
-                username: 'espresso_daily',
-                like_count: 4_800,
-                reply_count: 290,
-                repost_count: 610,
-                taken_at: recentTs
-              }
-            ]
+            data: {
+              download_link: 'https://sfs.monid.ai/mock_threads_payload.json'
+            }
           }
         }), { status: 200 });
       }
+    }
+
+    if (u === 'https://sfs.monid.ai/mock_threads_payload.json') {
+      return new Response(JSON.stringify({
+        threads: [
+          {
+            code: 'C9ThreadsHot1',
+            text: 'V60 ceramic dripper changed my morning ritual',
+            username: 'espresso_daily',
+            like_count: 4_800,
+            reply_count: 290,
+            repost_count: 610,
+            taken_at: recentTs
+          }
+        ]
+      }), { status: 200 });
     }
 
     return new Response(JSON.stringify({ error: 'unexpected_mock_route', url: u, body }), { status: 500 });
@@ -343,6 +353,100 @@ test('crawlMultiPlatformViaMonid handles sync 200, async 202 polling, /v1/discov
   for (const p of MONID_SUPPORTED_PLATFORMS) {
     assert.ok(coveredPlatforms.has(p), `Missing platform ${p} in normalized passed clips`);
   }
+});
+
+test('normalizeMonidItemsToClips parses real SFT, EveryInfra Douyin, TikHub business_data & ScrapeCreators FB payloads', () => {
+  const nowSec = Math.floor(Date.parse('2026-12-20T12:00:00Z') / 1000);
+
+  // 1. SFT TikTok & YouTube (postedAt, durationSeconds, author.handle, channel.handle)
+  const ytOld = normalizeMonidItemsToClips({
+    videos: [{
+      id: '1YnVb9Ie-r0',
+      url: 'https://www.youtube.com/watch?v=1YnVb9Ie-r0',
+      title: 'Old dry brushing video',
+      channel: { name: 'PT Channel', handle: 'PTChannel' },
+      views: 3_500_000,
+      likes: 104_000,
+      comments: 1400,
+      durationSeconds: 609,
+      postedAt: '2020-10-06T14:00:00.000Z'
+    }]
+  }, 'youtube_shorts');
+  assert.equal(ytOld.length, 1);
+  assert.equal(ytOld[0].creator_handle, '@PTChannel');
+  const ytGate = evaluateFreshViralGate(ytOld[0], { nowSec, maxAgeDays: 90 });
+  assert.equal(ytGate.viralPass, false, '2020 SFT YouTube video must be rejected as outdated via postedAt');
+  assert.equal(ytGate.viralTier, 'rejected_outdated');
+
+  // 2. EveryInfra Douyin (posted_at, duration_sec, like_count, share_count, cover_image_url)
+  const dy = normalizeMonidItemsToClips({
+    results: [{
+      id: '7703893325968354971',
+      url: 'https://www.douyin.com/video/7703893325968354971',
+      text: '长柄搓背刷实测',
+      author_name: '洗浴好物',
+      like_count: 14248,
+      comment_count: 510,
+      share_count: 13593,
+      duration_sec: 23,
+      posted_at: '2026-11-03T10:40:43+00:00',
+      cover_image_url: 'https://p5.douyinpic.com/thumb.jpg'
+    }]
+  }, 'douyin');
+  assert.equal(dy.length, 1);
+  assert.equal(dy[0].duration_s, 23);
+  assert.equal(dy[0].likes, 14248);
+  const dyGate = evaluateFreshViralGate(dy[0], { nowSec, maxAgeDays: 90, minViews: 50_000, minLikes: 2_000 });
+  assert.equal(dyGate.viralPass, true);
+  assert.equal(dyGate.ageDays, 47);
+
+  // 3. TikHub Douyin business_data[0].data.aweme_info
+  const th = normalizeMonidItemsToClips({
+    business_data: [{
+      type: 1,
+      data: {
+        aweme_info: {
+          aweme_id: '7713027009764648689',
+          desc: '浴室好物分享',
+          create_time: nowSec - 15 * 86400,
+          author: { nickname: '特特子' },
+          statistics: { digg_count: 8500, comment_count: 200, share_count: 900 }
+        }
+      }
+    }]
+  }, 'douyin');
+  assert.equal(th.length, 1);
+  assert.equal(th[0].likes, 8500);
+
+  // 4. ScrapeCreators Facebook relative_time_text ("Sep 24 · 125K views" and "Mar 7, 2025 · 12 views") + duration_text
+  const fb = normalizeMonidItemsToClips({
+    videos: [
+      {
+        id: '2304537273623467',
+        url: 'https://www.facebook.com/reel/2304537273623467/',
+        title: 'Bàn chải tắm cán dài',
+        author: { name: 'Welcome Home' },
+        relative_time_text: 'Nov 24 · 125K views',
+        duration_text: '0:32'
+      },
+      {
+        id: '2094262847756214',
+        url: 'https://www.facebook.com/reel/2094262847756214/',
+        title: 'Clip cũ 2025',
+        relative_time_text: 'Mar 7, 2025 · 12 views',
+        duration_text: '0:20'
+      }
+    ]
+  }, 'facebook_reels');
+  assert.equal(fb.length, 2);
+  assert.equal(fb[0].views, 125_000);
+  assert.equal(fb[0].duration_s, 32);
+  const fbFreshGate = evaluateFreshViralGate(fb[0], { nowSec, maxAgeDays: 90, minViews: 50_000, minLikes: 2_000 });
+  assert.equal(fbFreshGate.viralPass, true);
+  assert.equal(fbFreshGate.ageDays, 26);
+  const fbOldGate = evaluateFreshViralGate(fb[1], { nowSec, maxAgeDays: 90, minViews: 50_000, minLikes: 2_000 });
+  assert.equal(fbOldGate.viralPass, false);
+  assert.equal(fbOldGate.viralTier, 'rejected_outdated');
 });
 
 test('Migration 0030 preserves existing AES-GCM Vault rows, enables provider=monid, and Worker API + MCP #39 persist real fresh metrics', async () => {

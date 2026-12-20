@@ -15,6 +15,15 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.53.2] — 2026-12-20
+
+- **Live Monid.ai Provider Payload Hardening (`integrations/monid-social-radar.mjs`, `tests/monid-social-radar.test.mjs`)**:
+  - Extended async polling in `monidRunAndPoll` from 12 s (`8×1.5s`) to 27 s (`18×1.5s`) with explicit timeout reporting so `everyinfra/douyin/search` (~14.7 s) completes on the first curated call instead of falling through to higher-cost endpoints.
+  - Added automatic Monid SFS large-payload dereferencing (`https://sfs.monid.ai/...` `download_link`) for endpoints such as `scrapecreators/threads/search`.
+  - Added exact live output field extractors verified against `GET /v1/runs`: `postedAt`/`posted_at`/`createdUtc` timestamps, `durationSeconds`/`duration_sec`/`duration_text` (`mm:ss`), `author.handle`/`channel.handle`/`author_name`, `business_data[i].data.aweme_info` (TikHub Douyin), and Facebook `relative_time_text` (`"Nov 24 · 125K views"` / `"Mar 7, 2025 · 12 views"`), ensuring outdated clips (e.g. 2020–2025 YouTube videos) are deterministically rejected by the Freshness Gate.
+  - Prioritized `scrapecreators/instagram/search-reels` (with `date_posted`, `taken_at`, `like_count`, `play_count`) ahead of `litescrape/instagram/search-popular` (which omits publish dates and likes).
+  - **Verification**: Ran `node --test tests/*.test.mjs` (`35/35 PASS`), `node scripts/test-cloudflare.mjs`, `node scripts/test-angle-radar.mjs`, and `python scripts/check-release.py` (`RELEASE PASS`).
+
 ## [0.53.1] — 2026-12-20
 
 - **Live Monid.ai 6-Platform Input Schema Calibration (`integrations/monid-social-radar.mjs`, `tests/monid-social-radar.test.mjs`)**:
