@@ -193,4 +193,9 @@ test('APIMart muse-video-2-ext compiles aspect_ratio, 720p, image_urls and @Imag
   assert.equal(compiled.image_urls.length, 2);
   assert.match(compiled.prompt, /@Image1=APPROVED_FIRST_FRAME_LOCK/);
   assert.match(compiled.prompt, /@Image2=S0_PRODUCT/);
+  assert.match(compiled.prompt, /MEGA_PROMPT PRODUCT LOCK/);
+  assert.match(compiled.prompt, /ORIENTATION & GRIP LOCK/);
+  assert.match(compiled.prompt, /NEGATIVE_PROMPT CONSTRAINTS/);
+  assert.match(compiled.prompt, /40cm straight bamboo handle/);
+  assert.match(compiled.prompt, /no mid-shaft grip/);
 });

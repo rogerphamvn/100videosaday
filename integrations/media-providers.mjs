@@ -28,7 +28,7 @@ const CURATED = Object.freeze([
   { provider:'openrouter', mediaType:'image', modelId:'openai/gpt-image-2.5-sunburst', name:'GPT Image 2.5 Sunburst', source:'verified_curated', endpoint:'images', adapterImplemented:true, referenceMode:'input_references' },
   { provider:'openrouter', mediaType:'image', modelId:'google/gemini-nano-banana-2.1', name:'Nano Banana 2.1', source:'verified_curated', endpoint:'images', adapterImplemented:true, referenceMode:'input_references' },
   { provider:'openrouter', mediaType:'video', modelId:'bytedance/seedance-2.5', name:'Seedance 2.5', source:'verified_curated', endpoint:'videos', adapterImplemented:true, referenceMode:'first_frame', durations:{min:4,max:30}, aspectRatios:['16:9','4:3','1:1','3:4','9:16','21:9'] },
-  { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.6-flare', name:'GPT Image 2.6 Flare (APIMart)', description:'Thế hệ mới nhất của GPT Image Flare · chữ tiếng Việt sắc nét, giữ chi tiết sản phẩm', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.035,currency:'USD',referenceOnly:true,note:'Ước tính tham chiếu bản 2.6'} },
+  { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.6-flare', name:'GPT Image 2.6 Flare (APIMart)', description:'Thế hệ mới nhất của GPT Image Flare · chữ tiếng Việt & bao bì sắc nét, khóa S0 tốt nhất · đo thật ~$0.127/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.035,measuredUsd:0.127,currency:'USD',referenceOnly:true,note:'Catalog ~$0.035 · đo thật 9:16 + 4 ref S0 = $0.127'} },
   { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.5-flare', name:'GPT Image 2.5 Flare (APIMart)', description:'Ảnh có chữ tiếng Việt rõ, bám ảnh S0 tốt · ~$0.0085–$0.034/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0085,measuredUsd:0.0341,currency:'USD',referenceOnly:true,note:'Catalog $0.0085 · đo thật 9:16 + 3 ref S0 = $0.0341'} },
   { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.5-flare-ext', name:'GPT Image 2.5 Flare Ext (APIMart)', description:'Bản mở rộng hỗ trợ tối đa 16 ảnh ref, lên tới 4K · ~$0.0085/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0085,currency:'USD',referenceOnly:true} },
   { provider:'apimart', mediaType:'image', modelId:'gemini-nano-banana-3', name:'Nano Banana 3 (APIMart)', description:'Ảnh sản phẩm thật, ánh sáng tự nhiên · ~$0.012–$0.043/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.012,measuredUsd:0.043,currency:'USD',referenceOnly:true,note:'Catalog $0.012 · đo thật 9:16 + 7 ref S0 = $0.043'} },
@@ -328,6 +328,87 @@ function compileCompactPrompt(promptPair, sources = [], maxChars = 1850) {
   const joined = parts.join('\n');
   return joined.length <= maxChars ? joined : `${joined.slice(0, maxChars - 1).trimEnd()}…`;
 }
+function compileMuseDetailedPrompt(promptPair, sources = [], physics = null, maxChars = 4400) {
+  const m = promptPair.megaPrompt, n = promptPair.negativePrompt, c = m.creative;
+  const resolvedPhysics = physics || orderSourcesForPhysics(sources, {
+    promptText: (c.shots || []).map((s) => s.visual || '').join(' '),
+    productLock: m.productLock,
+    referenceSlotMeta: m.productLock?.referenceSlotMeta || []
+  });
+  const effectiveLock = resolvedPhysics.hasPackagingRef ? m.productLock : stripPackagingTextFromLock(m.productLock);
+  const slotMetaMap = resolvedPhysics.slotMetaMap;
+  const parts = [];
+
+  // 1. Explicit @Image1..@Image10 role-bound reference header (Muse Video 2.0 Ext native syntax)
+  if (Array.isArray(sources) && sources.length) {
+    const tagMap = sources.slice(0, 10).map((s, i) => {
+      const role = classifySourceRole(s, slotMetaMap);
+      const shortRole = s?.refRole === 'approved_first_frame'
+        ? 'APPROVED_FIRST_FRAME_LOCK'
+        : s?.refRole === 'character_reference'
+          ? 'HERO_CHARACTER_LOCK'
+          : s?.refRole === 'pose_reference'
+            ? 'POSE_LOCK'
+            : (s?.kind === 'packaging' || role.code === 'PACKAGING_BOX' ? 'S0_PACKAGING' : 'S0_PRODUCT');
+      return `@Image${i + 1}=${shortRole}(${role.code})`;
+    }).join(', ');
+    parts.push(`IMAGE REFERENCES (${tagMap}): Start cleanly from @Image1. SINGLE UNBROKEN CONTINUOUS TAKE, 0 CUTS, 1x REAL-TIME, LOCKED CAMERA, 5 NATURAL FINGERS, ZERO MORPHING. Preserve exact subject, hand grip, and real S0 product geometry across every second.`);
+  }
+
+  // 2. Full shot timeline + continuity + mood/lighting
+  for (const s of c.shots || []) {
+    parts.push(`SHOT ${s.shotId || ''} (${s.startS}-${s.endS}s): ${s.visual}${s.camera ? ` | Camera: ${s.camera}` : ''}${s.action ? ` | Action: ${s.action}` : ''}`);
+  }
+  if (Array.isArray(c.continuityRules) && c.continuityRules.length) {
+    parts.push(`CONTINUITY: ${c.continuityRules.join('; ')}`);
+  }
+
+  // 3. Detailed MegaPrompt JSON Product Identity & Physical Anatomy Lock (never truncated to 2 lines!)
+  const lockBits = [];
+  if (effectiveLock.identity) lockBits.push(`Identity: ${effectiveLock.identity}`);
+  if (Array.isArray(effectiveLock.geometry) && effectiveLock.geometry.length) lockBits.push(`Geometry: ${effectiveLock.geometry.join('; ')}`);
+  if (Array.isArray(effectiveLock.materials) && effectiveLock.materials.length) lockBits.push(`Materials: ${effectiveLock.materials.join('; ')}`);
+  if (Array.isArray(effectiveLock.distinctiveFeatures) && effectiveLock.distinctiveFeatures.length) lockBits.push(`Distinctive features: ${effectiveLock.distinctiveFeatures.join('; ')}`);
+  if (resolvedPhysics.hasPackagingRef) {
+    if (Array.isArray(effectiveLock.packaging) && effectiveLock.packaging.length) lockBits.push(`Packaging lock: ${effectiveLock.packaging.join('; ')}`);
+    if (effectiveLock.logo) lockBits.push(`Logo lock: ${effectiveLock.logo}`);
+    if (Array.isArray(effectiveLock.exactText) && effectiveLock.exactText.length) lockBits.push(`Exact visible text: ${effectiveLock.exactText.join('; ')}`);
+    lockBits.push('Clear-zone composition: frame product + packaging cleanly in lower/middle 60% leaving unobstructed top 28% negative space for editorial text (ZERO text over packaging)');
+  } else {
+    lockBits.push('Packaging lock: NO PACKAGING BOX IN THIS SCENE — show bare S0 product only');
+  }
+  if (lockBits.length) parts.push(`MEGA_PROMPT PRODUCT LOCK:\n${lockBits.join('\n')}`);
+
+  // 4. Full Functional Orientation & Ergonomic Grip Lock (Pass E++)
+  const u = m.productLock?.useOrientation;
+  if (u && typeof u === 'object') {
+    const oBits = [
+      u.contactFace || u.contact_face ? `CONTACT_FACE: ${u.contactFace || u.contact_face}` : '',
+      u.oppositeFace || u.opposite_face ? `OPPOSITE_BACK_FACE: ${u.oppositeFace || u.opposite_face}` : '',
+      u.cameraSees || u.camera_sees ? `CAMERA_SEES: ${u.cameraSees || u.camera_sees}` : '',
+      u.grip ? `HAND_GRIP_LAW: ${u.grip}` : '',
+      u.failCondition || u.fail_condition ? `HARD_FAIL_FORBIDDEN: ${u.failCondition || u.fail_condition}` : ''
+    ].filter(Boolean);
+    if (oBits.length) parts.push(`ORIENTATION & GRIP LOCK:\n${oBits.join(' | ')}`);
+  }
+
+  // 5. Aesthetic & Lighting Taste Lock
+  if (m.taste) {
+    const tBits = [m.taste.direction, m.taste.lighting, m.taste.photography].filter(Boolean);
+    if (tBits.length) parts.push(`CINEMATOGRAPHY & LIGHTING: ${tBits.join(' | ')}`);
+  }
+
+  // 6. Full NegativePrompt JSON Constraints (up to 12 constraints — never clipped at 4!)
+  const negs = (n?.constraints || [])
+    .slice(0, 12)
+    .map((x) => `${String(x.severity || 'critical').toUpperCase()} [${x.category || 'product'}]: ${x.instruction}`)
+    .filter(Boolean);
+  negs.push('CRITICAL [muse_anti_plastic]: zero mid-clip jump cuts, zero plastic AI slow-mo, zero morphing handle length, zero extra fingers, zero double-sided bristles, zero garbled Vietnamese packaging text');
+  parts.push(`NEGATIVE_PROMPT CONSTRAINTS (STRICTLY FORBIDDEN):\n${negs.join('\n')}`);
+
+  const joined = parts.join('\n');
+  return joined.length <= maxChars ? joined : `${joined.slice(0, maxChars - 1).trimEnd()}…`;
+}
 function falImageSize(ratio){return ({'1:1':'square_hd','9:16':'portrait_16_9','16:9':'landscape_16_9'})[ratio]||'auto';}
 export function compileMediaInput(promptPair,selection,sources){
   if(!Array.isArray(sources)||!sources.some(x=>x.kind==='product'))throw new MediaProviderError('media_product_reference_required','At least one trusted product source is required.',409);
@@ -353,10 +434,7 @@ export function compileMediaInput(promptPair,selection,sources){
   const isMiniMaxImage = /minimax-h3(?:\/image-edit|-image)/i.test(selection.modelId);
   const isMiniMaxVideo = /minimax-(?:h3|hailuo)/i.test(selection.modelId) && selection.mediaType === 'video';
   const isMuseVideo = /^muse-video/i.test(selection.modelId) && selection.mediaType === 'video';
-  const museRefHeader = isMuseVideo
-    ? `IMAGE REFERENCES (${orderedSources.slice(0, 10).map((s, i) => `@Image${i + 1}=${s?.refRole === 'approved_first_frame' ? 'APPROVED_FIRST_FRAME_LOCK' : s?.refRole === 'character_reference' ? 'HERO_CHARACTER_LOCK' : s?.refRole === 'pose_reference' ? 'POSE_LOCK' : (s?.kind === 'packaging' ? 'S0_PACKAGING' : 'S0_PRODUCT')}`).join(', ')}): Start cleanly from @Image1. SINGLE UNBROKEN CONTINUOUS TAKE, 0 CUTS, 1x REAL-TIME, LOCKED CAMERA, 5 NATURAL FINGERS, ZERO MORPHING. Preserve exact subject, hand grip, and real S0 product geometry across every second.\n`
-    : '';
-  const input={prompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1850):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):isMuseVideo?`${museRefHeader}${compileCompactPrompt(promptPair,orderedSources,3200)}`:compileCanonicalPrompt(promptPair,orderedSources,physics)};
+  const input={prompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1850):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):isMuseVideo?compileMuseDetailedPrompt(promptPair,orderedSources,physics,4400):compileCanonicalPrompt(promptPair,orderedSources,physics)};
   if(selection.mediaType==='image'){
     if(selection.provider==='openrouter'){
       input.input_references=sourceUrls.map(url=>({type:'image_url',image_url:{url}}));

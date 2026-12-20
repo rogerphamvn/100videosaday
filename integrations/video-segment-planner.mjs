@@ -23,12 +23,12 @@ const clean = (v, fb = '') => (typeof v === 'string' && v.trim() ? v.trim() : fb
 function recommendBadge(model, mediaType, durationSeconds) {
   const id = String(model.modelId || '').toLowerCase();
   if (mediaType === 'image') {
-    if (id.includes('gpt-image-2.5-flare') && model.provider === 'apimart') return '⭐ Khuyên dùng · Khóa S0 & chữ Việt';
+    if (id.includes('gpt-image-2.6') && model.provider === 'apimart') return '⭐ Khuyên dùng #1 · GPT Image 2.6 · Khóa S0 & bao bì sắc nét';
+    if (id.includes('gpt-image-2.5-flare') && model.provider === 'apimart') return '⭐ Ổn định · Khóa S0 & chữ Việt';
     if (id === 'minimax-h3/image-edit') return '⭐ Rẻ hơn APIMart ~52% · 16 ref S0 · 4K gốc';
     if (id === 'minimax-h3-image') return '🖼️ MiniMax H3 · 16 ref S0 (dự phòng APIMart)';
     if (id.includes('qwen3') || id.includes('qwen-image')) return '💸 Siêu rẻ · Test số lượng lớn';
     if (id.includes('nano-banana')) return '✨ Ánh sáng tự nhiên';
-    if (id.includes('gpt-image-2.6')) return '🆕 Thế hệ mới 2.6';
     return '🎨 Ảnh ref S0';
   }
   if (id.includes('omni-1.2-flash') || id.includes('omni-flash-1-2')) {
