@@ -1733,6 +1733,11 @@
       const navBtn = document.querySelector('[data-studio-view-btn="export"], [data-sv-nav="export"], [data-view-tab="export"]');
       if (navBtn) {
         navBtn.click();
+        setTimeout(() => {
+          window.dispatchEvent(new CustomEvent("studio:focus-clip-step", {
+            detail: { step: "step3_produce", step3Lane: "clone", selector: "[data-vc-clone-studio]" }
+          }));
+        }, 120);
       } else {
         const u = new URL(window.location.href);
         u.searchParams.set("view", "export");
@@ -2139,6 +2144,11 @@
         jumpBtn.addEventListener("click", () => {
           const btn = document.querySelector('[data-studio-view-btn="export"]');
           if (btn) btn.click();
+          setTimeout(() => {
+            window.dispatchEvent(new CustomEvent("studio:focus-clip-step", {
+              detail: { clipId: bpWrap.deployedConceptId, step: "step1_brief" }
+            }));
+          }, 120);
         });
         actBtns.append(jumpBtn);
       }
@@ -2292,6 +2302,11 @@
       const navBtn = document.querySelector('[data-studio-view-btn="export"], [data-sv-nav="export"], [data-view-tab="export"]');
       if (navBtn) {
         navBtn.click();
+        setTimeout(() => {
+          window.dispatchEvent(new CustomEvent("studio:focus-clip-step", {
+            detail: { step: "step3_produce", step3Lane: "clone", selector: "[data-vc-clone-studio]" }
+          }));
+        }, 120);
       } else {
         const u = new URL(window.location.href);
         u.searchParams.set("view", "export");
