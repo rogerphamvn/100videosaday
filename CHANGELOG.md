@@ -15,6 +15,13 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.50.1] — 2026-12-20
+
+- **Taste v3 Hyper-Real Raw Skin Texture & Dual Sharpness Compiler Lock (`gpt-image-2.6-flare` / `muse-video-2-ext`) + No-Price Basket-Only CTA Policy (`integrations/pass-e-physics.mjs`, `integrations/media-providers.mjs`, `integrations/viral-radar-and-variant-engine.mjs`, `tests/clone-pose-char-lock.test.mjs`, `tests/product-viral-and-variants.test.mjs`)**:
+  - **Hyper-Real Skin Texture & Dual-Sharpness Lock (`buildHyperRealPhotographyLock`)**: Automatically appended inside `compileCanonicalPrompt()` (for `apimart:gpt-image-2.6-flare` and all image/video keyframes) and `compileMuseDetailedPrompt()` (for `apimart:muse-video-2-ext`). Mandates raw `50mm f/5.6` deep-focus 60MP clarity simultaneously across BOTH human subjects and physical S0 products, true-to-life matte-satin skin pores/grain with dry matte collarbones/shoulders, and explicit negative constraints banning plastic/oily specular shoulder/face sheen, beauty-filter airbrushing, and `"skin radiance"` glow haze.
+  - **Taste Rule `v3` (`taste_v3_hyperreal_skin_and_no_price_cta`) + Basket-Only Final CTA**: Added independently approved Taste v3 rule codifying hyper-real skin/product sharpness on GPT Image 2.6 and prohibiting hardcoded prices on final video CTA end-cards/voiceovers (basket-check CTA only, e.g. `Check giỏ hàng`), and updated `offer_cta` variant templates to remove hardcoded pricing language.
+  - **Verification**: Added unit tests in `tests/clone-pose-char-lock.test.mjs` and `tests/product-viral-and-variants.test.mjs` (`27/27 PASS`), ran `test-pass-e-physics.mjs`, `test-media-runtime.mjs`, `scripts/build-cloudflare.mjs`, and `python scripts/check-release.py` (`RELEASE PASS`).
+
 ## [0.50.0] — 2026-12-20
 
 - **Vertical 6-Step Per-Clip Guided Workflow in Tab 01 Brand Studio (`prototype-v2/brand-performance-ui.js`, `prototype-v2/angle-radar.js`, `prototype-v2/studio-nightlab.css`, `tests/vertical-per-clip-flow.test.mjs`)**:

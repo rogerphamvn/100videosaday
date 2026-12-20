@@ -198,4 +198,38 @@ test('APIMart muse-video-2-ext compiles aspect_ratio, 720p, image_urls and @Imag
   assert.match(compiled.prompt, /NEGATIVE_PROMPT CONSTRAINTS/);
   assert.match(compiled.prompt, /40cm straight bamboo handle/);
   assert.match(compiled.prompt, /no mid-shaft grip/);
+  assert.match(compiled.prompt, /50mm f\/5\.6 deep-focus/);
+  assert.match(compiled.prompt, /zero plastic\/oily specular skin shine/);
+});
+
+test('GPT Image 2.6 Flare compiler auto-injects Taste v3 Hyper-Real Natural Skin Texture & Dual Sharpness lock', () => {
+  const pair = {
+    megaPrompt: {
+      mediaType: 'image',
+      productLock: {
+        identity: 'Ceramic pour-over kettle with walnut handle',
+        geometry: ['Tall gooseneck spout', 'Matte ceramic body'],
+        materials: ['Matte stoneware', 'Natural walnut wood']
+      },
+      creative: {
+        scene: 'Vietnamese woman pouring warm water beside matte stoneware kettle in morning daylight.'
+      },
+      taste: { direction: 'editorial documentary', mood: 'calm' },
+      output: { aspectRatio: '9:16', widthPx: 1024, heightPx: 1792, colorSpace: 'sRGB', modelId: 'gpt-image-2.6-flare' }
+    },
+    negativePrompt: { constraints: [] }
+  };
+  const compiled = compileMediaInput(pair, {
+    provider: 'apimart',
+    mediaType: 'image',
+    modelId: 'gpt-image-2.6-flare',
+    parameters: { aspectRatio: '9:16', resolution: '1k' }
+  }, [
+    { id: 's0', kind: 'product', source_slot: 1, data_url: TINY_PNG, media_type: 'image/png', name: 'kettle.png' }
+  ]);
+  assert.match(compiled.prompt, /HYPER-REAL RAW PHOTOGRAPHY, NATURAL SKIN TEXTURE & DUAL SHARPNESS LOCK/);
+  assert.match(compiled.prompt, /50mm f\/5\.6 deep-focus/);
+  assert.match(compiled.prompt, /TRUE-TO-LIFE NATURAL SKIN TEXTURE \(ANTI-PLASTIC LOCK\)/);
+  assert.match(compiled.prompt, /DRY MATTE collarbones\/shoulders/);
+  assert.match(compiled.prompt, /\[hyperreal_skin_anti_plastic\]/);
 });
