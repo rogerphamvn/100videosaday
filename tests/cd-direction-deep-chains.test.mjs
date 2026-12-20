@@ -372,4 +372,20 @@ test('Studio Export IA enforces 01 Brand Performance -> 02 Social Plan -> 03 Con
   assert.match(bpJs, /bpCdDirectionConsole/, 'Creative Director BGM/FX/Style console must be wired');
   assert.match(bpJs, /bp-deep-clip-card/, 'Stage 3 deep narrative clip cards must be rendered');
   assert.doesNotMatch(bpJs, /"bgm_morning_linen"|"fx_tactile_editorial"/, 'No mismatched underscore fallback IDs may remain');
+
+  // Vietnamese diacritic regression: "cho thấy đầu tư" MUST NOT falsely match S0 blocked token "thay đầu"
+  const cleanDiacritic = auditDeepScriptCompliance([
+    { clipIndex: 1, range: '0-15s', role: 'Lab', storyDepthLayer: 'Tầng 3', deepVoScript: 'Bài toán chi phí dài hạn cho thấy đầu tư một lần vào sản phẩm bền bỉ tiết kiệm hơn nhiều.', continuityAnchor: 'S0 verified' }
+  ]);
+  assert.equal(cleanDiacritic.pass, true, `Vietnamese "thấy đầu tư" must not false-positive against "thay đầu": ${JSON.stringify(cleanDiacritic.s0BlockedHits)}`);
+
+  const realBlocked = auditDeepScriptCompliance([
+    { clipIndex: 1, range: '0-15s', role: 'Lab', storyDepthLayer: 'Tầng 3', deepVoScript: 'Sản phẩm hỗ trợ thay đầu cọ sau 3 tháng.', continuityAnchor: 'S0 verified' }
+  ]);
+  assert.equal(realBlocked.pass, false);
+  assert.ok(realBlocked.s0BlockedHits.includes('thay đầu'));
+
+  const cdCheck = autoSelectCdDirection({ templateId: 'tpl-split-compare', durationS: 45, productContext: { skuName: 'Cây chà lưng tre 40cm', category: 'bodycare' } });
+  assert.equal(typeof cdCheck.score, 'number');
+  assert.ok(cdCheck.score >= 50 && cdCheck.score <= 99, `cdDirection.score must be finite 50..99, got ${cdCheck.score}`);
 });

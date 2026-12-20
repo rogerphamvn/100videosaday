@@ -437,10 +437,11 @@ export function auditDeepScriptCompliance(clips = [], productContext = {}) {
 
     for (const token of s0BlockedList) {
       const tokenLow = token.toLowerCase();
+      const isPureAscii = /^[\x00-\x7F]+$/.test(tokenLow);
       const tokenNorm = stripViDiacritics(tokenLow);
       if (
         containsTermWithBoundary(combinedRaw, tokenLow) ||
-        (tokenNorm && tokenNorm.length >= 4 && containsTermWithBoundary(combinedNorm, tokenNorm))
+        (isPureAscii && tokenNorm && tokenNorm.length >= 4 && containsTermWithBoundary(combinedNorm, tokenNorm))
       ) {
         if (!s0BlockedHits.includes(token)) s0BlockedHits.push(token);
       }
@@ -584,14 +585,15 @@ export function autoSelectCdDirection({
   );
   const recommendedMuseSlug = musePick?.preset?.slug || 'dim-room-handheld-selfie-timeline';
 
+  const isTechProduct = /\b(saas|app|software|code|api|github|ai tool|dashboard|crm|erp|plugin)\b/i.test(hay);
   const explainerRecs = recommendExplainerStyles({
     productName: ctx.skuName || ctx.productName || ctx.product || templateId,
-    product: ctx.product || '',
-    category: ctx.category || '',
+    product: `${ctx.product || ''} ${isTechProduct ? '' : 'physical cutaway 3d product demo material'}`.trim(),
+    category: ctx.category || (isTechProduct ? 'saas' : 'physical-product'),
     goal: templateId,
     limit: 3
   });
-  const recommendedExplainerStyleId = explainerRecs?.[0]?.id || 'macbook-3d-showcase';
+  const recommendedExplainerStyleId = explainerRecs?.[0]?.id || 'cutaway-exploded-view';
 
   const warnings = [];
   let activeBgm = BGM_BY_ID.get(recommendedBgmId);
@@ -633,6 +635,7 @@ export function autoSelectCdDirection({
 
   const activeBgmScore = bgmScores.find((x) => x.id === activeBgm.id)?.score ?? bgmScores[0].score;
   const activeFxScore = fxScores.find((x) => x.id === activeFxPack.id)?.score ?? fxScores[0].score;
+  const score = Math.min(99, Math.round((activeBgmScore + activeFxScore) / 2));
 
   // Check productContext text fields against TT 06 & S0 blockers for the CD gate
   const contextTextForAudit = [
@@ -709,6 +712,7 @@ export function autoSelectCdDirection({
     selectedFxPackId: activeFxPack.id,
     selectedMuseStyleSlug: activeMuseSlug,
     selectedExplainerStyleId: activeExplainerStyleId,
+    score,
     bgmScore: activeBgmScore,
     fxScore: activeFxScore,
     bgmScores,
