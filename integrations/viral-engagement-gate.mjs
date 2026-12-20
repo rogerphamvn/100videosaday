@@ -42,6 +42,24 @@ export const VIRAL_ENGAGEMENT_THRESHOLDS = Object.freeze({
     megaLikes: 25_000,
     megaViews: 500_000,
     ruleText: '≥ 5.000 reactions/likes hoặc ≥ 150K views kèm tương tác thật'
+  }),
+  youtube_shorts: Object.freeze({
+    label: 'YouTube Shorts',
+    minLikes: 2_000,
+    altMinViews: 50_000,
+    altMinLikes: 1_000,
+    megaLikes: 15_000,
+    megaViews: 300_000,
+    ruleText: '≥ 50K views & ≥ 1.000 likes (hoặc ≥ 2.000 likes thật)'
+  }),
+  threads: Object.freeze({
+    label: 'Threads',
+    minLikes: 500,
+    altMinViews: 50_000,
+    altMinLikes: 300,
+    megaLikes: 3_000,
+    megaViews: 200_000,
+    ruleText: '≥ 500 likes thật công khai (Mega ≥ 3.000 likes)'
   })
 });
 
