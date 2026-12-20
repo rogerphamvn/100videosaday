@@ -662,21 +662,27 @@ export const TOOLS = [
   },
   {
     name: 'chl_product_viral_radar',
-    description: 'Deep-research & manage product-specific viral/hot clips across all 4 platforms (TikTok VN, Douyin, Instagram Reels, Facebook Reels) under strict Viral Engagement Gate. Supports Dual-Brain orchestration (MCP: Neo High CD + Opus 5.5 Taste Advisor; Cloud: Opus 5.5 CD -> Sub-Agents).',
+    description: 'Deep-research & crawl REAL verified viral/hot clips across 6 platforms (TikTok VN, Douyin, Instagram Reels, Facebook Reels, YouTube Shorts, Threads) via Monid.ai or agent research under strict Freshness Gate (max_age_days) & Viral Engagement Gate. Supports Dual-Brain orchestration (MCP: Neo High CD + Opus 5.5 Taste Advisor; Cloud: Opus 5.5 CD -> Sub-Agents).',
     inputSchema: {
       type: 'object',
       properties: {
         action: {
           type: 'string',
-          enum: ['list', 'build_queries', 'ingest_clips', 'run_research', 'delete'],
-          description: 'Operation to perform (default list).'
+          enum: ['list', 'build_queries', 'ingest_clips', 'run_research', 'monid_status', 'monid_crawl', 'delete'],
+          description: 'Operation to perform (default list). Use monid_status to check encrypted Monid.ai API key health; monid_crawl to run live 6-platform real-metrics crawl with Freshness + Viral Gates.'
         },
-        project_id: { type: 'string', description: 'Project ID in Creative Hook Lab.' },
-        platform: { type: 'string', enum: ['tiktok_vn', 'douyin', 'instagram_reels', 'facebook_reels'], description: 'Optional platform filter.' },
+        project_id: { type: 'string', description: 'Project ID in Creative Hook Lab (optional for monid_status).' },
+        platform: { type: 'string', enum: ['tiktok_vn', 'douyin', 'instagram_reels', 'facebook_reels', 'youtube_shorts', 'threads'], description: 'Optional platform filter.' },
+        platforms: { type: 'array', items: { type: 'string' }, description: 'Target platforms for action=monid_crawl (default all 6: tiktok_vn, douyin, instagram_reels, facebook_reels, youtube_shorts, threads).' },
+        keywords_by_platform: { type: 'object', description: 'Optional per-platform keyword overrides for action=monid_crawl.' },
+        max_age_days: { type: 'integer', description: 'Freshness Gate max clip age in days for action=monid_crawl (default 90; clips older than this are rejected as outdated).' },
+        min_views: { type: 'integer', description: 'Viral Gate minimum real views for action=monid_crawl (default 50000).' },
+        min_likes: { type: 'integer', description: 'Viral Gate minimum real likes for action=monid_crawl (default 2000).' },
+        max_budget_usd: { type: 'number', description: 'Hard USD spend cap per Monid crawl run (default 0.25).' },
         orchestration_mode: { type: 'string', enum: ['mcp_neo_high', 'cloud_opus'], description: 'Dual-Brain mode (default mcp_neo_high).' },
-        product_name: { type: 'string', description: 'Product name for query building/scoring.' },
+        product_name: { type: 'string', description: 'Product name for query building/scoring/crawling.' },
         category: { type: 'string', description: 'Product category.' },
-        english_name: { type: 'string', description: 'Optional English product keyword for IG Reels.' },
+        english_name: { type: 'string', description: 'Optional English product keyword for IG Reels / YouTube Shorts / Threads.' },
         chinese_keyword: { type: 'string', description: 'Optional Chinese product keyword for Douyin.' },
         keywords: { type: 'array', items: { type: 'string' }, description: 'Optional product keywords.' },
         pains: { type: 'array', items: { type: 'string' }, description: 'Optional customer pain points.' },
@@ -1638,6 +1644,13 @@ export async function handleToolCall(name, args = {}, deps = {}) {
     }
     const token = resolveToken(env);
     const base = resolveBase(args, env);
+    if (action === 'monid_status') {
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/angle-radar/product-viral/research', {
+        method: 'POST',
+        token,
+        body: { action: 'monid_status' }
+      });
+    }
     const projectId = String(args?.project_id || args?.projectId || '').trim();
     if (!projectId) throw new Error('project_id is required.');
     if (action === 'list') {
@@ -1647,7 +1660,7 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         token
       });
     }
-    if (action === 'ingest_clips' || action === 'run_research' || action === 'delete') {
+    if (action === 'ingest_clips' || action === 'run_research' || action === 'monid_crawl' || action === 'delete') {
       return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/angle-radar/product-viral/research', {
         method: 'POST',
         token,
@@ -1661,6 +1674,12 @@ export async function handleToolCall(name, args = {}, deps = {}) {
           chineseKeyword: args?.chinese_keyword || args?.chineseKeyword,
           keywords: args?.keywords,
           pains: args?.pains,
+          platforms: args?.platforms,
+          keywordsByPlatform: args?.keywords_by_platform || args?.keywordsByPlatform,
+          maxAgeDays: args?.max_age_days ?? args?.maxAgeDays,
+          minViews: args?.min_views ?? args?.minViews,
+          minLikes: args?.min_likes ?? args?.minLikes,
+          maxBudgetUsd: args?.max_budget_usd ?? args?.maxBudgetUsd,
           clips: args?.clips,
           clipId: args?.clip_id || args?.clipId
         }

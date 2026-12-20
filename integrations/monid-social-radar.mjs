@@ -1,0 +1,626 @@
+/**
+ * Monid.ai Unified 6-Platform Real-Metrics Viral Social Crawler (v0.51.0)
+ *
+ * Connects to https://api.monid.ai (/v1/auth/whoami, /v1/discover, /v1/inspect, /v1/run, /v1/runs/:id)
+ * with ONE server-side Bearer key (MONID_API_KEY in AES-GCM D1 Vault or Worker Secret).
+ *
+ * Strictly enforces:
+ *  1. Verified real engagement counts (views, likes, comments, shares) — ZERO fabricated numbers.
+ *  2. Freshness Gate (maxAgeDays, default 90 days) — rejects outdated clips automatically.
+ *  3. High-View / Mega-Engagement Viral Gate (minViews / minLikes) — rejects low-engagement clips.
+ *  4. Bounded per-crawl USD cost cap (default $0.25) using Monid live endpoint pricing.
+ */
+
+const MONID_API_BASE = 'https://api.monid.ai';
+
+export const MONID_SUPPORTED_PLATFORMS = Object.freeze([
+  'tiktok_vn',
+  'douyin',
+  'instagram_reels',
+  'facebook_reels',
+  'youtube_shorts',
+  'threads'
+]);
+
+export const MONID_PLATFORM_SPECS = Object.freeze({
+  tiktok_vn: Object.freeze({
+    id: 'tiktok_vn',
+    label: 'TikTok',
+    discoverQuery: 'tiktok search videos by keyword hashtag engagement views likes',
+    preferredEndpoints: [
+      { provider: 'litescrape', endpoint: '/tiktok/search-hashtag', inputBuilder: (kw) => ({ hashtag: kw.replace(/^#+/u, '').replace(/\s+/gu, ''), count: 20 }) },
+      { provider: 'tikhub', endpoint: '/api/v1/tiktok/app/v3/fetch_general_search_result', inputBuilder: (kw) => ({ keyword: kw, count: 20, sort_type: '1', publish_time: '90' }) },
+      { provider: 'scrapecreators', endpoint: '/v1/tiktok/search/keyword', inputBuilder: (kw) => ({ query: kw, region: 'VN', sort_by: 'most-liked', date_posted: 'last-90-days' }) }
+    ]
+  }),
+  douyin: Object.freeze({
+    id: 'douyin',
+    label: 'Douyin',
+    discoverQuery: 'douyin search videos keyword likes views engagement',
+    preferredEndpoints: [
+      { provider: 'everyinfra', endpoint: '/douyin/search', inputBuilder: (kw) => ({ keyword: kw, count: 20, sort_type: 1, publish_time: 90 }) },
+      { provider: 'tikhub', endpoint: '/api/v1/douyin/app/v3/fetch_video_search_result', inputBuilder: (kw) => ({ keyword: kw, count: 20, sort_type: '1', publish_time: '90' }) }
+    ]
+  }),
+  instagram_reels: Object.freeze({
+    id: 'instagram_reels',
+    label: 'Instagram Reels',
+    discoverQuery: 'instagram search popular reels posts hashtag views likes',
+    preferredEndpoints: [
+      { provider: 'litescrape', endpoint: '/instagram/search-popular', inputBuilder: (kw) => ({ query: kw, count: 20 }) },
+      { provider: 'scrapecreators', endpoint: '/v2/instagram/reels/search', inputBuilder: (kw) => ({ query: kw }) }
+    ]
+  }),
+  facebook_reels: Object.freeze({
+    id: 'facebook_reels',
+    label: 'Facebook Reels',
+    discoverQuery: 'facebook search reels posts videos likes views',
+    preferredEndpoints: [
+      { provider: 'everyinfra', endpoint: '/facebook/search', inputBuilder: (kw) => ({ query: kw, type: 'videos', count: 15 }) },
+      { provider: 'scrapecreators', endpoint: '/v1/facebook/search', inputBuilder: (kw) => ({ query: kw }) }
+    ]
+  }),
+  youtube_shorts: Object.freeze({
+    id: 'youtube_shorts',
+    label: 'YouTube Shorts',
+    discoverQuery: 'youtube search shorts videos views likes published date',
+    preferredEndpoints: [
+      { provider: 'simple-free-tools', endpoint: '/free/youtube/search', inputBuilder: (kw) => ({ query: `${kw} #shorts`, maxResults: 20 }) },
+      { provider: 'scrapecreators', endpoint: '/v1/youtube/search', inputBuilder: (kw) => ({ query: `${kw} shorts` }) }
+    ]
+  }),
+  threads: Object.freeze({
+    id: 'threads',
+    label: 'Threads',
+    discoverQuery: 'threads topic posts search trending likes replies',
+    preferredEndpoints: [
+      { provider: 'everyinfra', endpoint: '/threads/topic_posts', inputBuilder: (kw) => ({ topic: kw, count: 20 }) },
+      { provider: 'everyinfra', endpoint: '/threads/trending', inputBuilder: () => ({ count: 20 }) }
+    ]
+  })
+});
+
+function cleanStr(val, max = 320) {
+  if (val === null || val === undefined) return '';
+  return String(val).replace(/\s+/gu, ' ').trim().slice(0, max);
+}
+
+function toInt(val) {
+  if (typeof val === 'number' && Number.isFinite(val)) return Math.max(0, Math.round(val));
+  const raw = String(val || '').trim().toUpperCase().replace(/,/gu, '');
+  if (!raw) return 0;
+  const m = /^(\d+(?:\.\d+)?)\s*([KMBW万亿])?$/u.exec(raw);
+  if (m) {
+    const n = Number(m[1]);
+    const unit = m[2] || '';
+    const mult = unit === 'K' ? 1e3 : unit === 'M' ? 1e6 : unit === 'B' ? 1e9 : unit === 'W' || unit === '万' ? 1e4 : unit === '亿' ? 1e8 : 1;
+    return Math.max(0, Math.round(n * mult));
+  }
+  const digits = Number(raw.replace(/[^\d]/gu, ''));
+  return Number.isFinite(digits) ? Math.max(0, Math.round(digits)) : 0;
+}
+
+/**
+ * Parses Unix seconds, Unix ms, ISO date strings, or relative date phrases ("3 days ago", "2 weeks ago", "1 năm trước")
+ * into Unix epoch seconds (or null if genuinely absent).
+ */
+export function parsePublishedAtSeconds(raw, nowSec = Math.floor(Date.now() / 1000)) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 1_000_000_000) {
+    return raw > 1_000_000_000_000 ? Math.floor(raw / 1000) : Math.floor(raw);
+  }
+  const str = String(raw).trim();
+  if (/^\d{10,13}$/u.test(str)) {
+    const num = Number(str);
+    return num > 1_000_000_000_000 ? Math.floor(num / 1000) : Math.floor(num);
+  }
+  const isoMs = Date.parse(str);
+  if (Number.isFinite(isoMs) && isoMs > 1_000_000_000_000) {
+    return Math.floor(isoMs / 1000);
+  }
+  const rel = /(\d+)\s*(second|sec|minute|min|hour|hr|day|week|wk|month|mo|year|yr|giây|phút|giờ|ngày|tuần|tháng|năm)/iu.exec(str);
+  if (rel) {
+    const n = Number(rel[1]);
+    const u = rel[2].toLowerCase();
+    const secPerUnit = /^(?:second|sec|giây)/u.test(u) ? 1
+      : /^(?:minute|min|phút)/u.test(u) ? 60
+        : /^(?:hour|hr|giờ)/u.test(u) ? 3600
+          : /^(?:day|ngày)/u.test(u) ? 86400
+            : /^(?:week|wk|tuần)/u.test(u) ? 7 * 86400
+              : /^(?:month|mo|tháng)/u.test(u) ? 30 * 86400
+                : 365 * 86400;
+    return Math.max(0, nowSec - Math.round(n * secPerUnit));
+  }
+  return null;
+}
+
+/**
+ * Evaluates BOTH the Freshness Gate (rejects outdated clips) and High-View / Mega-Engagement Viral Gate.
+ */
+export function evaluateFreshViralGate(clip = {}, options = {}) {
+  const nowSec = Number(options.nowSec) || Math.floor(Date.now() / 1000);
+  const maxAgeDays = Math.max(7, Math.min(365, Number(options.maxAgeDays) || 90));
+  const platform = String(clip.platform || 'tiktok_vn');
+  const isThreads = platform === 'threads';
+  const defaultMinViews = isThreads ? 0 : 50_000;
+  const defaultMinLikes = isThreads ? 500 : 2_000;
+  const minViews = options.minViews != null ? Math.max(0, Number(options.minViews)) : defaultMinViews;
+  const minLikes = options.minLikes != null ? Math.max(0, Number(options.minLikes)) : defaultMinLikes;
+  const megaViews = Math.max(minViews * 4, 200_000);
+  const megaLikes = Math.max(minLikes * 5, isThreads ? 3_000 : 10_000);
+
+  const views = toInt(clip.views);
+  const likes = toInt(clip.likes);
+  const comments = toInt(clip.comments);
+  const shares = toInt(clip.shares);
+
+  const publishedAt = parsePublishedAtSeconds(clip.publishedAt ?? clip.published_at ?? clip.createTime ?? clip.create_time, nowSec);
+  const ageDays = publishedAt != null ? Math.max(0, Math.floor((nowSec - publishedAt) / 86400)) : null;
+
+  const denom = views > 0 ? views : Math.max(likes * 10, 1);
+  const weightedEng = likes + comments * 3 + shares * 5;
+  const engagementRate = views > 0 || likes > 0 ? Number(((weightedEng / denom) * 100).toFixed(2)) : 0;
+
+  // 1. Freshness Gate (reject clips older than maxAgeDays)
+  if (ageDays != null && ageDays > maxAgeDays) {
+    return {
+      viralTier: 'rejected_outdated',
+      viralPass: false,
+      freshPass: false,
+      publishedAt,
+      ageDays,
+      engagementRate,
+      velocityScore: 0,
+      rejectReason: `Clip quá cũ (${ageDays} ngày > giới hạn ${maxAgeDays} ngày)`
+    };
+  }
+
+  // 2. Unverified metrics guard (never fabricate)
+  if (views === 0 && likes === 0 && comments === 0 && shares === 0) {
+    return {
+      viralTier: 'unverified_metrics',
+      viralPass: false,
+      freshPass: ageDays == null || ageDays <= maxAgeDays,
+      publishedAt,
+      ageDays,
+      engagementRate: 0,
+      velocityScore: 0,
+      rejectReason: 'Chưa có số view/like xác thực từ API'
+    };
+  }
+
+  // 3. Mega / High Engagement Viral Gate
+  const meetsMega = (views >= megaViews && views > 0) || likes >= megaLikes;
+  const meetsHigh = (views >= minViews && views > 0) || likes >= minLikes || (engagementRate >= 8 && likes >= Math.round(minLikes * 0.5));
+
+  if (!meetsMega && !meetsHigh) {
+    return {
+      viralTier: 'rejected_low_engagement',
+      viralPass: false,
+      freshPass: true,
+      publishedAt,
+      ageDays,
+      engagementRate,
+      velocityScore: 0,
+      rejectReason: `Tương tác thấp (${views.toLocaleString('en-US')} views · ${likes.toLocaleString('en-US')} likes < ngưỡng ${minViews.toLocaleString('en-US')} views / ${minLikes.toLocaleString('en-US')} likes)`
+    };
+  }
+
+  const effectiveAge = Math.max(1, ageDays ?? 30);
+  const viewsPerDay = views / effectiveAge;
+  const likesPerDay = likes / effectiveAge;
+  const recencyBonus = ageDays == null ? 4 : ageDays <= 14 ? 18 : ageDays <= 30 ? 14 : ageDays <= 60 ? 9 : 4;
+  const rawVel = Math.log10(Math.max(10, viewsPerDay + likesPerDay * 20)) * 16 + Math.min(18, engagementRate * 1.4) + recencyBonus;
+  const velocityScore = Math.max(55, Math.min(99, Math.round(rawVel)));
+
+  return {
+    viralTier: meetsMega ? 'mega_viral' : 'high_viral',
+    viralPass: true,
+    freshPass: true,
+    publishedAt,
+    ageDays,
+    engagementRate,
+    velocityScore,
+    rejectReason: null
+  };
+}
+
+/**
+ * Recursively extracts candidate item arrays from diverse Monid provider payloads
+ * (LiteScrape, EveryInfra, TikHub, ScrapeCreators, Simple Free Tools, Apify).
+ */
+export function extractRawItemsFromMonidOutput(output) {
+  if (!output) return [];
+  if (Array.isArray(output)) return output.filter((x) => x && typeof x === 'object');
+  if (typeof output !== 'object') return [];
+
+  const queue = [output];
+  const seen = new Set();
+  const candidates = [];
+
+  while (queue.length) {
+    const cur = queue.shift();
+    if (!cur || typeof cur !== 'object' || seen.has(cur)) continue;
+    seen.add(cur);
+
+    for (const key of ['items', 'videos', 'aweme_list', 'posts', 'reels', 'results', 'threads', 'list', 'data', 'edges', 'nodes', 'search_list', 'entries']) {
+      const val = cur[key];
+      if (Array.isArray(val) && val.length && typeof val[0] === 'object') {
+        for (const item of val) {
+          const unwrapped = item?.aweme_info || item?.node || item?.item || item?.video || item?.post || item;
+          if (unwrapped && typeof unwrapped === 'object') candidates.push(unwrapped);
+        }
+      } else if (val && typeof val === 'object' && !Array.isArray(val)) {
+        queue.push(val);
+      }
+    }
+  }
+  return candidates;
+}
+
+function buildCanonicalClipUrl(platform, item) {
+  const direct = cleanStr(
+    item.url || item.source_url || item.webVideoUrl || item.share_url || item.permalink || item.link || item.video_url_page || item.canonical_url,
+    500
+  );
+  if (/^https:\/\//iu.test(direct) && !/tiktokcdn|fbcdn|cdninstagram/iu.test(direct)) {
+    return direct;
+  }
+  const id = cleanStr(item.aweme_id || item.video_id || item.videoId || item.shortcode || item.code || item.post_id || item.id, 120);
+  const handle = cleanStr(item.author?.unique_id || item.author?.uniqueId || item.author?.username || item.owner?.username || item.channelHandle || item.username, 80).replace(/^@+/u, '');
+  if (!id) return '';
+  if (platform === 'tiktok_vn') return handle ? `https://www.tiktok.com/@${handle}/video/${id}` : `https://www.tiktok.com/video/${id}`;
+  if (platform === 'douyin') return `https://www.douyin.com/video/${id}`;
+  if (platform === 'instagram_reels') return `https://www.instagram.com/reel/${id}/`;
+  if (platform === 'facebook_reels') return `https://www.facebook.com/reel/${id}/`;
+  if (platform === 'youtube_shorts') return `https://www.youtube.com/shorts/${id}`;
+  if (platform === 'threads') return handle ? `https://www.threads.net/@${handle}/post/${id}` : `https://www.threads.net/t/${id}`;
+  return '';
+}
+
+export function normalizeMonidItemsToClips(output, platform, { searchQuery = '', endpointTag = '' } = {}) {
+  const rawItems = extractRawItemsFromMonidOutput(output);
+  const clips = [];
+  const seenUrls = new Set();
+
+  for (const item of rawItems) {
+    const sourceUrl = buildCanonicalClipUrl(platform, item);
+    if (!sourceUrl || seenUrls.has(sourceUrl)) continue;
+    seenUrls.add(sourceUrl);
+
+    const stats = item.statistics || item.stats || item.metrics || item.engagement || {};
+    const views = toInt(
+      stats.play_count ?? stats.playCount ?? stats.views ?? stats.view_count ?? stats.viewCount
+      ?? item.playCount ?? item.play_count ?? item.videoPlayCount ?? item.views ?? item.viewCount ?? item.view_count
+    );
+    const likes = toInt(
+      stats.digg_count ?? stats.diggCount ?? stats.like_count ?? stats.likeCount ?? stats.likes
+      ?? item.diggCount ?? item.digg_count ?? item.likesCount ?? item.like_count ?? item.likeCount ?? item.likes
+    );
+    const comments = toInt(
+      stats.comment_count ?? stats.commentCount ?? stats.comments ?? stats.reply_count
+      ?? item.commentCount ?? item.comment_count ?? item.commentsCount ?? item.comments ?? item.reply_count
+    );
+    const shares = toInt(
+      stats.share_count ?? stats.shareCount ?? stats.shares ?? stats.repost_count
+      ?? item.shareCount ?? item.share_count ?? item.shares ?? item.repost_count
+    );
+
+    const rawTitle = item.desc || item.title || item.caption?.text || item.caption || item.text || item.message || item.snippet?.title || '';
+    const title = cleanStr(typeof rawTitle === 'object' ? (rawTitle.text || '') : rawTitle, 220) || `${MONID_PLATFORM_SPECS[platform]?.label || platform} Viral Clip`;
+    const handleRaw = item.author?.unique_id || item.author?.uniqueId || item.author?.nickname || item.author?.username || item.owner?.username || item.channelTitle || item.authorName || item.username || '';
+    const creatorHandle = cleanStr(handleRaw, 80);
+
+    const rawDur = Number(item.duration ?? item.video?.duration ?? item.videoDuration ?? item.lengthSeconds ?? 20);
+    const durationS = Number.isFinite(rawDur) && rawDur > 0 ? (rawDur > 600 ? Math.round(rawDur / 1000) : Math.round(rawDur)) : 20;
+
+    const thumbUrl = cleanStr(
+      item.cover || item.thumbnail || item.thumbnailUrl || item.displayUrl
+      || item.video?.cover?.url_list?.[0] || item.video?.origin_cover?.url_list?.[0]
+      || item.image_versions2?.candidates?.[0]?.url || item.thumbnails?.[0]?.url || '',
+      500
+    );
+
+    const publishedRaw = item.create_time ?? item.createTime ?? item.taken_at ?? item.taken_at_timestamp
+      ?? item.publishedAt ?? item.published_at ?? item.publishedTimeText ?? item.uploadDate ?? item.timestamp ?? item.created_at ?? null;
+
+    clips.push({
+      platform,
+      source_url: sourceUrl,
+      title,
+      creator_handle: creatorHandle ? (creatorHandle.startsWith('@') ? creatorHandle : `@${creatorHandle}`) : '',
+      thumb_url: thumbUrl,
+      duration_s: Math.max(5, Math.min(180, durationS)),
+      views,
+      likes,
+      comments,
+      shares,
+      published_at: publishedRaw,
+      search_query: searchQuery,
+      monid_endpoint: endpointTag,
+      evidence_status: (views > 0 || likes > 0) ? 'monid_verified_live' : 'unverified_metrics',
+      raw: item
+    });
+  }
+
+  return clips;
+}
+
+async function monidFetchJson(path, apiKey, { method = 'GET', body = null, fetchImpl = fetch } = {}) {
+  const headers = {
+    Authorization: `Bearer ${apiKey}`,
+    Accept: 'application/json'
+  };
+  const init = { method, headers };
+  if (body !== null) {
+    headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(body);
+  }
+  const res = await fetchImpl(`${MONID_API_BASE}${path}`, init);
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+export async function monidWhoami(apiKey, { fetchImpl = fetch } = {}) {
+  const key = String(apiKey || '').trim();
+  if (!key) return { ok: false, configured: false, error: 'monid_key_missing' };
+  const res = await monidFetchJson('/v1/auth/whoami', key, { method: 'GET', fetchImpl });
+  if (!res.ok) {
+    return { ok: false, configured: true, status: res.status, error: res.data?.error || `monid_http_${res.status}` };
+  }
+  return {
+    ok: true,
+    configured: true,
+    identity: res.data
+  };
+}
+
+export async function monidDiscover(apiKey, query, { limit = 6, minScore = 0.25, fetchImpl = fetch } = {}) {
+  const res = await monidFetchJson('/v1/discover', apiKey, {
+    method: 'POST',
+    body: { query: cleanStr(query, 240), limit, minScore },
+    fetchImpl
+  });
+  if (!res.ok) return { ok: false, status: res.status, endpoints: [], error: res.data?.error || `discover_http_${res.status}` };
+  const list = Array.isArray(res.data?.results) ? res.data.results
+    : Array.isArray(res.data?.endpoints) ? res.data.endpoints
+      : Array.isArray(res.data?.data) ? res.data.data
+        : [];
+  return { ok: true, endpoints: list };
+}
+
+export async function monidRunAndPoll(apiKey, { provider, endpoint, input = {} }, { fetchImpl = fetch, maxPollAttempts = 8, pollDelayMs = 1500 } = {}) {
+  const runRes = await monidFetchJson('/v1/run', apiKey, {
+    method: 'POST',
+    body: { provider, endpoint, input },
+    fetchImpl
+  });
+  if (!runRes.ok && runRes.status !== 202) {
+    return {
+      ok: false,
+      status: runRes.status,
+      costUsd: 0,
+      output: null,
+      error: runRes.data?.message || runRes.data?.error || `monid_run_http_${runRes.status}`
+    };
+  }
+
+  let payload = runRes.data || {};
+  const runId = payload.runId || payload.id;
+
+  // Poll async providers (e.g. HTTP 202 / RUNNING / PENDING)
+  if ((runRes.status === 202 || ['PENDING', 'RUNNING', 'QUEUED'].includes(String(payload.status || '').toUpperCase())) && runId) {
+    for (let i = 0; i < maxPollAttempts; i++) {
+      if (pollDelayMs > 0) await new Promise((r) => setTimeout(r, pollDelayMs));
+      const poll = await monidFetchJson(`/v1/runs/${encodeURIComponent(runId)}`, apiKey, { method: 'GET', fetchImpl });
+      if (!poll.ok) break;
+      payload = poll.data || payload;
+      const st = String(payload.status || '').toUpperCase();
+      if (['COMPLETED', 'SUCCEEDED', 'SUCCESS', 'DONE'].includes(st)) break;
+      if (['FAILED', 'ERROR', 'BLOCKED', 'CANCELED', 'CANCELLED'].includes(st)) {
+        return {
+          ok: false,
+          status: poll.status,
+          runId,
+          costUsd: Number(payload.price?.amount?.value ?? payload.costUsd ?? 0) || 0,
+          output: null,
+          error: payload.reason || payload.error || `monid_run_${st.toLowerCase()}`
+        };
+      }
+    }
+  }
+
+  const costUsd = Number(payload.price?.amount?.value ?? payload.cost?.value ?? payload.costUsd ?? 0) || 0;
+  const output = payload.output ?? payload.result ?? payload.data ?? payload;
+  return { ok: true, status: 200, runId, costUsd, output };
+}
+
+function buildGenericDiscoverInput(schemaProps = {}, keyword = '') {
+  const input = {};
+  const keys = Object.keys(schemaProps || {});
+  const kwKeys = ['keyword', 'query', 'q', 'search', 'topic', 'hashtag', 'searchTerms', 'keywords'];
+  const matchedKey = kwKeys.find((k) => keys.includes(k)) || keys[0];
+  if (matchedKey) {
+    const propType = schemaProps[matchedKey]?.type;
+    if (propType === 'array') input[matchedKey] = [keyword];
+    else input[matchedKey] = matchedKey === 'hashtag' ? keyword.replace(/^#+/u, '').replace(/\s+/gu, '') : keyword;
+  } else {
+    input.query = keyword;
+    input.keyword = keyword;
+  }
+  for (const lk of ['limit', 'count', 'maxItems', 'maxResults']) {
+    if (keys.includes(lk)) input[lk] = 20;
+  }
+  return input;
+}
+
+/**
+ * Crawls real verified viral clips across selected platforms via Monid.ai,
+ * applies Freshness Gate (maxAgeDays) + Mega/High-Engagement Viral Gate (minViews / minLikes),
+ * respects a hard USD spend cap, and returns ranked fresh winners plus transparent rejection counts.
+ */
+export async function crawlMultiPlatformViaMonid({
+  apiKey,
+  product = {},
+  platforms = ['tiktok_vn', 'douyin', 'instagram_reels', 'facebook_reels', 'youtube_shorts', 'threads'],
+  keywordsByPlatform = {},
+  maxAgeDays = 90,
+  minViews = 50_000,
+  minLikes = 2_000,
+  maxBudgetUsd = 0.25,
+  fetchImpl = fetch,
+  pollDelayMs = 1500
+} = {}) {
+  const key = String(apiKey || '').trim();
+  if (!key) {
+    return { ok: false, error: 'monid_key_missing', message: 'Chưa cấu hình Monid API Key (MONID_API_KEY).' };
+  }
+
+  const selectedPlatforms = (Array.isArray(platforms) ? platforms : MONID_SUPPORTED_PLATFORMS)
+    .filter((p) => MONID_SUPPORTED_PLATFORMS.includes(p));
+  const targetPlatforms = selectedPlatforms.length ? selectedPlatforms : ['tiktok_vn', 'douyin', 'instagram_reels', 'facebook_reels'];
+
+  const vnTerm = cleanStr(product.name || product.skuName || 'sản phẩm', 80);
+  const enTerm = cleanStr(product.englishName || product.name || 'viral product', 80);
+  const zhTerm = cleanStr(product.chineseKeyword || enTerm, 80);
+
+  let spentUsd = 0;
+  const budgetCap = Math.max(0.01, Math.min(2.0, Number(maxBudgetUsd) || 0.25));
+  const passedClips = [];
+  const rejectedClips = [];
+  const platformLogs = {};
+
+  for (const plat of targetPlatforms) {
+    if (spentUsd >= budgetCap) {
+      platformLogs[plat] = { status: 'skipped_budget_cap', scanned: 0, passed: 0, rejectedOutdated: 0, rejectedLowEng: 0, costUsd: 0 };
+      continue;
+    }
+
+    const spec = MONID_PLATFORM_SPECS[plat];
+    const defaultKw = plat === 'douyin' ? zhTerm : (plat === 'tiktok_vn' || plat === 'facebook_reels' ? vnTerm : enTerm);
+    const kw = cleanStr(keywordsByPlatform[plat] || defaultKw, 100);
+    let rawClips = [];
+    let usedEndpoint = '';
+    let platCost = 0;
+    const errors = [];
+
+    // 1. Try curated low-cost / free Monid endpoints first
+    for (const candidate of spec.preferredEndpoints) {
+      if (spentUsd >= budgetCap) break;
+      const run = await monidRunAndPoll(key, {
+        provider: candidate.provider,
+        endpoint: candidate.endpoint,
+        input: candidate.inputBuilder(kw)
+      }, { fetchImpl, pollDelayMs });
+      platCost += run.costUsd || 0;
+      spentUsd += run.costUsd || 0;
+      if (run.ok) {
+        const parsed = normalizeMonidItemsToClips(run.output, plat, {
+          searchQuery: kw,
+          endpointTag: `${candidate.provider}${candidate.endpoint}`
+        });
+        if (parsed.length) {
+          rawClips = parsed;
+          usedEndpoint = `${candidate.provider}${candidate.endpoint}`;
+          break;
+        }
+      } else {
+        errors.push(`${candidate.provider}${candidate.endpoint}: ${run.error}`);
+      }
+    }
+
+    // 2. Dynamic /v1/discover failover if curated endpoints returned empty/degraded
+    if (!rawClips.length && spentUsd < budgetCap) {
+      const disc = await monidDiscover(key, spec.discoverQuery, { limit: 4, fetchImpl });
+      if (disc.ok && disc.endpoints.length) {
+        const affordable = disc.endpoints
+          .filter((ep) => {
+            const pVal = Number(ep?.price?.amount?.value ?? ep?.priceValue ?? 0);
+            return !Number.isFinite(pVal) || pVal <= 0.02;
+          })
+          .slice(0, 2);
+        for (const ep of affordable) {
+          if (spentUsd >= budgetCap) break;
+          const prov = ep.provider || ep.providerSlug;
+          const epPath = ep.endpoint || ep.path;
+          if (!prov || !epPath) continue;
+          const ins = await monidFetchJson('/v1/inspect', key, { method: 'POST', body: { provider: prov, endpoint: epPath }, fetchImpl });
+          const schemaProps = ins.data?.inputSchema?.properties || ins.data?.input?.properties || {};
+          const dynInput = buildGenericDiscoverInput(schemaProps, kw);
+          const run = await monidRunAndPoll(key, { provider: prov, endpoint: epPath, input: dynInput }, { fetchImpl, pollDelayMs });
+          platCost += run.costUsd || 0;
+          spentUsd += run.costUsd || 0;
+          if (run.ok) {
+            const parsed = normalizeMonidItemsToClips(run.output, plat, {
+              searchQuery: kw,
+              endpointTag: `${prov}${epPath}`
+            });
+            if (parsed.length) {
+              rawClips = parsed;
+              usedEndpoint = `${prov}${epPath}`;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Apply Freshness Gate + High-View / Mega-Engagement Viral Gate strictly
+    let pPassed = 0;
+    let pOutdated = 0;
+    let pLowEng = 0;
+    let pUnverified = 0;
+
+    for (const c of rawClips) {
+      const gate = evaluateFreshViralGate(c, { maxAgeDays, minViews, minLikes });
+      const enriched = {
+        ...c,
+        viral_tier: gate.viralTier,
+        viral_pass: gate.viralPass,
+        published_at: gate.publishedAt,
+        age_days: gate.ageDays,
+        engagement_rate: gate.engagementRate,
+        velocity_score: gate.velocityScore,
+        reject_reason: gate.rejectReason,
+        crawl_cost_usd: Number(platCost.toFixed(6))
+      };
+      if (gate.viralPass) {
+        passedClips.push(enriched);
+        pPassed += 1;
+      } else {
+        rejectedClips.push(enriched);
+        if (gate.viralTier === 'rejected_outdated') pOutdated += 1;
+        else if (gate.viralTier === 'rejected_low_engagement') pLowEng += 1;
+        else pUnverified += 1;
+      }
+    }
+
+    platformLogs[plat] = {
+      status: usedEndpoint ? 'ok' : (errors.length ? 'no_results_fallback_exhausted' : 'empty'),
+      keyword: kw,
+      endpoint: usedEndpoint || null,
+      scanned: rawClips.length,
+      passed: pPassed,
+      rejectedOutdated: pOutdated,
+      rejectedLowEng: pLowEng,
+      unverified: pUnverified,
+      costUsd: Number(platCost.toFixed(6)),
+      errors: errors.slice(0, 3)
+    };
+  }
+
+  passedClips.sort((a, b) => (b.velocity_score - a.velocity_score) || (b.views - a.views) || (b.likes - a.likes));
+
+  return {
+    ok: true,
+    filters: { maxAgeDays, minViews, minLikes, maxBudgetUsd: budgetCap },
+    totalScanned: passedClips.length + rejectedClips.length,
+    totalPassed: passedClips.length,
+    totalRejectedOutdated: rejectedClips.filter((c) => c.viral_tier === 'rejected_outdated').length,
+    totalRejectedLowEngagement: rejectedClips.filter((c) => c.viral_tier === 'rejected_low_engagement').length,
+    totalCostUsd: Number(spentUsd.toFixed(6)),
+    byPlatform: platformLogs,
+    clips: passedClips,
+    rejectedSample: rejectedClips.slice(0, 10)
+  };
+}

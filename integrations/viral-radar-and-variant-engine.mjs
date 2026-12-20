@@ -28,7 +28,9 @@ export const PLATFORM_LABELS = Object.freeze({
   tiktok_vn: 'TikTok VN',
   douyin: 'Douyin (抖音)',
   instagram_reels: 'Instagram Reels',
-  facebook_reels: 'Facebook Reels'
+  facebook_reels: 'Facebook Reels',
+  youtube_shorts: 'YouTube Shorts',
+  threads: 'Threads'
 });
 
 export const VIDEO_MODEL_RATES_USD_PER_SEC = Object.freeze({
@@ -389,10 +391,14 @@ export function normalizePlatformId(raw, url = '') {
   if (s === 'douyin' || s === 'dy') return 'douyin';
   if (s === 'instagram' || s === 'ig' || s === 'ig_reels' || s === 'instagram_reels') return 'instagram_reels';
   if (s === 'facebook' || s === 'fb' || s === 'fb_reels' || s === 'facebook_reels') return 'facebook_reels';
+  if (s === 'youtube' || s === 'yt' || s === 'yt_shorts' || s === 'youtube_shorts' || s === 'shorts') return 'youtube_shorts';
+  if (s === 'threads' || s === 'thread') return 'threads';
   const u = String(url || '').toLowerCase();
   if (u.includes('douyin.com') || u.includes('iesdouyin')) return 'douyin';
   if (u.includes('instagram.com')) return 'instagram_reels';
   if (u.includes('facebook.com') || u.includes('fb.watch')) return 'facebook_reels';
+  if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube_shorts';
+  if (u.includes('threads.net') || u.includes('threads.com')) return 'threads';
   return 'tiktok_vn';
 }
 

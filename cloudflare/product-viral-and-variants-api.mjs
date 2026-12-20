@@ -22,6 +22,12 @@ import {
   scoreProductViralClip,
   validateTasteRuleApproval
 } from '../integrations/viral-radar-and-variant-engine.mjs';
+import {
+  MONID_SUPPORTED_PLATFORMS,
+  crawlMultiPlatformViaMonid,
+  evaluateFreshViralGate,
+  monidWhoami
+} from '../integrations/monid-social-radar.mjs';
 import { withProviderCredentials } from './provider-credentials.mjs';
 
 const JSON_HEADERS = {
@@ -30,7 +36,7 @@ const JSON_HEADERS = {
 };
 
 const MAX_BODY_BYTES = 262_144;
-const VALID_CLIP_URL_RE = /^https:\/\/(?:[a-z0-9-]+\.)?(?:tiktok\.com|douyin\.com|iesdouyin\.com|instagram\.com|facebook\.com|fb\.watch|youtube\.com|youtu\.be)\/\S+/iu;
+const VALID_CLIP_URL_RE = /^https:\/\/(?:[a-z0-9-]+\.)?(?:tiktok\.com|douyin\.com|iesdouyin\.com|instagram\.com|facebook\.com|fb\.watch|youtube\.com|youtu\.be|threads\.net|threads\.com)\/\S+/iu;
 const encoder = new TextEncoder();
 
 const json = (payload, status = 200) => new Response(JSON.stringify(payload), { status, headers: JSON_HEADERS });
@@ -111,8 +117,25 @@ export async function ensureProductViralAndVariantTables(env) {
     raw_json TEXT NOT NULL DEFAULT '{}',
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
+    published_at INTEGER,
+    age_days INTEGER,
+    engagement_rate REAL NOT NULL DEFAULT 0,
+    monid_endpoint TEXT,
+    crawl_cost_usd REAL NOT NULL DEFAULT 0,
     UNIQUE(project_id, platform, source_url)
   )`).run();
+
+  for (const colDef of [
+    'published_at INTEGER',
+    'age_days INTEGER',
+    'engagement_rate REAL NOT NULL DEFAULT 0',
+    'monid_endpoint TEXT',
+    'crawl_cost_usd REAL NOT NULL DEFAULT 0'
+  ]) {
+    try {
+      await env.AUTH_DB.prepare(`ALTER TABLE product_viral_clips ADD COLUMN ${colDef}`).run();
+    } catch {}
+  }
 
   await env.AUTH_DB.prepare(`CREATE TABLE IF NOT EXISTS creative_taste_rules (
     id TEXT PRIMARY KEY,
@@ -296,6 +319,11 @@ function serializeClip(row) {
     directorModel: row.director_model,
     advisorModel: row.advisor_model,
     searchQuery: row.search_query || '',
+    publishedAt: row.published_at != null && Number.isFinite(Number(row.published_at)) ? Number(row.published_at) : null,
+    ageDays: row.age_days != null && Number.isFinite(Number(row.age_days)) ? Number(row.age_days) : null,
+    engagementRate: Number(row.engagement_rate || 0),
+    monidEndpoint: row.monid_endpoint || '',
+    crawlCostUsd: Number(row.crawl_cost_usd || 0),
     raw: safeParse(row.raw_json, {}),
     createdAt: Number(row.created_at || 0),
     updatedAt: Number(row.updated_at || 0)
@@ -508,7 +536,7 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
       const queryPack = buildProductViralSearchQueries(productCtx);
 
       const rows = await allRows(
-        platformFilter && SUPPORTED_VIRAL_PLATFORMS.includes(platformFilter)
+        platformFilter && MONID_SUPPORTED_PLATFORMS.includes(platformFilter)
           ? env.AUTH_DB.prepare(
               `SELECT * FROM product_viral_clips WHERE project_id = ? AND platform = ?
                ORDER BY CASE WHEN viral_tier IN ('mega_viral','high_viral') THEN 0 ELSE 1 END, fit_score DESC, likes DESC, updated_at DESC LIMIT 80`
@@ -521,11 +549,11 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
       const clips = rows.map(serializeClip);
 
       const byPlatform = {};
-      for (const p of SUPPORTED_VIRAL_PLATFORMS) {
+      for (const p of MONID_SUPPORTED_PLATFORMS) {
         const list = clips.filter((c) => c.platform === p);
         byPlatform[p] = {
           platform: p,
-          label: PLATFORM_LABELS[p],
+          label: PLATFORM_LABELS[p] || p,
           total: list.length,
           viralVerified: list.filter((c) => c.viralPass).length,
           megaCount: list.filter((c) => c.viralTier === 'mega_viral').length
@@ -533,7 +561,13 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
       }
 
       let runtimeEnv = env;
-      try { runtimeEnv = await withProviderCredentials(env, ['openrouter', 'kie']); } catch {}
+      let monidFromVault = false;
+      try {
+        runtimeEnv = await withProviderCredentials(env, ['openrouter', 'kie', 'monid']);
+        monidFromVault = Boolean(runtimeEnv.MONID_API_KEY && runtimeEnv.MONID_API_KEY !== env.MONID_API_KEY);
+      } catch {}
+      const hasMonidKey = Boolean(String(runtimeEnv.MONID_API_KEY || '').trim());
+      const monidSource = monidFromVault ? 'vault' : (Boolean(String(env.MONID_API_KEY || '').trim()) ? 'environment' : 'none');
 
       return json({
         ok: true,
@@ -543,6 +577,11 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
         total: clips.length,
         verifiedViralCount: clips.filter((c) => c.viralPass).length,
         byPlatform,
+        monid: {
+          configured: hasMonidKey,
+          source: monidSource,
+          supportedPlatforms: MONID_SUPPORTED_PLATFORMS
+        },
         orchestrationOptions: {
           mcp_neo_high: resolveOrchestrationPlan('mcp_neo_high', runtimeEnv),
           cloud_opus: resolveOrchestrationPlan('cloud_opus', runtimeEnv)
@@ -551,11 +590,46 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
       });
     }
 
-    // POST /api/angle-radar/product-viral/research (action: 'ingest' | 'run_research' | 'delete')
+    // POST /api/angle-radar/product-viral/research (action: 'ingest' | 'run_research' | 'monid_status' | 'monid_crawl' | 'delete')
     if ((subPath === '/research' || subPath === '/ingest' || subPath === '/' || subPath === '') && request.method === 'POST') {
       const body = await readJson(request);
-      const projectId = requiredId(body.projectId || body.project_id, 'projectId');
       const action = cleanStr(body.action || (subPath === '/ingest' ? 'ingest' : 'run_research'), 32) || 'run_research';
+
+      let runtimeEnv = env;
+      let monidFromVault = false;
+      try {
+        runtimeEnv = await withProviderCredentials(env, ['openrouter', 'kie', 'monid']);
+        monidFromVault = Boolean(runtimeEnv.MONID_API_KEY && runtimeEnv.MONID_API_KEY !== env.MONID_API_KEY);
+      } catch {}
+
+      if (action === 'monid_status') {
+        const monidKey = String(runtimeEnv.MONID_API_KEY || '').trim();
+        const source = monidFromVault ? 'vault' : (Boolean(String(env.MONID_API_KEY || '').trim()) ? 'environment' : 'none');
+        if (!monidKey) {
+          return json({
+            ok: true,
+            action: 'monid_status',
+            configured: false,
+            verified: false,
+            source: 'none',
+            supportedPlatforms: MONID_SUPPORTED_PLATFORMS,
+            message: 'Chưa cấu hình Monid.ai API Key (monid_live_...).'
+          });
+        }
+        const who = await monidWhoami(monidKey, { fetchImpl: env.__monidFetch || fetch });
+        return json({
+          ok: true,
+          action: 'monid_status',
+          configured: true,
+          verified: who.ok,
+          source,
+          supportedPlatforms: MONID_SUPPORTED_PLATFORMS,
+          identity: who.identity || null,
+          error: who.ok ? null : (who.error || 'monid_auth_failed')
+        });
+      }
+
+      const projectId = requiredId(body.projectId || body.project_id, 'projectId');
       const orchestrationMode = normalizeOrchestrationMode(body.orchestrationMode || body.orchestration_mode || 'mcp_neo_high');
       const productCtx = await loadProjectProductContext(env, projectId);
       if (!productCtx.exists) {
@@ -581,9 +655,163 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
         return json({ ok: true, deleted: clipId });
       }
 
-      let runtimeEnv = env;
-      try { runtimeEnv = await withProviderCredentials(env, ['openrouter', 'kie']); } catch {}
       const plan = resolveOrchestrationPlan(orchestrationMode, runtimeEnv);
+
+      if (action === 'monid_crawl') {
+        const monidKey = String(runtimeEnv.MONID_API_KEY || '').trim();
+        if (!monidKey) {
+          return json({
+            error: 'monid_key_missing',
+            message: 'Chưa nối Monid.ai API Key. Hãy dán key monid_live_... vào ô Kết nối Monid.ai (mã hóa AES-GCM Vault) rồi bấm cào lại.'
+          }, 400);
+        }
+        const reqPlatforms = Array.isArray(body.platforms) && body.platforms.length
+          ? body.platforms.map((p) => normalizePlatformId(p))
+          : [...MONID_SUPPORTED_PLATFORMS];
+        const maxAgeDays = Math.max(7, Math.min(365, Number(body.maxAgeDays ?? body.max_age_days ?? 90) || 90));
+        const minViews = body.minViews != null || body.min_views != null
+          ? Math.max(0, Number(body.minViews ?? body.min_views))
+          : 50_000;
+        const minLikes = body.minLikes != null || body.min_likes != null
+          ? Math.max(0, Number(body.minLikes ?? body.min_likes))
+          : 2_000;
+        const maxBudgetUsd = Math.max(0.01, Math.min(2.0, Number(body.maxBudgetUsd ?? body.max_budget_usd ?? 0.25) || 0.25));
+        const keywordsByPlatform = (body.keywordsByPlatform || body.keywords_by_platform) && typeof (body.keywordsByPlatform || body.keywords_by_platform) === 'object'
+          ? (body.keywordsByPlatform || body.keywords_by_platform)
+          : {};
+
+        const crawlRes = await crawlMultiPlatformViaMonid({
+          apiKey: monidKey,
+          product: enrichedProduct,
+          platforms: reqPlatforms,
+          keywordsByPlatform,
+          maxAgeDays,
+          minViews,
+          minLikes,
+          maxBudgetUsd,
+          fetchImpl: env.__monidFetch || fetch,
+          pollDelayMs: env.__monidPollDelayMs != null ? Number(env.__monidPollDelayMs) : 1500
+        });
+
+        if (!crawlRes.ok) {
+          return json({ error: crawlRes.error || 'monid_crawl_failed', message: crawlRes.message || 'Monid crawl failed.' }, 502);
+        }
+
+        const saved = [];
+        for (const raw of (crawlRes.clips || []).slice(0, 60)) {
+          const srcUrl = cleanStr(raw?.source_url || raw?.sourceUrl, 500);
+          if (!srcUrl || !VALID_CLIP_URL_RE.test(srcUrl)) continue;
+          const scored = scoreProductViralClip(raw, enrichedProduct);
+          const finalTier = raw.viral_tier || scored.viralTier;
+          const finalFit = Math.max(scored.fitScore, Number(raw.velocity_score || 0));
+          const agePart = raw.age_days != null ? ` · 📅 ${raw.age_days} ngày trước` : '';
+          const erPart = Number(raw.engagement_rate || 0) > 0 ? ` · ⚡ ER ${raw.engagement_rate}%` : '';
+          const fitReason = `${scored.fitReason}${agePart}${erPart}`.slice(0, 320);
+          const clipId = `pvc_${crypto.randomUUID().slice(0, 12)}`;
+
+          await env.AUTH_DB.prepare(
+            `INSERT INTO product_viral_clips
+              (id, project_id, platform, source_url, title, creator_handle, thumb_url, duration_s,
+               views, likes, comments, shares, viral_tier, angle_id, hook_pattern, fit_score, fit_reason,
+               evidence_status, orchestration_mode, director_model, advisor_model, search_query, raw_json, created_at, updated_at,
+               published_at, age_days, engagement_rate, monid_endpoint, crawl_cost_usd)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(project_id, platform, source_url) DO UPDATE SET
+               title = excluded.title,
+               creator_handle = excluded.creator_handle,
+               thumb_url = CASE WHEN excluded.thumb_url != '' THEN excluded.thumb_url ELSE product_viral_clips.thumb_url END,
+               duration_s = excluded.duration_s,
+               views = MAX(product_viral_clips.views, excluded.views),
+               likes = MAX(product_viral_clips.likes, excluded.likes),
+               comments = MAX(product_viral_clips.comments, excluded.comments),
+               shares = MAX(product_viral_clips.shares, excluded.shares),
+               viral_tier = excluded.viral_tier,
+               angle_id = excluded.angle_id,
+               hook_pattern = excluded.hook_pattern,
+               fit_score = excluded.fit_score,
+               fit_reason = excluded.fit_reason,
+               evidence_status = excluded.evidence_status,
+               orchestration_mode = excluded.orchestration_mode,
+               director_model = excluded.director_model,
+               advisor_model = excluded.advisor_model,
+               search_query = excluded.search_query,
+               raw_json = excluded.raw_json,
+               updated_at = excluded.updated_at,
+               published_at = COALESCE(excluded.published_at, product_viral_clips.published_at),
+               age_days = COALESCE(excluded.age_days, product_viral_clips.age_days),
+               engagement_rate = excluded.engagement_rate,
+               monid_endpoint = excluded.monid_endpoint,
+               crawl_cost_usd = excluded.crawl_cost_usd`
+          ).bind(
+            clipId,
+            projectId,
+            scored.platform,
+            scored.sourceUrl,
+            scored.title,
+            scored.creatorHandle,
+            scored.thumbUrl,
+            scored.durationS,
+            scored.views,
+            scored.likes,
+            scored.comments,
+            scored.shares,
+            finalTier,
+            scored.angleId,
+            scored.hookPattern,
+            finalFit,
+            fitReason,
+            'verified_live_crawl',
+            plan.mode,
+            plan.creativeDirector.name,
+            plan.tasteAdvisor.name,
+            cleanStr(raw?.search_query || '', 240),
+            JSON.stringify(raw || {}),
+            ts,
+            ts,
+            raw.published_at ?? null,
+            raw.age_days ?? null,
+            Number(raw.engagement_rate || 0),
+            cleanStr(raw?.monid_endpoint || '', 160),
+            Number(raw.crawl_cost_usd || 0)
+          ).run();
+          saved.push({
+            id: clipId,
+            ...scored,
+            viralTier: finalTier,
+            viralPass: finalTier === 'mega_viral' || finalTier === 'high_viral',
+            publishedAt: raw.published_at ?? null,
+            ageDays: raw.age_days ?? null,
+            engagementRate: Number(raw.engagement_rate || 0),
+            monidEndpoint: raw.monid_endpoint || ''
+          });
+        }
+
+        const allProjectRows = await allRows(
+          env.AUTH_DB.prepare(
+            `SELECT * FROM product_viral_clips WHERE project_id = ?
+             ORDER BY CASE WHEN viral_tier IN ('mega_viral','high_viral') THEN 0 ELSE 1 END, fit_score DESC, likes DESC, updated_at DESC LIMIT 120`
+          ).bind(projectId)
+        );
+
+        return json({
+          ok: true,
+          action: 'monid_crawl',
+          projectId,
+          authMode,
+          orchestration: plan,
+          filters: crawlRes.filters,
+          totalScanned: crawlRes.totalScanned,
+          totalPassed: crawlRes.totalPassed,
+          totalRejectedOutdated: crawlRes.totalRejectedOutdated,
+          totalRejectedLowEngagement: crawlRes.totalRejectedLowEngagement,
+          totalCostUsd: crawlRes.totalCostUsd,
+          byPlatform: crawlRes.byPlatform,
+          ingestedCount: saved.length,
+          verifiedViralIngested: saved.filter((s) => s.viralPass).length,
+          rejectedSample: crawlRes.rejectedSample,
+          clips: allProjectRows.map(serializeClip)
+        }, 201);
+      }
 
       let incomingClips = Array.isArray(body.clips) ? body.clips : [];
       let cloudSearchResult = null;
@@ -631,13 +859,22 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
           continue;
         }
         const scored = scoreProductViralClip(raw, enrichedProduct);
+        const freshGate = evaluateFreshViralGate({
+          platform: scored.platform,
+          views: scored.views,
+          likes: scored.likes,
+          comments: scored.comments,
+          shares: scored.shares,
+          publishedAt: raw?.published_at ?? raw?.publishedAt ?? raw?.create_time ?? raw?.createTime
+        }, { maxAgeDays: Number(body.maxAgeDays ?? body.max_age_days ?? 180) || 180, minViews: 0, minLikes: 0 });
         const clipId = cleanStr(raw?.id, 96) || `pvc_${crypto.randomUUID().slice(0, 12)}`;
         await env.AUTH_DB.prepare(
           `INSERT INTO product_viral_clips
             (id, project_id, platform, source_url, title, creator_handle, thumb_url, duration_s,
              views, likes, comments, shares, viral_tier, angle_id, hook_pattern, fit_score, fit_reason,
-             evidence_status, orchestration_mode, director_model, advisor_model, search_query, raw_json, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             evidence_status, orchestration_mode, director_model, advisor_model, search_query, raw_json, created_at, updated_at,
+             published_at, age_days, engagement_rate, monid_endpoint, crawl_cost_usd)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(project_id, platform, source_url) DO UPDATE SET
              title = excluded.title,
              creator_handle = excluded.creator_handle,
@@ -658,7 +895,12 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
              advisor_model = excluded.advisor_model,
              search_query = excluded.search_query,
              raw_json = excluded.raw_json,
-             updated_at = excluded.updated_at`
+             updated_at = excluded.updated_at,
+             published_at = COALESCE(excluded.published_at, product_viral_clips.published_at),
+             age_days = COALESCE(excluded.age_days, product_viral_clips.age_days),
+             engagement_rate = excluded.engagement_rate,
+             monid_endpoint = COALESCE(NULLIF(excluded.monid_endpoint, ''), product_viral_clips.monid_endpoint),
+             crawl_cost_usd = excluded.crawl_cost_usd`
         ).bind(
           clipId,
           projectId,
@@ -684,7 +926,12 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
           cleanStr(raw?.search_query || raw?.searchQuery || '', 240),
           JSON.stringify(raw || {}),
           ts,
-          ts
+          ts,
+          freshGate.publishedAt ?? null,
+          freshGate.ageDays ?? null,
+          Number(freshGate.engagementRate || 0),
+          cleanStr(raw?.monid_endpoint || raw?.monidEndpoint || '', 160),
+          Number(raw?.crawl_cost_usd || raw?.crawlCostUsd || 0)
         ).run();
         saved.push({ id: clipId, ...scored });
       }

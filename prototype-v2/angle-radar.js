@@ -8,6 +8,7 @@
   if (!root) return;
 
   const PLATFORM_ORDER = ["tiktok_vn", "douyin", "instagram_reels", "facebook_reels"];
+  const MONID_PLATFORM_ORDER = ["tiktok_vn", "douyin", "instagram_reels", "facebook_reels", "youtube_shorts", "threads"];
 
   const PLATFORMS = {
     all: {
@@ -97,6 +98,20 @@
           detail: "Kể chuyện ngắn có đầu–giữa–kết thực tế, giọng đọc gần gũi dễ tạo lượt chia sẻ."
         }
       ]
+    },
+    youtube_shorts: {
+      id: "youtube_shorts",
+      label: "YouTube Shorts",
+      shortLabel: "YT Shorts",
+      badgeClass: "is-yt",
+      sourceHint: "Monid.ai · YouTube Shorts Search (Free)"
+    },
+    threads: {
+      id: "threads",
+      label: "Threads",
+      shortLabel: "Threads",
+      badgeClass: "is-threads",
+      sourceHint: "Monid.ai · Threads Trending & Topic Posts"
     }
   };
 
@@ -381,12 +396,23 @@
     productViralLoading: false,
     productViralBusy: false,
     productViralMode: "mcp_neo_high", // mcp_neo_high | cloud_opus
-    productViralPlatform: "all", // all | tiktok_vn | douyin | instagram_reels | facebook_reels
+    productViralPlatform: "all", // all | tiktok_vn | douyin | instagram_reels | facebook_reels | youtube_shorts | threads
     productViralData: null,
     productViralStatus: "",
     productViralTone: "",
     productViralEnKw: "",
-    productViralZhKw: ""
+    productViralZhKw: "",
+    monidKeyInput: "",
+    monidKeyPanelOpen: false,
+    monidSavingKey: false,
+    monidChecking: false,
+    monidVerified: null,
+    monidIdentity: null,
+    monidSelectedPlatforms: ["tiktok_vn", "douyin", "instagram_reels", "facebook_reels", "youtube_shorts", "threads"],
+    monidMaxAgeDays: 90,
+    monidThresholdPreset: "high", // high | mega | broad
+    monidCrawling: false,
+    monidLastSummary: null
   };
 
   function el(tag, cls, text) {
@@ -1700,6 +1726,144 @@
     }
   }
 
+  async function checkMonidStatus() {
+    if (state.monidChecking) return;
+    state.monidChecking = true;
+    render();
+    try {
+      const res = await fetch("/api/angle-radar/product-viral/research", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "monid_status" })
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
+      state.monidVerified = Boolean(payload.verified);
+      state.monidIdentity = payload.identity || null;
+      if (payload.verified) {
+        const email = payload.identity?.email || payload.identity?.user?.email || payload.identity?.workspace?.name || "Workspace đã xác thực";
+        state.productViralStatus = `✅ Monid.ai API Key hoạt động bình thường (${email}) · Sẵn sàng cào số thật 6 nền tảng!`;
+        state.productViralTone = "ok";
+      } else if (!payload.configured) {
+        state.productViralStatus = "🔑 Chưa lưu Monid.ai API Key. Hãy dán key monid_live_... vào ô bên dưới để mã hóa lưu vào Vault.";
+        state.productViralTone = "";
+      } else {
+        state.productViralStatus = `⚠️ Monid.ai từ chối API Key (${payload.error || "invalid_key"}). Vui lòng kiểm tra lại key tại app.monid.ai/api-keys.`;
+        state.productViralTone = "err";
+      }
+    } catch (err) {
+      state.monidVerified = false;
+      state.productViralStatus = `❌ Không kiểm tra được Monid.ai: ${err.message}`;
+      state.productViralTone = "err";
+    } finally {
+      state.monidChecking = false;
+      render();
+    }
+  }
+
+  async function saveMonidApiKey() {
+    const rawKey = clean(state.monidKeyInput);
+    if (rawKey.length < 16) {
+      state.productViralStatus = "⚠️ Monid API Key phải dài tối thiểu 16 ký tự (VD: monid_live_...).";
+      state.productViralTone = "err";
+      render();
+      return;
+    }
+    if (state.monidSavingKey) return;
+    state.monidSavingKey = true;
+    state.productViralStatus = "🔐 Đang mã hóa AES-GCM & lưu Monid.ai API Key vào D1 Vault...";
+    state.productViralTone = "";
+    render();
+    try {
+      const res = await fetch("/api/provider-credentials", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ provider: "monid", apiKey: rawKey })
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
+      state.monidKeyInput = "";
+      state.monidKeyPanelOpen = false;
+      await loadProductViralClips(true);
+      await checkMonidStatus();
+    } catch (err) {
+      state.productViralStatus = `❌ Không lưu được Monid API Key: ${err.message}`;
+      state.productViralTone = "err";
+    } finally {
+      state.monidSavingKey = false;
+      render();
+    }
+  }
+
+  async function triggerMonidLiveCrawl() {
+    if (!state.projectId || state.monidCrawling || state.productViralBusy) return;
+    const selectedPlats = asArray(state.monidSelectedPlatforms).filter((p) => MONID_PLATFORM_ORDER.includes(p));
+    if (!selectedPlats.length) {
+      state.productViralStatus = "⚠️ Hãy bật ít nhất 1 nền tảng để Monid.ai cào số liệu thật.";
+      state.productViralTone = "err";
+      render();
+      return;
+    }
+    const presetMap = {
+      high: { minViews: 50000, minLikes: 2000, label: "View ≥ 50K · Like ≥ 2K" },
+      mega: { minViews: 200000, minLikes: 10000, label: "View ≥ 200K · Like ≥ 10K" },
+      broad: { minViews: 20000, minLikes: 1000, label: "View ≥ 20K · Like ≥ 1K" }
+    };
+    const thresh = presetMap[state.monidThresholdPreset] || presetMap.high;
+
+    state.monidCrawling = true;
+    state.productViralStatus = `⚡ Đang cào số tương tác thật qua Monid.ai trên ${selectedPlats.length} nền tảng (lọc ≤ ${state.monidMaxAgeDays} ngày · ${thresh.label})...`;
+    state.productViralTone = "";
+    render();
+    try {
+      const res = await fetch("/api/angle-radar/product-viral/research", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          action: "monid_crawl",
+          projectId: state.projectId,
+          orchestrationMode: state.productViralMode,
+          platforms: selectedPlats,
+          maxAgeDays: state.monidMaxAgeDays,
+          minViews: thresh.minViews,
+          minLikes: thresh.minLikes,
+          maxBudgetUsd: 0.25,
+          englishName: state.productViralEnKw || undefined,
+          chineseKeyword: state.productViralZhKw || undefined
+        })
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
+      state.monidLastSummary = {
+        totalScanned: Number(payload.totalScanned || 0),
+        totalPassed: Number(payload.totalPassed || 0),
+        totalRejectedOutdated: Number(payload.totalRejectedOutdated || 0),
+        totalRejectedLowEngagement: Number(payload.totalRejectedLowEngagement || 0),
+        totalCostUsd: Number(payload.totalCostUsd || 0),
+        maxAgeDays: Number(payload.filters?.maxAgeDays || state.monidMaxAgeDays),
+        byPlatform: payload.byPlatform || {}
+      };
+      await loadProductViralClips(true);
+      const costStr = `$${Number(payload.totalCostUsd || 0).toFixed(4)}`;
+      if (payload.totalPassed > 0) {
+        state.productViralStatus = `✅ Monid.ai quét ${payload.totalScanned} clip thật → đạt ${payload.totalPassed} clip mới & viral cao (đã loại ${payload.totalRejectedOutdated} clip cũ > ${state.monidMaxAgeDays} ngày & ${payload.totalRejectedLowEngagement} clip tương tác thấp) · Chi phí ${costStr}`;
+        state.productViralTone = "ok";
+      } else {
+        state.productViralStatus = `ℹ️ Monid.ai quét ${payload.totalScanned} clip (${costStr}) nhưng 0 clip vượt ngưỡng (${payload.totalRejectedOutdated} clip quá cũ, ${payload.totalRejectedLowEngagement} tương tác thấp). Thử thêm từ khóa EN/ZH hoặc hạ ngưỡng xuống Mở rộng.`;
+        state.productViralTone = "";
+      }
+    } catch (err) {
+      state.productViralStatus = `❌ Lỗi cào Monid.ai: ${err.message}`;
+      state.productViralTone = "err";
+    } finally {
+      state.monidCrawling = false;
+      render();
+    }
+  }
+
   async function launchCloneFromProductViralClip(clip) {
     if (!state.projectId || !clip?.sourceUrl || state.productViralBusy) return;
     state.productViralBusy = true;
@@ -1760,16 +1924,18 @@
     const prodName = pv?.product?.name || state.snapshot?.project?.name || "Sản phẩm đang mở";
     const clips = asArray(pv?.clips);
     const byPlat = pv?.byPlatform || {};
+    const monidInfo = pv?.monid || { configured: false, source: "none" };
+    const monidConfigured = Boolean(monidInfo.configured);
 
     const head = el("div", "ar-card-head");
     const titleWrap = el("div");
     titleWrap.append(
-      el("span", "ar-pill is-full", "🔍 Deep Research Sản Phẩm · 4 Nền Tảng · Viral Gate + Clone 1-1"),
+      el("span", "ar-pill is-full", "⚡ Monid.ai 6 Nền Tảng · Số Tương Tác Thật · Lọc Clip Mới + Viral Gate + Clone 1-1"),
       el("h2", "", `Clip Viral / Hot Đích Danh Sản Phẩm: ${prodName}`),
       el(
         "p",
         "",
-        "Ngoài radar trend chung, ngay khi nạp sản phẩm vào dự án, Agent Team quét sâu các clip viral thật về chính sản phẩm này trên TikTok VN · Douyin · IG Reels · FB Reels để bấm 1 chạm Clone 1-1 & nhân bản đa biến thể."
+        "Cào trực tiếp số view, like, comment, share & ngày đăng thật trên 6 nền tảng (TikTok · Douyin · IG Reels · FB Reels · YT Shorts · Threads) qua Monid.ai — tự động chặn clip cũ quá hạn và tương tác thấp, sau đó bấm 1 chạm Clone 1-1."
       )
     );
 
@@ -1791,9 +1957,170 @@
     card.append(head);
 
     if (!state.projectId) {
-      card.append(el("p", "ar-muted", "Hãy chọn một dự án sản phẩm ở thanh trên cùng để kích hoạt Deep Research clip viral 4 nền tảng cho sản phẩm đó."));
+      card.append(el("p", "ar-muted", "Hãy chọn một dự án sản phẩm ở thanh trên cùng để kích hoạt cào số liệu thật đa nền tảng cho sản phẩm đó."));
       return card;
     }
+
+    // Monid.ai 6-Platform Live Real-Metrics Crawler Box
+    const monidBox = el("div", "ar-monid-box");
+    monidBox.setAttribute("data-ar-monid-box", "1");
+
+    const monidTop = el("div", "ar-monid-top");
+    const monidTitleCol = el("div", "ar-monid-title-col");
+    monidTitleCol.append(
+      el(
+        "span",
+        `ar-pill ${monidConfigured ? "is-full" : "is-partial"}`,
+        monidConfigured
+          ? `🟢 Monid.ai Đã Kết Nối (${monidInfo.source === "vault" ? "AES-GCM Vault" : "Worker Secret"})${state.monidVerified === true ? " · Verified" : ""}`
+          : "🔑 Chưa nối Monid.ai API Key"
+      ),
+      el("strong", "ar-monid-heading", "Cào Số Thật 6 Nền Tảng (TikTok · Douyin · IG · FB · YT Shorts · Threads)")
+    );
+
+    const monidKeyActions = el("div", "ar-monid-key-actions");
+    const toggleKeyBtn = el(
+      "button",
+      "ar-btn",
+      state.monidKeyPanelOpen || !monidConfigured ? "▲ Ẩn ô nhập Key" : "🔑 Đổi Monid API Key"
+    );
+    toggleKeyBtn.type = "button";
+    toggleKeyBtn.addEventListener("click", () => {
+      state.monidKeyPanelOpen = !state.monidKeyPanelOpen;
+      render();
+    });
+    monidKeyActions.append(toggleKeyBtn);
+
+    if (monidConfigured) {
+      const testKeyBtn = el("button", "ar-btn", state.monidChecking ? "⏳ Đang kiểm tra..." : "🔄 Test Key");
+      testKeyBtn.type = "button";
+      testKeyBtn.disabled = state.monidChecking;
+      testKeyBtn.setAttribute("data-ar-monid-check", "1");
+      testKeyBtn.addEventListener("click", checkMonidStatus);
+      monidKeyActions.append(testKeyBtn);
+    }
+    monidTop.append(monidTitleCol, monidKeyActions);
+    monidBox.append(monidTop);
+
+    if (!monidConfigured || state.monidKeyPanelOpen) {
+      const keyRow = el("div", "ar-monid-key-row");
+      const keyInp = document.createElement("input");
+      keyInp.type = "password";
+      keyInp.autocomplete = "off";
+      keyInp.className = "ar-pviral-input ar-monid-key-input";
+      keyInp.placeholder = "Dán monid_live_... từ app.monid.ai/api-keys (mã hóa AES-GCM trên server)";
+      keyInp.value = state.monidKeyInput;
+      keyInp.setAttribute("data-ar-monid-key-input", "1");
+      keyInp.addEventListener("input", (e) => { state.monidKeyInput = e.target.value; });
+
+      const saveKeyBtn = el(
+        "button",
+        "ar-btn is-primary",
+        state.monidSavingKey ? "🔐 Đang mã hóa..." : "💾 Lưu Key Mã Hóa"
+      );
+      saveKeyBtn.type = "button";
+      saveKeyBtn.disabled = state.monidSavingKey;
+      saveKeyBtn.setAttribute("data-ar-monid-save-key", "1");
+      saveKeyBtn.addEventListener("click", saveMonidApiKey);
+
+      keyRow.append(keyInp, saveKeyBtn);
+      monidBox.append(
+        keyRow,
+        el("div", "ar-monid-hint", "🔐 Key chỉ gửi qua HTTPS và mã hóa AES-GCM trong D1 Vault (không bao giờ trả ngược về trình duyệt). 0% markup (~$0.00015–$0.0014/lượt, trần bảo vệ $0.25/lần cào).")
+      );
+    }
+
+    // 6-Platform Multi-Select Toggle Chips
+    const platToggleRow = el("div", "ar-monid-plat-toggles");
+    platToggleRow.setAttribute("data-ar-monid-platforms", "1");
+    MONID_PLATFORM_ORDER.forEach((pid) => {
+      const meta = getPlatformMeta(pid);
+      const active = state.monidSelectedPlatforms.includes(pid);
+      const chip = el("button", `ar-monid-plat-chip${active ? " is-selected" : ""}`, `${active ? "☑" : "☐"} ${meta.shortLabel}`);
+      chip.type = "button";
+      chip.setAttribute("data-ar-monid-plat", pid);
+      chip.addEventListener("click", () => {
+        if (state.monidSelectedPlatforms.includes(pid)) {
+          state.monidSelectedPlatforms = state.monidSelectedPlatforms.filter((x) => x !== pid);
+        } else {
+          state.monidSelectedPlatforms = [...state.monidSelectedPlatforms, pid];
+        }
+        render();
+      });
+      platToggleRow.append(chip);
+    });
+    monidBox.append(platToggleRow);
+
+    // Freshness Gate + Viral Threshold + Primary Monid Crawl CTA
+    const monidFilters = el("div", "ar-monid-filters");
+
+    const ageSel = document.createElement("select");
+    ageSel.className = "ar-monid-select";
+    ageSel.setAttribute("aria-label", "Giới hạn độ mới clip");
+    ageSel.setAttribute("data-ar-monid-age", "1");
+    [
+      [30, "🗓️ Siêu mới: ≤ 30 ngày"],
+      [60, "🗓️ Mới: ≤ 60 ngày"],
+      [90, "🗓️ Chuẩn: ≤ 90 ngày (Chặn clip cũ)"],
+      [180, "🗓️ Mở rộng: ≤ 180 ngày"]
+    ].forEach(([days, label]) => {
+      const opt = document.createElement("option");
+      opt.value = String(days);
+      opt.textContent = label;
+      if (Number(state.monidMaxAgeDays) === days) opt.selected = true;
+      ageSel.append(opt);
+    });
+    ageSel.addEventListener("change", (e) => { state.monidMaxAgeDays = Number(e.target.value) || 90; });
+
+    const threshSel = document.createElement("select");
+    threshSel.className = "ar-monid-select";
+    threshSel.setAttribute("aria-label", "Ngưỡng view và tương tác viral");
+    threshSel.setAttribute("data-ar-monid-threshold", "1");
+    [
+      ["high", "⚡ Viral Cao: View ≥ 50K · Like ≥ 2K"],
+      ["mega", "🔥 Siêu Khủng: View ≥ 200K · Like ≥ 10K"],
+      ["broad", "🔎 Mở rộng: View ≥ 20K · Like ≥ 1K"]
+    ].forEach(([val, label]) => {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = label;
+      if (state.monidThresholdPreset === val) opt.selected = true;
+      threshSel.append(opt);
+    });
+    threshSel.addEventListener("change", (e) => { state.monidThresholdPreset = e.target.value; });
+
+    const monidCrawlBtn = el(
+      "button",
+      "ar-btn is-primary ar-monid-crawl-btn",
+      state.monidCrawling
+        ? `⏳ Đang cào ${state.monidSelectedPlatforms.length} nền tảng qua Monid.ai...`
+        : `🚀 Cào Số Thật ${state.monidSelectedPlatforms.length} Nền Tảng qua Monid.ai`
+    );
+    monidCrawlBtn.type = "button";
+    monidCrawlBtn.disabled = state.monidCrawling || state.productViralBusy || !monidConfigured;
+    monidCrawlBtn.setAttribute("data-ar-monid-crawl", "1");
+    if (!monidConfigured) {
+      monidCrawlBtn.title = "Dán và lưu Monid API Key (monid_live_...) trước khi bấm cào";
+    }
+    monidCrawlBtn.addEventListener("click", triggerMonidLiveCrawl);
+
+    monidFilters.append(ageSel, threshSel, monidCrawlBtn);
+    monidBox.append(monidFilters);
+
+    if (state.monidLastSummary) {
+      const s = state.monidLastSummary;
+      const sumStrip = el("div", "ar-monid-summary");
+      sumStrip.append(
+        el("span", "ar-pill", `📊 Quét thật: ${s.totalScanned} clip`),
+        el("span", "ar-pill is-full", `✅ Đạt mới & viral: ${s.totalPassed}`),
+        el("span", "ar-pill is-gap", `🗓️ Loại quá cũ (>${s.maxAgeDays}d): ${s.totalRejectedOutdated}`),
+        el("span", "ar-pill is-partial", `📉 Loại tương tác thấp: ${s.totalRejectedLowEngagement}`),
+        el("span", "ar-pill", `💵 Chi phí: $${s.totalCostUsd.toFixed(4)}`)
+      );
+      monidBox.append(sumStrip);
+    }
+
+    card.append(monidBox);
 
     // Orchestration explanation + controls bar
     const ctrlBar = el("div", "ar-pviral-controls");
@@ -1801,7 +2128,7 @@
     const enInp = document.createElement("input");
     enInp.type = "text";
     enInp.className = "ar-pviral-input";
-    enInp.placeholder = "Từ khóa EN (IG Reels, VD: dry brushing bamboo)";
+    enInp.placeholder = "Từ khóa EN (IG · YT Shorts · Threads, VD: dry brushing bamboo)";
     enInp.value = state.productViralEnKw;
     enInp.addEventListener("input", (e) => { state.productViralEnKw = e.target.value; });
 
@@ -1815,15 +2142,15 @@
 
     const runBtn = el(
       "button",
-      "ar-btn is-primary ar-pviral-run-btn",
+      "ar-btn ar-pviral-run-btn",
       state.productViralBusy
-        ? "⏳ Đang chạy Deep Research 4 nền tảng..."
+        ? "⏳ Đang chạy Deep Research Agent..."
         : state.productViralMode === "mcp_neo_high"
-          ? "🚀 Deep Research Clip Sản Phẩm (MCP · Neo High)"
-          : "☁️ Deep Research Clip Sản Phẩm (Cloud · Opus 5.5)"
+          ? "🧠 Giao Agent MCP Deep Research"
+          : "☁️ Giao Cloud Opus 5.5 Deep Research"
     );
     runBtn.type = "button";
-    runBtn.disabled = state.productViralBusy;
+    runBtn.disabled = state.productViralBusy || state.monidCrawling;
     runBtn.setAttribute("data-ar-pviral-run", "1");
     runBtn.addEventListener("click", triggerProductViralResearch);
     ctrlBar.append(kwWrap, runBtn);
@@ -1833,14 +2160,16 @@
       card.append(el("div", `ar-import-status${state.productViralTone === "ok" ? " is-ok" : state.productViralTone === "err" ? " is-err" : ""}`, state.productViralStatus));
     }
 
-    // 4-Platform Filter Pills
+    // 6-Platform Filter Pills
     const platBar = el("div", "ar-pviral-plats");
     const platDefs = [
       { id: "all", label: `Tất cả (${clips.length})` },
-      { id: "tiktok_vn", label: `TikTok VN (${byPlat.tiktok_vn?.total || 0})` },
+      { id: "tiktok_vn", label: `TikTok (${byPlat.tiktok_vn?.total || 0})` },
       { id: "douyin", label: `Douyin (${byPlat.douyin?.total || 0})` },
       { id: "instagram_reels", label: `IG Reels (${byPlat.instagram_reels?.total || 0})` },
-      { id: "facebook_reels", label: `FB Reels (${byPlat.facebook_reels?.total || 0})` }
+      { id: "facebook_reels", label: `FB Reels (${byPlat.facebook_reels?.total || 0})` },
+      { id: "youtube_shorts", label: `YT Shorts (${byPlat.youtube_shorts?.total || 0})` },
+      { id: "threads", label: `Threads (${byPlat.threads?.total || 0})` }
     ];
     platDefs.forEach((pd) => {
       const b = el("button", `ar-platform-tab${state.productViralPlatform === pd.id ? " is-active" : ""}`, pd.label);
@@ -1888,20 +2217,21 @@
 
         const titleEl = el("h3", "ar-pviral-title", clip.title);
         const metricsParts = [];
-        if (clip.likes > 0) metricsParts.push(`❤️ ${formatNumber(clip.likes)} likes`);
         if (clip.views > 0) metricsParts.push(`👁️ ${formatNumber(clip.views)} views`);
+        if (clip.likes > 0) metricsParts.push(`❤️ ${formatNumber(clip.likes)} likes`);
         if (clip.comments > 0) metricsParts.push(`💬 ${formatNumber(clip.comments)} cmt`);
         if (clip.shares > 0) metricsParts.push(`🔁 ${formatNumber(clip.shares)} shares`);
+        if (Number(clip.engagementRate || 0) > 0) metricsParts.push(`⚡ ER ${clip.engagementRate}%`);
+        if (clip.ageDays != null) metricsParts.push(clip.ageDays === 0 ? "📅 Hôm nay" : `📅 ${clip.ageDays} ngày trước`);
         metricsParts.push(`⏱️ ${Math.round(clip.durationS || 15)}s`);
         if (clip.creatorHandle) metricsParts.push(`@${clip.creatorHandle.replace(/^@/, "")}`);
 
         const metricsEl = el("div", "ar-pviral-metrics", metricsParts.join(" · "));
         const reasonEl = el("p", "ar-pviral-reason", clip.fitReason || clip.hookPattern);
-        const provEl = el(
-          "div",
-          "ar-pviral-prov",
-          `Nguồn: ${clip.evidenceStatus} · Đạo diễn: ${clip.directorModel}`
-        );
+        const provParts = [`Nguồn: ${clip.evidenceStatus}`];
+        if (clip.monidEndpoint) provParts.push(`Monid: ${clip.monidEndpoint}`);
+        provParts.push(`Đạo diễn: ${clip.directorModel}`);
+        const provEl = el("div", "ar-pviral-prov", provParts.join(" · "));
 
         const btnRow = el("div", "ar-pviral-actions");
         const openLink = el("a", "ar-btn", "🔗 Mở clip gốc");
