@@ -47,8 +47,9 @@ test('Vertical 6-Step Per-Clip Guided Workflow preserves 01->02->03 horizontal t
   assert.match(bpJs, /studio:focus-clip-step/, 'brand-performance-ui.js must listen for studio:focus-clip-step');
   assert.match(radarJs, /studio:focus-clip-step/, 'angle-radar.js must dispatch studio:focus-clip-step');
 
-  // 5. Product-agnostic guard — zero hardcoded Tinh Mơ / Sương Mềm UI strings
+  // 5. Product-agnostic guard — zero hardcoded Tinh Mơ / Sương Mềm UI strings & zero raw null inside .append()
   assert.doesNotMatch(bpJs, /Sương Mềm|Tinh Mơ|139\.000/iu, 'brand-performance-ui.js must stay 100% product-agnostic');
+  assert.doesNotMatch(bpJs, /\.append\(\s*[^;]*:\s*null/m, 'DOM .append() calls must filter(Boolean) rather than passing raw null');
 
   // 6. Dark + Daylight + Responsive CSS coverage
   assert.match(css, /\.bp-vflow-list\s*\{/, 'Vertical flow timeline CSS must be defined');

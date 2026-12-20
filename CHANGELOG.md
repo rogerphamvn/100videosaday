@@ -31,7 +31,7 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
     - `Bước 06`: Viết Caption 5 Nền Tảng, Lưu Golden & Chốt Lịch Đăng (Caption Studio + nút chuyển thẳng sang Tab 02 Social Plan Studio / clip tiếp theo).
   - **Radar-to-Step Deep Link & Theme/Responsive Polish**: Wired `studio:focus-clip-step` from Angle Radar ("Clone 1-1 ngay" lands directly on Bước 03 Làn B Canvas 8-Node; "Mở Concept" lands on Bước 01 for that concept), removed a residual hardcoded product fallback label in the Clone Canvas mount, and added full Studio Dark, Daylight high-contrast, iPad (`<=980px`), and 390px mobile responsive styles.
   - **Limits**: Media generation and autonomous cloud runs still require configured provider keys and explicit user confirmation; per-clip step badges reflect actual saved artifacts and do not fabricate completion states.
-  - **Verification**: Added `tests/vertical-per-clip-flow.test.mjs`, ran `node scripts/build-cloudflare.mjs`, `node --test tests/*.test.mjs`, `test-cloudflare.mjs`, `test-angle-radar.mjs`, `test-edited-videos.mjs`, and `python scripts/check-release.py`.
+  - **Verification**: Added `tests/vertical-per-clip-flow.test.mjs` (including DOM `.append()` null-guard assertion), ran `node scripts/build-cloudflare.mjs`, `node --test tests/*.test.mjs` (25/25 PASS), `test-cloudflare.mjs`, `test-angle-radar.mjs`, `test-edited-videos.mjs`, and `python scripts/check-release.py`.
 
 ## [0.49.1] — 2026-12-20
 

@@ -3457,14 +3457,15 @@
         const briefCard = make("div", "bp-step1-brief-card");
         const briefCopy = make("div", "bp-step1-brief-copy");
         const bTags = make("div", "bp-post-tags");
-        bTags.append(
+        const bTagItems = [
           make("span", "bp-tag is-id", activeClipId),
           activeClipObj?.skuCode ? make("span", "bp-tag is-sku", activeClipObj.skuCode) : null,
           make("span", "bp-tag", activeClipObj?.channel || "TikTok / Reels"),
           make("span", "bp-tag", `Mục tiêu: ${activeClipObj?.targetDurationS || 30}s`),
           make("span", `bp-tag ${activeClipObj?.compliancePass !== false ? "is-mint" : "is-coral"}`, activeClipObj?.compliancePass !== false ? "✅ TT 06/2011 PASS" : "⛔ Cần kiểm TT06"),
           make("span", `bp-tag ${allSources.length > 0 ? "is-mint" : "is-amber"}`, allSources.length > 0 ? `📷 ${allSources.length} ảnh thật S0 đã khóa` : "📷 Chưa có ảnh thật S0")
-        );
+        ].filter(Boolean);
+        bTags.append(...bTagItems);
         briefCopy.append(
           bTags,
           make("h4", "bp-step1-title", activeClipObj?.title || `Clip ${activeClipId}`),
