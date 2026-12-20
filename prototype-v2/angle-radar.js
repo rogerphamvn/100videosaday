@@ -377,7 +377,16 @@
     selectedCloneAd: null,
     cloneActionBusy: false,
     cloneActionMessage: "",
-    cloneActionTone: ""
+    cloneActionTone: "",
+    productViralLoading: false,
+    productViralBusy: false,
+    productViralMode: "mcp_neo_high", // mcp_neo_high | cloud_opus
+    productViralPlatform: "all", // all | tiktok_vn | douyin | instagram_reels | facebook_reels
+    productViralData: null,
+    productViralStatus: "",
+    productViralTone: "",
+    productViralEnKw: "",
+    productViralZhKw: ""
   };
 
   function el(tag, cls, text) {
@@ -1622,6 +1631,314 @@
     }
   }
 
+  async function loadProductViralClips(force = false) {
+    if (!state.projectId) {
+      state.productViralData = null;
+      return;
+    }
+    if (state.productViralLoading && !force) return;
+    state.productViralLoading = true;
+    try {
+      const res = await fetch(`/api/angle-radar/product-viral?projectId=${encodeURIComponent(state.projectId)}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" }
+      });
+      if (res.ok) {
+        state.productViralData = await res.json();
+      }
+    } catch {
+      // Keep previous data silently on transient network issues
+    } finally {
+      state.productViralLoading = false;
+      if (state.data) render();
+    }
+  }
+
+  async function triggerProductViralResearch() {
+    if (!state.projectId || state.productViralBusy) return;
+    state.productViralBusy = true;
+    state.productViralStatus = state.productViralMode === "mcp_neo_high"
+      ? "🧠 Đang giao Creative Director Neo High + Research Agent (MCP) quét clip viral thật về sản phẩm trên đủ 4 nền tảng..."
+      : "☁️ Đang kích hoạt Cloud Director Claude Opus 5.5 → Cloud Research Sub-Agent quét clip viral 4 nền tảng...";
+    state.productViralTone = "";
+    render();
+    try {
+      const res = await fetch("/api/angle-radar/product-viral/research", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          action: "run_research",
+          projectId: state.projectId,
+          orchestrationMode: state.productViralMode,
+          englishName: state.productViralEnKw || undefined,
+          chineseKeyword: state.productViralZhKw || undefined
+        })
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
+      await loadProductViralClips(true);
+      if (payload.ingestedCount > 0) {
+        state.productViralStatus = `✅ Đã quét & nạp ${payload.ingestedCount} clip sản phẩm (${payload.verifiedViralIngested || 0} đạt Viral Gate) · Chế độ: ${payload.orchestration?.shortLabel || state.productViralMode}`;
+        state.productViralTone = "ok";
+      } else if (payload.queuedJobId) {
+        const cloudHint = payload.cloudSearch && !payload.cloudSearch.executed
+          ? ` (Cloud Web Search chưa bật: ${payload.cloudSearch.reason} → đã tự đẩy job chờ sang hàng đợi)`
+          : "";
+        state.productViralStatus = `📡 Đã tạo lệnh Deep Research 4 nền tảng (#${payload.queuedJobId}) cho ${payload.orchestration?.creativeDirector?.name || "Agent Team"}${cloudHint}. Kết quả thật khi quét xong sẽ tự đổ thẳng vào bảng bên dưới.`;
+        state.productViralTone = "ok";
+      } else {
+        state.productViralStatus = "ℹ️ Đã tạo bộ query 4 nền tảng. Chưa có clip mới đạt điều kiện xác minh URL thật.";
+        state.productViralTone = "";
+      }
+    } catch (err) {
+      state.productViralStatus = `❌ Lỗi Deep Research clip sản phẩm: ${err.message}`;
+      state.productViralTone = "err";
+    } finally {
+      state.productViralBusy = false;
+      render();
+    }
+  }
+
+  async function launchCloneFromProductViralClip(clip) {
+    if (!state.projectId || !clip?.sourceUrl || state.productViralBusy) return;
+    state.productViralBusy = true;
+    state.productViralStatus = `🎬 Đang đưa clip "${clip.title.slice(0, 60)}" vào Canvas 8-Node để bóc khung gốc thật & Clone 1-1...`;
+    state.productViralTone = "";
+    render();
+    try {
+      const res = await fetch("/api/video-clone", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          projectId: state.projectId,
+          sourceUrl: clip.sourceUrl,
+          sourcePlatform: clip.platform,
+          sourceTitle: clip.title,
+          sourceAdId: clip.id,
+          sourceDurationS: clip.durationS || 20,
+          sourceThumbUrl: clip.thumbUrl || "",
+          sourceLikes: clip.likes || 0,
+          sourceEngagementTier: clip.viralTier || "high_viral",
+          videoModelId: "muse-video-2-ext",
+          voicePreset: "Thục Đoan"
+        })
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
+      state.productViralStatus = `✅ Đã tạo phiên Clone 1-1 (${payload.run?.id || "ready"})! Đang chuyển sang Canvas 8-Node...`;
+      state.productViralTone = "ok";
+      render();
+      const navBtn = document.querySelector('[data-studio-view-btn="export"], [data-sv-nav="export"], [data-view-tab="export"]');
+      if (navBtn) {
+        navBtn.click();
+      } else {
+        const u = new URL(window.location.href);
+        u.searchParams.set("view", "export");
+        window.location.href = u.toString();
+      }
+    } catch (err) {
+      state.productViralStatus = `❌ Không tạo được phiên Clone 1-1: ${err.message}`;
+      state.productViralTone = "err";
+      render();
+    } finally {
+      state.productViralBusy = false;
+    }
+  }
+
+  function renderProductViralSection() {
+    const card = el("section", "ar-card ar-pviral-card");
+    card.setAttribute("data-ar-product-viral", "");
+
+    const pv = state.productViralData;
+    const prodName = pv?.product?.name || state.snapshot?.project?.name || "Sản phẩm đang mở";
+    const clips = asArray(pv?.clips);
+    const byPlat = pv?.byPlatform || {};
+
+    const head = el("div", "ar-card-head");
+    const titleWrap = el("div");
+    titleWrap.append(
+      el("span", "ar-pill is-full", "🔍 Deep Research Sản Phẩm · 4 Nền Tảng · Viral Gate + Clone 1-1"),
+      el("h2", "", `Clip Viral / Hot Đích Danh Sản Phẩm: ${prodName}`),
+      el(
+        "p",
+        "",
+        "Ngoài radar trend chung, ngay khi nạp sản phẩm vào dự án, Agent Team quét sâu các clip viral thật về chính sản phẩm này trên TikTok VN · Douyin · IG Reels · FB Reels để bấm 1 chạm Clone 1-1 & nhân bản đa biến thể."
+      )
+    );
+
+    const modeSwitch = el("div", "ar-pviral-modes");
+    [
+      { id: "mcp_neo_high", label: "🧠 MCP · CD Neo High + Taste Opus 5.5" },
+      { id: "cloud_opus", label: "☁️ Cloud · CD Opus 5.5 → Sub-Agents" }
+    ].forEach((m) => {
+      const btn = el("button", `ar-pviral-mode-btn${state.productViralMode === m.id ? " is-active" : ""}`, m.label);
+      btn.type = "button";
+      btn.setAttribute("data-ar-pviral-mode", m.id);
+      btn.addEventListener("click", () => {
+        state.productViralMode = m.id;
+        render();
+      });
+      modeSwitch.append(btn);
+    });
+    head.append(titleWrap, modeSwitch);
+    card.append(head);
+
+    if (!state.projectId) {
+      card.append(el("p", "ar-muted", "Hãy chọn một dự án sản phẩm ở thanh trên cùng để kích hoạt Deep Research clip viral 4 nền tảng cho sản phẩm đó."));
+      return card;
+    }
+
+    // Orchestration explanation + controls bar
+    const ctrlBar = el("div", "ar-pviral-controls");
+    const kwWrap = el("div", "ar-pviral-kw-inputs");
+    const enInp = document.createElement("input");
+    enInp.type = "text";
+    enInp.className = "ar-pviral-input";
+    enInp.placeholder = "Từ khóa EN (IG Reels, VD: dry brushing bamboo)";
+    enInp.value = state.productViralEnKw;
+    enInp.addEventListener("input", (e) => { state.productViralEnKw = e.target.value; });
+
+    const zhInp = document.createElement("input");
+    zhInp.type = "text";
+    zhInp.className = "ar-pviral-input";
+    zhInp.placeholder = "Từ khóa ZH (Douyin, VD: 干刷 搓澡刷)";
+    zhInp.value = state.productViralZhKw;
+    zhInp.addEventListener("input", (e) => { state.productViralZhKw = e.target.value; });
+    kwWrap.append(enInp, zhInp);
+
+    const runBtn = el(
+      "button",
+      "ar-btn is-primary ar-pviral-run-btn",
+      state.productViralBusy
+        ? "⏳ Đang chạy Deep Research 4 nền tảng..."
+        : state.productViralMode === "mcp_neo_high"
+          ? "🚀 Deep Research Clip Sản Phẩm (MCP · Neo High)"
+          : "☁️ Deep Research Clip Sản Phẩm (Cloud · Opus 5.5)"
+    );
+    runBtn.type = "button";
+    runBtn.disabled = state.productViralBusy;
+    runBtn.setAttribute("data-ar-pviral-run", "1");
+    runBtn.addEventListener("click", triggerProductViralResearch);
+    ctrlBar.append(kwWrap, runBtn);
+    card.append(ctrlBar);
+
+    if (state.productViralStatus) {
+      card.append(el("div", `ar-import-status${state.productViralTone === "ok" ? " is-ok" : state.productViralTone === "err" ? " is-err" : ""}`, state.productViralStatus));
+    }
+
+    // 4-Platform Filter Pills
+    const platBar = el("div", "ar-pviral-plats");
+    const platDefs = [
+      { id: "all", label: `Tất cả (${clips.length})` },
+      { id: "tiktok_vn", label: `TikTok VN (${byPlat.tiktok_vn?.total || 0})` },
+      { id: "douyin", label: `Douyin (${byPlat.douyin?.total || 0})` },
+      { id: "instagram_reels", label: `IG Reels (${byPlat.instagram_reels?.total || 0})` },
+      { id: "facebook_reels", label: `FB Reels (${byPlat.facebook_reels?.total || 0})` }
+    ];
+    platDefs.forEach((pd) => {
+      const b = el("button", `ar-platform-tab${state.productViralPlatform === pd.id ? " is-active" : ""}`, pd.label);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        state.productViralPlatform = pd.id;
+        render();
+      });
+      platBar.append(b);
+    });
+    card.append(platBar);
+
+    const visibleClips = state.productViralPlatform === "all"
+      ? clips
+      : clips.filter((c) => c.platform === state.productViralPlatform);
+
+    if (!visibleClips.length) {
+      const emptyBox = el("div", "ar-pviral-empty");
+      emptyBox.append(
+        el("strong", "", state.productViralLoading ? "Đang tải danh sách clip viral đích danh sản phẩm..." : "Chưa có clip viral đích danh sản phẩm ở bộ lọc này."),
+        el("p", "", "Bấm nút Deep Research phía trên để Agent Team (MCP Neo High hoặc Cloud Opus 5.5) quét clip thật trên TikTok VN · Douyin · IG Reels · FB Reels theo đúng Viral Engagement Gate — không bao giờ hiển thị clip giả.")
+      );
+      card.append(emptyBox);
+    } else {
+      const grid = el("div", "ar-pviral-grid");
+      visibleClips.forEach((clip) => {
+        const item = el("article", `ar-pviral-item${clip.viralPass ? " is-viral" : " is-warn"}`);
+        const topRow = el("div", "ar-pviral-item-top");
+        const platMeta = getPlatformMeta(clip.platform);
+        topRow.append(
+          el("span", `ar-platform-pill ${platMeta.badgeClass}`, platMeta.shortLabel),
+          el(
+            "span",
+            `ar-pill ${clip.viralTier === "mega_viral" ? "is-full" : clip.viralPass ? "is-partial" : "is-gap"}`,
+            clip.viralTier === "mega_viral"
+              ? "🔥 MEGA VIRAL"
+              : clip.viralPass
+                ? "⚡ HIGH VIRAL"
+                : clip.viralTier === "unverified_metrics"
+                  ? "⚠️ Chưa xác minh like/view"
+                  : "⛔ Dưới ngưỡng Viral"
+          ),
+          el("span", "ar-pill", `${clip.angleId} · Fit ${clip.fitScore}/100`)
+        );
+
+        const titleEl = el("h3", "ar-pviral-title", clip.title);
+        const metricsParts = [];
+        if (clip.likes > 0) metricsParts.push(`❤️ ${formatNumber(clip.likes)} likes`);
+        if (clip.views > 0) metricsParts.push(`👁️ ${formatNumber(clip.views)} views`);
+        if (clip.comments > 0) metricsParts.push(`💬 ${formatNumber(clip.comments)} cmt`);
+        if (clip.shares > 0) metricsParts.push(`🔁 ${formatNumber(clip.shares)} shares`);
+        metricsParts.push(`⏱️ ${Math.round(clip.durationS || 15)}s`);
+        if (clip.creatorHandle) metricsParts.push(`@${clip.creatorHandle.replace(/^@/, "")}`);
+
+        const metricsEl = el("div", "ar-pviral-metrics", metricsParts.join(" · "));
+        const reasonEl = el("p", "ar-pviral-reason", clip.fitReason || clip.hookPattern);
+        const provEl = el(
+          "div",
+          "ar-pviral-prov",
+          `Nguồn: ${clip.evidenceStatus} · Đạo diễn: ${clip.directorModel}`
+        );
+
+        const btnRow = el("div", "ar-pviral-actions");
+        const openLink = el("a", "ar-btn", "🔗 Mở clip gốc");
+        openLink.href = clip.sourceUrl;
+        openLink.target = "_blank";
+        openLink.rel = "noopener noreferrer";
+
+        const cloneBtn = el("button", "ar-btn is-primary", "🎬 Clone 1-1 ngay");
+        cloneBtn.type = "button";
+        cloneBtn.disabled = state.productViralBusy;
+        cloneBtn.addEventListener("click", () => launchCloneFromProductViralClip(clip));
+
+        btnRow.append(openLink, cloneBtn);
+        item.append(topRow, titleEl, metricsEl, reasonEl, provEl, btnRow);
+        grid.append(item);
+      });
+      card.append(grid);
+    }
+
+    // Collapsible 4-platform research query blueprint
+    if (pv?.queries?.platforms) {
+      const qDet = document.createElement("details");
+      qDet.className = "ar-pviral-queries";
+      qDet.append(el("summary", "", "📋 Xem bộ Query Deep Research 4 nền tảng (tự sinh cho sản phẩm hiện tại)"));
+      const qGrid = el("div", "ar-pviral-qgrid");
+      PLATFORM_ORDER.forEach((pid) => {
+        const entry = pv.queries.platforms[pid];
+        if (!entry) return;
+        const box = el("div", "ar-pviral-qbox");
+        box.append(el("strong", "", `${entry.label} · ${entry.viralRule}`));
+        const ul = document.createElement("ul");
+        asArray(entry.queries).forEach((q) => ul.append(el("li", "", q)));
+        box.append(ul);
+        qGrid.append(box);
+      });
+      qDet.append(qGrid);
+      card.append(qDet);
+    }
+
+    return card;
+  }
+
   function renderCloneStudioSection() {
     const card = el("section", "ar-card ar-clone-studio");
     card.setAttribute("data-ar-clone-studio", "");
@@ -1966,8 +2283,8 @@
     const latestBar = el("div", "ar-latest-bar");
     const latestCopy = el("div", "ar-latest-copy");
     latestCopy.append(
-      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.42.0 · Viral Gate ON"),
-      el("strong", "", `Radar lọc cứng tương tác cao (${data.meta?.captured_at || "2026-12-20"}) · 7 Giọng VieNeu-TTS · Canvas 8-Node Clone · 132 Style YouTube`)
+      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.49.0 · Product Viral 4 Nền Tảng + Nhân Bản Biến Thể"),
+      el("strong", "", `Deep Research Clip Sản Phẩm (4 nền tảng) · Dual-Brain MCP Neo High / Cloud Opus 5.5 · Nhân bản & Chọn nhiều biến thể sản xuất 1 lần`)
     );
     const jumpBtn = el("button", "ar-btn is-primary", "🧬 Mở Canvas 8-Node & 7 Giọng VieNeu →");
     jumpBtn.type = "button";
@@ -1986,6 +2303,9 @@
 
     // 1.5 4-Platform Switcher Bar
     root.append(renderPlatformBar());
+
+    // 1.7 Product-Specific Multi-Platform Viral Deep Research Section
+    root.append(renderProductViralSection());
 
     // 2. Honest Provenance Banner
     const noteBanner = el("div", "ar-note-banner");
@@ -2722,6 +3042,7 @@
     if (event.detail?.view === "angles") {
       loadData();
       loadCloneData();
+      loadProductViralClips();
     }
   });
   window.addEventListener("workflow:snapshot", (event) => {
@@ -2731,7 +3052,9 @@
     if (state.projectId && state.projectId !== prevId) {
       state.selectedCloneKey = "";
       state.selectedCloneAd = null;
+      state.productViralData = null;
       loadCloneData(true);
+      loadProductViralClips(true);
     }
     if (state.data) render();
   });
@@ -2744,6 +3067,9 @@
   if (new URLSearchParams(location.search).get("view") === "angles") {
     state.projectId = new URLSearchParams(location.search).get("projectId") || "";
     loadData();
-    if (state.projectId) loadCloneData();
+    if (state.projectId) {
+      loadCloneData();
+      loadProductViralClips();
+    }
   }
 })();

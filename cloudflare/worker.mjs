@@ -8,6 +8,11 @@ import { handleBrandPerformancePlan } from './rnd-performance-api.mjs';
 import { handleGoldenPrompts } from './golden-prompt-api.mjs';
 import { handleEditedVideos } from './edited-video-api.mjs';
 import { handleVideoClone } from './video-clone-api.mjs';
+import {
+  handleProductViralRadar,
+  handleTasteRules,
+  handleWinnerCloneVariants
+} from './product-viral-and-variants-api.mjs';
 import { handleCaptionStudio } from './caption-studio-api.mjs';
 import { advanceCloudPipelines, handleCloudPipeline } from './cloud-pipeline.mjs';
 import { handleAgentBridge } from './agent-bridge.mjs';
@@ -500,6 +505,21 @@ async function handleApi(request, env, pathname) {
     if (auth.error) return auth.error;
     return applyBaseHeaders(await handleEditedVideos(request, env, auth.authMode, pathname));
   }
+  if (pathname === '/api/integrations/mcp/angle-radar/product-viral' || pathname.startsWith('/api/integrations/mcp/angle-radar/product-viral/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleProductViralRadar(request, env, auth.authMode, pathname));
+  }
+  if (pathname === '/api/integrations/mcp/taste-rules' || pathname.startsWith('/api/integrations/mcp/taste-rules/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleTasteRules(request, env, auth.authMode));
+  }
+  if (pathname === '/api/integrations/mcp/video-clone/variants' || pathname.startsWith('/api/integrations/mcp/video-clone/variants/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleWinnerCloneVariants(request, env, auth.authMode, pathname));
+  }
   if (pathname === '/api/integrations/mcp/video-clone' || pathname.startsWith('/api/integrations/mcp/video-clone/')) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
@@ -653,6 +673,21 @@ async function handleApi(request, env, pathname) {
     if (!session) return json({ error: 'authentication_required' }, 401);
     if (!['GET', 'HEAD', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
     return applyBaseHeaders(await handleEditedVideos(request, env, 'session_ui', pathname));
+  }
+  if (pathname === '/api/angle-radar/product-viral' || pathname.startsWith('/api/angle-radar/product-viral/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleProductViralRadar(request, env, 'session_ui', pathname));
+  }
+  if (pathname === '/api/taste-rules' || pathname.startsWith('/api/taste-rules/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleTasteRules(request, env, 'session_ui'));
+  }
+  if (pathname === '/api/video-clone/variants' || pathname.startsWith('/api/video-clone/variants/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleWinnerCloneVariants(request, env, 'session_ui', pathname));
   }
   if (pathname === '/api/video-clone' || pathname.startsWith('/api/video-clone/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
