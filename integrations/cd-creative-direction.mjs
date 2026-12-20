@@ -390,9 +390,16 @@ function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function containsTermWithBoundary(text, term) {
-  const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${escapeRegex(term)}(?:$|[^\\p{L}\\p{N}])`, 'iu');
-  return re.test(text);
+function hasUnnegatedTermWithBoundary(text, term) {
+  const re = new RegExp(`(^|[^\\p{L}\\p{N}])(${escapeRegex(term)})(?=$|[^\\p{L}\\p{N}])`, 'giu');
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const matchStart = m.index + m[1].length;
+    const prefix = text.slice(Math.max(0, matchStart - 28), matchStart).toLowerCase();
+    const isExplicitNegation = /(?:không|khong|chưa|chua|tránh|tranh|cấm|cam|miễn|mien|loại bỏ|0|no|never|not|without)\s+(?:có\s+|thể\s+|hỗ trợ\s+|cần\s+|phải\s+|bị\s+)?$/iu.test(prefix);
+    if (!isExplicitNegation) return true;
+  }
+  return false;
 }
 
 /**
@@ -425,12 +432,12 @@ export function auditDeepScriptCompliance(clips = [], productContext = {}) {
     const combinedNorm = stripViDiacritics(combinedRaw);
 
     for (const term of TT06_ACCENTED_TERMS) {
-      if (containsTermWithBoundary(combinedRaw, term.toLowerCase())) {
+      if (hasUnnegatedTermWithBoundary(combinedRaw, term.toLowerCase())) {
         if (!tt06Violations.includes(term)) tt06Violations.push(term);
       }
     }
     for (const entry of TT06_UNACCENTED_TERMS) {
-      if (containsTermWithBoundary(combinedNorm, entry.norm)) {
+      if (hasUnnegatedTermWithBoundary(combinedNorm, entry.norm)) {
         if (!tt06Violations.includes(entry.label)) tt06Violations.push(entry.label);
       }
     }
@@ -440,8 +447,8 @@ export function auditDeepScriptCompliance(clips = [], productContext = {}) {
       const isPureAscii = /^[\x00-\x7F]+$/.test(tokenLow);
       const tokenNorm = stripViDiacritics(tokenLow);
       if (
-        containsTermWithBoundary(combinedRaw, tokenLow) ||
-        (isPureAscii && tokenNorm && tokenNorm.length >= 4 && containsTermWithBoundary(combinedNorm, tokenNorm))
+        hasUnnegatedTermWithBoundary(combinedRaw, tokenLow) ||
+        (isPureAscii && tokenNorm && tokenNorm.length >= 4 && hasUnnegatedTermWithBoundary(combinedNorm, tokenNorm))
       ) {
         if (!s0BlockedHits.includes(token)) s0BlockedHits.push(token);
       }

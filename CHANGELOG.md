@@ -15,6 +15,12 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.46.2] — 2026-12-20
+
+- **Hotfix: Negation-Aware S0 Audit & Unicode Word-Boundary Explainer Matching (`integrations/cd-creative-direction.mjs`, `integrations/explainer-styles-catalog.mjs`, `tests/cd-direction-deep-chains.test.mjs`)**:
+  - Updated `auditDeepScriptCompliance()` (`hasUnnegatedTermWithBoundary`) so explicit S0 truth negations loaded from `01_nguon_that` (e.g., `"không tháo rời, không thay đầu"`) pass the `s0_anchor` gate while affirmative hallucinations (`"hỗ trợ thay đầu cọ"`) remain blocked.
+  - Added Unicode word boundaries to `recommendExplainerStyles()` SaaS matching so Vietnamese words containing `"ai"` (`"chải khô"`, `"dài"`) route to physical 3D styles (`exploded-3d`) rather than `saas-spatial-tour`.
+
 ## [0.46.1] — 2026-12-20
 
 - **Hotfix: Vietnamese Diacritics S0 Audit Precision, Computed `cdDirection.score` & Rich `01_nguon_that` Product Context (`integrations/cd-creative-direction.mjs`, `cloudflare/edited-video-api.mjs`, `tests/cd-direction-deep-chains.test.mjs`)**:

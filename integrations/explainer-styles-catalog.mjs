@@ -3510,7 +3510,7 @@ export function recommendExplainerStyles({ productName = '', product = '', categ
     }
   };
 
-  if (/(saas|app|software|ai|code|platform|tool|cloud|web|dashboard|crm|fintech|laptop|mobile)/iu.test(hay)) {
+  if (/(?:^|[^\p{L}\p{N}])(saas|app|software|ai|code|platform|tool|cloud|web|dashboard|crm|fintech|laptop|mobile)(?:$|[^\p{L}\p{N}])/iu.test(hay)) {
     add('saas-spatial-tour', 'Phù hợp giới thiệu giao diện phần mềm, SaaS & quy trình số');
     add('bento-keynote', 'Bố cục Bento kiểu Apple trình bày thông số & tính năng cực gọn');
     add('before-after-ux-slider', 'So sánh trực quan luồng cũ vs giải pháp mới chỉ trong 1 cú gạt');
