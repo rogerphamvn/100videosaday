@@ -245,11 +245,12 @@ export function compileCanonicalPrompt(promptPair, sources = [], physics = null)
     p.push(...museBlock.lines);
   }
 
-  // 4.5. Taste v3 Hyper-Real Raw Photography, Natural Skin Texture & Dual Sharpness Lock (GPT Image 2.6 & all canonical renders)
+  // 4.5. Taste v4 Sony Cinema Color Science (BURANO 8.6K ARRI PL / VENICE 2 X-OCN / FX5 Open Gate), Dry Matte Skin & Anti-AI Framing Lock
   const hyperReal = buildHyperRealPhotographyLock({
     promptText: `${promptText} ${m.taste?.direction || ''} ${m.taste?.photography || ''}`,
     mediaType: m.mediaType,
-    modelId: m.output?.modelId || 'gpt-image-2.6-flare'
+    modelId: m.output?.modelId || 'gpt-image-2.6-flare',
+    cinemaProfile: m.taste?.cinemaProfile || c.cinemaProfile || ''
   });
   p.push(...hyperReal.lines);
 
@@ -404,7 +405,7 @@ function compileMuseDetailedPrompt(promptPair, sources = [], physics = null, max
     if (oBits.length) parts.push(`ORIENTATION & GRIP LOCK:\n${oBits.join(' | ')}`);
   }
 
-  // 5. Aesthetic, Lighting & Taste v3 Hyper-Real Skin/Sharpness Lock
+  // 5. Aesthetic, Lighting & Taste v4 Sony Cinema Anti-AI / Matte Skin Lock
   if (m.taste) {
     const tBits = [m.taste.direction, m.taste.lighting, m.taste.photography].filter(Boolean);
     if (tBits.length) parts.push(`CINEMATOGRAPHY & LIGHTING: ${tBits.join(' | ')}`);
@@ -412,7 +413,8 @@ function compileMuseDetailedPrompt(promptPair, sources = [], physics = null, max
   const museHyper = buildHyperRealPhotographyLock({
     promptText: (c.shots || []).map((s) => `${s.visual || ''} ${s.action || ''}`).join(' '),
     mediaType: 'video',
-    modelId: 'muse-video-2-ext'
+    modelId: 'muse-video-2-ext',
+    cinemaProfile: m.taste?.cinemaProfile || c.cinemaProfile || ''
   });
   parts.push(museHyper.lines.slice(1).join(' '));
 
@@ -421,7 +423,7 @@ function compileMuseDetailedPrompt(promptPair, sources = [], physics = null, max
     .slice(0, 12)
     .map((x) => `${String(x.severity || 'critical').toUpperCase()} [${x.category || 'product'}]: ${x.instruction}`)
     .filter(Boolean);
-  negs.push('CRITICAL [muse_anti_plastic]: zero mid-clip jump cuts, zero plastic/oily specular skin shine on face/neck/collarbone/shoulders, zero beauty-filter smoothing, zero soft-focus blur on S0 product, zero plastic AI slow-mo, zero morphing handle length, zero extra fingers, zero double-sided bristles, zero garbled Vietnamese packaging text');
+  negs.push('CRITICAL [muse_anti_plastic]: zero mid-clip jump cuts, zero plastic/oily specular skin shine on forehead/face/neck/collarbone/shoulders, zero centered AI beauty portrait glare, zero synthetic golden-beige AI wall wash, zero beauty-filter smoothing, zero soft-focus blur on S0 product, zero plastic AI slow-mo, zero morphing handle length, zero extra fingers, zero double-sided bristles, zero garbled Vietnamese packaging text');
   parts.push(`NEGATIVE_PROMPT CONSTRAINTS (STRICTLY FORBIDDEN):\n${negs.join('\n')}`);
 
   const joined = parts.join('\n');

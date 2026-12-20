@@ -330,19 +330,32 @@
     const isVideo = activeAutopilotMediaType() === "video";
     bar.hidden = !isVideo;
     const dur = [15, 30, 45, 60].includes(Number(state.videoDuration)) ? Number(state.videoDuration) : 15;
-    const clips = Math.ceil(dur / 15);
+    const selectedModel = String(state.autopilotMediaDraft?.video?.modelId || $("[data-media-model]")?.value || "").toLowerCase();
+    const isMuse2 = /(?:^|:|\/)muse-video-2(?:-ext)?$/i.test(selectedModel);
+    const maxSeg = isMuse2 ? 30 : 15;
+    const clips = Math.ceil(dur / maxSeg);
     const badge = $("[data-video-duration-badge]");
     const note = $("[data-video-duration-note]");
-    if (badge) badge.textContent = `${clips} clip × 15s`;
+    if (badge) {
+      badge.textContent = isMuse2
+        ? (dur <= 30 ? `1 clip × ${dur}s (Muse 2)` : dur === 45 ? "2 clip (30s + 15s · Muse 2)" : "2 clip × 30s (Muse 2)")
+        : `${clips} clip × 15s`;
+    }
     $$("[data-video-duration-pick]").forEach((btn) => {
       const active = Number(btn.dataset.videoDurationPick) === dur;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", String(active));
     });
     if (note) {
-      note.textContent = dur === 15
-        ? "Clip 15s tối ưu chạy trực tiếp bằng Omni Flash 1.2 (~$0.30/clip). Bấm Chọn trong bảng giá bên dưới."
-        : `Video ${dur}s tự chia thành ${clips} clip × 15s đồng bộ Continuity Bible (Frame cuối Clip N = Anchor Frame đầu Clip N+1). Xem chi tiết từng clip trong Prompt Studio → Video Prompt / Scenes.`;
+      if (isMuse2) {
+        note.textContent = dur <= 30
+          ? `Riêng Muse Video 2.0 Ext tạo liền 1 clip ${dur}s (tối đa 30s/clip, 0 vết ghép · ~$${(dur * 0.012).toFixed(2)}). Các model khác vẫn giữ 15s/clip.`
+          : `Riêng Muse Video 2.0 Ext chỉ cần ${clips} clip (${dur === 45 ? "30s + 15s" : "2×30s"}) đồng bộ Continuity Bible thay vì ${Math.ceil(dur / 15)}×15s — ít vết nối, mượt hơn.`;
+      } else {
+        note.textContent = dur === 15
+          ? "Clip 15s tối ưu chạy trực tiếp bằng Omni Flash 1.2 hoặc Muse 2 (~$0.18–$0.30/clip). Riêng Muse 2 hỗ trợ tối đa 30s/clip."
+          : `Video ${dur}s tự chia thành ${clips} clip × 15s đồng bộ Continuity Bible (Riêng Muse 2 chỉ cần ${Math.ceil(dur / 30)} clip tối đa 30s/clip).`;
+      }
     }
   }
   function renderModelPriceComparison() {
@@ -866,7 +879,16 @@
     const note = $("[data-media-segment-note]"); if (!note) return;
     if (mediaType !== "video") { note.textContent = "Ảnh được báo giá theo một job. Việc chọn model hoặc lưu cấu hình chưa gọi provider."; return; }
     const parameters = mediaNodeParameters("video"), total = parameters.totalDuration;
-    note.textContent = total > 15 ? `Kế hoạch ${total} giây = ${Math.ceil(total / 15)} đoạn. Quote/job hiện tại chỉ tạo đúng một đoạn 15 giây từ prompt đoạn đã chọn; chưa tự tạo đủ ${total} giây hoặc tự ghép.` : "Kế hoạch 15 giây. Quote/job hiện tại tạo một đoạn 15 giây từ prompt đã chọn; chưa tự ghép hoặc hậu kỳ.";
+    const selectedModel = String($("[data-media-model]")?.value || "").toLowerCase();
+    const isMuse2 = /(?:^|:|\/)muse-video-2(?:-ext)?$/i.test(selectedModel);
+    if (isMuse2) {
+      const mClips = Math.ceil(total / 30);
+      note.textContent = total <= 30
+        ? `Riêng Muse Video 2.0 Ext tạo liền 1 đoạn ${total} giây (tối đa 30s/clip, 0 vết ghép).`
+        : `Riêng Muse Video 2.0 Ext: kế hoạch ${total} giây chỉ cần ${mClips} đoạn (${total === 45 ? "30s + 15s" : "2×30s"}) thay vì ${Math.ceil(total / 15)}×15s.`;
+      return;
+    }
+    note.textContent = total > 15 ? `Kế hoạch ${total} giây = ${Math.ceil(total / 15)} đoạn × 15s. Quote/job hiện tại tạo đúng một đoạn 15 giây (riêng Muse 2 tối đa 30s/clip).` : "Kế hoạch 15 giây. Quote/job hiện tại tạo một đoạn 15 giây từ prompt đã chọn; chưa tự ghép hoặc hậu kỳ.";
   }
   function clearMediaQuote(message = "") {
     state.mediaQuote = null; const panel = $("[data-media-quote]"); if (panel) panel.hidden = true; const confirm = $("[data-media-confirm]"); if (confirm) { confirm.disabled = true; delete confirm.dataset.idempotencyKey; } if (message) setStatus($("[data-media-status]"), message);

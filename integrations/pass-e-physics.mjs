@@ -31,27 +31,83 @@ const BOX_SLOT_RE = /(box|hộp|packaging)/iu;
 const HUMAN_SUBJECT_RE = /(?:woman|man|person|model|girl|lady|creator|koc|human|face|skin|portrait|shoulder|collarbone|neck|forearm|arm|back|hand|fingers|hair|smile|vietnamese|nhân\s*vật|cô\s*gái|người\s*(?:dùng|thật|mẫu)|da\s*(?:mặt|lưng|tay|người)|bàn\s*tay)/iu;
 
 /**
- * Taste v3 — Hyper-Real Raw Photography, Natural Skin Texture & Dual Sharpness Lock
+ * Curated Sony CineAlta & Film Print Color Science Profiles (Taste v4 — Anti-"AI Look")
+ * Grounded in real motion-picture camera color pipelines (Sony BURANO 8.6K ARRI PL 16-stop DR,
+ * Sony VENICE 2 Full-Frame 8K/6K X-OCN, Sony FX5 Full-Frame 5K Open Gate 3:2, Kodak 2383 Print).
+ */
+export const CINEMA_CAMERA_PROFILES = Object.freeze({
+  sony_burano_arri_pl: Object.freeze({
+    id: 'sony_burano_arri_pl',
+    label: 'Sony BURANO 8.6K (ARRI PL · 16-Stop DR · X-OCN)',
+    cameraRig: 'Sony BURANO 8.6K Full-Frame Digital Motion Picture Camera with ARRI PL mount + Zeiss Supreme Prime 40mm–50mm at T4.5 (50mm f/5.6 deep-focus equivalent)',
+    colorScience: '16-stop dynamic range · 16-bit X-OCN S-Gamut3.Cine graded to clean neutral editorial commercial Rec.709 (velvety organic highlight roll-off, rich architectural shadow depth, true-to-life Asian skin undertone with ZERO orange/beige AI tint)',
+    lightingSetup: 'Motivated directional overcast window key (5200K–5600K) through unbleached muslin + HEAVY BLACK DUVETYNE NEGATIVE FILL on the shadow side to carve 3D facial/product relief and kill flat specular bounce',
+    antiAiFraming: 'Candid off-axis 3/4 motion-picture framing (rule-of-thirds, natural handheld eye-level cinema weight, foreground/background architectural depth, subject absorbed in natural physical action — NEVER dead-center symmetrical smiling AI beauty portrait against a flat beige wall with fake leaf shadows)'
+  }),
+  sony_venice2_xocn_2383: Object.freeze({
+    id: 'sony_venice2_xocn_2383',
+    label: 'Sony VENICE 2 (8K/6K Full-Frame · X-OCN · Kodak 2383)',
+    cameraRig: 'Sony VENICE 2 Full-Frame 8K/6K cinema camera (Dual Base ISO 800/3200, 16-bit X-OCN) with ARRI Signature / Cooke S7/i PL prime at T4.5 (50mm f/5.6 deep-focus equivalent)',
+    colorScience: 'S-Gamut3.Cine → Kodak 2383 Print Film Emulation (65% mix): dense organic blacks, subtle cool-slate shadow separation, natural fleshy matte skin without artificial orange/magenta cast, fine 35mm photochemical emulsion micro-grain',
+    lightingSetup: 'Single motivated cool-neutral window side-key + strict black negative fill flag opposite key to absorb stray bounce off forehead, nose bridge, cheeks, and collarbones',
+    antiAiFraming: 'Deliberate editorial MCU / off-center 3/4 composition with real room geometry, natural asymmetric posture, and authentic documentary lens falloff — ZERO centered AI catalog headshot framing'
+  }),
+  sony_fx5_opengate_docu: Object.freeze({
+    id: 'sony_fx5_opengate_docu',
+    label: 'Sony FX5 Full-Frame 5K (Open Gate 3:2 · Documentary)',
+    cameraRig: 'Sony FX5 Full-Frame 5K cinema camera shooting Open Gate 3:2 cropped cleanly to 9:16 with 35mm cinema prime at T4.5 (50mm f/5.6 deep-focus clarity)',
+    colorScience: 'Sony CineAlta S-Cinetone / S-Gamut3.Cine natural documentary grade: crisp neutral whites, true material fidelity on wood/ceramic/textiles, grounded unretouched skin tones with fine sensor texture',
+    lightingSetup: 'Authentic practical interior + diffused side window daylight + dark negative-fill side shadows (zero flat beauty ring-light, zero glossy specular hotspots)',
+    antiAiFraming: 'Intimate handheld documentary perspective (slight over-the-shoulder, natural mirror-axis or waist-up observational angle, candid unposed expression looking at task/object rather than grinning at camera)'
+  }),
+  kodak_2383_matte_editorial: Object.freeze({
+    id: 'kodak_2383_matte_editorial',
+    label: 'Kodak 2383 Print Film · Cool-Neutral Matte Editorial',
+    cameraRig: 'Sony BURANO 8.6K ARRI PL + 50mm cinema prime at T5.6 (50mm f/5.6 deep-focus dual-plane clarity)',
+    colorScience: 'Kodak 2383 print stock palette: cool mineral-slate shadows, clean neutral architectural midtones, rich natural honey/terracotta accents without warm AI haze, true dry matte skin',
+    lightingSetup: 'Cross-polarized soft architectural skylight + black Duvetyne negative fill carving clean shadow contrast with zero oily specular patches',
+    antiAiFraming: 'Asymmetric architectural documentary composition with real layered foreground/background depth and natural unposed human ergonomics'
+  })
+});
+
+export function selectCinemaCameraProfile(profileOrText = '') {
+  const raw = String(profileOrText || '').trim().toLowerCase();
+  if (raw && Object.hasOwn(CINEMA_CAMERA_PROFILES, raw)) {
+    return CINEMA_CAMERA_PROFILES[raw];
+  }
+  if (/venice\s*2|x-?ocn|2383|kodak/iu.test(raw)) return CINEMA_CAMERA_PROFILES.sony_venice2_xocn_2383;
+  if (/fx5|fx3|fx6|open\s*gate|handheld|storytime|ugc/iu.test(raw)) return CINEMA_CAMERA_PROFILES.sony_fx5_opengate_docu;
+  if (/nordic|slate|cool\s*matte|architectural/iu.test(raw)) return CINEMA_CAMERA_PROFILES.kodak_2383_matte_editorial;
+  return CINEMA_CAMERA_PROFILES.sony_burano_arri_pl;
+}
+
+/**
+ * Taste v4 (upgrading v3) — Sony BURANO 8.6K (ARRI PL · 16-Stop DR) / Sony VENICE 2 (8K/6K X-OCN) /
+ * Sony FX5 (5K Open Gate 3:2) Cinema Color Science, Negative-Fill Dry Matte Skin, Dual Sharpness & Anti-"AI Look" Lock.
  * Engineered specifically for apimart:gpt-image-2.6-flare keyframes & muse-video-2-ext clips.
  */
-export function buildHyperRealPhotographyLock({ promptText = '', mediaType = 'image', modelId = '' } = {}) {
+export function buildHyperRealPhotographyLock({ promptText = '', mediaType = 'image', modelId = '', cinemaProfile = '' } = {}) {
   const hasHuman = HUMAN_SUBJECT_RE.test(String(promptText || ''));
+  const profile = selectCinemaCameraProfile(cinemaProfile || promptText);
   const lines = [
-    '=== HYPER-REAL RAW PHOTOGRAPHY, NATURAL SKIN TEXTURE & DUAL SHARPNESS LOCK (TASTE V3) ===',
-    `OPTICAL DUAL SHARPNESS (${modelId || mediaType}): Shot on 50mm f/5.6 deep-focus full-frame commercial documentary camera (60MP raw clarity, natural subtle 35mm sensor micro-grain, ZERO soft-focus beauty filter, ZERO dreamy glow haze). BOTH the foreground physical S0 product AND any human subject must be simultaneously tack-sharp — crisp authentic surface micro-textures (organic wood/material grain fibers, fuzzy woven cord strands, individual fine bristle tips, true matte paperboard ink grain, authentic woven cotton fabric threads).`
+    '=== HYPER-REAL RAW PHOTOGRAPHY, NATURAL SKIN TEXTURE & DUAL SHARPNESS LOCK (TASTE V4 · SONY CINEMA ANTI-AI) ===',
+    `CINEMA CAMERA & OPTICAL DUAL SHARPNESS (${modelId || mediaType} · ${profile.label}): Shot on ${profile.cameraRig} (60MP raw motion-picture frame clarity, subtle organic 35mm film emulsion micro-grain, ZERO soft-focus beauty filter, ZERO dreamy glow haze). BOTH the physical S0 product AND human subject remain simultaneously tack-sharp — crisp micro-contrast across organic wood grain fibers, individual fine bristle tips, fuzzy woven cord strands, matte paperboard ink grain, and woven cotton fabric threads.`,
+    `CINEMATIC COLOR SCIENCE & LIGHTING (${profile.id}): ${profile.colorScience}. LIGHTING: ${profile.lightingSetup}.`,
+    `ANTI-"AI LOOK" MOTION-PICTURE FRAMING: ${profile.antiAiFraming}.`
   ];
   const negativeConstraints = [
-    'CRITICAL [hyperreal_dual_sharpness]: NO dreamy soft-focus blur, NO beauty-filter haze, NO glossy CGI/3D-render material sheen, NO oversaturated golden-orange cast'
+    'CRITICAL [hyperreal_dual_sharpness]: NO dreamy soft-focus blur, NO beauty-filter haze, NO glossy CGI/3D-render material sheen, NO generic golden-beige AI wall wash, NO fake symmetrical leaf-shadow wallpaper',
+    'CRITICAL [cinema_anti_ai_framing]: NO dead-center symmetrical smiling AI headshot staring blankly into camera, NO flat commercial ring-light bounce, NO sterile plastic CGI studio look'
   ];
   if (hasHuman) {
     lines.push(
-      'TRUE-TO-LIFE NATURAL SKIN TEXTURE (ANTI-PLASTIC LOCK): Render authentic, unretouched matte-satin natural skin undertone under balanced neutral daylight. Clearly show realistic micro-pores, subtle fine skin grain, tiny natural tonal variations, fine natural vellus hair, realistic creases, natural hair flyaways, and DRY MATTE collarbones/shoulders/cheeks — strictly ZERO oily, waxy, wet-grease, or plastic specular highlights on face, neck, collarbones, or shoulders. Never apply beauty-app airbrushing or porcelain doll smoothing.'
+      'TRUE-TO-LIFE NATURAL SKIN TEXTURE (ANTI-PLASTIC LOCK — FILM-SET MATTE PREP): Render completely DRY, POWDER-MATTE light-absorbing natural skin under negative-fill cinema daylight (professional film-set translucent matte powder finish). Clearly show authentic micro-pores, natural skin micro-grain, faint tonal variations, fine vellus hair, natural under-eye/neck creases, realistic stray eyebrow/hair flyaways, and 100% DRY MATTE forehead, nose bridge, cheekbones, neck, and DRY MATTE collarbones/shoulders — STRICTLY ZERO oily sheen, ZERO sweaty/wet/lotion specular glare, ZERO waxy forehead highlight, ZERO glossy collarbone reflection, and ZERO beauty-app porcelain smoothing.'
     );
     negativeConstraints.push(
-      'CRITICAL [hyperreal_skin_anti_plastic]: NO plastic/waxy/oily specular skin shine on face, cheeks, neck, collarbones, or shoulders; NO beauty-filter airbrushing, porcelain smoothing, or artificial "skin radiance" glow'
+      'CRITICAL [hyperreal_skin_anti_plastic]: NO glossy/shiny/oily forehead, nose bridge, cheekbones, neck, collarbones, or shoulders; NO waxy/plastic/wet specular skin highlights; NO beauty-filter airbrushing, porcelain doll smoothing, or artificial "skin radiance" glow'
     );
   }
-  return { hasHuman, lines, negativeConstraints };
+  return { hasHuman, profile, lines, negativeConstraints };
 }
 
 export function isContactPressScene(promptText = '') {

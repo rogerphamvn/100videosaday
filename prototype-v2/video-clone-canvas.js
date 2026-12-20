@@ -7,11 +7,11 @@
   };
 
   const VIDEO_MODELS = [
-    { id: "muse-video-2-ext", label: "Muse Video 2.0 Ext (APIMart · 720p · $0.012/s)" },
-    { id: "gemini-omni-1.2-flash", label: "Omni Flash 1.2 (720p · $0.02/s)" },
-    { id: "minimax-h3/reference-to-video", label: "MiniMax H3 (2K · $0.065/s)" },
+    { id: "muse-video-2-ext", label: "Muse Video 2.0 Ext (APIMart · 720p · $0.012/s · Tối đa 30s/clip: 30s=1 clip, 60s=2 clip)" },
+    { id: "gemini-omni-1.2-flash", label: "Omni Flash 1.2 (720p · $0.02/s · 15s/clip)" },
+    { id: "minimax-h3/reference-to-video", label: "MiniMax H3 (2K · $0.065/s · 15s/clip)" },
     { id: "seedance-2.5", label: "Seedance 2.5 (1080p)" },
-    { id: "happywan-prime", label: "HappyWan Prime" }
+    { id: "happywan-prime", label: "HappyWan Prime (15s/clip)" }
   ];
 
   const WIRE_PAIRS = [

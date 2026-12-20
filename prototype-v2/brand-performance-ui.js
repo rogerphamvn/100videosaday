@@ -1935,23 +1935,58 @@
         const selectedFxPackId = flow.selectedFxPackId || flow.cdDirection?.recommendedFxPackId || fxList[0]?.id;
         const selectedMuseSlug = flow.selectedMuseStyleSlug || state.selectedMusePresetSlug || "";
         const selectedExpId = flow.selectedExplainerStyleId || state.selectedExplainerStyleId || "";
+        const isMuse2Chain = state.chainVideoModelId === "muse-video-2-ext" || cPlan.muse2ExtendedMode === true;
+
+        const modelModeRow = make("div", "bp-stage-actions");
+        [
+          { id: "muse-video-2-ext", label: "💎 Riêng Muse 2 (Tối đa 30s/clip: 30s=1 · 45s/60s=2 clip)" },
+          { id: "", label: "🎬 Model khác (15s/clip: 30s=2 · 45s=3 · 60s=4 clip)" }
+        ].forEach((mm) => {
+          const active = (mm.id === "muse-video-2-ext") === isMuse2Chain;
+          const mb = make("button", `bp-pill-btn${active ? " is-active" : ""}`, mm.label);
+          mb.type = "button";
+          mb.disabled = state.flowBusy;
+          mb.addEventListener("click", () => {
+            state.chainVideoModelId = mm.id;
+            updateProductionFlow({
+              action: "plan_chain",
+              conceptId: activeClipId || "C02",
+              targetChainDurationS: flow.targetChainDurationS || 30,
+              videoModelId: mm.id,
+              voicePreset: flow.selectedVoicePreset || "Ngọc Huyền",
+              bgmId: selectedBgmId,
+              fxPackId: selectedFxPackId,
+              museStyleSlug: selectedMuseSlug,
+              explainerStyleId: selectedExpId,
+              queueJob: false
+            }, mm.id === "muse-video-2-ext"
+              ? `Đã chuyển chế độ Muse 2 (tối đa 30s/clip) cho ${activeClipId}!`
+              : `Đã chuyển chế độ chuẩn 15s/clip cho ${activeClipId}!`, { keepViewStage: true });
+          });
+          modelModeRow.append(mb);
+        });
+        s3Box.append(modelModeRow);
 
         const durRow = make("div", "bp-stage-actions");
         [30, 45, 60].forEach((d) => {
-          const b = make("button", `bp-pill-btn${flow.targetChainDurationS === d ? " is-active" : ""}`, `🎬 Chuỗi ${d}s (${Math.round(d / 15)}×15s)`);
+          const segLabel = isMuse2Chain
+            ? (d === 30 ? "1×30s" : d === 45 ? "30s+15s" : "2×30s")
+            : `${Math.round(d / 15)}×15s`;
+          const b = make("button", `bp-pill-btn${flow.targetChainDurationS === d ? " is-active" : ""}`, `🎬 Chuỗi ${d}s (${segLabel})`);
           b.type = "button";
           b.disabled = state.flowBusy;
           b.addEventListener("click", () => updateProductionFlow({
             action: "plan_chain",
             conceptId: activeClipId || "C02",
             targetChainDurationS: d,
+            videoModelId: isMuse2Chain ? "muse-video-2-ext" : "",
             voicePreset: flow.selectedVoicePreset || "Ngọc Huyền",
             bgmId: selectedBgmId,
             fxPackId: selectedFxPackId,
             museStyleSlug: selectedMuseSlug,
             explainerStyleId: selectedExpId,
             queueJob: false
-          }, `Đã cập nhật kịch bản chuỗi đồng bộ ${d}s (${Math.round(d / 15)}×15s) cho ${activeClipId}!`, { keepViewStage: true }));
+          }, `Đã cập nhật kịch bản chuỗi đồng bộ ${d}s (${segLabel}) cho ${activeClipId}!`, { keepViewStage: true }));
           durRow.append(b);
         });
         const queueBtn = make("button", "bp-btn-primary bp-btn-sm", `🚀 Xếp Lệnh Dựng Chuỗi ${flow.targetChainDurationS}s (VieNeu-TTS + BGM + FX · $0 API)`);
@@ -1961,6 +1996,7 @@
           action: "plan_chain",
           conceptId: activeClipId || "C02",
           targetChainDurationS: flow.targetChainDurationS || 30,
+          videoModelId: isMuse2Chain ? "muse-video-2-ext" : "",
           voicePreset: flow.selectedVoicePreset || "Ngọc Huyền",
           bgmId: selectedBgmId,
           fxPackId: selectedFxPackId,

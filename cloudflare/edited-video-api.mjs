@@ -753,6 +753,7 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         cdDirection.approvedBy = storedCd.approvedBy;
         cdDirection.approvedAt = storedCd.approvedAt || null;
       }
+      const videoModelId = cleanStr(url.searchParams.get('videoModelId') || url.searchParams.get('video_model_id') || '', 80);
       const chainPlan = buildChainExpansionPlan({
         conceptId,
         templateId: selectedTemplateId,
@@ -763,7 +764,8 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         fxPackId: cdDirection.selectedFxPackId,
         museStyleSlug: cdDirection.selectedMuseStyleSlug,
         explainerStyleId: cdDirection.selectedExplainerStyleId,
-        productContext
+        productContext,
+        videoModelId
       });
       return json({
         ok: true,
@@ -1098,6 +1100,7 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         cdDirection.approvedAt = approvedAt;
       }
 
+      const reqVideoModelId = cleanStr(body.videoModelId || body.video_model_id || '', 80);
       const chainPlan = buildChainExpansionPlan({
         conceptId,
         templateId: selectedTemplateId,
@@ -1108,7 +1111,8 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         fxPackId: selectedFxPackId,
         museStyleSlug: selectedMuseStyleSlug,
         explainerStyleId: selectedExplainerStyleId,
-        productContext
+        productContext,
+        videoModelId: reqVideoModelId
       });
 
       if (action === 'plan_chain' && (body.queueJob === true || body.queue_job === true)) {
