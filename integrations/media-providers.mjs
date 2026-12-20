@@ -1,5 +1,6 @@
 import {
   buildEnglishPhysicsHeader,
+  buildHyperRealPhotographyLock,
   classifySourceRole,
   orderSourcesForPhysics,
   stripPackagingTextFromLock
@@ -244,10 +245,21 @@ export function compileCanonicalPrompt(promptPair, sources = [], physics = null)
     p.push(...museBlock.lines);
   }
 
+  // 4.5. Taste v3 Hyper-Real Raw Photography, Natural Skin Texture & Dual Sharpness Lock (GPT Image 2.6 & all canonical renders)
+  const hyperReal = buildHyperRealPhotographyLock({
+    promptText: `${promptText} ${m.taste?.direction || ''} ${m.taste?.photography || ''}`,
+    mediaType: m.mediaType,
+    modelId: m.output?.modelId || 'gpt-image-2.6-flare'
+  });
+  p.push(...hyperReal.lines);
+
   p.push(...lines('Output aspect ratio',m.output.aspectRatio),...lines('Output dimensions',`${m.output.widthPx}x${m.output.heightPx}`),...lines('Color space',m.output.colorSpace));
   const exclusions=(n.constraints||[]).map(x=>`${x.severity.toUpperCase()} [${x.category}] ${x.instruction}`);
   if (museBlock?.antiPlasticNegatives?.length) {
     exclusions.push(`CRITICAL [muse_anti_plastic] ${museBlock.antiPlasticNegatives.join(', ')}`);
+  }
+  if (hyperReal.negativeConstraints.length) {
+    exclusions.push(...hyperReal.negativeConstraints);
   }
   if(exclusions.length)p.push(`NEGATIVE CONSTRAINTS:\n${exclusions.join('\n')}`);
   return p.join('\n');
@@ -392,18 +404,24 @@ function compileMuseDetailedPrompt(promptPair, sources = [], physics = null, max
     if (oBits.length) parts.push(`ORIENTATION & GRIP LOCK:\n${oBits.join(' | ')}`);
   }
 
-  // 5. Aesthetic & Lighting Taste Lock
+  // 5. Aesthetic, Lighting & Taste v3 Hyper-Real Skin/Sharpness Lock
   if (m.taste) {
     const tBits = [m.taste.direction, m.taste.lighting, m.taste.photography].filter(Boolean);
     if (tBits.length) parts.push(`CINEMATOGRAPHY & LIGHTING: ${tBits.join(' | ')}`);
   }
+  const museHyper = buildHyperRealPhotographyLock({
+    promptText: (c.shots || []).map((s) => `${s.visual || ''} ${s.action || ''}`).join(' '),
+    mediaType: 'video',
+    modelId: 'muse-video-2-ext'
+  });
+  parts.push(museHyper.lines.slice(1).join(' '));
 
   // 6. Full NegativePrompt JSON Constraints (up to 12 constraints — never clipped at 4!)
   const negs = (n?.constraints || [])
     .slice(0, 12)
     .map((x) => `${String(x.severity || 'critical').toUpperCase()} [${x.category || 'product'}]: ${x.instruction}`)
     .filter(Boolean);
-  negs.push('CRITICAL [muse_anti_plastic]: zero mid-clip jump cuts, zero plastic AI slow-mo, zero morphing handle length, zero extra fingers, zero double-sided bristles, zero garbled Vietnamese packaging text');
+  negs.push('CRITICAL [muse_anti_plastic]: zero mid-clip jump cuts, zero plastic/oily specular skin shine on face/neck/collarbone/shoulders, zero beauty-filter smoothing, zero soft-focus blur on S0 product, zero plastic AI slow-mo, zero morphing handle length, zero extra fingers, zero double-sided bristles, zero garbled Vietnamese packaging text');
   parts.push(`NEGATIVE_PROMPT CONSTRAINTS (STRICTLY FORBIDDEN):\n${negs.join('\n')}`);
 
   const joined = parts.join('\n');

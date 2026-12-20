@@ -473,3 +473,22 @@ test('MCP registers 40 tools including chl_product_viral_radar (#39) and chl_win
   assert.equal(qRes.orchestration.mode, 'mcp_neo_high');
   assert.equal(Object.keys(qRes.queries.platforms).length, 4);
 });
+
+test('DEFAULT_OPUS_TASTE_RULES ships Taste v3 Hyper-Real Skin/Sharpness + No-Price Basket CTA and variants avoid hardcoded prices', () => {
+  const v3 = DEFAULT_OPUS_TASTE_RULES.find((r) => r.id === 'taste_v3_hyperreal_skin_and_no_price_cta');
+  assert.ok(v3, 'taste_v3_hyperreal_skin_and_no_price_cta must exist in DEFAULT_OPUS_TASTE_RULES');
+  assert.equal(v3.version, 3);
+  assert.equal(v3.status, 'approved');
+  assert.equal(v3.approved_by, 'abu_neo_high_owner_verified');
+  assert.match(v3.rule_body.gpt26_hyperreal_skin, /50mm f\/5\.6/);
+  assert.match(v3.rule_body.no_price_final_cta, /Check giỏ hàng/);
+
+  const variants = buildWinnerVariantBlueprints({
+    parentRun: { id: 'clone_win_2', sourceTitle: 'Test demo', sourceDurationS: 20 },
+    product: { name: 'Bình Giữ Nhiệt Inox 316' },
+    count: 6
+  });
+  for (const v of variants) {
+    assert.doesNotMatch(v.ctaText, /\b\d{2,3}[.,]\d{3}\s*đ|\bGiá minh bạch/iu, `CTA must not hardcode price: ${v.ctaText}`);
+  }
+});

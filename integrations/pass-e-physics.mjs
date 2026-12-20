@@ -28,6 +28,31 @@ const TAIL_GRIP_AFFIRM_RE = /(jute[\s-]*(?:wrap|cord|tail|sleeve|grip)|tail[\s-]
 const BACK_SLOT_RE = /(back\s*face|backface|mặt\s*(?:lưng|sau)|handscale)/iu;
 const FRONT_SLOT_RE = /(front|bristle|collar|mặt\s*lông|roundhead|round_head)/iu;
 const BOX_SLOT_RE = /(box|hộp|packaging)/iu;
+const HUMAN_SUBJECT_RE = /(?:woman|man|person|model|girl|lady|creator|koc|human|face|skin|portrait|shoulder|collarbone|neck|forearm|arm|back|hand|fingers|hair|smile|vietnamese|nhân\s*vật|cô\s*gái|người\s*(?:dùng|thật|mẫu)|da\s*(?:mặt|lưng|tay|người)|bàn\s*tay)/iu;
+
+/**
+ * Taste v3 — Hyper-Real Raw Photography, Natural Skin Texture & Dual Sharpness Lock
+ * Engineered specifically for apimart:gpt-image-2.6-flare keyframes & muse-video-2-ext clips.
+ */
+export function buildHyperRealPhotographyLock({ promptText = '', mediaType = 'image', modelId = '' } = {}) {
+  const hasHuman = HUMAN_SUBJECT_RE.test(String(promptText || ''));
+  const lines = [
+    '=== HYPER-REAL RAW PHOTOGRAPHY, NATURAL SKIN TEXTURE & DUAL SHARPNESS LOCK (TASTE V3) ===',
+    `OPTICAL DUAL SHARPNESS (${modelId || mediaType}): Shot on 50mm f/5.6 deep-focus full-frame commercial documentary camera (60MP raw clarity, natural subtle 35mm sensor micro-grain, ZERO soft-focus beauty filter, ZERO dreamy glow haze). BOTH the foreground physical S0 product AND any human subject must be simultaneously tack-sharp — crisp authentic surface micro-textures (organic wood/material grain fibers, fuzzy woven cord strands, individual fine bristle tips, true matte paperboard ink grain, authentic woven cotton fabric threads).`
+  ];
+  const negativeConstraints = [
+    'CRITICAL [hyperreal_dual_sharpness]: NO dreamy soft-focus blur, NO beauty-filter haze, NO glossy CGI/3D-render material sheen, NO oversaturated golden-orange cast'
+  ];
+  if (hasHuman) {
+    lines.push(
+      'TRUE-TO-LIFE NATURAL SKIN TEXTURE (ANTI-PLASTIC LOCK): Render authentic, unretouched matte-satin natural skin undertone under balanced neutral daylight. Clearly show realistic micro-pores, subtle fine skin grain, tiny natural tonal variations, fine natural vellus hair, realistic creases, natural hair flyaways, and DRY MATTE collarbones/shoulders/cheeks — strictly ZERO oily, waxy, wet-grease, or plastic specular highlights on face, neck, collarbones, or shoulders. Never apply beauty-app airbrushing or porcelain doll smoothing.'
+    );
+    negativeConstraints.push(
+      'CRITICAL [hyperreal_skin_anti_plastic]: NO plastic/waxy/oily specular skin shine on face, cheeks, neck, collarbones, or shoulders; NO beauty-filter airbrushing, porcelain smoothing, or artificial "skin radiance" glow'
+    );
+  }
+  return { hasHuman, lines, negativeConstraints };
+}
 
 export function isContactPressScene(promptText = '') {
   return CONTACT_SCENE_RE.test(String(promptText || ''));

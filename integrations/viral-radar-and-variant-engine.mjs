@@ -195,13 +195,28 @@ export const DEFAULT_OPUS_TASTE_RULES = Object.freeze([
     source_advisor: 'claude-opus-5.5',
     rule_title: 'Strict Zero Packaging & Hero Product Text Occlusion',
     rule_body: Object.freeze({
-      zero_occlusion: 'NEVER place floating spec cards, price badges, pills, or karaoke lines over ANY pixel of the hero product head/handle, brand logo, or retail packaging box.',
-      negative_space_framing: 'When generating packshot/outro keyframes (prefer apimart:gpt-image-2.6-flare), frame product + packaging inside lower/middle 60% (y=33%..92%) leaving clean top 28-30% unobstructed background wall for slim editorial spec/price header.',
-      instant_price_legibility: 'Show final price immediately (no blank initial odometer frame) and verify end-card contact_sheet at -4.5s, -2.5s, and -0.5s before shipping.'
+      zero_occlusion: 'NEVER place floating spec cards, pills, CTA badges, or karaoke lines over ANY pixel of the hero product head/handle, brand logo, or retail packaging box.',
+      negative_space_framing: 'When generating packshot/outro keyframes (prefer apimart:gpt-image-2.6-flare), frame product + packaging inside lower/middle 60% (y=33%..92%) leaving clean top 28-30% unobstructed background wall for slim editorial header.',
+      endcard_qa: 'Verify end-card contact_sheet at -4.5s, -2.5s, and -0.5s before shipping to guarantee zero text occlusion.'
     }),
     status: 'approved',
     approved_by: 'abu_neo_high_owner_verified',
-    eval_notes: 'Owner feedback on C10 end-card (2026-12-20): floating spec card covered brush head & Sương Mềm retail box crown.'
+    eval_notes: 'Owner feedback on C10 end-card (2026-12-20): floating spec card covered brush head & retail box crown.'
+  }),
+  Object.freeze({
+    id: 'taste_v3_hyperreal_skin_and_no_price_cta',
+    version: 3,
+    scope: 'global',
+    source_advisor: 'claude-opus-5.5',
+    rule_title: 'Hyper-Real Raw Skin Texture & Dual Sharpness (GPT Image 2.6) + No-Price Basket CTA',
+    rule_body: Object.freeze({
+      gpt26_hyperreal_skin: 'For every apimart:gpt-image-2.6-flare keyframe and muse-video-2-ext clip with human subjects, mandate 50mm f/5.6 deep-focus 60MP documentary clarity across BOTH subject and physical S0 product simultaneously. Skin MUST look authentic, matte-satin natural Vietnamese tone with visible fine pores, subtle skin grain, tiny natural tonal variations, natural hair flyaways, and DRY MATTE collarbones/shoulders — ZERO oily/waxy specular sheen, ZERO plastic skin, ZERO beauty-filter airbrushing, and NEVER use trigger words like "skin radiance", "glossy skin", or "smooth glowing skin".',
+      product_hyper_sharpness: 'Physical S0 product materials (organic wood grain fibers, woven cord fuzz, individual bristle tips, matte paperboard ink grain) must stay tack-sharp with zero soft-focus haze.',
+      no_price_final_cta: 'Final video CTA end-cards and closing voiceovers MUST NOT display or state hardcoded prices (e.g. 139.000đ). Show ONLY a clean basket-check CTA ("Check giỏ hàng" / "Xem giỏ hàng bên dưới") so live platform vouchers, flash sales, and TikTok/Shopee policies stay compliant.'
+    }),
+    status: 'approved',
+    approved_by: 'abu_neo_high_owner_verified',
+    eval_notes: 'Owner feedback on C03 45s (2026-12-20): skin looked slightly plastic/oily at collarbone; require ultra-real texture + sharp subject/product on GPT Image 2.6 and basket-only CTA with zero hardcoded price.'
   })
 ]);
 
@@ -541,9 +556,9 @@ export const VARIATION_AXES = Object.freeze([
     visualStyleId: 'tpl-price-value-stack',
     voiceDefault: 'Hải Đăng',
     durationFactor: 0.8,
-    sceneDiffSummary: 'Nén phần demo xuống 12s tinh gọn, dành 6s cuối cho thẻ so sánh giá trị sử dụng + hộp thật S0 + giá niêm yết rõ ràng (Rule-4b safe).',
-    hookTemplate: (product) => `Tính ra mỗi ngày chỉ vài nghìn để nâng cấp hẳn trải nghiệm với ${product} chính hãng:`,
-    ctaTemplate: (product) => `Giá minh bạch ngay trên màn hình — bấm giỏ hàng chọn ${product} trước khi hết lô này.`
+    sceneDiffSummary: 'Nén phần demo xuống 12s tinh gọn, dành 6s cuối cho thẻ thông số thật + hộp thật S0 + CTA bấm check giỏ hàng (KHÔNG để giá cứng trên CTA).',
+    hookTemplate: (product) => `Đổi đúng một món nhỏ mỗi ngày để nâng cấp hẳn trải nghiệm với ${product} chính hãng:`,
+    ctaTemplate: (product) => `Bản chính hãng ${product} đã sẵn ở giỏ hàng bên dưới — bấm check giỏ hàng ngay nhé!`
   }),
   Object.freeze({
     axis: 'style_preset',
