@@ -11,7 +11,8 @@
     creative: 3,
     remix: 4,
     export: 4,
-    angles: 2
+    angles: 2,
+    clone: 4
   });
 
   const PROGRESS_MAP = Object.freeze({
@@ -27,7 +28,8 @@
     creative: "export",
     remix: "export",
     export: "export",
-    angles: "creative"
+    angles: "creative",
+    clone: "export"
   });
 
   const PREV_VIEW = Object.freeze({
@@ -36,7 +38,8 @@
     creative: "insight",
     remix: "creative",
     export: "creative",
-    angles: "autopilot"
+    angles: "autopilot",
+    clone: "angles"
   });
 
   const VIEW_TITLES = Object.freeze({
@@ -45,7 +48,8 @@
     creative: "Kịch bản Opus 5.5",
     remix: "Dựng 3D & Xuất bản",
     export: "Social Plan Studio HTML",
-    angles: "Radar Angle VN"
+    angles: "Radar Angle VN",
+    clone: "Clone Video 1-1 · REA-Video"
   });
 
   const VALID_VIEWS = Object.keys(STEP_MAP);

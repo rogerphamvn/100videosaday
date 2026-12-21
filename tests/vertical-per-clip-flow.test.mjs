@@ -71,3 +71,62 @@ test('Vertical 6-Step Per-Clip Guided Workflow preserves 01->02->03 horizontal t
   assert.match(css, /html\[data-theme="daylight"\]\s+\.bp-vstep-card/, 'Daylight theme contrast rules must exist for vertical step cards');
   assert.match(css, /@media\s*\(max-width:\s*680px\)/, 'Mobile responsive rules must exist for vertical stepper');
 });
+
+test('Standalone Clone Video 1-1 workspace & AHMC-first Step 1B match keep Social Plan uncluttered and product-agnostic', () => {
+  const html = readFileSync(resolve(root, 'prototype-v2', 'workflow.html'), 'utf8');
+  const viewsJs = readFileSync(resolve(root, 'prototype-v2', 'studio-views.js'), 'utf8');
+  const guidedJs = readFileSync(resolve(root, 'prototype-v2', 'studio-guided.js'), 'utf8');
+  const nightlabJs = readFileSync(resolve(root, 'prototype-v2', 'studio-nightlab.js'), 'utf8');
+  const bpJs = readFileSync(resolve(root, 'prototype-v2', 'brand-performance-ui.js'), 'utf8');
+  const cloneJs = readFileSync(resolve(root, 'prototype-v2', 'video-clone-canvas.js'), 'utf8');
+  const radarJs = readFileSync(resolve(root, 'prototype-v2', 'angle-radar.js'), 'utf8');
+  const css = readFileSync(resolve(root, 'prototype-v2', 'studio-nightlab.css'), 'utf8');
+
+  // 1. Standalone Clone Video 1-1 left-sidebar tool & screen
+  assert.match(html, /data-studio-view-btn="clone"/, 'workflow.html must include standalone Clone Video 1-1 sidebar button');
+  assert.match(html, /data-view-screen="clone"/, 'workflow.html must include standalone Clone Video 1-1 view screen');
+  assert.match(html, /data-standalone-clone-root/, 'workflow.html must expose standalone clone mount root');
+
+  // 2. View routing & command palette support for "clone"
+  assert.match(viewsJs, /"clone"/, 'studio-views.js must accept "clone" in valid views');
+  assert.match(viewsJs, /renderStandaloneCloneView/, 'studio-views.js must implement renderStandaloneCloneView');
+  assert.match(viewsJs, /studio:open-clone-studio/, 'studio-views.js must handle studio:open-clone-studio');
+  assert.match(guidedJs, /clone:\s*4/, 'studio-guided.js must map clone view in STEP_MAP');
+  assert.match(nightlabJs, /id:\s*"view:clone"/, 'studio-nightlab.js command palette must include view:clone');
+
+  // 3. Brand Performance de-cluttered & AHMC-first -> Angle Warehouse Match
+  assert.doesNotMatch(bpJs, /VideoCloneCanvas\.mount/, 'brand-performance-ui.js must NOT mount heavy VideoCloneCanvas inline inside Social Plan');
+  assert.match(bpJs, /bpOpenStandaloneClone/, 'brand-performance-ui.js must provide standalone Clone studio handoff CTA');
+  const iAhmc = bpJs.indexOf('bpStep1AhmcSpec');
+  const iMatch = bpJs.indexOf('bpStep1AngleMatchBox');
+  assert.ok(iAhmc > 0 && iMatch > iAhmc, 'Step 01 must present AHMC (Bước 1A) BEFORE Warehouse Angle Match (Bước 1B)');
+  assert.match(bpJs, /bpStep1AngleMatchBox/, 'Step 01 must render bpStep1AngleMatchBox');
+  assert.match(bpJs, /bpAttachOpenClone/, 'Step 01 Case 1 must provide attach-to-plan & open Clone studio CTA');
+
+  // 4. Radar Angle VN routes Clone CTAs to standalone Clone studio while preserving Concept Brief focus
+  assert.match(radarJs, /studio:open-clone-studio/, 'angle-radar.js must dispatch studio:open-clone-studio for Clone CTAs');
+  assert.match(radarJs, /data-studio-view-btn="clone"/, 'angle-radar.js must route Clone CTAs to standalone clone view');
+  assert.match(radarJs, /studio:focus-clip-step/, 'angle-radar.js must preserve studio:focus-clip-step for Concept Briefs');
+
+  // 5. VideoCloneCanvas surfaces REA-Video Opus 5.5 4-phase protocol & exports VideoCloneCanvas
+  assert.match(cloneJs, /vcReaProtocol/, 'video-clone-canvas.js must surface REA-Video 4-phase protocol (vcReaProtocol)');
+  assert.match(cloneJs, /REA-Video/i, 'video-clone-canvas.js must surface REA-Video protocol title');
+  assert.match(cloneJs, /window\.VideoCloneCanvas\s*=/, 'video-clone-canvas.js must expose window.VideoCloneCanvas');
+  assert.match(cloneJs, /pendingCloneIntent/, 'video-clone-canvas.js must consume pendingCloneIntent');
+
+  // 6. Product-agnostic & null-safe append guard across all updated UI files
+  for (const [fname, content] of [
+    ['workflow.html', html],
+    ['studio-views.js', viewsJs],
+    ['brand-performance-ui.js', bpJs],
+    ['video-clone-canvas.js', cloneJs]
+  ]) {
+    assert.doesNotMatch(content, /Sương Mềm|Tinh Mơ|139\.000/iu, `${fname} must stay 100% product-agnostic`);
+    assert.doesNotMatch(content, /\.append\(\s*[^;]*:\s*null/m, `${fname} .append() calls must filter(Boolean) rather than passing raw null`);
+  }
+
+  // 7. Standalone Clone & Step 1B Match CSS + Daylight + Mobile coverage
+  assert.match(css, /\.vc-standalone-root\s*\{/, 'CSS must define .vc-standalone-root');
+  assert.match(css, /\.bp-step1-match-card\s*\{/, 'CSS must define .bp-step1-match-card');
+  assert.match(css, /\.vc-rea-protocol-card\s*\{/, 'CSS must define .vc-rea-protocol-card');
+});

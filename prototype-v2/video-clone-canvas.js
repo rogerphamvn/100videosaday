@@ -91,11 +91,13 @@
   function createCloneCanvasController(container, opts) {
     const state = {
       projectId: opts.projectId,
-      projectName: opts.projectName || "Sương Mềm Pro — Cây Chà Lưng",
+      projectName: opts.projectName || "Active Project",
       productThumbUrl: opts.productThumbUrl || "",
-      sourceCount: Number(opts.sourceCount || 14),
+      sourceCount: Number(opts.sourceCount || 0),
       voicePreset: opts.voicePreset || "Thục Đoan",
       explainerStyleId: opts.explainerStyleId || "",
+      pendingCloneIntent: opts.pendingCloneIntent || null,
+      reaProtocolOpen: Boolean(opts.reaProtocolOpen),
       runs: [],
       radarAds: [],
       selectedRadarAdId: "",
@@ -116,6 +118,60 @@
       variantStatusMsg: "",
       variantLoadedRunId: ""
     };
+
+    function applyPendingIntent(intent) {
+      if (!intent || typeof intent !== "object") return false;
+      const intentRunId = String(intent.runId || "").trim();
+      const intentAdId = String(intent.adId || intent.clipId || "").trim();
+      const intentUrl = String(intent.sourceUrl || "").trim();
+      const intentUrlKey = normUrlKey(intentUrl);
+
+      if (intentRunId) {
+        const byRun = state.runs.find((r) => r.id === intentRunId);
+        if (byRun) {
+          state.activeRunId = byRun.id;
+          loadVariantsForRun(byRun.id, { silent: true });
+        }
+      }
+
+      let matchedAd = state.radarAds.find((a) => {
+        if (intentAdId && a.id === intentAdId) return true;
+        if (intentUrlKey && normUrlKey(a.url) === intentUrlKey) return true;
+        return false;
+      }) || null;
+
+      if (!matchedAd && intentUrl) {
+        matchedAd = normalizeRadarAd({
+          ad_id: intentAdId || `intent_${Date.now()}`,
+          platform: intent.platform || "tiktok_vn",
+          title: intent.title || intent.angleName || "Clip Viral Đã Chọn",
+          ad_url: intentUrl,
+          cover: intent.thumbUrl || "",
+          duration: Number(intent.durationS || 20),
+          like: Number(intent.likes || 0),
+          fit_score: Number(intent.fitScore || 90),
+          primary_angle_id: intent.angleId || ""
+        });
+        state.radarAds = [matchedAd, ...state.radarAds];
+      }
+
+      if (matchedAd) {
+        state.selectedRadarAdId = matchedAd.id;
+        if (!intentRunId) {
+          const matchedRun = findRunForAd(matchedAd, state.runs);
+          if (matchedRun) {
+            state.activeRunId = matchedRun.id;
+            loadVariantsForRun(matchedRun.id, { silent: true });
+          }
+        }
+      }
+
+      const label = intent.title || intent.angleName || intent.angleId || intentRunId || "";
+      if (label) {
+        state.statusMsg = `🎯 Đã nạp "${String(label).slice(0, 72)}" vào Studio Clone 1-1 — sẵn sàng bóc khung FFmpeg thật & tách 3 lớp REA-Video.`;
+      }
+      return true;
+    }
 
     function syncSelectedRadarToActiveRun() {
       const active = state.runs.find((r) => r.id === state.activeRunId);
@@ -168,6 +224,10 @@
             if (be !== ae) return be - ae;
             return (b.fitScore - a.fitScore) || (b.like - a.like);
           });
+        }
+        if (state.pendingCloneIntent) {
+          applyPendingIntent(state.pendingCloneIntent);
+          state.pendingCloneIntent = null;
         }
         syncSelectedRadarToActiveRun();
         if (state.activeRunId) {
@@ -967,7 +1027,7 @@
         const avRow = make("div", "vc-avatar-row");
         (Array.isArray(node.characters) && node.characters.length ? node.characters : [
           { role: "Góc thao tác U5", note: "Ẩn danh 0 mặt · giữ góc máy bản gốc" },
-          { role: "Bàn tay cầm S0", note: "Khóa 4 điểm thật Sương Mềm 40cm" }
+          { role: "Bàn tay cầm S0", note: "Khóa 4 điểm cầm nắm S0 thật từ nguồn dự án" }
         ]).forEach((ch, idx) => {
           const av = make("div", "vc-avatar-pill");
           const tx = make("div");
@@ -1050,6 +1110,56 @@
 
       const sec = make("section", "bp-section vc-studio-section");
       sec.dataset.vcCloneStudio = "1";
+
+      // Standalone Header Bar + Cross-View Navigation
+      const standaloneHead = make("header", "vc-standalone-header");
+      const headCopy = make("div", "vc-standalone-head-copy");
+      headCopy.append(
+        make("span", "vc-standalone-eyebrow", "REA-VIDEO (APACHE-2.0) · OPUS 5.5 · STANDALONE CLONE STUDIO"),
+        make("h2", "vc-standalone-title", "Studio Clone Video 1-1 · Chuẩn REA-Video (Opus 5.5)"),
+        make("p", "bp-sub", "Không gian nhân bản 1-1 tách riêng khỏi Social Plan HTML — giữ bảng kế hoạch gọn sạch, tập trung bóc khung FFmpeg thật & ghép 3 lớp độc lập.")
+      );
+      const navPills = make("div", "vc-standalone-nav-pills");
+      const backPlanBtn = make("button", "bp-btn-outline bp-btn-sm vc-nav-pill", "← Quay lại Social Plan HTML");
+      backPlanBtn.type = "button";
+      backPlanBtn.addEventListener("click", () => {
+        document.querySelector('[data-studio-view-btn="export"]')?.click();
+      });
+      const openRadarBtn = make("button", "bp-btn-outline bp-btn-sm vc-nav-pill", "📡 Mở Radar Angle VN");
+      openRadarBtn.type = "button";
+      openRadarBtn.addEventListener("click", () => {
+        document.querySelector('[data-studio-view-btn="angles"]')?.click();
+      });
+      navPills.append(backPlanBtn, openRadarBtn);
+      standaloneHead.append(headCopy, navPills);
+      sec.append(standaloneHead);
+
+      // Expandable REA-Video 4-Phase Protocol Card
+      const reaCard = document.createElement("details");
+      reaCard.className = "vc-rea-protocol-card";
+      reaCard.dataset.vcReaProtocol = "1";
+      reaCard.open = state.reaProtocolOpen;
+      reaCard.addEventListener("toggle", () => {
+        state.reaProtocolOpen = reaCard.open;
+      });
+      const reaSum = make("summary", "vc-rea-protocol-summary");
+      reaSum.append(
+        make("strong", "", "🛡️ REA-Video 4-Phase Protocol (JuneYaooo/rea-video · Apache-2.0 · Opus 5.5)"),
+        make("span", "bp-chip is-mint", "4 lớp tách chuẩn 1-1 · Bấm xem/ẩn")
+      );
+      const reaGrid = make("div", "vc-rea-phases-grid");
+      [
+        ["01 · 11-Class Taxonomy + Look-Before-Decompose", "Phân loại thực quay / AI / 3D / code — đọc frame FFmpeg thật trước khi bóc tách, không đoán bừa."],
+        ["02 · Tách 3 lớp độc lập", "Footage sạch đã xóa chữ · 3 track Audio (Vocals / BGM / SFX) · Lớp Packaging dựng lại ở HyperFrames."],
+        ["03 · Intent Swap + Luật Adapt vật lý", "Đổi sản phẩm phải sửa thao tác cầm/chải hợp Pass E++ S0, giữ đúng nhịp cắt và góc máy bản gốc."],
+        ["04 · Opus 5.5 Review & So sánh 1-1", "Đối chiếu song song Bản gốc vs Bản Clone trên từng frame & audio trước khi xuất MP4 cuối."]
+      ].forEach(([pTitle, pDesc]) => {
+        const pCard = make("div", "vc-rea-phase-item");
+        pCard.append(make("strong", "", pTitle), make("small", "", pDesc));
+        reaGrid.append(pCard);
+      });
+      reaCard.append(reaSum, reaGrid);
+      sec.append(reaCard);
 
       // Title Strip
       const intro = make("div", "vc-intro");
@@ -1200,7 +1310,11 @@
           item.append(thumb, meta);
           item.addEventListener("click", () => {
             state.activeRunId = r.id;
-            syncSelectedRadarToActiveRun();
+            if (state.pendingCloneIntent) {
+          applyPendingIntent(state.pendingCloneIntent);
+          state.pendingCloneIntent = null;
+        }
+        syncSelectedRadarToActiveRun();
             loadVariantsForRun(r.id, { silent: true });
             render();
           });
@@ -1309,6 +1423,21 @@
     fetchAll();
     return {
       refresh: fetchAll,
+      applyIntent(intent) {
+        if (!intent) return;
+        state.pendingCloneIntent = intent;
+        if (!state.loading) {
+          applyPendingIntent(intent);
+          state.pendingCloneIntent = null;
+          render();
+        }
+      },
+      destroy() {
+        if (state.resizeObserver) {
+          state.resizeObserver.disconnect();
+          state.resizeObserver = null;
+        }
+      },
       setVoicePreset(vp) {
         if (vp && vp !== state.voicePreset) {
           state.voicePreset = vp;
@@ -1326,7 +1455,9 @@
     };
   }
 
-  window.CHLVideoCloneCanvas = {
+  const cloneCanvasApi = {
     mount: createCloneCanvasController
   };
+  window.CHLVideoCloneCanvas = cloneCanvasApi;
+  window.VideoCloneCanvas = cloneCanvasApi;
 })();

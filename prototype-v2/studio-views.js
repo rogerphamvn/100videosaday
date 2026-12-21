@@ -32,7 +32,10 @@
     lastBrandRefreshPid: "",
     captionPack: null,
     editedVideos: [],
-    lastCaptionPid: ""
+    lastCaptionPid: "",
+    pendingCloneIntent: null,
+    cloneCtrl: null,
+    cloneMountedProjectId: ""
   };
 
   function isSafeImageSrc(src) {
@@ -183,7 +186,7 @@
   }
 
   function switchView(nextView) {
-    const valid = ["autopilot", "insight", "creative", "remix", "export", "angles"];
+    const valid = ["autopilot", "insight", "creative", "remix", "export", "angles", "clone"];
     const target = valid.includes(nextView) ? nextView : "autopilot";
     const prevView = viewState.view;
     viewState.view = target;
@@ -1051,6 +1054,42 @@
     syncLiveStudioModeUi();
   }
 
+  function renderStandaloneCloneView(ctx) {
+    const mountEl = $("[data-standalone-clone-root]");
+    if (!mountEl) return;
+    const pid = clean(ctx?.project?.id || viewState.projectId);
+    const cloneApi = window.VideoCloneCanvas || window.CHLVideoCloneCanvas;
+    if (!cloneApi || typeof cloneApi.mount !== "function" || !pid) {
+      mountEl.replaceChildren(make("p", "empty-state", "Chọn hoặc mở một dự án để khởi chạy Studio Clone Video 1-1."));
+      return;
+    }
+    const productSource = (ctx?.sources || []).find((s) => s.kind === "product") || (ctx?.sources || [])[0];
+    const productName = clean(ctx?.s1?.name || ctx?.project?.name, "Active Project");
+    const productThumbUrl = productSource?.dataUrl || productSource?.previewUrl || productSource?.url || "";
+    const intent = viewState.pendingCloneIntent || null;
+    if (!viewState.cloneCtrl || viewState.cloneMountedProjectId !== pid || !mountEl.children.length) {
+      if (viewState.cloneCtrl && typeof viewState.cloneCtrl.destroy === "function") {
+        viewState.cloneCtrl.destroy();
+      }
+      viewState.cloneMountedProjectId = pid;
+      viewState.cloneCtrl = cloneApi.mount(mountEl, {
+        projectId: pid,
+        projectName: productName,
+        productThumbUrl,
+        sourceCount: (ctx?.sources || []).length,
+        pendingCloneIntent: intent
+      });
+      viewState.pendingCloneIntent = null;
+    } else if (intent) {
+      if (typeof viewState.cloneCtrl.applyIntent === "function") {
+        viewState.cloneCtrl.applyIntent(intent);
+      } else if (typeof viewState.cloneCtrl.refresh === "function") {
+        viewState.cloneCtrl.refresh();
+      }
+      viewState.pendingCloneIntent = null;
+    }
+  }
+
   window.addEventListener("studio:open-evg-review", () => {
     const openBtn = $('[data-evg-open="review"]') || $('[data-evg-open]');
     if (openBtn) openBtn.click();
@@ -1812,6 +1851,7 @@
     else if (viewState.view === "creative") renderCreativeView(ctx);
     else if (viewState.view === "remix") renderRemixView(ctx);
     else if (viewState.view === "export") renderExportView(ctx);
+    else if (viewState.view === "clone") renderStandaloneCloneView(ctx);
   }
 
   // Event bindings
@@ -1926,6 +1966,14 @@
     });
   });
 
+  window.addEventListener("studio:open-clone-studio", (ev) => {
+    viewState.pendingCloneIntent = ev?.detail ? { ...ev.detail } : null;
+    if (ev?.detail?.projectId && !viewState.projectId) {
+      viewState.projectId = clean(ev.detail.projectId);
+    }
+    switchView("clone");
+  });
+
   window.addEventListener("studio:drill-sku", (event) => {
     const detail = event.detail || {};
     const targetTab = ["brand", "social", "concept"].includes(detail.tab) ? detail.tab : "social";
@@ -1945,6 +1993,42 @@
   const toggleLiveFullscreen = (forceState) => {
     viewState.liveStudioFullscreen = typeof forceState === "boolean" ? forceState : !viewState.liveStudioFullscreen;
     syncLiveStudioModeUi();
+  }
+
+  function renderStandaloneCloneView(ctx) {
+    const mountEl = $("[data-standalone-clone-root]");
+    if (!mountEl) return;
+    const pid = clean(ctx?.project?.id || viewState.projectId);
+    const cloneApi = window.VideoCloneCanvas || window.CHLVideoCloneCanvas;
+    if (!cloneApi || typeof cloneApi.mount !== "function" || !pid) {
+      mountEl.replaceChildren(make("p", "empty-state", "Chọn hoặc mở một dự án để khởi chạy Studio Clone Video 1-1."));
+      return;
+    }
+    const productSource = (ctx?.sources || []).find((s) => s.kind === "product") || (ctx?.sources || [])[0];
+    const productName = clean(ctx?.s1?.name || ctx?.project?.name, "Active Project");
+    const productThumbUrl = productSource?.dataUrl || productSource?.previewUrl || productSource?.url || "";
+    const intent = viewState.pendingCloneIntent || null;
+    if (!viewState.cloneCtrl || viewState.cloneMountedProjectId !== pid || !mountEl.children.length) {
+      if (viewState.cloneCtrl && typeof viewState.cloneCtrl.destroy === "function") {
+        viewState.cloneCtrl.destroy();
+      }
+      viewState.cloneMountedProjectId = pid;
+      viewState.cloneCtrl = cloneApi.mount(mountEl, {
+        projectId: pid,
+        projectName: productName,
+        productThumbUrl,
+        sourceCount: (ctx?.sources || []).length,
+        pendingCloneIntent: intent
+      });
+      viewState.pendingCloneIntent = null;
+    } else if (intent) {
+      if (typeof viewState.cloneCtrl.applyIntent === "function") {
+        viewState.cloneCtrl.applyIntent(intent);
+      } else if (typeof viewState.cloneCtrl.refresh === "function") {
+        viewState.cloneCtrl.refresh();
+      }
+      viewState.pendingCloneIntent = null;
+    }
   };
   $("[data-sv-live-studio-fullscreen]")?.addEventListener("click", () => toggleLiveFullscreen());
   $("[data-sv-live-studio-exit-fs]")?.addEventListener("click", () => toggleLiveFullscreen(false));
