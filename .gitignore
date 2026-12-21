@@ -24,6 +24,8 @@ dist/
 evidence/hub-case*.json
 evidence/HUB-RECEIPT*.md
 scripts/register-hub-*.cjs
+# Local rendered videos, keyframes, audio masters & heavy intermediate media (keep on Drive D, out of Git)
+local-media-output/
 # Duplicate bundles and local logs
 *.zip
 *.log
