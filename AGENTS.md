@@ -26,4 +26,4 @@ This authorizes completed requested work, not unrelated PRs, force-push, deletio
 
 ## Change safety
 
-Preserve contributors' edits/history, fetch before publishing, and reconcile concurrent changes. Keep local Hub/memory/harness records, machine-specific helper scripts and duplicate ZIP bundles out of Git. Apply global operating rules where relevant; directly invoked Astra work requires actual dispatch and version-bound review, not role labels.
+Preserve contributors' edits/history, fetch before publishing, and reconcile concurrent changes. Keep local Hub/memory/harness records, machine-specific helper scripts, duplicate ZIP bundles and heavy rendered media outputs (`local-media-output/` on Drive D — never Drive C scratch) out of Git. Apply global operating rules where relevant; directly invoked Astra work requires actual dispatch and version-bound review, not role labels.

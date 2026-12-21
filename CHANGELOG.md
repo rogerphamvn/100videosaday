@@ -15,6 +15,12 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.54.1] — 2026-12-21
+
+- **Local Media Output Policy on Drive D (`.gitignore`, `AGENTS.md`)**:
+  - Added `local-media-output/` to `.gitignore` and documented in `AGENTS.md` that all local rendered videos, keyframes, audio masters, and heavy intermediate media files belong under `local-media-output/` on Drive D rather than Drive C scratch folders, keeping both Git and Drive C clean.
+  - **Verification**: Ran `python scripts/check-release.py` (`RELEASE PASS`) and verified `git status --short` ignores `local-media-output/`.
+
 ## [0.54.0] — 2026-12-21
 
 - **Standalone `Clone Video 1-1` Workspace + AHMC-First Angle Warehouse Matcher + `REA-Video` (Apache-2.0) Opus 5.5 Protocol**:
