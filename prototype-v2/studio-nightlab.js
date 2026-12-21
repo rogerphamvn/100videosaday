@@ -4,7 +4,7 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
   const STORAGE_MOTION_KEY = "chl_motion";
   const STORAGE_SIDEBAR_KEY = "chl_side_collapsed";
-  const VALID_VIEWS = new Set(["autopilot", "insight", "creative", "remix", "angles", "export"]);
+  const VALID_VIEWS = new Set(["autopilot", "insight", "creative", "remix", "angles", "export", "clone"]);
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -535,6 +535,14 @@
         run: () => navigateToView("export")
       },
       {
+        id: "view:clone",
+        label: "Clone Video 1-1",
+        hint: "Studio nhân bản 1-1 chuẩn REA-Video · Opus 5.5 (tách riêng khỏi Social Plan)",
+        tag: "Công cụ",
+        icon: "tool",
+        run: () => navigateToView("clone")
+      },
+      {
         id: "tool:evg",
         label: "Đấu nối EVG",
         hint: "Mở luồng nhập EVG Handoff",
@@ -815,6 +823,7 @@
       { type: "view", id: "remix", label: "04 Dựng & Xuất bản" },
       { type: "view", id: "angles", label: "Radar Angle VN (4 kênh)" },
       { type: "view", id: "export", label: "12 Concepts & Social Plan" },
+      { type: "view", id: "clone", label: "Clone Video 1-1 · REA-Video" },
       { type: "action", id: "execmode", label: "☁️ Cloud / MCP Laptop", run: () => clickSelector("[data-exec-mode-pill]") },
       { type: "action", id: "evg", label: "Đấu nối EVG", run: () => clickSelector('[data-evg-open="import"]') || clickSelector("[data-evg-open]") },
       { type: "action", id: "projects", label: "Dự án & Nguồn", run: () => clickSelector('[data-studio-nav="projects"]') },

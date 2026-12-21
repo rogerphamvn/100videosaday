@@ -7398,6 +7398,258 @@ html[data-at-theme="light"] .bp-minirail-btn.is-active {
   }
 }
 
+/* ---------- Standalone Clone Video 1-1 Workspace + AHMC-First Step 1B Match + REA-Video Protocol ---------- */
+.wc-autopilot[data-studio-view="clone"] [data-view-screen]:not([data-view-screen="clone"]) {
+  display: none !important;
+}
+
+.vc-standalone-root {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.vc-standalone-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--at-hairline-strong, rgba(163, 230, 53, 0.25));
+  background: linear-gradient(145deg, rgba(20, 32, 25, 0.92), rgba(12, 19, 15, 0.96));
+}
+
+.vc-standalone-head-copy {
+  display: grid;
+  gap: 6px;
+  max-width: 780px;
+}
+
+.vc-standalone-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--c-lime, #a3e635);
+}
+
+.vc-standalone-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--at-ink, #f4f7f2);
+}
+
+.vc-standalone-nav-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.vc-rea-protocol-card {
+  border-radius: 14px;
+  border: 1px solid var(--at-hairline-strong, rgba(163, 230, 53, 0.22));
+  background: rgba(15, 24, 19, 0.85);
+  padding: 12px 16px;
+}
+
+.vc-rea-protocol-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.vc-rea-protocol-summary::-webkit-details-marker {
+  display: none;
+}
+
+.vc-rea-phases-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.vc-rea-phase-item {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.vc-rea-phase-item strong {
+  font-size: 12px;
+  color: var(--c-lime, #a3e635);
+}
+
+.vc-rea-phase-item small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--at-ink-muted, #b5c3b9);
+}
+
+.bp-clone-handoff-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px dashed rgba(163, 230, 53, 0.38);
+  background: rgba(20, 32, 25, 0.72);
+}
+
+.bp-clone-handoff-copy {
+  display: grid;
+  gap: 4px;
+  max-width: 700px;
+}
+
+.bp-clone-handoff-title {
+  font-size: 15px;
+  color: var(--at-ink, #f4f7f2);
+}
+
+.bp-step1-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.bp-step1-stage-title {
+  font-size: 14px;
+  color: var(--at-ink, #f4f7f2);
+}
+
+.bp-step1-match-box {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--at-hairline-strong, rgba(163, 230, 53, 0.22));
+  background: rgba(16, 25, 20, 0.78);
+}
+
+.bp-step1-match-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(163, 230, 53, 0.32);
+  background: linear-gradient(135deg, rgba(28, 48, 30, 0.65), rgba(16, 27, 21, 0.88));
+}
+
+.bp-step1-match-card.is-new-angle {
+  border-color: rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.bp-step1-match-copy {
+  display: grid;
+  gap: 4px;
+  max-width: 720px;
+}
+
+.bp-step1-match-verdict {
+  font-size: 14px;
+  color: var(--c-lime, #a3e635);
+}
+
+.bp-step1-match-card.is-new-angle .bp-step1-match-verdict {
+  color: var(--c-mint, #6ee7b7);
+}
+
+html[data-theme="daylight"] .vc-standalone-header,
+html[data-at-theme="light"] .vc-standalone-header,
+html[data-theme="daylight"] .vc-rea-protocol-card,
+html[data-at-theme="light"] .vc-rea-protocol-card,
+html[data-theme="daylight"] .bp-clone-handoff-card,
+html[data-at-theme="light"] .bp-clone-handoff-card,
+html[data-theme="daylight"] .bp-step1-match-box,
+html[data-at-theme="light"] .bp-step1-match-box {
+  background: #ffffff;
+  border-color: #c8d4c4;
+}
+
+html[data-theme="daylight"] .vc-standalone-title,
+html[data-at-theme="light"] .vc-standalone-title,
+html[data-theme="daylight"] .bp-clone-handoff-title,
+html[data-at-theme="light"] .bp-clone-handoff-title,
+html[data-theme="daylight"] .bp-step1-stage-title,
+html[data-at-theme="light"] .bp-step1-stage-title {
+  color: #142219;
+}
+
+html[data-theme="daylight"] .vc-standalone-eyebrow,
+html[data-at-theme="light"] .vc-standalone-eyebrow,
+html[data-theme="daylight"] .vc-rea-phase-item strong,
+html[data-at-theme="light"] .vc-rea-phase-item strong,
+html[data-theme="daylight"] .bp-step1-match-verdict,
+html[data-at-theme="light"] .bp-step1-match-verdict {
+  color: #2f5210;
+}
+
+html[data-theme="daylight"] .vc-rea-phase-item,
+html[data-at-theme="light"] .vc-rea-phase-item {
+  background: #f7f6f1;
+  border-color: #d6dfd2;
+}
+
+html[data-theme="daylight"] .vc-rea-phase-item small,
+html[data-at-theme="light"] .vc-rea-phase-item small {
+  color: #3a4c40;
+}
+
+html[data-theme="daylight"] .bp-step1-match-card,
+html[data-at-theme="light"] .bp-step1-match-card {
+  background: linear-gradient(135deg, #ecf7d8, #f7fbf0);
+  border-color: #6b9a30;
+}
+
+html[data-theme="daylight"] .bp-step1-match-card.is-new-angle,
+html[data-at-theme="light"] .bp-step1-match-card.is-new-angle {
+  background: #f7f6f1;
+  border-color: #c8d4c4;
+}
+
+@media (max-width: 980px) {
+  .vc-rea-phases-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .vc-standalone-header,
+  .bp-clone-handoff-card,
+  .bp-step1-match-card {
+    padding: 12px;
+  }
+  .vc-rea-phases-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vc-standalone-nav-pills,
+  .vc-standalone-nav-pills > button,
+  .bp-clone-handoff-card > button,
+  .bp-step1-match-card .bp-stage-actions > button {
+    width: 100%;
+  }
+}
+
 /* ---------- Reduced Motion Enforcement ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

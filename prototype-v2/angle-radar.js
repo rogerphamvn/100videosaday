@@ -1864,10 +1864,27 @@
     }
   }
 
+  function openStandaloneCloneStudio(intent = {}) {
+    window.dispatchEvent(new CustomEvent("studio:open-clone-studio", {
+      detail: { projectId: state.projectId, ...intent }
+    }));
+    const hostEl = document.querySelector("[data-wc-autopilot]");
+    if (!hostEl || hostEl.dataset.studioView !== "clone") {
+      const cloneBtn = document.querySelector('[data-studio-view-btn="clone"], [data-sv-nav="clone"], [data-view-tab="clone"]');
+      if (cloneBtn) {
+        cloneBtn.click();
+      } else {
+        const u = new URL(window.location.href);
+        u.searchParams.set("view", "clone");
+        window.location.href = u.toString();
+      }
+    }
+  }
+
   async function launchCloneFromProductViralClip(clip) {
     if (!state.projectId || !clip?.sourceUrl || state.productViralBusy) return;
     state.productViralBusy = true;
-    state.productViralStatus = `🎬 Đang đưa clip "${clip.title.slice(0, 60)}" vào Canvas 8-Node để bóc khung gốc thật & Clone 1-1...`;
+    state.productViralStatus = `🎬 Đang đưa clip "${clip.title.slice(0, 60)}" vào Studio Clone 1-1 để bóc khung gốc thật...`;
     state.productViralTone = "";
     render();
     try {
@@ -1891,22 +1908,21 @@
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
-      state.productViralStatus = `✅ Đã tạo phiên Clone 1-1 (${payload.run?.id || "ready"})! Đang chuyển sang Canvas 8-Node...`;
+      state.productViralStatus = `✅ Đã tạo phiên Clone 1-1 (${payload.run?.id || "ready"})! Đang mở Studio Clone Video 1-1...`;
       state.productViralTone = "ok";
       render();
-      const navBtn = document.querySelector('[data-studio-view-btn="export"], [data-sv-nav="export"], [data-view-tab="export"]');
-      if (navBtn) {
-        navBtn.click();
-        setTimeout(() => {
-          window.dispatchEvent(new CustomEvent("studio:focus-clip-step", {
-            detail: { step: "step3_produce", step3Lane: "clone", selector: "[data-vc-clone-studio]" }
-          }));
-        }, 120);
-      } else {
-        const u = new URL(window.location.href);
-        u.searchParams.set("view", "export");
-        window.location.href = u.toString();
-      }
+      openStandaloneCloneStudio({
+        runId: payload.run?.id || "",
+        adId: clip.id || "",
+        sourceUrl: clip.sourceUrl || "",
+        title: clip.title || "",
+        platform: clip.platform || "",
+        thumbUrl: clip.thumbUrl || "",
+        durationS: clip.durationS || 20,
+        likes: clip.likes || 0,
+        angleId: clip.angleId || "",
+        from: "angle_radar_product_viral"
+      });
     } catch (err) {
       state.productViralStatus = `❌ Không tạo được phiên Clone 1-1: ${err.message}`;
       state.productViralTone = "err";
@@ -2489,6 +2505,19 @@
         srcLink.rel = "noopener noreferrer";
         actBtns.append(srcLink);
       }
+      const openStandaloneBtn = el("button", "ar-btn", "🎬 Clone 1-1 ở Studio riêng →");
+      openStandaloneBtn.type = "button";
+      openStandaloneBtn.addEventListener("click", () => {
+        openStandaloneCloneStudio({
+          adId: bpWrap.sourceAdId || activeItem?.ad_id || "",
+          sourceUrl: bpWrap.sourceAdUrl || activeItem?.ad_url || "",
+          title: bp.source_ad?.title || activeItem?.title || "",
+          platform: bpWrap.platform || activeItem?.platform || "",
+          angleId: activeItem?.primary_angle_id || "",
+          from: "angle_radar_blueprint"
+        });
+      });
+      actBtns.append(openStandaloneBtn);
       insHead.append(insTitle, actBtns);
       inspector.append(insHead);
 
@@ -2561,6 +2590,21 @@
       dispatchBtn.disabled = state.cloneActionBusy;
       dispatchBtn.addEventListener("click", () => dispatchCloneToAgentTeam(activeItem));
       actRow.append(dispatchBtn);
+      const cloneStudioBtn = el("button", "ar-btn", "🎬 Clone 1-1 ở Studio riêng →");
+      cloneStudioBtn.type = "button";
+      cloneStudioBtn.addEventListener("click", () => {
+        openStandaloneCloneStudio({
+          adId: activeItem.ad_id || "",
+          sourceUrl: activeItem.ad_url || "",
+          title: activeItem.title || "",
+          platform: activeItem.platform || "",
+          thumbUrl: activeItem.cover || "",
+          likes: activeItem.like || 0,
+          angleId: activeItem.primary_angle_id || "",
+          from: "angle_radar_inspector"
+        });
+      });
+      actRow.append(cloneStudioBtn);
       if (isSafeExternalUrl(activeItem.ad_url)) {
         const link = el("a", "ar-btn", `Mở nguồn ${pMeta.shortLabel} ↗`);
         link.href = activeItem.ad_url;
@@ -2626,22 +2670,10 @@
       el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.49.0 · Product Viral 4 Nền Tảng + Nhân Bản Biến Thể"),
       el("strong", "", `Deep Research Clip Sản Phẩm (4 nền tảng) · Dual-Brain MCP Neo High / Cloud Opus 5.5 · Nhân bản & Chọn nhiều biến thể sản xuất 1 lần`)
     );
-    const jumpBtn = el("button", "ar-btn is-primary", "🧬 Mở Canvas 8-Node & 7 Giọng VieNeu →");
+    const jumpBtn = el("button", "ar-btn is-primary", "🧬 Mở Studio Clone 1-1 & 7 Giọng VieNeu →");
     jumpBtn.type = "button";
     jumpBtn.addEventListener("click", () => {
-      const navBtn = document.querySelector('[data-studio-view-btn="export"], [data-sv-nav="export"], [data-view-tab="export"]');
-      if (navBtn) {
-        navBtn.click();
-        setTimeout(() => {
-          window.dispatchEvent(new CustomEvent("studio:focus-clip-step", {
-            detail: { step: "step3_produce", step3Lane: "clone", selector: "[data-vc-clone-studio]" }
-          }));
-        }, 120);
-      } else {
-        const u = new URL(window.location.href);
-        u.searchParams.set("view", "export");
-        window.location.href = u.toString();
-      }
+      openStandaloneCloneStudio({ from: "angle_radar_latest_bar" });
     });
     latestBar.append(latestCopy, jumpBtn);
     root.append(latestBar);
@@ -3110,7 +3142,22 @@
           render();
           root.querySelector("[data-ar-clone-studio]")?.scrollIntoView({ behavior: "smooth", block: "start" });
         });
-        footActions.append(cloneBtn);
+        const directCloneBtn = el("button", "ar-clone-mini-btn", "🎬 Clone 1-1");
+        directCloneBtn.type = "button";
+        directCloneBtn.addEventListener("click", () => {
+          openStandaloneCloneStudio({
+            adId: ad.id || "",
+            sourceUrl: ad.ad_url || "",
+            title: ad.title || "",
+            platform: pid || ad.platform || "",
+            thumbUrl: ad.cover || "",
+            durationS: ad.duration || 20,
+            likes: ad.like || 0,
+            angleId: ad.primary_angle_id || "",
+            from: "angle_radar_top_ads"
+          });
+        });
+        footActions.append(cloneBtn, directCloneBtn);
         if (isSafeExternalUrl(ad.ad_url)) {
           const link = el("a", "ar-ex-link", "Xem ↗");
           link.href = ad.ad_url;

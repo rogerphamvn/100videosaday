@@ -28,6 +28,7 @@ import {
   evaluateFreshViralGate,
   monidWhoami
 } from '../integrations/monid-social-radar.mjs';
+import { buildOpusReaVideoSystemBrief } from '../integrations/rea-video-clone.mjs';
 import { withProviderCredentials } from './provider-credentials.mjs';
 
 const JSON_HEADERS = {
@@ -448,8 +449,14 @@ async function runCloudOpusVariantDirector(env, { parentRun, productCtx, bluepri
     return { usedCloudOpus: false, reason: 'no_opus_provider_key', blueprints };
   }
 
+  const reaSystemBrief = buildOpusReaVideoSystemBrief({
+    name: productCtx?.name,
+    ergonomicGrip: productCtx?.usageErgonomics || undefined,
+    physicalAnatomy: productCtx?.category ? `Category: ${productCtx.category}` : undefined
+  });
+
   const prompt = [
-    'You are Cloud Creative Director (Claude Opus 5.5). Refine these multi-variant blueprints derived from a winning cloned ad so each variant has a crisp, genuinely distinct Vietnamese hook, CTA, and scene diff while preserving S0 product truth & usage ergonomics.',
+    'You are Cloud Creative Director (Claude Opus 5.5). Refine these multi-variant blueprints derived from a winning cloned ad so each variant has a crisp, genuinely distinct Vietnamese hook, CTA, and scene diff while preserving S0 product truth & usage ergonomics under the REA-Video 11-class & swaps+adapt protocol.',
     `Product: ${productCtx.name}`,
     productCtx.usageErgonomics ? `Locked Usage Ergonomics: ${productCtx.usageErgonomics}` : '',
     `Parent Winner Title: ${parentRun.source_title || parentRun.sourceTitle}`,
@@ -472,6 +479,7 @@ async function runCloudOpusVariantDirector(env, { parentRun, productCtx, bluepri
           model: 'claude-opus-5.5',
           max_tokens: 1800,
           temperature: 0.4,
+          system: reaSystemBrief,
           messages: [{ role: 'user', content: prompt }]
         })
       });
@@ -491,7 +499,10 @@ async function runCloudOpusVariantDirector(env, { parentRun, productCtx, bluepri
           model: 'anthropic/claude-opus-5.5',
           max_tokens: 1800,
           temperature: 0.4,
-          messages: [{ role: 'user', content: prompt }]
+          messages: [
+            { role: 'system', content: reaSystemBrief },
+            { role: 'user', content: prompt }
+          ]
         })
       });
       if (res.ok) {

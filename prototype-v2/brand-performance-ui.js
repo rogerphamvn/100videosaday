@@ -86,6 +86,7 @@
     step1JsonOpen: false,
     step1ActionBusy: false,
     step1ActionMsg: "",
+    attachedPlanAngles: {},
     chainVideoModelId: "muse-video-2-ext"
   };
 
@@ -1295,7 +1296,20 @@
     btnConceptJump.type = "button";
     btnConceptJump.addEventListener("click", () => dispatchDrill("concept"));
 
-    heroActions.append(btnImport, btnConceptJump, btnApprove);
+    const btnClonePill = make("button", "bp-btn-outline bp-nav-pill", "🧬 Clone Video 8-Node →");
+    btnClonePill.type = "button";
+    btnClonePill.addEventListener("click", () => {
+      const cloneNav = document.querySelector('[data-studio-view-btn="clone"]');
+      if (cloneNav) {
+        cloneNav.click();
+      } else {
+        window.dispatchEvent(new CustomEvent("studio:open-clone-studio", {
+          detail: { projectId: state.projectId, from: "brand_performance_topbar" }
+        }));
+      }
+    });
+
+    heroActions.append(btnImport, btnClonePill, btnConceptJump, btnApprove);
     hero.append(heroLeft, heroActions);
     wrap.append(hero);
 
@@ -1979,9 +1993,13 @@
         const goS3Btn = make("button", "bp-btn-primary bp-btn-sm", "↩ Quay lại Bước 03 để Chốt Demo 15–17s");
         goS3Btn.type = "button";
         goS3Btn.addEventListener("click", () => goToVerticalStep("step3_produce", { step3Lane: "media" }));
-        const goCloneVarBtn = make("button", "bp-btn-outline bp-btn-sm", "🧬 Hoặc mở Nhân Bản Biến Thể Clone 8-Node →");
+        const goCloneVarBtn = make("button", "bp-btn-outline bp-btn-sm", "🧬 Hoặc mở Studio Clone 1-1 riêng →");
         goCloneVarBtn.type = "button";
-        goCloneVarBtn.addEventListener("click", () => goToVerticalStep("step3_produce", { step3Lane: "clone", selector: "[data-vc-clone-studio]" }));
+        goCloneVarBtn.addEventListener("click", () => {
+          window.dispatchEvent(new CustomEvent("studio:open-clone-studio", {
+            detail: { projectId: state.projectId, clipId: activeClipId, from: "step4_lock_notice" }
+          }));
+        });
         const lockActs = make("div", "bp-stage-actions");
         lockActs.append(goS3Btn, goCloneVarBtn);
         lockNotice.append(lockActs);
@@ -2117,9 +2135,13 @@
         }
 
         const nextBar = make("div", "bp-next-radar-bar");
-        const cloneJump = make("button", "bp-btn-outline bp-btn-sm", "🧬 Mở Nhân Bản Biến Thể Clone (8-Node) →");
+        const cloneJump = make("button", "bp-btn-outline bp-btn-sm", "🧬 Mở Studio Clone 1-1 riêng →");
         cloneJump.type = "button";
-        cloneJump.addEventListener("click", () => goToVerticalStep("step3_produce", { step3Lane: "clone", selector: "[data-vc-clone-studio]" }));
+        cloneJump.addEventListener("click", () => {
+          window.dispatchEvent(new CustomEvent("studio:open-clone-studio", {
+            detail: { projectId: state.projectId, clipId: activeClipId, from: "step4_variant_bar" }
+          }));
+        });
         nextBar.append(
           make("span", "bp-chip is-lime", "🧬 NHÂN BẢN ĐA BIẾN THỂ"),
           make("span", "", "Muốn nhân nhiều phiên bản từ 1 bản Clone thắng để test A/B (chọn 1/2/N biến thể chạy 1 lần)?"),
@@ -2488,24 +2510,31 @@
       return capHost;
     };
 
-    // 1.35. 8-Node Visual Winning Video Clone Studio Builder (Persistent mount so input & canvas state survive rerenders)
+    // 1.35. Standalone Clone Video 1-1 Handoff Card (keeps Social Plan HTML clean & uncluttered)
     const buildCloneCanvasPanel = () => {
-      if (!window.CHLVideoCloneCanvas || !state.projectId) {
-        return make("p", "bp-empty", "Canvas Clone 8-Node chưa sẵn sàng cho dự án này.");
-      }
-      const activeSkuLabel = (mp.skus || []).find((s) => s.skuCode === activeClipObj?.skuCode)?.skuName || (mp.skus || [])[0]?.skuName || "";
-      if (!state.cloneHostEl || state.cloneHostProjectId !== state.projectId) {
-        state.cloneHostEl = make("div", "vc-mount-host");
-        state.cloneHostProjectId = state.projectId;
-        state.cloneCtrl = window.CHLVideoCloneCanvas.mount(state.cloneHostEl, {
-          projectId: state.projectId,
-          projectName: mp.brandName ? `${mp.brandName}${activeSkuLabel ? ` — ${activeSkuLabel}` : ""}` : "Active Project",
-          productThumbUrl: allSources[0]?.dataUrl || allImages[0]?.url || "",
-          sourceCount: allSources.length || 0,
-          voicePreset: state.prodFlow?.selectedVoicePreset || "Thục Đoan"
-        });
-      }
-      return state.cloneHostEl;
+      const card = make("section", "bp-section bp-clone-handoff-card");
+      card.dataset.bpCloneHandoff = "1";
+      const copy = make("div", "bp-clone-handoff-copy");
+      copy.append(
+        make("span", "bp-chip is-lime", "🧬 REA-VIDEO (OPUS 5.5) · WORKSPACE RIÊNG"),
+        make("strong", "bp-clone-handoff-title", "Studio Clone Video 1-1 đã tách riêng ở menu trái"),
+        make("p", "bp-sub", "Toàn bộ Canvas 8-Node chuẩn REA-Video, bóc khung FFmpeg thật, tách 3 lớp độc lập & so sánh 1-1 được đặt ở trang riêng để Social Plan HTML luôn gọn nhẹ.")
+      );
+      const openBtn = make("button", "bp-btn-primary bp-btn-sm", "Mở Studio Clone 1-1 riêng →");
+      openBtn.type = "button";
+      openBtn.dataset.bpOpenStandaloneClone = "1";
+      openBtn.addEventListener("click", () => {
+        const cloneNav = document.querySelector('[data-studio-view-btn="clone"]');
+        if (cloneNav) {
+          cloneNav.click();
+        } else {
+          window.dispatchEvent(new CustomEvent("studio:open-clone-studio", {
+            detail: { projectId: state.projectId, clipId: activeClipId, from: "brand_performance_handoff" }
+          }));
+        }
+      });
+      card.append(copy, openBtn);
+      return card;
     };
 
     // 1.5. Unified Generated Media Asset Library Builder (mounted in Bước 03)
@@ -3596,7 +3625,7 @@
       clipBar.append(barTop, finalBanner, miniRail);
       wrap.append(clipBar);
 
-      // Step 1 Body Builder: Visual Radar Auto-Recommend Angles + 2 Branches (A: Full AHMC + Radar + Mega/Negative JSON vs B: 1-Click Clone Winning Clips) + Quick Clip Grid
+      // Step 1 Body Builder: Bước 1A (AHMC Hook–Meat–CTA + Mega/Negative JSON) FIRST → Bước 1B (Auto-Check Kho Angle & Clip Viral Match) → Quick Clip Grid
       const buildStep1BriefBody = () => {
         const box = make("div", "bp-step1-body");
 
@@ -3607,13 +3636,23 @@
         const recAds = Array.isArray(state.radarRecommendations?.recommendedAds) ? state.radarRecommendations.recommendedAds : [];
         const prodClips = Array.isArray(state.productViralClips) ? state.productViralClips : [];
         const linkedRadarAngleId = activeVariant?.radar_inspiration?.angle_id || "";
-        const effectiveSelectedAngleId = state.selectedRadarAngleId || linkedRadarAngleId || (topAngles[0]?.angle_id || "");
+        const effectiveSelectedAngleId = state.selectedRadarAngleId || linkedRadarAngleId || "";
+
+        const openInStandaloneClone = (intent = {}) => {
+          window.dispatchEvent(new CustomEvent("studio:open-clone-studio", {
+            detail: {
+              projectId: state.projectId,
+              clipId: activeClipId,
+              ...intent
+            }
+          }));
+        };
 
         const launchCloneFromStep1Ad = async (item) => {
           const srcUrl = String(item?.ad_url || item?.sourceUrl || "").trim();
           if (!state.projectId || !srcUrl || state.step1ActionBusy) return;
           state.step1ActionBusy = true;
-          state.step1ActionMsg = `🧬 Đang tạo phiên Clone 1-1 cho "${String(item.title || "").slice(0, 56)}" & chuyển sang Bước 03 Canvas 8-Node…`;
+          state.step1ActionMsg = `🧬 Đang tạo phiên Clone 1-1 cho "${String(item.title || "").slice(0, 56)}" & mở Studio Clone 1-1…`;
           render();
           try {
             const res = await fetch("/api/video-clone", {
@@ -3636,8 +3675,19 @@
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
-            state.step1ActionMsg = `✅ Đã tạo phiên Clone 1-1 (${data.run?.id || "ready"}) — đang mở Canvas 8-Node ở Bước 03!`;
-            goToVerticalStep("step3_produce", { step3Lane: "clone", selector: "[data-vc-clone-studio]" });
+            state.step1ActionMsg = `✅ Đã tạo phiên Clone 1-1 (${data.run?.id || "ready"}) — đang mở Studio Clone 1-1 riêng!`;
+            openInStandaloneClone({
+              runId: data.run?.id || "",
+              adId: item.ad_id || item.id || "",
+              sourceUrl: srcUrl,
+              title: item.title || "",
+              platform: item.platform || "tiktok_vn",
+              thumbUrl: item.cover || item.thumbUrl || "",
+              durationS: Number(item.durationS || item.duration || 20),
+              likes: Number(item.like || item.likes || 0),
+              angleId: item.angleId || "",
+              from: "step1b_clone_clip"
+            });
           } catch (err) {
             state.step1ActionMsg = `❌ Không tạo được phiên Clone 1-1: ${err.message}`;
             render();
@@ -3649,7 +3699,7 @@
         const triggerAhmcRadarConceptUpgrade = async (angleObj) => {
           if (!state.projectId || state.step1ActionBusy) return;
           state.step1ActionBusy = true;
-          const angleTag = angleObj ? `${angleObj.angle_id} (${angleObj.name})` : (linkedRadarAngleId || "Top Radar Angle");
+          const angleTag = angleObj ? `${angleObj.angle_id} (${angleObj.name})` : (linkedRadarAngleId || "AHMC Standalone");
           const briefText = [
             `[AHMC + RADAR DEEP CONCEPT AUTHORING · ${activeClipId}]`,
             `Dự án: ${state.projectId} · Brand: ${mp.brandName} · SKU: ${activeClipObj?.skuCode || "active"}`,
@@ -3659,7 +3709,7 @@
             `4) Xuất cực kỳ chi tiết: nội dung kịch bản + mega_prompt_json (khóa product_truth, reference_slots, Taste v4 Sony BURANO 8.6K ARRI PL / VENICE 2 X-OCN, Negative Fill da khô matte, góc máy off-axis không AI, Muse 2 max 30s/clip) + negative_prompt_json chi tiết → đẩy lên MCP chl_push_concept_pack.`
           ].join("\n");
           try { if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(briefText); } catch {}
-          state.step1ActionMsg = `🧠 Đang gửi lệnh lên Concept chuẩn AHMC + Radar (${angleTag}) + Mega/Negative JSON cho Agent Team…`;
+          state.step1ActionMsg = `🧠 Đang gửi lệnh lên Concept chuẩn AHMC (${angleTag}) + Mega/Negative JSON cho Agent Team…`;
           render();
           try {
             const res = await fetch("/api/integrations/agent-bridge/jobs", {
@@ -3682,19 +3732,19 @@
             });
             if (res.ok) {
               const out = await res.json().catch(() => ({}));
-              state.step1ActionMsg = `✅ Đã tạo lệnh Agent Team (${out.job?.id || "queued"}) + chép Brief AHMC + Radar (${angleTag}) vào clipboard!`;
+              state.step1ActionMsg = `✅ Đã tạo lệnh Agent Team (${out.job?.id || "queued"}) + chép Brief AHMC (${angleTag}) vào clipboard!`;
             } else {
-              state.step1ActionMsg = `📋 Đã chép Brief AHMC + Radar (${angleTag}) vào clipboard — dán thẳng vào Antigravity MCP để nâng cấp Concept & Mega/Negative JSON.`;
+              state.step1ActionMsg = `📋 Đã chép Brief AHMC (${angleTag}) vào clipboard — dán thẳng vào Antigravity MCP để nâng cấp Concept & Mega/Negative JSON.`;
             }
           } catch {
-            state.step1ActionMsg = `📋 Đã chép Brief AHMC + Radar (${angleTag}) vào clipboard — dán thẳng vào Antigravity MCP để nâng cấp Concept & Mega/Negative JSON.`;
+            state.step1ActionMsg = `📋 Đã chép Brief AHMC (${angleTag}) vào clipboard — dán thẳng vào Antigravity MCP để nâng cấp Concept & Mega/Negative JSON.`;
           } finally {
             state.step1ActionBusy = false;
             render();
           }
         };
 
-        // 1A. Clip Header & Real S0 Photos Strip
+        // 1.0 Clip Header & Real S0 Photos Strip
         const briefCard = make("div", "bp-step1-brief-card");
         const briefCopy = make("div", "bp-step1-brief-copy");
         const bTags = make("div", "bp-post-tags");
@@ -3713,7 +3763,7 @@
           make("h4", "bp-step1-title", activeVariant?.title || activeClipObj?.title || `Clip ${activeClipId}`),
           activeVariant?.hook_text || activeClipObj?.hookText
             ? make("p", "bp-post-hook", `“${activeVariant?.hook_text || activeClipObj.hookText}”`)
-            : make("p", "bp-sub", `${activeClipObj?.awareness || "Performance Creative"} · Chọn lộ trình bên dưới (Concept mới chuẩn AHMC + Radar hoặc Clone 1-1 từ Angle thắng).`)
+            : make("p", "bp-sub", `${activeClipObj?.awareness || "Performance Creative"} · Bước 1A chốt Concept AHMC trước, sau đó Bước 1B tự động đối chiếu Kho Angle & Clip Viral.`)
         );
 
         if (allSources.length) {
@@ -3735,37 +3785,393 @@
         briefCard.append(briefCopy);
         box.append(briefCard);
 
-        // 1B. VISUAL AUTO-RECOMMENDED WINNING ANGLES FROM KHO ANGLE RADAR (Right inside Step 01!)
-        const radarBox = make("div", "bp-step1-radar-box");
-        radarBox.dataset.bpStep1RadarAngles = "1";
-        const rHead = make("div", "bp-step1-radar-head");
-        const rHeadCopy = make("div");
-        const rChips = make("div", "bp-badge-row");
-        const rChipItems = [
-          make("span", "bp-chip is-lime", `🎯 AUTO-RECOMMEND TỪ KHO ANGLE RADAR (${topAngles.length} ANGLE THẮNG)`),
-          linkedRadarAngleId ? make("span", "bp-chip is-mint", `✅ Clip ${activeClipId} đang dùng Angle ${linkedRadarAngleId}`) : null,
-          prodClips.length > 0 ? make("span", "bp-chip", `📡 ${prodClips.length} clip viral đích danh SP`) : null
+        if (state.step1ActionMsg) {
+          box.append(make("div", "bp-status-banner", state.step1ActionMsg));
+        }
+
+        // Normalize warehouse clone pool & compute deterministic AHMC <-> Kho Angle / Monid Viral match
+        const mergedClonePool = [
+          ...prodClips.map((c) => ({
+            kind: "product_viral",
+            id: c.id,
+            platform: c.platform || "tiktok_vn",
+            angleId: c.angleId || "",
+            title: c.title || "Product Viral Clip",
+            fitScore: Number(c.fitScore || 75),
+            likes: Number(c.likes || 0),
+            views: Number(c.views || 0),
+            ageDays: c.ageDays ?? null,
+            engagementRate: Number(c.engagementRate || 0),
+            cover: c.thumbUrl || "",
+            sourceUrl: c.sourceUrl || "",
+            durationS: Number(c.durationS || 20),
+            tierLabel: c.viralTier === "mega_viral" ? "🔥 MEGA VIRAL" : (c.viralPass ? "⚡ HIGH VIRAL" : "📡 MONID VERIFIED"),
+            why: c.fitReason || ""
+          })),
+          ...recAds.map((a) => ({
+            kind: "radar_top_ad",
+            id: a.ad_id || a.id,
+            platform: a.platform || "tiktok_vn",
+            angleId: a.primary_angle_id || "",
+            title: a.title || "Winning Ad",
+            fitScore: Number(a.fit_score || 75),
+            likes: Number(a.like || 0),
+            views: Number(a.views || 0),
+            ageDays: null,
+            engagementRate: 0,
+            cover: a.cover || "",
+            sourceUrl: a.ad_url || "",
+            durationS: Number(a.duration || 20),
+            tierLabel: a.engagement_label || "🔥 VIRAL",
+            why: Array.isArray(a.why_it_fits) ? a.why_it_fits.slice(0, 2).join(" · ") : ""
+          }))
+        ];
+
+        const normMatchTokens = (txt) => {
+          const stop = new Set(["cho", "cua", "voi", "nay", "khi", "lam", "nhu", "trong", "duoc", "mot", "cac", "nhung", "the", "and", "for", "with"]);
+          return [...new Set(
+            String(txt || "")
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .replace(/đ/g, "d")
+              .replace(/Đ/g, "D")
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, " ")
+              .trim()
+              .split(/\s+/)
+              .filter((w) => w.length >= 3 && !stop.has(w))
+          )];
+        };
+
+        const computeWarehouseMatch = () => {
+          const conceptBlob = [
+            activeVariant?.title,
+            activeVariant?.hook_text,
+            activeVariant?.visual_family,
+            activeVariant?.radar_inspiration?.angle_name,
+            activeClipObj?.title,
+            activeClipObj?.hookText,
+            activeClipObj?.awareness
+          ].filter(Boolean).join(" ");
+          const conceptTokens = new Set(normMatchTokens(conceptBlob));
+
+          let matchedAngle = effectiveSelectedAngleId
+            ? topAngles.find((a) => a.angle_id === effectiveSelectedAngleId) || null
+            : null;
+          let matchReason = matchedAngle
+            ? (state.selectedRadarAngleId
+              ? `Đang đối chiếu theo Angle ${matchedAngle.angle_id} được chọn thủ công`
+              : `Khớp trực tiếp Angle ${matchedAngle.angle_id} từ brief AHMC`)
+            : "";
+
+          if (!matchedAngle && topAngles.length && conceptTokens.size) {
+            let bestAng = null;
+            let bestScore = 0;
+            topAngles.forEach((ang) => {
+              const angBlob = [ang.angle_id, ang.name, ...(ang.why_apply || []), ...(ang.matched_keywords || [])].join(" ");
+              const angTokens = normMatchTokens(angBlob);
+              let score = 0;
+              if (ang.angle_id && conceptTokens.has(ang.angle_id.toLowerCase())) score += 3;
+              angTokens.forEach((t) => {
+                if (conceptTokens.has(t)) score += 1;
+              });
+              if (score > bestScore) {
+                bestScore = score;
+                bestAng = ang;
+              }
+            });
+            if (bestAng && bestScore >= 2) {
+              matchedAngle = bestAng;
+              matchReason = `Khớp ${bestScore} từ khóa giữa Concept AHMC và Angle ${bestAng.angle_id}`;
+            }
+          }
+
+          let matchedClips = matchedAngle
+            ? mergedClonePool.filter((c) => c.angleId && c.angleId === matchedAngle.angle_id)
+            : [];
+
+          if (!matchedAngle && mergedClonePool.length && conceptTokens.size) {
+            const clipMatches = mergedClonePool.filter((c) => {
+              const cToks = normMatchTokens(`${c.title} ${c.why}`);
+              let hits = 0;
+              cToks.forEach((t) => { if (conceptTokens.has(t)) hits += 1; });
+              return hits >= 2;
+            });
+            if (clipMatches.length) {
+              matchedClips = clipMatches;
+              const topClip = clipMatches[0];
+              matchedAngle = topAngles.find((a) => a.angle_id === topClip.angleId) || {
+                angle_id: topClip.angleId || "MONID",
+                name: topClip.title,
+                product_fit_score: topClip.fitScore,
+                radar_win_index: topClip.fitScore,
+                matched_ads_count: clipMatches.length
+              };
+              matchReason = `Khớp trực tiếp với ${clipMatches.length} clip viral Monid trong kho`;
+            }
+          }
+
+          if (matchedAngle && !matchedClips.length) {
+            matchedClips = prodClips.length
+              ? mergedClonePool.filter((c) => c.kind === "product_viral").slice(0, 4)
+              : [];
+          }
+
+          const hasWarehouseMatch = Boolean(
+            matchedAngle && (matchedClips.length > 0 || Number(matchedAngle.matched_ads_count || 0) > 0 || Boolean(state.selectedRadarAngleId) || Boolean(linkedRadarAngleId))
+          );
+          return { hasWarehouseMatch, matchedAngle, matchedClips, matchReason };
+        };
+
+        const warehouseMatch = computeWarehouseMatch();
+        const selectedAngleObj = warehouseMatch.matchedAngle || topAngles.find((a) => a.angle_id === effectiveSelectedAngleId) || null;
+
+        // =========================================================================
+        // BƯỚC 1A (LUỒNG CHÍNH): AHMC (Hook – Meat – CTA) + Mega/Negative JSON
+        // =========================================================================
+        const ahmcPanel = make("div", "bp-step1-ahmc-panel");
+        ahmcPanel.dataset.bpStep1AhmcSpec = "1";
+
+        const ahmcHead = make("div", "bp-step1-stage-head");
+        ahmcHead.append(
+          make("span", "bp-chip is-lime", "BƯỚC 1A · LUỒNG CHÍNH AHMC (HOOK – MEAT – CTA)"),
+          make("strong", "bp-step1-stage-title", "Concept & Kịch bản AHMC từ Deep Research Sản Phẩm + S0")
+        );
+        ahmcPanel.append(ahmcHead);
+
+        const rIns = activeVariant?.radar_inspiration || null;
+        const hasMegaJson = Boolean(activeVariant?.mega_prompt_json && Object.keys(activeVariant.mega_prompt_json).length);
+        const hasNegJson = Boolean(activeVariant?.negative_prompt_json && Object.keys(activeVariant.negative_prompt_json).length);
+
+        const pipeBar = make("div", "bp-step1-ahmc-pipe");
+        [
+          ["1️⃣ Deep Research SP + S0", `${allSources.length} ảnh S0 · ${productTruth?.must_keep?.length || 0} khóa hình học/cầm nắm`, allSources.length > 0],
+          ["2️⃣ Skill Hook–Meat–CTA", `${state.conceptPackGate?.pass ? "AHMC Gate PASS" : "Chuẩn bị Gate"} · ${activeVariant?.visual_family || activeClipObj?.awareness || "Concept"}`, Boolean(activeVariant)],
+          ["3️⃣ Đối chiếu Kho Angle", warehouseMatch.hasWarehouseMatch ? `Khớp ${warehouseMatch.matchedAngle?.angle_id || "Kho"}` : "Angle mới độc lập", warehouseMatch.hasWarehouseMatch],
+          ["4️⃣ Mega & Negative Prompt JSON", hasMegaJson && hasNegJson ? "Đủ Mega JSON + Negative JSON + Taste v4 Sony Cinema" : "Cần sinh bộ JSON chi tiết", hasMegaJson && hasNegJson]
+        ].forEach(([lbl, val, ok]) => {
+          const cell = make("div", `bp-step1-pipe-cell${ok ? " is-ok" : ""}`);
+          cell.append(make("span", "", lbl), make("strong", "", val));
+          pipeBar.append(cell);
+        });
+        ahmcPanel.append(pipeBar);
+
+        const hmcGrid = make("div", "bp-step1-hmc-grid");
+        [
+          [
+            `🎣 HOOK (0–3s)${activeVariant?.visual_hook ? ` · ${activeVariant.visual_hook}` : ""}`,
+            activeVariant?.hook_text || activeClipObj?.hookText || "Chưa có Hook chi tiết — bấm nút Sinh/Nâng cấp AHMC bên dưới.",
+            activeVariant?.psychology ? `Tâm lý: ${activeVariant.psychology} · Giọng điệu: ${activeVariant.verbal_style || "—"}` : ""
+          ],
+          [
+            `🥩 MEAT (Cơ chế & Bằng chứng S0)`,
+            activeVariant?.meat_script || "Chưa có Meat script chi tiết — dùng dữ liệu Deep Research S0 để chứng minh trực diện.",
+            activeVariant?.voiceover_vi ? `VO mẫu: “${String(activeVariant.voiceover_vi).slice(0, 140)}${String(activeVariant.voiceover_vi).length > 140 ? "…" : ""}”` : ""
+          ],
+          [
+            `🛒 CTA (Chốt Đơn · Taste v3/v4 Giỏ Hàng)`,
+            activeVariant?.cta_5_custom || "Check giỏ hàng góc trái bên dưới (Taste v3/v4: không gắn giá cứng trên end-card cuối).",
+            "Taste v4 tự động áp Sony BURANO 8.6K ARRI PL / VENICE 2 X-OCN · Negative Fill da khô matte · Muse 2 tối đa 30s/clip."
+          ],
+          [
+            `📡 GHI CHÚ THAM CHIẾU RADAR`,
+            rIns?.learned_pattern || (selectedAngleObj ? `Angle ${selectedAngleObj.angle_id} (${selectedAngleObj.name}): ${(selectedAngleObj.why_apply || []).join(" · ")}` : "Angle mới độc lập theo Deep Research S0."),
+            rIns ? `Nguồn: [${rIns.platform}] ${rIns.source_brand || ""} · “${String(rIns.source_title || "").slice(0, 72)}” (Win ${rIns.win_index})` : ""
+          ]
+        ].forEach(([headTxt, mainTxt, subTxt]) => {
+          const c = make("div", "bp-step1-hmc-card");
+          c.append(make("span", "bp-step1-hmc-lbl", headTxt), make("p", "bp-step1-hmc-main", mainTxt));
+          if (subTxt) c.append(make("small", "bp-step1-hmc-sub", subTxt));
+          hmcGrid.append(c);
+        });
+        ahmcPanel.append(hmcGrid);
+
+        const jsonBar = make("div", "bp-stage-actions");
+        const toggleJsonBtn = make(
+          "button",
+          `bp-btn-outline bp-btn-sm${state.step1JsonOpen ? " is-active" : ""}`,
+          state.step1JsonOpen
+            ? "▲ Ẩn MegaPrompt JSON & NegativePrompt JSON"
+            : `🧬 Xem MegaPrompt JSON & NegativePrompt JSON Chi Tiết (${activeClipId})`
+        );
+        toggleJsonBtn.type = "button";
+        toggleJsonBtn.dataset.bpToggleStep1Json = "1";
+        toggleJsonBtn.addEventListener("click", () => {
+          state.step1JsonOpen = !state.step1JsonOpen;
+          render();
+        });
+
+        const copyJsonBtn = make("button", "bp-btn-outline bp-btn-sm", "📋 Chép Mega + Negative JSON");
+        copyJsonBtn.type = "button";
+        copyJsonBtn.addEventListener("click", async () => {
+          const payload = {
+            concept_id: activeClipId,
+            skill: state.conceptPack?.skill || "ad-hook-meat-cta-engine@1.1-hub",
+            taste_v4_cinema_camera: "Sony BURANO 8.6K (ARRI PL, 16-stop DR) / Sony VENICE 2 (8K X-OCN, Kodak 2383) / Negative Fill Dry Matte Skin",
+            radar_inspiration: rIns || selectedAngleObj || null,
+            product_truth: productTruth || null,
+            mega_prompt_json: activeVariant?.mega_prompt_json || { image_prompt: activeVariant?.image_prompt || "", video_prompt: activeVariant?.video_prompt || "" },
+            negative_prompt_json: activeVariant?.negative_prompt_json || { constraints: activeVariant?.negative_constraints || [] }
+          };
+          try {
+            await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+            copyJsonBtn.textContent = "✅ Đã chép JSON";
+            setTimeout(() => { copyJsonBtn.textContent = "📋 Chép Mega + Negative JSON"; }, 1800);
+          } catch {}
+        });
+
+        const upgradeAhmcBtn = make("button", "bp-btn-outline bp-btn-sm", state.step1ActionBusy ? "⏳ Đang gửi lệnh…" : "🧠 Nâng Cấp Concept + Mega/Negative JSON (AHMC)");
+        upgradeAhmcBtn.type = "button";
+        upgradeAhmcBtn.disabled = state.step1ActionBusy;
+        upgradeAhmcBtn.addEventListener("click", () => triggerAhmcRadarConceptUpgrade(selectedAngleObj));
+
+        const goS2A = make("button", "bp-btn-primary bp-btn-sm", "⬇ Chốt Brief → Sang Bước 02: Style & Giọng →");
+        goS2A.type = "button";
+        goS2A.addEventListener("click", () => goToVerticalStep("step2_direction", { step2LibTab: "stage1" }));
+
+        jsonBar.append(toggleJsonBtn, copyJsonBtn, upgradeAhmcBtn, goS2A);
+        ahmcPanel.append(jsonBar);
+
+        if (state.step1JsonOpen) {
+          const jsonViewer = make("div", "bp-step1-json-grid");
+          jsonViewer.dataset.bpStep1JsonViewer = "1";
+
+          const megaCol = make("div", "bp-step1-json-box");
+          megaCol.append(
+            make("strong", "", `📦 MEGA PROMPT JSON (${activeClipId} · Khóa S0 + Sony Cinema Taste v4)`),
+            make("pre", "bp-step1-json-pre", JSON.stringify(
+              activeVariant?.mega_prompt_json || {
+                note: "Concept này chưa có mega_prompt_json chi tiết trong concept_pack — bấm 'Nâng Cấp Concept + Mega/Negative JSON' để Agent Team sinh đầy đủ theo AHMC.",
+                product_truth: productTruth || {},
+                image_prompt: activeVariant?.image_prompt || "",
+                video_prompt: activeVariant?.video_prompt || ""
+              },
+              null,
+              2
+            ))
+          );
+
+          const negCol = make("div", "bp-step1-json-box");
+          negCol.append(
+            make("strong", "", `🛡️ NEGATIVE PROMPT JSON (${activeClipId} · Chống da nhựa, góc AI & lỗi S0)`),
+            make("pre", "bp-step1-json-pre", JSON.stringify(
+              activeVariant?.negative_prompt_json || {
+                constraints: activeVariant?.negative_constraints || [],
+                taste_v4_auto_inject: [
+                  "NO glossy/oily forehead, cheekbones, neck, collarbones, or shoulders",
+                  "NO centered symmetrical smiling AI portrait or golden-beige fake leaf-shadow wall",
+                  "NO double-sided bristles, mid-shaft grip, or hallucinated packaging"
+                ]
+              },
+              null,
+              2
+            ))
+          );
+
+          jsonViewer.append(megaCol, negCol);
+          ahmcPanel.append(jsonViewer);
+        }
+        box.append(ahmcPanel);
+
+        // =========================================================================
+        // BƯỚC 1B: TỰ ĐỘNG ĐỐI CHIẾU KHO ANGLE & CLIP VIRAL MONID
+        // =========================================================================
+        const matchBox = make("section", "bp-step1-match-box");
+        matchBox.dataset.bpStep1AngleMatchBox = "1";
+
+        const mHead = make("div", "bp-step1-radar-head");
+        const mHeadCopy = make("div");
+        const attachedEntry = state.attachedPlanAngles[activeClipId] || null;
+        const mChipItems = [
+          make("span", "bp-chip is-lime", "BƯỚC 1B · TỰ ĐỘNG ĐỐI CHIẾU KHO ANGLE & CLIP VIRAL MONID"),
+          warehouseMatch.hasWarehouseMatch
+            ? make("span", "bp-chip is-mint", `🎯 Đã có Angle khớp trong kho (${warehouseMatch.matchedAngle?.angle_id || "MATCH"})`)
+            : make("span", "bp-chip", "✨ Angle mới độc lập"),
+          attachedEntry ? make("span", "bp-chip is-mint", `✅ Đã đưa ${attachedEntry.angleId} vào Plan`) : null
         ].filter(Boolean);
-        rChips.append(...rChipItems);
-        rHeadCopy.append(
-          rChips,
-          make("strong", "bp-step1-radar-title", "Các Angle Thắng Đã Chọn Sẵn Từ Kho Angle Radar (Dùng trực tiếp để Clone 1-1 HOẶC tham chiếu lên Concept Mới)"),
-          make("p", "bp-sub", "Bấm vào bất kỳ thẻ Angle nào bên dưới để xem clip thắng tương ứng dùng cho Clone 1-1, hoặc nạp góc đó làm nguyên liệu tham chiếu cho Concept AHMC.")
+        mHeadCopy.append(
+          (() => { const r = make("div", "bp-badge-row"); r.append(...mChipItems); return r; })(),
+          make("strong", "bp-step1-radar-title", "Đối chiếu Concept AHMC với Kho Angle Radar & Clip Viral Đích Danh (Monid.ai)"),
+          make("p", "bp-sub", "Hệ thống tự kiểm tra xem Concept AHMC trên có trùng khớp Angle thắng hoặc Clip viral thật trong kho hay chưa để gợi ý Clone 1-1 đúng lúc.")
         );
         const openFullRadarBtn = make("button", "bp-btn-outline bp-btn-sm", "🎯 Mở Kho Radar Angle & Monid.ai →");
         openFullRadarBtn.type = "button";
         openFullRadarBtn.addEventListener("click", () => {
-          const rBtn = document.querySelector('[data-studio-view-btn="angles"], [data-studio-view-btn="radar"]');
-          if (rBtn) rBtn.click();
+          document.querySelector('[data-studio-view-btn="angles"], [data-studio-view-btn="radar"]')?.click();
         });
-        rHead.append(rHeadCopy, openFullRadarBtn);
-        radarBox.append(rHead);
+        mHead.append(mHeadCopy, openFullRadarBtn);
+        matchBox.append(mHead);
 
+        // Case 1 vs Case 2 Verdict Card
+        const verdictCard = make("div", `bp-step1-match-card ${warehouseMatch.hasWarehouseMatch ? "is-matched" : "is-new-angle"}`);
+        if (warehouseMatch.hasWarehouseMatch && warehouseMatch.matchedAngle) {
+          const mAng = warehouseMatch.matchedAngle;
+          const topClip = warehouseMatch.matchedClips[0] || null;
+          const vCopy = make("div", "bp-step1-match-copy");
+          const statParts = [];
+          if (topClip?.views > 0) statParts.push(`👁️ ${topClip.views.toLocaleString("vi-VN")} view`);
+          if (topClip?.likes > 0) statParts.push(`❤️ ${topClip.likes.toLocaleString("vi-VN")} like`);
+          if (topClip?.engagementRate > 0) statParts.push(`⚡ ER ${topClip.engagementRate}%`);
+          if (mAng.product_fit_score != null) statParts.push(`Fit ${mAng.product_fit_score}/100`);
+
+          vCopy.append(
+            make("strong", "bp-step1-match-verdict", "🎯 Đã có Angle khớp trong kho · Có thể đưa vào Plan & Clone 1-1"),
+            make("p", "bp-sub", `${mAng.angle_id} · ${mAng.name || ""} — ${warehouseMatch.matchReason || "Khớp dữ liệu kho Angle Radar & Monid.ai"}.`),
+            statParts.length
+              ? make("small", "bp-step1-clone-stats", `${topClip ? `[${topClip.platform}] ${topClip.title} · ` : ""}${statParts.join(" · ")}`)
+              : make("small", "bp-step1-clone-stats", `${mAng.matched_ads_count || warehouseMatch.matchedClips.length} clip tham chiếu trong kho`)
+          );
+          const vActs = make("div", "bp-stage-actions");
+          const attachOpenBtn = make("button", "bp-btn-primary bp-btn-sm", "Đưa vào Plan & Mở Studio Clone 1-1 →");
+          attachOpenBtn.type = "button";
+          attachOpenBtn.dataset.bpAttachOpenClone = "1";
+          attachOpenBtn.addEventListener("click", () => {
+            state.attachedPlanAngles[activeClipId] = {
+              angleId: mAng.angle_id,
+              angleName: mAng.name || "",
+              clipId: topClip?.id || "",
+              attachedAt: Date.now()
+            };
+            state.step1ActionMsg = `✅ Đã đưa Angle ${mAng.angle_id} vào Plan cho ${activeClipId} & mở Studio Clone Video 1-1!`;
+            openInStandaloneClone({
+              angleId: mAng.angle_id,
+              angleName: mAng.name || "",
+              adId: topClip?.id || "",
+              sourceUrl: topClip?.sourceUrl || "",
+              title: topClip?.title || mAng.name || activeClipId,
+              platform: topClip?.platform || "tiktok_vn",
+              thumbUrl: topClip?.cover || "",
+              durationS: topClip?.durationS || 20,
+              likes: topClip?.likes || 0,
+              fitScore: topClip?.fitScore || mAng.product_fit_score || 85,
+              from: "step1b_attach_and_clone"
+            });
+          });
+          vActs.append(attachOpenBtn);
+          verdictCard.append(vCopy, vActs);
+        } else {
+          const vCopy = make("div", "bp-step1-match-copy");
+          vCopy.append(
+            make("strong", "bp-step1-match-verdict", "✨ Angle mới độc lập — tiếp tục quy trình AHMC chuẩn"),
+            make("p", "bp-sub", "Concept AHMC hiện tại chưa trùng với mẫu viral nào trong kho — giữ nguyên kịch bản gốc từ Bước 1A và đi tiếp sang chọn Direction & Style ở Bước 02.")
+          );
+          const vActs = make("div", "bp-stage-actions");
+          const nextS2Btn = make("button", "bp-btn-primary bp-btn-sm", "Đi tiếp Bước 02 (Chọn Direction & Style) ↓");
+          nextS2Btn.type = "button";
+          nextS2Btn.addEventListener("click", () => goToVerticalStep("step2_direction", { step2LibTab: "stage1" }));
+          vActs.append(nextS2Btn);
+          verdictCard.append(vCopy, vActs);
+        }
+        matchBox.append(verdictCard);
+
+        // Compact Warehouse Radar Angle Strip (for manual inspection/switching)
+        const radarBox = make("div", "bp-step1-radar-box");
+        radarBox.dataset.bpStep1RadarAngles = "1";
         if (topAngles.length) {
           const angleStrip = make("div", "bp-step1-angle-strip");
           topAngles.forEach((ang) => {
             const isLinkedToClip = linkedRadarAngleId && ang.angle_id === linkedRadarAngleId;
-            const isSelected = effectiveSelectedAngleId === ang.angle_id;
+            const isSelected = (state.selectedRadarAngleId || (warehouseMatch.hasWarehouseMatch ? warehouseMatch.matchedAngle?.angle_id : "")) === ang.angle_id;
             const aCard = make("button", `bp-step1-angle-card${isSelected ? " is-selected" : ""}${isLinkedToClip ? " is-linked" : ""}`);
             aCard.type = "button";
             aCard.dataset.bpRadarAngleCard = ang.angle_id;
@@ -3784,307 +4190,76 @@
               make("small", "bp-step1-angle-reason", `${reasonTxt} · ${ang.matched_ads_count || 0} ad (${platStr})`)
             );
             aCard.addEventListener("click", () => {
-              state.selectedRadarAngleId = ang.angle_id;
+              state.selectedRadarAngleId = state.selectedRadarAngleId === ang.angle_id ? "" : ang.angle_id;
               render();
             });
             angleStrip.append(aCard);
           });
           radarBox.append(angleStrip);
         } else {
-          radarBox.append(make("p", "bp-sub", "Chưa tải được danh sách Angle tự đề xuất — hãy mở Radar Angle để quét dữ liệu hoặc kiểm tra kết nối."));
+          radarBox.append(make("p", "bp-sub", "Chưa tải được danh sách Angle trong kho — hãy mở Radar Angle VN để đồng bộ dữ liệu."));
         }
-        box.append(radarBox);
+        matchBox.append(radarBox);
 
-        if (state.step1ActionMsg) {
-          box.append(make("div", "bp-status-banner", state.step1ActionMsg));
-        }
-
-        // 1C. 2-Branch Selector inside Step 01: Lộ Trình A (Concept Mới AHMC + Radar + Mega/Negative JSON) vs Lộ Trình B (Clone 1-1 Clip Viral)
-        const pathSwitch = make("div", "bp-subtab-bar");
-        pathSwitch.setAttribute("role", "tablist");
-        pathSwitch.setAttribute("aria-label", "Chọn lộ trình Bước 01");
-        [
-          ["new_ahmc", `🛤️ Lộ Trình A · Concept Mới Chuẩn AHMC (Hook–Meat–CTA + Radar + Mega/Negative JSON)`],
-          ["clone_radar", `🧬 Lộ Trình B · Clone 1-1 Từ Clip Thắng Được Auto-Recommend (${recAds.length + prodClips.length} clip)`]
-        ].forEach(([pm, pl]) => {
-          const pb = make("button", `bp-pill-btn${state.step1PathMode === pm ? " is-active" : ""}`, pl);
-          pb.type = "button";
-          pb.dataset.bpStep1Path = pm;
-          pb.setAttribute("role", "tab");
-          pb.setAttribute("aria-selected", String(state.step1PathMode === pm));
-          pb.addEventListener("click", () => {
-            state.step1PathMode = pm;
-            render();
-          });
-          pathSwitch.append(pb);
-        });
-        box.append(pathSwitch);
-
-        const selectedAngleObj = topAngles.find((a) => a.angle_id === effectiveSelectedAngleId) || null;
-
-        if (state.step1PathMode === "new_ahmc") {
-          // Lộ Trình A: Full AHMC (Hook–Meat–CTA) + Radar Viral Cross-Reference + Detailed MegaPrompt JSON & NegativePrompt JSON
-          const ahmcPanel = make("div", "bp-step1-ahmc-panel");
-          ahmcPanel.dataset.bpStep1AhmcSpec = "1";
-
-          const rIns = activeVariant?.radar_inspiration || null;
-          const hasMegaJson = Boolean(activeVariant?.mega_prompt_json && Object.keys(activeVariant.mega_prompt_json).length);
-          const hasNegJson = Boolean(activeVariant?.negative_prompt_json && Object.keys(activeVariant.negative_prompt_json).length);
-
-          // 4-Input Pipeline Chain Bar
-          const pipeBar = make("div", "bp-step1-ahmc-pipe");
-          [
-            ["1️⃣ Deep Research SP + S0", `${allSources.length} ảnh S0 · ${productTruth?.must_keep?.length || 0} khóa hình học/cầm nắm`, allSources.length > 0],
-            ["2️⃣ Skill Hook–Meat–CTA", `${state.conceptPackGate?.pass ? "AHMC Gate PASS" : "Chuẩn bị Gate"} · ${activeVariant?.visual_family || activeClipObj?.awareness || "Concept"}`, Boolean(activeVariant)],
-            ["3️⃣ Tham Chiếu Angle Viral Radar", rIns ? `${rIns.angle_id} · ${rIns.angle_name} (Win ${rIns.win_index} · ${rIns.platform})` : (selectedAngleObj ? `Đang chọn ${selectedAngleObj.angle_id} (Win ${selectedAngleObj.radar_win_index})` : "Chọn ở dải Radar trên"), Boolean(rIns || selectedAngleObj)],
-            ["4️⃣ Mega & Negative Prompt JSON", hasMegaJson && hasNegJson ? "Đủ Mega JSON + Negative JSON + Taste v4 Sony Cinema" : "Cần sinh bộ JSON chi tiết", hasMegaJson && hasNegJson]
-          ].forEach(([lbl, val, ok]) => {
-            const cell = make("div", `bp-step1-pipe-cell${ok ? " is-ok" : ""}`);
-            cell.append(make("span", "", lbl), make("strong", "", val));
-            pipeBar.append(cell);
-          });
-          ahmcPanel.append(pipeBar);
-
-          // Detailed Hook - Meat - CTA + Radar Learned Pattern Grid
-          const hmcGrid = make("div", "bp-step1-hmc-grid");
-          [
-            [
-              `🎣 HOOK (0–3s)${activeVariant?.visual_hook ? ` · ${activeVariant.visual_hook}` : ""}`,
-              activeVariant?.hook_text || activeClipObj?.hookText || "Chưa có Hook chi tiết — bấm nút Sinh/Nâng cấp AHMC bên dưới.",
-              activeVariant?.psychology ? `Tâm lý: ${activeVariant.psychology} · Giọng điệu: ${activeVariant.verbal_style || "—"}` : ""
-            ],
-            [
-              `🥩 MEAT (Cơ chế & Bằng chứng S0)`,
-              activeVariant?.meat_script || "Chưa có Meat script chi tiết — dùng dữ liệu Deep Research S0 để chứng minh trực diện.",
-              activeVariant?.voiceover_vi ? `VO mẫu: “${String(activeVariant.voiceover_vi).slice(0, 140)}${String(activeVariant.voiceover_vi).length > 140 ? "…" : ""}”` : ""
-            ],
-            [
-              `🛒 CTA (Chốt Đơn · Taste v3/v4 Giỏ Hàng)`,
-              activeVariant?.cta_5_custom || "Check giỏ hàng góc trái bên dưới (Taste v3/v4: không gắn giá cứng trên end-card cuối).",
-              "Taste v4 tự động áp Sony BURANO 8.6K ARRI PL / VENICE 2 X-OCN · Negative Fill da khô matte · Muse 2 tối đa 30s/clip."
-            ],
-            [
-              `📡 BÀI HỌC TỪ ANGLE VIRAL RADAR`,
-              rIns?.learned_pattern || (selectedAngleObj ? `Angle ${selectedAngleObj.angle_id} (${selectedAngleObj.name}): ${(selectedAngleObj.why_apply || []).join(" · ")}` : "Chưa gắn mẫu tham chiếu từ kho Radar."),
-              rIns ? `Nguồn: [${rIns.platform}] ${rIns.source_brand || ""} · “${String(rIns.source_title || "").slice(0, 72)}” (Win ${rIns.win_index})` : ""
-            ]
-          ].forEach(([headTxt, mainTxt, subTxt]) => {
-            const c = make("div", "bp-step1-hmc-card");
-            c.append(make("span", "bp-step1-hmc-lbl", headTxt), make("p", "bp-step1-hmc-main", mainTxt));
-            if (subTxt) c.append(make("small", "bp-step1-hmc-sub", subTxt));
-            hmcGrid.append(c);
-          });
-          ahmcPanel.append(hmcGrid);
-
-          // Detailed MegaPrompt JSON & NegativePrompt JSON Viewer
-          const jsonBar = make("div", "bp-stage-actions");
-          const toggleJsonBtn = make(
-            "button",
-            `bp-btn-outline bp-btn-sm${state.step1JsonOpen ? " is-active" : ""}`,
-            state.step1JsonOpen
-              ? "▲ Ẩn MegaPrompt JSON & NegativePrompt JSON"
-              : `🧬 Xem MegaPrompt JSON & NegativePrompt JSON Chi Tiết (${activeClipId})`
-          );
-          toggleJsonBtn.type = "button";
-          toggleJsonBtn.dataset.bpToggleStep1Json = "1";
-          toggleJsonBtn.addEventListener("click", () => {
-            state.step1JsonOpen = !state.step1JsonOpen;
-            render();
-          });
-
-          const copyJsonBtn = make("button", "bp-btn-outline bp-btn-sm", "📋 Chép Mega + Negative JSON");
-          copyJsonBtn.type = "button";
-          copyJsonBtn.addEventListener("click", async () => {
-            const payload = {
-              concept_id: activeClipId,
-              skill: state.conceptPack?.skill || "ad-hook-meat-cta-engine@1.1-hub",
-              taste_v4_cinema_camera: "Sony BURANO 8.6K (ARRI PL, 16-stop DR) / Sony VENICE 2 (8K X-OCN, Kodak 2383) / Negative Fill Dry Matte Skin",
-              radar_inspiration: rIns || selectedAngleObj || null,
-              product_truth: productTruth || null,
-              mega_prompt_json: activeVariant?.mega_prompt_json || { image_prompt: activeVariant?.image_prompt || "", video_prompt: activeVariant?.video_prompt || "" },
-              negative_prompt_json: activeVariant?.negative_prompt_json || { constraints: activeVariant?.negative_constraints || [] }
-            };
-            try {
-              await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
-              copyJsonBtn.textContent = "✅ Đã chép JSON";
-              setTimeout(() => { copyJsonBtn.textContent = "📋 Chép Mega + Negative JSON"; }, 1800);
-            } catch {}
-          });
-
-          const upgradeAhmcBtn = make("button", "bp-btn-outline bp-btn-sm", state.step1ActionBusy ? "⏳ Đang gửi lệnh…" : "🧠 Nâng Cấp Concept + Mega/Negative JSON (AHMC + Radar)");
-          upgradeAhmcBtn.type = "button";
-          upgradeAhmcBtn.disabled = state.step1ActionBusy;
-          upgradeAhmcBtn.addEventListener("click", () => triggerAhmcRadarConceptUpgrade(selectedAngleObj));
-
-          const goS2A = make("button", "bp-btn-primary bp-btn-sm", "⬇ Chốt Brief → Sang Bước 02: Style & Giọng →");
-          goS2A.type = "button";
-          goS2A.addEventListener("click", () => goToVerticalStep("step2_direction", { step2LibTab: "stage1" }));
-
-          jsonBar.append(toggleJsonBtn, copyJsonBtn, upgradeAhmcBtn, goS2A);
-          ahmcPanel.append(jsonBar);
-
-          if (state.step1JsonOpen) {
-            const jsonViewer = make("div", "bp-step1-json-grid");
-            jsonViewer.dataset.bpStep1JsonViewer = "1";
-
-            const megaCol = make("div", "bp-step1-json-box");
-            megaCol.append(
-              make("strong", "", `📦 MEGA PROMPT JSON (${activeClipId} · Khóa S0 + Sony Cinema Taste v4)`),
-              make("pre", "bp-step1-json-pre", JSON.stringify(
-                activeVariant?.mega_prompt_json || {
-                  note: "Concept này chưa có mega_prompt_json chi tiết trong concept_pack — bấm 'Nâng Cấp Concept + Mega/Negative JSON' để Agent Team sinh đầy đủ theo AHMC + Radar.",
-                  product_truth: productTruth || {},
-                  image_prompt: activeVariant?.image_prompt || "",
-                  video_prompt: activeVariant?.video_prompt || ""
-                },
-                null,
-                2
-              ))
-            );
-
-            const negCol = make("div", "bp-step1-json-box");
-            negCol.append(
-              make("strong", "", `🛡️ NEGATIVE PROMPT JSON (${activeClipId} · Chống da nhựa, góc AI & lỗi S0)`),
-              make("pre", "bp-step1-json-pre", JSON.stringify(
-                activeVariant?.negative_prompt_json || {
-                  constraints: activeVariant?.negative_constraints || [],
-                  taste_v4_auto_inject: [
-                    "NO glossy/oily forehead, cheekbones, neck, collarbones, or shoulders",
-                    "NO centered symmetrical smiling AI portrait or golden-beige fake leaf-shadow wall",
-                    "NO double-sided bristles, mid-shaft grip, or hallucinated packaging"
-                  ]
-                },
-                null,
-                2
-              ))
-            );
-
-            jsonViewer.append(megaCol, negCol);
-            ahmcPanel.append(jsonViewer);
-          }
-
-          box.append(ahmcPanel);
-        } else {
-          // Lộ Trình B: Visual Auto-Recommended Winning Ads & Product Viral Clips ready for 1-Click Clone 1-1
-          const clonePanel = make("div", "bp-step1-clone-panel");
-          clonePanel.dataset.bpStep1CloneRecs = "1";
-
-          const filterRow = make("div", "bp-step1-clone-head");
-          const filterLabel = selectedAngleObj
-            ? `Đang ưu tiên clip thắng thuộc Angle ${selectedAngleObj.angle_id} (${selectedAngleObj.name}) + toàn bộ đề xuất khớp S0`
-            : "Top clip viral thật được Agent Team Auto-Recommend từ Kho Angle Radar & Deep Research Sản Phẩm";
-          const clearAngBtn = make("button", "bp-btn-outline bp-btn-sm", state.selectedRadarAngleId ? "✕ Hiện tất cả Angle" : "🧬 Mở Canvas Clone 8-Node (Bước 03) →");
-          clearAngBtn.type = "button";
-          clearAngBtn.addEventListener("click", () => {
-            if (state.selectedRadarAngleId) {
-              state.selectedRadarAngleId = "";
-              render();
-            } else {
-              goToVerticalStep("step3_produce", { step3Lane: "clone", selector: "[data-vc-clone-studio]" });
+        // Matched Viral Clips section (shown directly in Case 1; kept clutter-free in Case 2)
+        const clonePanel = make("div", "bp-step1-clone-panel");
+        clonePanel.dataset.bpStep1CloneRecs = "1";
+        if (warehouseMatch.hasWarehouseMatch && warehouseMatch.matchedClips.length) {
+          const cGrid = make("div", "bp-step1-clone-grid");
+          warehouseMatch.matchedClips.slice(0, 6).forEach((item) => {
+            const card = make("article", "bp-step1-clone-card is-angle-match");
+            if (item.cover && /^\/angle-media\//u.test(item.cover)) {
+              const thumbWrap = make("div", "bp-step1-clone-thumb");
+              const img = new Image();
+              img.src = item.cover;
+              img.alt = item.title;
+              img.loading = "lazy";
+              thumbWrap.append(img, make("span", "bp-step1-clone-badge", `${item.angleId || "VIRAL"} · Fit ${item.fitScore}`));
+              card.append(thumbWrap);
             }
+            const bodyCol = make("div", "bp-step1-clone-body");
+            const mRow = make("div", "bp-post-tags");
+            const mItems = [
+              make("span", "bp-tag is-id", item.platform),
+              item.angleId ? make("span", "bp-tag is-mint", `${item.angleId} · Fit ${item.fitScore}/100`) : null,
+              make("span", "bp-tag", item.tierLabel),
+              item.ageDays != null ? make("span", "bp-tag", `📅 ${item.ageDays}d`) : null
+            ].filter(Boolean);
+            mRow.append(...mItems);
+
+            const statBits = [];
+            if (item.views > 0) statBits.push(`👁️ ${item.views.toLocaleString("vi-VN")}`);
+            if (item.likes > 0) statBits.push(`❤️ ${item.likes.toLocaleString("vi-VN")}`);
+            if (item.engagementRate > 0) statBits.push(`⚡ ER ${item.engagementRate}%`);
+
+            const actRow = make("div", "bp-stage-actions");
+            const cloneNowBtn = make("button", "bp-btn-primary bp-btn-sm", state.step1ActionBusy ? "⏳ Đang tạo…" : "🧬 Clone 1-1 Clip Này →");
+            cloneNowBtn.type = "button";
+            cloneNowBtn.disabled = state.step1ActionBusy || !item.sourceUrl;
+            cloneNowBtn.addEventListener("click", () => launchCloneFromStep1Ad(item));
+            actRow.append(cloneNowBtn);
+            if (item.sourceUrl) {
+              const srcA = make("a", "bp-btn-outline bp-btn-sm", "🔗 Gốc");
+              srcA.href = item.sourceUrl;
+              srcA.target = "_blank";
+              srcA.rel = "noopener noreferrer";
+              actRow.append(srcA);
+            }
+
+            bodyCol.append(
+              mRow,
+              make("strong", "bp-step1-clone-title", item.title),
+              statBits.length ? make("small", "bp-step1-clone-stats", statBits.join(" · ")) : make("small", "bp-step1-clone-stats", item.kind === "product_viral" ? "Clip đích danh sản phẩm (Monid)" : "Từ kho Radar Angle"),
+              item.why ? make("p", "bp-sub", item.why) : make("p", "bp-sub", "Phù hợp bóc tách frame gốc → thay nhân vật & sản phẩm S0 ở Studio Clone 1-1."),
+              actRow
+            );
+            card.append(bodyCol);
+            cGrid.append(card);
           });
-          filterRow.append(make("strong", "", filterLabel), clearAngBtn);
-          clonePanel.append(filterRow);
-
-          const mergedClonePool = [
-            ...recAds.map((a) => ({
-              kind: "radar_top_ad",
-              id: a.ad_id || a.id,
-              platform: a.platform || "tiktok_vn",
-              angleId: a.primary_angle_id || "A9",
-              title: a.title || "Winning Ad",
-              fitScore: Number(a.fit_score || 75),
-              likes: Number(a.like || 0),
-              views: Number(a.views || 0),
-              ageDays: null,
-              engagementRate: 0,
-              cover: a.cover || "",
-              sourceUrl: a.ad_url || "",
-              tierLabel: a.engagement_label || "🔥 VIRAL",
-              why: Array.isArray(a.why_it_fits) ? a.why_it_fits.slice(0, 2).join(" · ") : ""
-            })),
-            ...prodClips.map((c) => ({
-              kind: "product_viral",
-              id: c.id,
-              platform: c.platform || "tiktok_vn",
-              angleId: c.angleId || "A9",
-              title: c.title || "Product Viral Clip",
-              fitScore: Number(c.fitScore || 75),
-              likes: Number(c.likes || 0),
-              views: Number(c.views || 0),
-              ageDays: c.ageDays ?? null,
-              engagementRate: Number(c.engagementRate || 0),
-              cover: c.thumbUrl || "",
-              sourceUrl: c.sourceUrl || "",
-              tierLabel: c.viralTier === "mega_viral" ? "🔥 MEGA VIRAL" : (c.viralPass ? "⚡ HIGH VIRAL" : "📡 RESEARCH"),
-              why: c.fitReason || ""
-            }))
-          ];
-          const filteredClonePool = state.selectedRadarAngleId
-            ? [
-                ...mergedClonePool.filter((x) => x.angleId === state.selectedRadarAngleId),
-                ...mergedClonePool.filter((x) => x.angleId !== state.selectedRadarAngleId)
-              ]
-            : mergedClonePool;
-
-          if (filteredClonePool.length) {
-            const cGrid = make("div", "bp-step1-clone-grid");
-            filteredClonePool.slice(0, 8).forEach((item) => {
-              const card = make("article", `bp-step1-clone-card${state.selectedRadarAngleId && item.angleId === state.selectedRadarAngleId ? " is-angle-match" : ""}`);
-              if (item.cover && /^\/angle-media\//u.test(item.cover)) {
-                const thumbWrap = make("div", "bp-step1-clone-thumb");
-                const img = new Image();
-                img.src = item.cover;
-                img.alt = item.title;
-                img.loading = "lazy";
-                thumbWrap.append(img, make("span", "bp-step1-clone-badge", `${item.angleId} · Fit ${item.fitScore}`));
-                card.append(thumbWrap);
-              }
-              const bodyCol = make("div", "bp-step1-clone-body");
-              const mRow = make("div", "bp-post-tags");
-              const mItems = [
-                make("span", "bp-tag is-id", item.platform),
-                make("span", "bp-tag is-mint", `${item.angleId} · Fit ${item.fitScore}/100`),
-                make("span", "bp-tag", item.tierLabel),
-                item.ageDays != null ? make("span", "bp-tag", `📅 ${item.ageDays}d`) : null
-              ].filter(Boolean);
-              mRow.append(...mItems);
-
-              const statBits = [];
-              if (item.views > 0) statBits.push(`👁️ ${item.views.toLocaleString("vi-VN")}`);
-              if (item.likes > 0) statBits.push(`❤️ ${item.likes.toLocaleString("vi-VN")}`);
-              if (item.engagementRate > 0) statBits.push(`⚡ ER ${item.engagementRate}%`);
-
-              const actRow = make("div", "bp-stage-actions");
-              const cloneNowBtn = make("button", "bp-btn-primary bp-btn-sm", state.step1ActionBusy ? "⏳ Đang tạo…" : "🧬 Clone 1-1 Clip Này → Bước 03");
-              cloneNowBtn.type = "button";
-              cloneNowBtn.disabled = state.step1ActionBusy || !item.sourceUrl;
-              cloneNowBtn.addEventListener("click", () => launchCloneFromStep1Ad(item));
-              actRow.append(cloneNowBtn);
-              if (item.sourceUrl) {
-                const srcA = make("a", "bp-btn-outline bp-btn-sm", "🔗 Gốc");
-                srcA.href = item.sourceUrl;
-                srcA.target = "_blank";
-                srcA.rel = "noopener noreferrer";
-                actRow.append(srcA);
-              }
-
-              bodyCol.append(
-                mRow,
-                make("strong", "bp-step1-clone-title", item.title),
-                statBits.length ? make("small", "bp-step1-clone-stats", statBits.join(" · ")) : make("small", "bp-step1-clone-stats", item.kind === "product_viral" ? "Clip đích danh sản phẩm" : "Từ kho Radar Angle"),
-                item.why ? make("p", "bp-sub", item.why) : make("p", "bp-sub", "Phù hợp bóc tách frame gốc → thay nhân vật & sản phẩm S0."),
-                actRow
-              );
-              card.append(bodyCol);
-              cGrid.append(card);
-            });
-            clonePanel.append(cGrid);
-          } else {
-            clonePanel.append(make("p", "bp-sub", "Chưa có clip viral được đề xuất — hãy mở Radar Angle & bấm cào Monid.ai 6 nền tảng."));
-          }
-          box.append(clonePanel);
+          clonePanel.append(cGrid);
         }
+        matchBox.append(clonePanel);
+        box.append(matchBox);
 
         // 1D. Quick Clip Switcher Cards (so staff see all clips & clearly see which already have FINAL MP4!)
         const quickHead = make("div", "bp-step1-quick-head");

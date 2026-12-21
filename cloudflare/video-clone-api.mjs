@@ -1,7 +1,13 @@
 /**
  * 8-Node Visual Winning Video Clone Studio API
- * Pipeline: 01 Video Gốc -> 02 Sản Phẩm -> 03 Phân Tích -> 04 Nhân Vật -> 05 Ảnh Khung -> 06 Clip Video -> 07 Ghép + Phụ Đề -> 08 Bản Làm Lại (So với bản gốc)
+ * Pipeline: 01 Video Gốc -> 02 Sản Phẩm -> 03 Phân Tích (REA-Video 11 lớp · Opus 5.5) -> 04 Nhân Vật -> 05 Ảnh Khung -> 06 Clip Video -> 07 Ghép + Phụ Đề -> 08 Bản Làm Lại (So với bản gốc)
  */
+
+import {
+  REA_VIDEO_PROTOCOL,
+  buildOpusReaVideoSystemBrief,
+  buildReaVideoCloneBlueprint
+} from '../integrations/rea-video-clone.mjs';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -185,6 +191,57 @@ function sanitizeExtractedFrames(rawList) {
     .filter((f) => f && (f.frameUrl || f.origAction));
 }
 
+function buildCompactReaProtocol({
+  sourceTitle = '',
+  sourceDurationS = 15,
+  sourcePlatform = 'instagram',
+  realScenes = [],
+  productName = '',
+  videoModelId = 'gemini-omni-1.2-flash',
+  productErgonomicGrip = '',
+  productSingleSided = false,
+  swaps = [],
+  adaptRules = []
+} = {}) {
+  const productObj = {
+    name: productName,
+    ...(productErgonomicGrip ? { ergonomicGrip: productErgonomicGrip } : {}),
+    ...(productSingleSided ? { singleSided: productSingleSided } : {})
+  };
+  const blueprint = buildReaVideoCloneBlueprint({
+    sourceClip: {
+      title: sourceTitle,
+      durationS: sourceDurationS,
+      platform: sourcePlatform,
+      extractedFrames: realScenes
+    },
+    product: productObj,
+    swaps,
+    adaptRules,
+    modelId: videoModelId
+  });
+  const opusBrief = buildOpusReaVideoSystemBrief(productObj);
+  return {
+    version: REA_VIDEO_PROTOCOL.version,
+    upstream: REA_VIDEO_PROTOCOL.upstream,
+    taxonomy11Count: 11,
+    fourPhases: REA_VIDEO_PROTOCOL.fourPhases,
+    threeLayerIsolation: REA_VIDEO_PROTOCOL.threeLayerIsolation,
+    decomposeSummary: {
+      shotCount: blueprint.decompose.shotCount,
+      needsVisualReview: blueprint.decompose.needsVisualReview,
+      reviewStatus: blueprint.decompose.reviewStatus
+    },
+    intent: {
+      model: blueprint.intent.model,
+      swaps: blueprint.intent.swaps,
+      adapt: blueprint.intent.adapt,
+      singleCharacterRefRule: blueprint.intent.singleCharacterRefRule
+    },
+    opusBriefReady: Boolean(opusBrief && opusBrief.length > 0)
+  };
+}
+
 export function buildDefault8Nodes({
   sourceTitle,
   sourceDurationS = 15,
@@ -197,6 +254,10 @@ export function buildDefault8Nodes({
   productName = 'Sương Mềm Pro — Cây Chà Lưng',
   productThumbUrl = '',
   productSourceCount = 14,
+  productErgonomicGrip = '',
+  productSingleSided = false,
+  swaps = [],
+  adaptRules = [],
   videoModelId = 'gemini-omni-1.2-flash',
   voicePreset = 'Thục Đoan',
   sceneCount = 5,
@@ -225,6 +286,18 @@ export function buildDefault8Nodes({
   const likesBadge = sourceLikes > 0
     ? `${sourceLikes >= 1000 ? `${(sourceLikes / 1000).toFixed(sourceLikes >= 10000 ? 0 : 1)}K` : sourceLikes} like`
     : null;
+  const reaProtocol = buildCompactReaProtocol({
+    sourceTitle,
+    sourceDurationS,
+    sourcePlatform,
+    realScenes,
+    productName,
+    videoModelId,
+    productErgonomicGrip,
+    productSingleSided,
+    swaps,
+    adaptRules
+  });
 
   return [
     {
@@ -257,6 +330,7 @@ export function buildDefault8Nodes({
       nodeNo: '03',
       key: 'analyze',
       title: 'BÓC KHUNG THẬT',
+      reaStageLabel: 'Phân tích ngược REA-Video 11 lớp · Opus 5.5',
       status: hasRealFrames ? 'done' : 'running',
       extracted: hasRealFrames,
       metric: hasRealFrames
@@ -267,7 +341,8 @@ export function buildDefault8Nodes({
         : 'Đang chờ Agent tải video gốc từ Radar & chạy FFmpeg trích khung thật trước khi lên bản clone',
       waveform: wave,
       sourceFrameThumbs: realFrameUrls.slice(0, 5),
-      scenes: realScenes
+      scenes: realScenes,
+      reaProtocol
     },
     {
       nodeNo: '04',
@@ -329,6 +404,20 @@ export function buildDefault8Nodes({
 }
 
 function serializeRun(row) {
+  const nodes = safeParse(row.nodes_json, []) || [];
+  const n3 = nodes.find((n) => n && n.key === 'analyze');
+  const reaProtocol = (n3 && n3.reaProtocol) || buildCompactReaProtocol({
+    sourceTitle: row.source_title,
+    sourceDurationS: Number(row.source_duration_s || 15),
+    sourcePlatform: row.source_platform || 'instagram',
+    realScenes: Array.isArray(n3?.scenes) ? n3.scenes : [],
+    productName: row.product_name || '',
+    videoModelId: row.video_model_id || 'gemini-omni-1.2-flash'
+  });
+  if (n3) {
+    if (!n3.reaStageLabel) n3.reaStageLabel = 'Phân tích ngược REA-Video 11 lớp · Opus 5.5';
+    if (!n3.reaProtocol) n3.reaProtocol = reaProtocol;
+  }
   return {
     id: row.id,
     projectId: row.project_id,
@@ -349,7 +438,8 @@ function serializeRun(row) {
     explainerStyleId: row.explainer_style_id || null,
     status: row.status,
     progressLabel: row.progress_label || '',
-    nodes: safeParse(row.nodes_json, []) || [],
+    nodes,
+    reaProtocol,
     finalVideoId: row.final_video_id || null,
     finalVideoUrl: row.final_video_url || null,
     createdAt: Number(row.created_at || 0),
@@ -568,6 +658,10 @@ export async function handleVideoClone(request, env, authMode, pathname) {
         productName,
         productThumbUrl,
         productSourceCount: Number(srcCountRow?.cnt || 14),
+        productErgonomicGrip: cleanStr(body.ergonomicGrip || body.productErgonomicGrip || '', 260),
+        productSingleSided: Boolean(body.singleSided ?? body.productSingleSided ?? false),
+        swaps: Array.isArray(body.swaps) ? body.swaps : [],
+        adaptRules: Array.isArray(body.adaptRules || body.adapt) ? (body.adaptRules || body.adapt) : [],
         videoModelId,
         voicePreset,
         sceneCount: extractedFrames.length || 5,

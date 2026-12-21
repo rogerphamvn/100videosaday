@@ -15,6 +15,19 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.54.0] — 2026-12-21
+
+- **Standalone `Clone Video 1-1` Workspace + AHMC-First Angle Warehouse Matcher + `REA-Video` (Apache-2.0) Opus 5.5 Protocol**:
+  - **Standalone Clone Studio (`prototype-v2/workflow.html`, `studio-guided.js`, `studio-nightlab.js`, `studio-views.js`, `video-clone-canvas.js`, `angle-radar.js`, `studio-nightlab.css`)**:
+    - Promoted `Clone Video 1-1` to its own dedicated top-level tool in the left sidebar (`data-studio-view-btn="clone"` / `data-view-screen="clone"`) outside `Social Plan HTML` so Brand Performance & Social Plan stay uncluttered.
+    - Routed all `Clone 1-1` CTAs from `Radar Angle VN` and `Social Plan HTML` directly to the standalone `Clone Video 1-1` workspace via `studio:open-clone-studio` with pre-loaded clip intent and 1-click return pills (`← Quay lại Social Plan HTML` / `📡 Mở Radar Angle VN`).
+    - Added the expandable `REA-Video 4-Phase Protocol (JuneYaooo/rea-video · Apache-2.0 · Opus 5.5)` panel inside the standalone Clone Studio and removed remaining hardcoded product fallback strings in `video-clone-canvas.js`.
+  - **AHMC-First → Auto-Check Kho Angle Match (`prototype-v2/brand-performance-ui.js`, `integrations/rea-video-clone.mjs`)**:
+    - Restructured `BƯỚC 01` into **Bước 1A (AHMC `Hook – Meat – CTA` + Mega/Negative Prompt JSON)** followed by **Bước 1B (`bpStep1AngleMatchBox`)** automatically matching each generated concept/angle against the Radar Angle warehouse and live Monid verified viral clips: when matched (`clone_available`), offers 1-click **"Đưa vào Plan & Mở Studio Clone 1-1 →"**; when novel (`build_original`), continues cleanly down the standard AHMC pipeline (`Bước 02 → 06`) with zero clone clutter.
+  - **Backend `REA-Video` 11-Class Taxonomy & Opus 5.5 Director Integration (`integrations/rea-video-clone.mjs`, `cloudflare/video-clone-api.mjs`, `cloudflare/product-viral-and-variants-api.mjs`, `tests/rea-video-clone-and-matcher.test.mjs`)**:
+    - Implemented the product-agnostic `REA-Video` methodology module (Apache-2.0 attribution to `https://github.com/JuneYaooo/rea-video`): 11 visual source classes, 3-layer clean isolation (subtitle-stripped refs, 3-track audio, post-edit packaging), `intent.swaps` + auto-derived physical `intent.adapt` rules, `matchAhmcConceptsToAngleWarehouse`, and `buildOpusReaVideoSystemBrief` injected directly into Cloud Opus 5.5 Creative Director and `/api/video-clone` Node 03 metadata.
+  - **Verification**: Ran `node --test tests/*.test.mjs`, `node scripts/test-cloudflare.mjs`, `node scripts/test-angle-radar.mjs`, and `python scripts/check-release.py` (all PASS).
+
 ## [0.53.2] — 2026-12-20
 
 - **Live Monid.ai Provider Payload Hardening (`integrations/monid-social-radar.mjs`, `tests/monid-social-radar.test.mjs`)**:
