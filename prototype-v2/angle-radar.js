@@ -1137,6 +1137,110 @@
     };
   }
 
+  function mergeMonidClipsIntoAngleView(view, monidClips) {
+    if (!view || view.empty) return view;
+    const verifiedClips = asArray(monidClips).filter((c) => (
+      c && (c.evidenceStatus === "verified_live_crawl" || Number(c.likes || 0) > 0 || Number(c.views || 0) > 0)
+    ));
+    if (!verifiedClips.length) {
+      return {
+        ...view,
+        monidVerifiedCount: 0,
+        latestMonidCrawlAt: 0,
+        angles: asArray(view.angles).map((a) => ({ ...a, monid_count: 0, monid_examples: [] }))
+      };
+    }
+
+    const latestMonidCrawlAt = verifiedClips.reduce(
+      (mx, c) => Math.max(mx, Number(c.crawledAt || c.updatedAt || c.createdAt || 0)),
+      0
+    );
+
+    const monidByAngle = new Map();
+    verifiedClips.forEach((clip) => {
+      const pid = clip.platform || "tiktok_vn";
+      if (state.platform !== "all" && pid !== state.platform) return;
+      const codes = new Set();
+      if (clip.angleId && ANGLE_CATALOG.some((a) => a.id === clip.angleId)) {
+        codes.add(clip.angleId);
+      }
+      classifyMultilingualText(`${clip.title || ""} ${clip.hookPattern || ""}`).forEach((code) => codes.add(code));
+      if (!codes.size) codes.add("A9");
+
+      const coverUrl = isSafeThumb(clip.thumbProxyUrl) ? clip.thumbProxyUrl : (isSafeThumb(clip.thumbUrl) ? clip.thumbUrl : "");
+      const crawledAt = Number(clip.crawledAt || clip.updatedAt || clip.createdAt || 0);
+      const publishedAt = Number(clip.publishedAt || 0);
+      const exObj = {
+        id: clip.id,
+        platform: pid,
+        title: clip.title || "Clip mới cào Monid.ai",
+        industry: "Mới cào Monid.ai",
+        like: Number(clip.likes || 0),
+        views: Number(clip.views || 0),
+        ctr: 0,
+        duration: Number(clip.durationS || 15),
+        win: Math.min(0.99, Math.max(0.55, Number(clip.fitScore || 80) / 100)),
+        cover: coverUrl,
+        ad_url: clip.sourceUrl || "",
+        isFreshCrawl: true,
+        crawledAt,
+        crawledLabel: formatVnDate(crawledAt, true) || "Mới cào",
+        publishedLabel: publishedAt > 0 ? formatVnDate(publishedAt, false) : "",
+        ageDays: clip.ageDays != null ? Number(clip.ageDays) : null,
+        engagementRate: Number(clip.engagementRate || 0)
+      };
+
+      codes.forEach((code) => {
+        if (!monidByAngle.has(code)) monidByAngle.set(code, []);
+        monidByAngle.get(code).push(exObj);
+      });
+    });
+
+    const activeMonidCount = verifiedClips.filter((c) => state.platform === "all" || (c.platform || "tiktok_vn") === state.platform).length;
+    const mergedAngles = asArray(view.angles).map((ang) => {
+      const mList = (monidByAngle.get(ang.id) || []).slice().sort((a, b) => (b.crawledAt - a.crawledAt) || (b.like - a.like));
+      if (!mList.length) {
+        return { ...ang, monid_count: 0, monid_examples: [] };
+      }
+      const seenUrl = new Set(mList.map((m) => normalizeClipUrlKey(m.ad_url)).filter(Boolean));
+      const existing = asArray(ang.examples).filter((ex) => {
+        const k = normalizeClipUrlKey(ex.ad_url);
+        return !k || !seenUrl.has(k);
+      });
+      const combinedExamples = [...mList.slice(0, 4), ...existing].slice(0, 8);
+      const baseCount = Number(ang.count || 0);
+      const nextCount = baseCount + mList.length;
+      const monidAvgWin = Math.round((mList.reduce((s, x) => s + (x.win || 0.75) * 100, 0)) / mList.length);
+      const nextWin = baseCount > 0
+        ? Math.round((Number(ang.win_index || 0) * baseCount + monidAvgWin * mList.length) / nextCount)
+        : monidAvgWin;
+      return {
+        ...ang,
+        count: nextCount,
+        beauty_count: Number(ang.beauty_count || 0) + mList.length,
+        monid_count: mList.length,
+        monid_win_index: monidAvgWin,
+        monid_examples: mList,
+        win_index: nextWin,
+        examples: combinedExamples
+      };
+    });
+
+    const activePlatSet = new Set(asArray(view.activePlatforms));
+    verifiedClips.forEach((c) => { if (c.platform) activePlatSet.add(c.platform); });
+
+    return {
+      ...view,
+      rawAds: Number(view.rawAds || 0) + activeMonidCount,
+      labeled: Number(view.labeled || 0) + activeMonidCount,
+      beautyAds: Number(view.beautyAds || 0) + activeMonidCount,
+      monidVerifiedCount: activeMonidCount,
+      latestMonidCrawlAt,
+      activePlatforms: [...activePlatSet],
+      angles: mergedAngles
+    };
+  }
+
   function extractProjectHooks() {
     const hooks = [];
     const firstEvg = asArray(state.evgHandoffs)[0] || null;
@@ -1994,22 +2098,25 @@
 
   function buildUnifiedRadarItems(monidClips, topAds, data) {
     const items = [];
+    const legacyUnverified = [];
     const seenUrls = new Set();
 
     // 1. Live Monid.ai / Deep-Researched product viral clips (highest freshness priority)
     asArray(monidClips).forEach((clip) => {
       const urlKey = normalizeClipUrlKey(clip.sourceUrl);
-      if (urlKey) seenUrls.add(urlKey);
       const crawledAt = Number(clip.crawledAt || clip.updatedAt || clip.createdAt || 0);
       const publishedAt = Number(clip.publishedAt || 0);
       const coverUrl = isSafeThumb(clip.thumbProxyUrl) ? clip.thumbProxyUrl : (isSafeThumb(clip.thumbUrl) ? clip.thumbUrl : "");
       const videoUrl = isSafeVideoProxy(clip.videoProxyUrl) ? clip.videoProxyUrl : "";
       const angleCodes = clip.angleId ? [clip.angleId] : [];
-      items.push({
+      const likesNum = Number(clip.likes || 0);
+      const viewsNum = Number(clip.views || 0);
+      const isVerifiedOrVisual = clip.evidenceStatus === "verified_live_crawl" || Boolean(coverUrl) || likesNum > 0 || viewsNum > 0;
+      const entry = {
         uid: `monid:${clip.id}`,
         id: clip.id,
-        sourceKind: "monid_live",
-        isFreshCrawl: true,
+        sourceKind: isVerifiedOrVisual ? "monid_live" : "legacy_unverified",
+        isFreshCrawl: isVerifiedOrVisual,
         platform: clip.platform || "tiktok_vn",
         title: clip.title || "Clip viral mới cào",
         contentNote: clean(clip.fitReason || clip.hookPattern || ""),
@@ -2020,8 +2127,8 @@
         scoreLabel: `Fit ${Math.round(Number(clip.fitScore || 0))}`,
         scoreValue: Number(clip.fitScore || 0),
         durationS: Number(clip.durationS || 15),
-        views: Number(clip.views || 0),
-        likes: Number(clip.likes || 0),
+        views: viewsNum,
+        likes: likesNum,
         comments: Number(clip.comments || 0),
         shares: Number(clip.shares || 0),
         ctr: 0,
@@ -2039,7 +2146,13 @@
         provenanceLabel: [clip.monidEndpoint ? `Monid: ${clip.monidEndpoint}` : clip.evidenceStatus, clip.directorModel].filter(Boolean).join(" · "),
         rawClip: clip,
         rawAd: null
-      });
+      };
+      if (!isVerifiedOrVisual) {
+        legacyUnverified.push(entry);
+        return;
+      }
+      if (urlKey) seenUrls.add(urlKey);
+      items.push(entry);
     });
 
     // 2. Curated Multi-Platform Top Ads from Winning Angle Radar (deduplicated against Monid URLs)
@@ -2098,6 +2211,7 @@
       });
     });
 
+    items._legacyUnverified = legacyUnverified;
     return items;
   }
 
@@ -2117,7 +2231,7 @@
     return placeholder;
   }
 
-  function renderUnifiedMediaStage(item, platMeta) {
+  function renderUnifiedMediaStage(item, platMeta, cardIdx = 0) {
     const media = el("div", "ar-ad-media");
     const isPlaying = Boolean(item.videoUrl) && state.playingClipId === item.uid;
 
@@ -2133,11 +2247,19 @@
       video.preload = "metadata";
       video.addEventListener("error", () => {
         media.textContent = "";
-        media.append(buildPosterFallback(item, platMeta));
+        if (item.coverUrl) {
+          const fallbackImg = document.createElement("img");
+          fallbackImg.src = item.coverUrl;
+          fallbackImg.alt = clean(item.title, `Clip ${item.id}`).slice(0, 80);
+          fallbackImg.addEventListener("error", () => fallbackImg.replaceWith(buildPosterFallback(item, platMeta)));
+          media.append(fallbackImg);
+        } else {
+          media.append(buildPosterFallback(item, platMeta));
+        }
         const errBar = el("div", "ar-ad-video-err");
-        errBar.append(el("span", "", "Link phát tạm hết hạn từ CDN gốc"));
+        errBar.append(el("span", "", `${platMeta.shortLabel} khóa luồng video trực tiếp — xem bản gốc:`));
         if (isSafeExternalUrl(item.sourceUrl)) {
-          const ext = el("a", "ar-btn is-primary", "🔗 Mở clip gốc ↗");
+          const ext = el("a", "ar-btn is-primary", `🔗 Mở clip ${platMeta.shortLabel} ↗`);
           ext.href = item.sourceUrl;
           ext.target = "_blank";
           ext.rel = "noopener noreferrer";
@@ -2161,7 +2283,8 @@
       const img = document.createElement("img");
       img.src = item.coverUrl;
       img.alt = clean(item.title, `Clip ${item.id}`).slice(0, 80);
-      img.loading = "lazy";
+      img.loading = cardIdx < 8 ? "eager" : "lazy";
+      img.decoding = "async";
       img.addEventListener("error", () => {
         img.replaceWith(buildPosterFallback(item, platMeta));
       });
@@ -2560,12 +2683,12 @@
       const galGrid = el("div", "ar-gallery-grid");
       galGrid.setAttribute("data-ar-gallery", "");
 
-      filteredItems.slice(0, state.galleryLimit).forEach((item) => {
+      filteredItems.slice(0, state.galleryLimit).forEach((item, cardIdx) => {
         const pMeta = getPlatformMeta(item.platform);
         const adCard = el("article", `ar-ad-card${item.isFreshCrawl ? " is-monid-fresh" : ""}`);
         adCard.setAttribute("data-ar-clip-card", item.uid);
 
-        const media = renderUnifiedMediaStage(item, pMeta);
+        const media = renderUnifiedMediaStage(item, pMeta, cardIdx);
 
         const body = el("div", "ar-ad-body");
         const topPart = el("div", "ar-ad-top-part");
@@ -2678,6 +2801,30 @@
         moreRow.append(moreBtn);
         card.append(moreRow);
       }
+    }
+
+    const legacyLinks = asArray(unifiedAll._legacyUnverified);
+    if (legacyLinks.length) {
+      const legDet = document.createElement("details");
+      legDet.className = "ar-pviral-queries ar-legacy-links";
+      legDet.setAttribute("data-ar-legacy-links", String(legacyLinks.length));
+      legDet.append(el("summary", "", `📎 ${legacyLinks.length} liên kết tham khảo cũ chưa có ảnh bìa & số đo thật (từ trước khi nối Monid.ai — đã ẩn khỏi lưới ảnh để tránh ô trống)`));
+      const legList = el("ul", "ar-legacy-ul");
+      legacyLinks.forEach((lk) => {
+        const li = document.createElement("li");
+        const pm = getPlatformMeta(lk.platform);
+        li.append(el("span", `ar-platform-pill ${pm.badgeClass}`, pm.shortLabel), document.createTextNode(` ${lk.title} `));
+        if (isSafeExternalUrl(lk.sourceUrl)) {
+          const a = el("a", "ar-ex-link", "Mở link gốc ↗");
+          a.href = lk.sourceUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          li.append(a);
+        }
+        legList.append(li);
+      });
+      legDet.append(legList);
+      card.append(legDet);
     }
 
     // Collapsible 4-platform research query blueprint
@@ -3080,8 +3227,8 @@
     const latestBar = el("div", "ar-latest-bar");
     const latestCopy = el("div", "ar-latest-copy");
     latestCopy.append(
-      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.55.0 · Kho Clip & Top Ads Hợp Nhất 6 Nền Tảng + Phát Clip Trực Tiếp"),
-      el("strong", "", `Gộp Monid.ai 6 nền tảng & Top Ads thật vào 1 thư viện trực quan duy nhất · Xem clip ngay trong thẻ · Hiển thị đủ nội dung, ngày đăng & ngày đi cào`)
+      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.57.0 · Bìa Lưu D1 Vĩnh Viễn (0 Hết Hạn) + Biểu Đồ 18 Angle Live Monid.ai"),
+      el("strong", "", `Ảnh bìa 9:16 lưu trực tiếp trong D1 tải tức thì (không lỗi 403) · Biểu đồ 18 Angle tự động cập nhật trực tiếp theo clip mới cào Monid.ai`)
     );
     const jumpBtn = el("button", "ar-btn is-primary", "🧬 Mở Studio Clone 1-1 & 7 Giọng VieNeu →");
     jumpBtn.type = "button";
@@ -3091,8 +3238,9 @@
     latestBar.append(latestCopy, jumpBtn);
     root.append(latestBar);
 
+    const liveView = mergeMonidClipsIntoAngleView(view, state.productViralData?.clips);
     const fw = data.framework || {};
-    const anglesForMatrix = view.empty ? baseAngles : asArray(view.angles);
+    const anglesForMatrix = liveView.empty ? baseAngles : asArray(liveView.angles);
 
     // 1.5 4-Platform Switcher Bar
     root.append(renderPlatformBar());
@@ -3183,13 +3331,20 @@
       // 3.5 Agent Team Winning-Ad Fit Recommender & 100% Clone Blueprint Studio
       root.append(renderCloneStudioSection());
 
-      // 6. Interactive 18-Angle Chart + Clicked Angle Real Ads Inspector
+      // 6. Interactive 18-Angle Chart + Clicked Angle Real Ads Inspector (LIVE merged with Monid.ai clips!)
       const chartCard = el("section", "ar-card");
+      chartCard.setAttribute("data-ar-18-angle-chart", "1");
       const chartHead = el("div", "ar-card-head");
       const chartTitle = el("div");
+      const monidCnt = Number(liveView.monidVerifiedCount || 0);
+      const monidFreshTxt = liveView.latestMonidCrawlAt > 0
+        ? `🕒 Cập nhật mới nhất: ${formatVnDate(liveView.latestMonidCrawlAt, true)} · +${monidCnt} clip mới cào Monid.ai`
+        : `📊 Dữ liệu Benchmark thị trường (${formatNumber(liveView.rawAds)} ad)`;
+      const activeProdLabel = state.productViralData?.product?.name || state.snapshot?.project?.name || "sản phẩm đang mở";
       chartTitle.append(
-        el("h2", "", `Biểu đồ 18 nhóm Angle thắng — ${activePlatformMeta.label} (bấm 1 dòng xem ad thật)`),
-        el("p", "", `Đổi thước đo Win index / Số ad / Top 10% hoặc chuyển sang tập Beauty & Personal Care (${formatNumber(view.beautyAds)} ad).`)
+        el("span", `ar-pill ${monidCnt > 0 ? "is-full" : ""}`, monidFreshTxt),
+        el("h2", "", `Biểu đồ 18 nhóm Angle thắng — ${activePlatformMeta.label}${monidCnt > 0 ? " + Clip Mới Cào Monid.ai" : ""}`),
+        el("p", "", `Thống kê sức mạnh của 18 công thức mở đầu/kịch bản (Angle A1–A18) gộp từ kho Benchmark thị trường + ${monidCnt} clip vừa cào thực tế cho ${activeProdLabel}. Bấm 1 dòng bên trái để xem clip mẫu thật & chép brief góc đó.`)
       );
 
       const controls = el("div", "ar-controls");
@@ -3215,10 +3370,14 @@
       const scopeSeg = el("div", "ar-seg");
       scopeSeg.setAttribute("role", "group");
       scopeSeg.setAttribute("aria-label", "Chọn tập thị trường");
-      [
-        ["all", activePlatformMeta.shortLabel],
+      const scopeOpts = [
+        ["all", `Thị trường + Mới cào`],
         ["beauty", "Beauty"]
-      ].forEach(([key, label]) => {
+      ];
+      if (monidCnt > 0) {
+        scopeOpts.unshift(["monid_live", `✨ Mới cào SP này (${monidCnt})`]);
+      }
+      scopeOpts.forEach(([key, label]) => {
         const btn = el("button", state.scope === key ? "is-active" : "", label);
         btn.type = "button";
         btn.dataset.arScope = key;
@@ -3254,12 +3413,14 @@
       chartHead.append(chartTitle, controls);
       chartCard.append(chartHead);
 
+      const effectiveScope = (state.scope === "monid_live" && monidCnt === 0) ? "all" : state.scope;
       const visibleAngles = anglesForMatrix
         .filter((a) => (state.coverageFilter === "all" ? true : a.coverage === state.coverageFilter))
-        .filter((a) => (state.scope === "beauty" ? Number(a.beauty_count || 0) > 0 : true))
+        .filter((a) => (effectiveScope === "monid_live" ? Number(a.monid_count || 0) > 0 : effectiveScope === "beauty" ? Number(a.beauty_count || 0) > 0 : true))
         .slice()
         .sort((a, b) => {
-          if (state.scope === "beauty" && state.metric === "count") return (b.beauty_count || 0) - (a.beauty_count || 0);
+          if (effectiveScope === "monid_live") return (b.monid_count || 0) - (a.monid_count || 0) || (b.monid_win_index || 0) - (a.monid_win_index || 0);
+          if (effectiveScope === "beauty" && state.metric === "count") return (b.beauty_count || 0) - (a.beauty_count || 0);
           if (state.metric === "count") return (b.count || 0) - (a.count || 0);
           if (state.metric === "top10_rate") return (b.top10_rate || 0) - (a.top10_rate || 0);
           return (b.win_index || 0) - (a.win_index || 0) || (b.count || 0) - (a.count || 0);
@@ -3272,7 +3433,8 @@
       const maxMetricVal = Math.max(
         1,
         ...visibleAngles.map((a) => {
-          if (state.metric === "count") return state.scope === "beauty" ? a.beauty_count || 0 : a.count || 0;
+          if (effectiveScope === "monid_live") return state.metric === "count" ? (a.monid_count || 0) : (a.monid_win_index || a.win_index || 0);
+          if (state.metric === "count") return effectiveScope === "beauty" ? a.beauty_count || 0 : a.count || 0;
           if (state.metric === "top10_rate") return (a.top10_rate || 0) * 100;
           return a.win_index || 0;
         })
@@ -3286,13 +3448,15 @@
       }
       visibleAngles.forEach((angle) => {
         const rawVal =
-          state.metric === "count"
-            ? state.scope === "beauty"
-              ? angle.beauty_count || 0
-              : angle.count || 0
-            : state.metric === "top10_rate"
-              ? Math.round((angle.top10_rate || 0) * 100)
-              : angle.win_index || 0;
+          effectiveScope === "monid_live"
+            ? (state.metric === "count" ? (angle.monid_count || 0) : (angle.monid_win_index || angle.win_index || 0))
+            : state.metric === "count"
+              ? effectiveScope === "beauty"
+                ? angle.beauty_count || 0
+                : angle.count || 0
+              : state.metric === "top10_rate"
+                ? Math.round((angle.top10_rate || 0) * 100)
+                : angle.win_index || 0;
         const pctWidth = rawVal === 0 ? 0 : Math.max(6, Math.round((rawVal / maxMetricVal) * 100));
         const row = el("button", `ar-bar-row${angle.id === state.selectedAngleId ? " is-selected" : ""}`);
         row.type = "button";
@@ -3311,16 +3475,17 @@
         const displayVal =
           state.metric === "count"
             ? `${rawVal} ad`
-            : state.metric === "top10_rate"
+            : state.metric === "top10_rate" && effectiveScope !== "monid_live"
               ? `${rawVal}%`
               : `${rawVal}`;
 
+        const monidTagText = Number(angle.monid_count || 0) > 0 ? `+${angle.monid_count} mới` : (COVERAGE_LABELS[angle.coverage] || angle.coverage);
         row.append(
           el("span", "ar-bar-code", angle.id),
           el("span", "ar-bar-name", angle.name),
           track,
           el("span", "ar-bar-val", displayVal),
-          el("span", `ar-pill is-${angle.coverage || "full"}`, COVERAGE_LABELS[angle.coverage] || angle.coverage)
+          el("span", `ar-pill ${Number(angle.monid_count || 0) > 0 ? "is-full" : `is-${angle.coverage || "full"}`}`, monidTagText)
         );
         barsWrap.append(row);
       });
@@ -3332,7 +3497,7 @@
         const dHead = el("div", "ar-detail-head");
         const dTitleWrap = el("div");
         dTitleWrap.append(
-          el("span", `ar-pill is-${selected.coverage || "full"}`, `${selected.id} · ${COVERAGE_LABELS[selected.coverage] || selected.coverage}`),
+          el("span", `ar-pill is-${selected.coverage || "full"}`, `${selected.id} · ${COVERAGE_LABELS[selected.coverage] || selected.coverage}${Number(selected.monid_count || 0) > 0 ? ` · ✨ +${selected.monid_count} clip Monid mới` : ""}`),
           el("h3", "", selected.name)
         );
         const copyBtn = el("button", "ar-btn is-primary", "Chép brief góc này");
@@ -3352,7 +3517,7 @@
         const stats = el("div", "ar-detail-stats");
         [
           ["Win index", `${selected.win_index}/100`],
-          [`Số ad (${activePlatformMeta.shortLabel})`, `${selected.count} (${selected.beauty_count} Beauty)`],
+          [`Số ad (${activePlatformMeta.shortLabel})`, `${selected.count} (${selected.monid_count || 0} mới cào · ${selected.beauty_count} Beauty)`],
           ["Avg CTR", formatCtr(selected.avg_ctr)],
           ["Median Like", formatNumber(selected.median_like)]
         ].forEach(([label, val]) => {
@@ -3372,18 +3537,25 @@
           mixChips.append(el("span", "ar-pill", `${mix.name} (${mix.count})`));
         });
 
+        const shownExamples = effectiveScope === "monid_live"
+          ? asArray(selected.monid_examples)
+          : asArray(selected.examples);
         const exList = el("div", "ar-detail-examples");
-        exList.append(el("strong", "", `Ad thật tiêu biểu (${asArray(selected.examples).length})`));
-        asArray(selected.examples).forEach((ex) => {
+        exList.append(el("strong", "", `Ad & Clip thật tiêu biểu (${shownExamples.length}${Number(selected.monid_count || 0) > 0 ? ` · gồm ${selected.monid_count} clip mới cào Monid.ai` : ""})`));
+        shownExamples.forEach((ex) => {
           const exPid = adPlatform(ex);
           const exP = getPlatformMeta(exPid);
-          const exCard = el("article", "ar-ex-card");
+          const exCard = el("article", `ar-ex-card${ex.isFreshCrawl ? " is-monid-ex" : ""}`);
           const thumb = el("div", "ar-ex-thumb");
           if (isSafeThumb(ex.cover)) {
             const img = document.createElement("img");
             img.src = ex.cover;
             img.alt = clean(ex.title, `Ad ${ex.id}`).slice(0, 80);
-            img.loading = "lazy";
+            img.loading = "eager";
+            img.addEventListener("error", () => {
+              img.remove();
+              thumb.textContent = `${exP.shortLabel}\n${selected.id}`;
+            });
             thumb.append(img);
           } else {
             thumb.textContent = `${exP.shortLabel}\n${selected.id}`;
@@ -3392,11 +3564,14 @@
           const body = el("div", "ar-ex-body");
           body.append(el("p", "ar-ex-title", ex.title || `Ad #${ex.id}`));
           const meta = el("div", "ar-ex-meta");
+          if (ex.isFreshCrawl) {
+            meta.append(el("span", "ar-pill is-full", "✨ MỚI CÀO"));
+          }
           meta.append(
             el("span", `ar-platform-pill ${exP.badgeClass}`, exP.shortLabel),
-            el("span", "", ex.industry || "—"),
+            el("span", "", ex.isFreshCrawl ? `🕒 Cào: ${ex.crawledLabel}${ex.publishedLabel ? ` · 📅 Đăng: ${ex.publishedLabel}` : ""}` : (ex.industry || "—")),
             el("span", "", `· ${formatNumber(ex.like)} like`),
-            el("span", "", `· CTR ${formatCtr(ex.ctr)}`),
+            el("span", "", ex.views > 0 ? `· ${formatNumber(ex.views)} view` : `· CTR ${formatCtr(ex.ctr)}`),
             el("span", "", `· ${formatDuration(ex.duration)}`)
           );
           body.append(meta);
