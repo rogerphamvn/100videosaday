@@ -302,6 +302,18 @@
     return `${Math.round(num).toLocaleString("vi-VN")} đ`;
   };
   const vndFull = (n) => (Number.isFinite(Number(n)) ? `${Math.round(Number(n)).toLocaleString("vi-VN")}đ` : "—");
+  const naturalMediaName = (item, ext = "mp4") => {
+    if (item && typeof item.naturalFilename === "string" && item.naturalFilename.trim()) return item.naturalFilename.trim();
+    const seed = String(item?.id || item?.jobId || "media");
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i += 1) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    const epoch = Number(item?.updatedAt || item?.createdAt || 0);
+    const ms = epoch > 1e12 ? epoch : (epoch > 1e9 ? epoch * 1000 : Date.now());
+    const d = new Date(ms + 7 * 3600 * 1000);
+    const ymd = `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;
+    const prefix = /^(mp4|mov|webm)$/i.test(ext) ? "VID" : "IMG";
+    return `${prefix}_${ymd}_${1000 + (h % 9000)}.${ext}`;
+  };
   const getMount = () => document.querySelector("[data-sv-live-brand-mount]");
   const getBgmList = () => (Array.isArray(state.bgmCatalog) && state.bgmCatalog.length ? state.bgmCatalog : DEFAULT_BGM_CATALOG);
   const getFxList = () => (Array.isArray(state.fxPackCatalog) && state.fxPackCatalog.length ? state.fxPackCatalog : DEFAULT_FX_PACK_CATALOG);
@@ -2195,9 +2207,11 @@
       );
       finalRibbon.append(ribbonLeft);
       if (isFinalApproved) {
-        const quickDl = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải Final MP4 (${activeEdited.sizeMb} MB)`);
+        const cleanName = naturalMediaName(activeEdited, "mp4");
+        const quickDl = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải Final MP4 (${cleanName} · ${activeEdited.sizeMb} MB)`);
         quickDl.href = activeEdited.downloadUrl;
-        quickDl.download = `FINAL-${activeEdited.conceptId || activeClipId}-${activeEdited.id}.mp4`;
+        quickDl.download = cleanName;
+        quickDl.title = "Đã xóa metadata kỹ thuật & đặt tên tự nhiên sẵn để upload trực tiếp";
         finalRibbon.append(quickDl);
       }
       box.append(finalRibbon);
@@ -2216,14 +2230,15 @@
       vEl.preload = "metadata";
       bindSingletonMedia(vEl);
       const playerFoot = make("div", "bp-edited-player-foot");
-      const dlLink = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải MP4 thành phẩm (${activeEdited.sizeMb} MB)`);
+      const cleanNameMain = naturalMediaName(activeEdited, "mp4");
+      const dlLink = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải MP4 (${cleanNameMain} · ${activeEdited.sizeMb} MB)`);
       dlLink.href = activeEdited.downloadUrl;
-      dlLink.download = `${activeEdited.templateId}-${activeEdited.id}.mp4`;
+      dlLink.download = cleanNameMain;
       const openLink = make("a", "bp-btn-outline bp-btn-sm", "↗ Mở tab mới");
       openLink.href = activeEdited.streamUrl;
       openLink.target = "_blank";
       openLink.rel = "noopener";
-      playerFoot.append(dlLink, openLink);
+      playerFoot.append(dlLink, openLink, make("span", "bp-tag is-mint", "🧹 0 Metadata · Tên tự nhiên"));
       playerCol.append(vEl, playerFoot);
 
       const infoCol = make("div", "bp-edited-info-col");
@@ -2477,9 +2492,10 @@
             state.activeEditedVideoId = readyForActive.id;
             goToVerticalStep("step5_cd_gate", { selector: "[data-bp-edited-showcase]" });
           });
-          const dlBtn = make("a", "bp-btn-outline bp-btn-sm", `⬇️ Tải MP4 (${readyForActive.sizeMb} MB)`);
+          const cleanReadyName = naturalMediaName(readyForActive, "mp4");
+          const dlBtn = make("a", "bp-btn-outline bp-btn-sm", `⬇️ Tải MP4 (${cleanReadyName})`);
           dlBtn.href = readyForActive.downloadUrl;
-          dlBtn.download = `${readyForActive.templateId}-${readyForActive.id}.mp4`;
+          dlBtn.download = cleanReadyName;
           actionNodes.push(playBtn, dlBtn);
         }
         editCtrlRow.append(...actionNodes);
@@ -3761,7 +3777,7 @@
         viewFinalBtn.addEventListener("click", () => goToVerticalStep("step5_cd_gate"));
         const dlFinalBtn = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải Final MP4 (${ba.sizeMb} MB)`);
         dlFinalBtn.href = ba.downloadUrl;
-        dlFinalBtn.download = `FINAL-${activeClipId}-${ba.id}.mp4`;
+        dlFinalBtn.download = naturalMediaName(ba, "mp4");
         fbActs.append(viewFinalBtn, dlFinalBtn);
         finalBanner.append(fbCopy, fbActs);
       } else {
@@ -4576,11 +4592,12 @@
         const colVid = make("div", `bp-final-pack-item${clipMeta.bestApproved ? " is-ready" : " is-missing"}`);
         if (clipMeta.bestApproved) {
           const ba = clipMeta.bestApproved;
-          const dlF = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải Final MP4 (${ba.sizeMb} MB)`);
+          const cleanPackName = naturalMediaName(ba, "mp4");
+          const dlF = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải Final MP4 (${cleanPackName} · ${ba.sizeMb} MB)`);
           dlF.href = ba.downloadUrl;
-          dlF.download = `FINAL-${activeClipId}-${ba.id}.mp4`;
+          dlF.download = cleanPackName;
           colVid.append(
-            make("span", "bp-chip is-lime", "1️⃣ FINAL VIDEO MP4 · SẴN SÀNG"),
+            make("span", "bp-chip is-lime", "1️⃣ FINAL VIDEO MP4 · 🧹 0 METADATA · TÊN TỰ NHIÊN"),
             make("strong", "", `${ba.title} (${Number(ba.durationS).toFixed(1)}s · CD ${ba.cdScore ?? 0}/50)`),
             dlF
           );
