@@ -286,8 +286,9 @@
       if (!override.forceNew && ad) {
         const existingReal = findRunForAd(ad, state.runs);
         if (existingReal && runHasRealFrames(existingReal)) {
+          const exCount = (getRunNode(existingReal, "analyze")?.scenes || []).length || 5;
           state.activeRunId = existingReal.id;
-          state.statusMsg = `✅ Clip "${ad.title.slice(0, 60)}" đã có 5 khung gốc thật FFmpeg ở Node 03 — xem bên dưới hoặc bấm "⚖️ Xem Khung Thật & So Sánh 1-1"!`;
+          state.statusMsg = `✅ Clip "${ad.title.slice(0, 60)}" đã có ${exCount} khung gốc thật FFmpeg ở Node 03 — xem bên dưới hoặc bấm "⚖️ Xem Khung Thật & So Sánh 1-1"!`;
           render();
           return;
         }
@@ -339,8 +340,9 @@
 
     async function approveQueueKeyframes(run) {
       if (!run?.id || state.busy) return;
+      const kfCount = (getRunNode(run, "analyze")?.scenes || []).length || 5;
       state.busy = true;
-      state.statusMsg = "Đang xếp lệnh tạo 5 ảnh khung S0 tương đồng theo 5 khung gốc thật…";
+      state.statusMsg = `Đang xếp lệnh tạo ${kfCount} ảnh khung S0 tương đồng theo ${kfCount} khung gốc thật…`;
       render();
       try {
         const res = await fetch(`/api/video-clone/${encodeURIComponent(run.id)}/queue-keyframes`, {
@@ -354,7 +356,7 @@
         if (data.run) {
           state.runs = state.runs.map((r) => (r.id === data.run.id ? data.run : r));
         }
-        state.statusMsg = `✅ ${data.message || "Đã xếp lệnh tạo 5 khung S0 tương đồng!"}`;
+        state.statusMsg = `✅ ${data.message || `Đã xếp lệnh tạo ${kfCount} khung S0 tương đồng!`}`;
       } catch (err) {
         state.statusMsg = `Không thể xếp lệnh tạo khung S0: ${err.message}`;
       } finally {
@@ -792,8 +794,10 @@
       const modal = make("div", "vc-compare-modal");
       const head = make("div", "vc-compare-head");
       const headCopy = make("div");
+      const modalN3 = getRunNode(run, "analyze");
+      const modalFrameCount = Array.isArray(modalN3?.scenes) ? modalN3.scenes.length : 0;
       headCopy.append(
-        make("small", "bp-edited-kicker", "⚖️ ĐỐI CHIẾU 1-1 · VIDEO GỐC THẬT & 5 KHUNG FFMPEG → KẾ HOẠCH CLONE S0"),
+        make("small", "bp-edited-kicker", `⚖️ ĐỐI CHIẾU 1-1 · VIDEO GỐC THẬT & ${modalFrameCount || 5} KHUNG FFMPEG → KẾ HOẠCH CLONE S0`),
         make("h4", "vc-compare-title", run.sourceTitle)
       );
       const closeBtn = make("button", "vc-close-btn", "✕ Đóng");
@@ -842,7 +846,7 @@
       leftCard.append(
         origBox,
         make("p", "bp-sub", sourceVideoUrl
-          ? "✅ Video MP4 gốc tải thật từ Radar · phát trực tiếp (HTTP 206) để đối chiếu từng giây với 5 khung trích bên dưới."
+          ? `✅ Video MP4 gốc tải thật từ Radar · phát trực tiếp (HTTP 206) để đối chiếu từng giây với ${realFrames.length || 5} khung trích bên dưới.`
           : `Nguồn Radar: ${run.sourceUrl}`),
         origLink
       );
@@ -860,10 +864,11 @@
         cloneBox.append(vid);
       } else {
         const pend = make("div", "vc-pending-box vc-pending-detailed");
+        const frameTotalLabel = realFrames.length || 5;
         pend.append(
-          make("strong", "", hasReal ? "🔒 Đã bóc 5 khung gốc thật · Chờ duyệt tạo khung S0" : "⏳ Chờ bóc 5 khung gốc thật (Node 03)"),
+          make("strong", "", hasReal ? `🔒 Đã bóc ${frameTotalLabel} khung gốc thật · Chờ duyệt tạo khung S0` : "⏳ Chờ bóc khung gốc thật (Node 03)"),
           make("p", "", hasReal
-            ? "Hệ thống giữ nguyên tắc không bịa cảnh và không ghép nhầm video concept khác vào. Kiểm tra 5 ảnh khung gốc thật bên dưới rồi bấm nút tạo 5 khung S0 tương đồng 1-1."
+            ? `Hệ thống giữ nguyên tắc không bịa cảnh và không ghép nhầm video concept khác vào. Kiểm tra ${frameTotalLabel} ảnh khung gốc thật bên dưới rồi bấm nút tạo ${frameTotalLabel} khung S0 tương đồng 1-1.`
             : "Agent đang cần tải MP4 gốc & bóc khung thật bằng FFmpeg trước khi tạo khung S0 tương đồng.")
         );
         cloneBox.append(pend);
@@ -880,7 +885,8 @@
         dl.download = natName;
         rightFoot.append(dl);
       } else if (hasReal && !cloneThumbs.length) {
-        const approveBtn = make("button", "bp-btn-primary bp-btn-sm", "🎨 Duyệt 5 Khung Gốc → Xếp Lệnh Tạo 5 Khung S0 (Node 05)");
+        const frameTotalLabel = realFrames.length || 5;
+        const approveBtn = make("button", "bp-btn-primary bp-btn-sm", `🎨 Duyệt ${frameTotalLabel} Khung Gốc → Xếp Lệnh Tạo ${frameTotalLabel} Khung S0 (Node 05)`);
         approveBtn.type = "button";
         approveBtn.addEventListener("click", async () => {
           backdrop.remove();
@@ -1024,14 +1030,21 @@
           make("small", "vc-node-sub", `${run.productName} · ${node.metric || `Khóa ${state.sourceCount} ảnh S0`}`)
         );
       } else if (node.key === "analyze") {
-        const realScenes = Array.isArray(node.scenes) ? node.scenes : [];
+        const realScenes = Array.isArray(node.scenes) ? node.scenes.slice(0, 12) : [];
         const hasReal = Boolean(node.extracted && realScenes.some((s) => Boolean(s.frameUrl)));
         body.append(make("strong", "vc-node-big", node.metric || (hasReal ? `${realScenes.length} khung gốc thật` : "Chờ FFmpeg")));
         if (hasReal) {
-          const strip = make("div", "vc-strip-5 vc-strip-clickable");
-          strip.title = "Bấm xem 5 khung gốc thật phóng to & đối chiếu 1-1";
+          const stripColsCls = realScenes.length > 5 && realScenes.length <= 9
+            ? " is-cols-3"
+            : realScenes.length === 4 || realScenes.length > 9
+              ? " is-cols-4"
+              : realScenes.length === 5
+                ? " is-cols-5"
+                : "";
+          const strip = make("div", `vc-strip-5${stripColsCls} vc-strip-clickable`);
+          strip.title = `Bấm xem ${realScenes.length} khung gốc thật phóng to & đối chiếu 1-1`;
           strip.addEventListener("click", () => openCompareModal(run));
-          realScenes.slice(0, 5).forEach((sc) => {
+          realScenes.forEach((sc) => {
             const cell = make("div", "vc-strip-cell is-real");
             if (sc.frameUrl) {
               const im = new Image();
@@ -1071,15 +1084,23 @@
         });
         body.append(avRow, make("small", "vc-node-sub", node.summary));
       } else if (node.key === "keyframes" || node.key === "video_clips") {
-        const realThumbs = Array.isArray(node.thumbs) ? node.thumbs.filter(Boolean).slice(0, 5) : [];
+        const realThumbs = Array.isArray(node.thumbs) ? node.thumbs.filter(Boolean).slice(0, 12) : [];
         const n3 = getRunNode(run, "analyze");
-        const realScenes = Array.isArray(n3?.scenes) ? n3.scenes : [];
-        const strip = make("div", `vc-strip-5${realThumbs.length ? " vc-strip-clickable" : ""}`);
+        const realScenes = Array.isArray(n3?.scenes) ? n3.scenes.slice(0, 12) : [];
+        const slotCount = Math.min(12, Math.max(realScenes.length, realThumbs.length) || 5);
+        const stripColsCls = slotCount > 5 && slotCount <= 9
+          ? " is-cols-3"
+          : slotCount === 4 || slotCount > 9
+            ? " is-cols-4"
+            : slotCount === 5
+              ? " is-cols-5"
+              : "";
+        const strip = make("div", `vc-strip-5${stripColsCls}${realThumbs.length ? " vc-strip-clickable" : ""}`);
         if (realThumbs.length) {
-          strip.title = "Bấm để đối chiếu 5/5 Khung Gốc ↔ Khung Clone 1-1 phóng to";
+          strip.title = `Bấm để đối chiếu ${realThumbs.length}/${slotCount} Khung Gốc ↔ Khung Clone 1-1 phóng to`;
           strip.addEventListener("click", () => openCompareModal(run));
         }
-        for (let i = 0; i < 5; i += 1) {
+        for (let i = 0; i < slotCount; i += 1) {
           const cell = make("div", `vc-strip-cell${realThumbs[i] ? " is-real" : " is-slot-pending"}`);
           if (realThumbs[i]) {
             const im = new Image();
@@ -1094,14 +1115,14 @@
           }
           strip.append(cell);
         }
-        body.append(strip, make("small", "vc-node-sub", `${node.metric || "0/5"} · ${node.summary || ""}`));
+        body.append(strip, make("small", "vc-node-sub", `${node.metric || `0/${slotCount}`} · ${node.summary || ""}`));
         if (node.key === "keyframes" && realThumbs.length > 0) {
-          const cmpStripBtn = make("button", "bp-btn-outline bp-btn-xs vc-node-cta", "⚖️ So Sánh 5/5 Khung Gốc ↔ Clone");
+          const cmpStripBtn = make("button", "bp-btn-outline bp-btn-xs vc-node-cta", `⚖️ So Sánh ${realThumbs.length}/${slotCount} Khung Gốc ↔ Clone`);
           cmpStripBtn.type = "button";
           cmpStripBtn.addEventListener("click", () => openCompareModal(run));
           body.append(cmpStripBtn);
         } else if (node.key === "keyframes" && !realThumbs.length && runHasRealFrames(run)) {
-          const genBtn = make("button", "bp-btn-primary bp-btn-xs vc-node-cta", "🎨 Duyệt & Tạo 5 Khung S0");
+          const genBtn = make("button", "bp-btn-primary bp-btn-xs vc-node-cta", `🎨 Duyệt & Tạo ${slotCount} Khung S0`);
           genBtn.type = "button";
           genBtn.disabled = state.busy;
           genBtn.addEventListener("click", () => approveQueueKeyframes(run));
@@ -1122,10 +1143,11 @@
           vid.preload = "metadata";
           finalBox.append(vid);
         } else {
+          const fc = (getRunNode(run, "analyze")?.scenes || []).length || 5;
           finalBox.append(make(
             "div",
             "vc-pending-box",
-            "🔒 Chưa xuất bản cuối\n(Chờ duyệt 5 khung gốc thật ở Node 03 → tạo Node 05–07)"
+            `🔒 Chưa xuất bản cuối\n(Chờ duyệt ${fc} khung gốc thật ở Node 03 → tạo Node 05–07)`
           ));
         }
         body.append(finalBox, make("small", "vc-node-sub", node.metric || "Chờ dựng 1-1"));
@@ -1201,7 +1223,7 @@
       introLeft.append(
         make("small", "bp-edited-kicker", "🧬 WINNING VIDEO CLONE STUDIO · BÓC KHUNG THẬT FFMPEG · 8-NODE CANVAS"),
         make("h3", "bp-sec-title", "Nhân Bản Video Từ Clip Hot Radar (0 Dán Link · 0 Khung Bịa · Bóc Khung Gốc Thật → Tạo Khung S0 Tương Đồng 1-1)"),
-        make("p", "bp-sub", "Chọn thẳng clip hot tương tác cao mà Agent đã cào về Radar Angle → khóa tự động sản phẩm S0 đang mở trong dự án → tải MP4 gốc thật & trích 5 khung FFmpeg thật để duyệt trước khi dựng bản clone 1-1.")
+        make("p", "bp-sub", "Chọn thẳng clip hot tương tác cao mà Agent đã cào về Radar Angle → khóa tự động sản phẩm S0 đang mở trong dự án → tải MP4 gốc thật & trích khung FFmpeg thật để duyệt trước khi dựng bản clone 1-1.")
       );
       intro.append(introLeft);
       sec.append(intro);
@@ -1277,12 +1299,13 @@
       const selAd = findSelectedRadarAd();
       const selMatchedRun = findRunForAd(selAd, state.runs);
       const selAlreadyReal = Boolean(selMatchedRun && runHasRealFrames(selMatchedRun));
+      const selFrameCount = (getRunNode(selMatchedRun, "analyze")?.scenes || []).length || 5;
       const runBtn = make(
         "button",
         "bp-btn-primary vc-run-btn",
         state.busy
           ? "Đang xếp lệnh…"
-          : (selAlreadyReal ? "🎞️ Xem 5 Khung Gốc Thật" : "🧬 Bóc Khung Thật & Clone")
+          : (selAlreadyReal ? `🎞️ Xem ${selFrameCount} Khung Gốc Thật` : "🧬 Bóc Khung Thật & Clone")
       );
       runBtn.type = "button";
       runBtn.disabled = state.busy || !state.radarAds.length;
@@ -1360,13 +1383,16 @@
             r.finalVideoUrl ? "Xong 1-1" : hasReal ? "Khung thật" : "Chờ bóc"
           );
           topLine.append(make("small", "vc-run-batch", r.batchLabel), badge);
+          const n3Run = getRunNode(r, "analyze");
           const n5Run = getRunNode(r, "keyframes");
+          const scCount = Array.isArray(n3Run?.scenes) ? n3Run.scenes.length : 0;
           const kfDoneCount = Array.isArray(n5Run?.thumbs) ? n5Run.thumbs.filter(Boolean).length : 0;
+          const slotTotal = Math.max(scCount, kfDoneCount) || 5;
           const runSubText = r.finalVideoUrl
-            ? (r.progressLabel || "✅ 8/8 node · Đủ 5 khung + 5 clip + MP4 1-1")
+            ? (r.progressLabel || `✅ 8/8 node · Đủ ${slotTotal} khung + ${slotTotal} clip + MP4 1-1`)
             : kfDoneCount > 0
-              ? `✅ ${kfDoneCount}/5 khung Clone 1-1 · Đang dựng Node 06–08`
-              : (hasReal ? "5 khung FFmpeg thật · Chờ Node 05" : "Chờ Agent bóc khung FFmpeg");
+              ? `✅ ${kfDoneCount}/${slotTotal} khung Clone 1-1 · Đang dựng Node 06–08`
+              : (hasReal ? `${scCount || slotTotal} khung FFmpeg thật · Chờ Node 05` : "Chờ Agent bóc khung FFmpeg");
           meta.append(
             topLine,
             make("strong", "vc-run-name", r.sourceTitle),
@@ -1393,9 +1419,11 @@
       const activeRun = state.runs.find((r) => r.id === state.activeRunId) || state.runs[0] || null;
 
       if (!activeRun) {
-        stage.append(make("p", "bp-empty", "Chọn 1 clip hot từ Radar phía trên để mở Canvas 8 Node & bóc 5 khung gốc thật."));
+        stage.append(make("p", "bp-empty", "Chọn 1 clip hot từ Radar phía trên để mở Canvas 8 Node & bóc khung gốc thật."));
       } else {
         const hasReal = runHasRealFrames(activeRun);
+        const n3Active = getRunNode(activeRun, "analyze");
+        const activeSceneCount = (Array.isArray(n3Active?.scenes) ? n3Active.scenes.length : 0) || 5;
         const n5 = getRunNode(activeRun, "keyframes");
         const hasCloneThumbs = Array.isArray(n5?.thumbs) && n5.thumbs.length > 0;
 
@@ -1425,7 +1453,7 @@
         stBtns.append(cmpBtn);
 
         if (hasReal && !hasCloneThumbs) {
-          const kfBtn = make("button", "bp-btn-outline bp-btn-sm", "🎨 Duyệt & Tạo 5 Khung S0 (Node 05)");
+          const kfBtn = make("button", "bp-btn-outline bp-btn-sm", `🎨 Duyệt & Tạo ${activeSceneCount} Khung S0 (Node 05)`);
           kfBtn.type = "button";
           kfBtn.disabled = state.busy;
           kfBtn.addEventListener("click", () => approveQueueKeyframes(activeRun));
@@ -1440,7 +1468,7 @@
           "div",
           "vc-board-label",
           hasReal
-            ? "CANVAS 8 NODE · ✅ ĐÃ BÓC 5 KHUNG GỐC THẬT BẰNG FFMPEG (BẤM VÀO 5 KHUNG Ở NODE 03 ĐỂ PHÓNG TO & ĐỐI CHIẾU)"
+            ? `CANVAS 8 NODE · ✅ ĐÃ BÓC ${activeSceneCount} KHUNG GỐC THẬT BẰNG FFMPEG (BẤM VÀO ${activeSceneCount} KHUNG Ở NODE 03 ĐỂ PHÓNG TO & ĐỐI CHIẾU)`
             : "CANVAS 8 NODE · ⏳ ĐANG CHỜ AGENT TẢI MP4 GỐC & BÓC KHUNG THẬT BẰNG FFMPEG"
         ));
 
@@ -1471,7 +1499,7 @@
         const foot = make(
           "div",
           "vc-stage-foot",
-          `> antigravity-real-frame-extractor · ${hasReal ? "5/5 real FFmpeg frames verified" : "awaiting FFmpeg extraction"} · ${activeRun.progressLabel}`
+          `> antigravity-real-frame-extractor · ${hasReal ? `${activeSceneCount}/${activeSceneCount} real FFmpeg frames verified` : "awaiting FFmpeg extraction"} · ${activeRun.progressLabel}`
         );
 
         const variantStudio = renderVariantStudioSection(activeRun);
