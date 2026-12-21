@@ -8,6 +8,7 @@ import {
 } from '../cloudflare/video-clone-api.mjs';
 import { handleEditedVideos, MAX_CHUNKS_PER_VIDEO } from '../cloudflare/edited-video-api.mjs';
 import { handleMcpMedia, mediaRuntimeInternals } from '../cloudflare/media-runtime.mjs';
+import worker from '../cloudflare/worker.mjs';
 
 function makeMockCloneDb() {
   const runs = new Map();
@@ -311,4 +312,29 @@ test('edited-videos /finalize computes exact byte size via SQL LENGTH/SUBSTR wit
   assert.doesNotMatch(capturedSelect, /SELECT\s+chunk_index,\s*base64_chunk\s+FROM/iu);
   assert.equal(updatedSize, expectedBytes);
   assert.equal(updatedChunks, 2);
+});
+
+test('worker.mjs /angle-media/ route matches tt_* and yt_* prefixes (returns 401 unauth, not 404)', async () => {
+  const env = {
+    AUTH_DB: {
+      prepare() {
+        return {
+          bind() { return this; },
+          async first() { return null; },
+          async all() { return { results: [] }; },
+          async run() { return { success: true }; }
+        };
+      }
+    },
+    ASSETS: { fetch: async () => new Response('ok', { status: 200 }) }
+  };
+  for (const path of [
+    '/angle-media/ig_DZf8R_NB7mE_f1.jpg',
+    '/angle-media/tt_7711525762288864525_f1.jpg',
+    '/angle-media/tt_7711525762288864525_f9.jpg',
+    '/angle-media/yt_dQw4w9WgXcQ_f1.jpg'
+  ]) {
+    const res = await worker.fetch(new Request(`https://example.test${path}`, { method: 'HEAD' }), env);
+    assert.equal(res.status, 401, `Expected 401 (matched private asset gate) for ${path}, got ${res.status}`);
+  }
 });
