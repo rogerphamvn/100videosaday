@@ -249,11 +249,16 @@ export function recommendCloneAngles({ radarData, project, sources = [], evgHand
   const angleAgg = new Map();
   for (const ad of scoredAds) {
     for (const aid of ad.angles) {
-      if (!angleAgg.has(aid)) angleAgg.set(aid, { scores: [], platforms: new Set(), bestAd: ad });
+      if (!angleAgg.has(aid)) {
+        angleAgg.set(aid, { scores: [], platforms: new Set(), bestAd: ad, bestCoverAd: ad.cover ? ad : null });
+      }
       const entry = angleAgg.get(aid);
       entry.scores.push(ad.fit_score);
       entry.platforms.add(ad.platform);
       if (ad.fit_score > entry.bestAd.fit_score) entry.bestAd = ad;
+      if (ad.cover && (!entry.bestCoverAd || ad.fit_score > entry.bestCoverAd.fit_score)) {
+        entry.bestCoverAd = ad;
+      }
     }
   }
   const topAngles = [...angleAgg.entries()]
@@ -273,6 +278,7 @@ export function recommendCloneAngles({ radarData, project, sources = [], evgHand
         best_ad_id: entry.bestAd.ad_id,
         best_ad_platform: entry.bestAd.platform,
         best_ad_title: entry.bestAd.title,
+        best_ad_cover: clean(entry.bestCoverAd?.cover || entry.bestAd.cover),
         why_apply: entry.bestAd.why_it_fits
       };
     })

@@ -3975,7 +3975,7 @@
             views: Number(c.views || 0),
             ageDays: c.ageDays ?? null,
             engagementRate: Number(c.engagementRate || 0),
-            cover: c.thumbUrl || "",
+            cover: c.thumbProxyUrl || c.thumbUrl || "",
             sourceUrl: c.sourceUrl || "",
             durationS: Number(c.durationS || 20),
             tierLabel: c.viralTier === "mega_viral" ? "🔥 MEGA VIRAL" : (c.viralPass ? "⚡ HIGH VIRAL" : "📡 MONID VERIFIED"),
@@ -4275,11 +4275,52 @@
         mHead.append(mHeadCopy, openFullRadarBtn);
         matchBox.append(mHead);
 
+        // Visual cover helpers for Step 1B (allow local /angle-media/, D1 cached /api/angle-radar/product-viral/media/...?kind=thumb, /api/media/assets/, and https:// covers)
+        const isSafeStep1Cover = (url) => {
+          const u = String(url || "").trim();
+          if (!u) return false;
+          return /^\/(?:angle-media|api\/angle-radar\/product-viral\/media|api\/media\/assets)\//u.test(u) || /^https:\/\//u.test(u);
+        };
+        const resolveStep1AngleCover = (ang) => {
+          if (!ang) return "";
+          if (isSafeStep1Cover(ang.best_ad_cover)) return ang.best_ad_cover;
+          const byPool = mergedClonePool.find((c) => c.angleId === ang.angle_id && isSafeStep1Cover(c.cover));
+          if (byPool) return byPool.cover;
+          const byRec = recAds.find((a) => (a.primary_angle_id === ang.angle_id || (Array.isArray(a.angles) && a.angles.includes(ang.angle_id))) && isSafeStep1Cover(a.cover));
+          return byRec ? byRec.cover : "";
+        };
+        const makeStep1ThumbEl = (coverUrl, altText, wrapClass, badgeText = "") => {
+          const wrap = make("div", wrapClass);
+          if (isSafeStep1Cover(coverUrl)) {
+            const img = new Image();
+            img.src = coverUrl;
+            img.alt = String(altText || "Preview").slice(0, 80);
+            img.loading = "lazy";
+            img.decoding = "async";
+            img.addEventListener("error", () => {
+              img.remove();
+              wrap.classList.add("is-fallback");
+              wrap.append(make("span", "bp-step1-thumb-fallback", badgeText || "CLIP"));
+            });
+            wrap.append(img);
+          } else {
+            wrap.classList.add("is-fallback");
+            wrap.append(make("span", "bp-step1-thumb-fallback", badgeText || "CLIP"));
+          }
+          if (badgeText) wrap.append(make("span", "bp-step1-clone-badge", badgeText));
+          return wrap;
+        };
+
         // Case 1 vs Case 2 Verdict Card
         const verdictCard = make("div", `bp-step1-match-card ${warehouseMatch.hasWarehouseMatch ? "is-matched" : "is-new-angle"}`);
         if (warehouseMatch.hasWarehouseMatch && warehouseMatch.matchedAngle) {
           const mAng = warehouseMatch.matchedAngle;
           const topClip = warehouseMatch.matchedClips[0] || null;
+          const verdictCover = isSafeStep1Cover(topClip?.cover) ? topClip.cover : resolveStep1AngleCover(mAng);
+          const vLead = make("div", `bp-step1-verdict-lead${verdictCover ? " has-thumb" : ""}`);
+          if (verdictCover) {
+            vLead.append(makeStep1ThumbEl(verdictCover, topClip?.title || mAng.name, "bp-step1-verdict-thumb", mAng.angle_id || "MATCH"));
+          }
           const vCopy = make("div", "bp-step1-match-copy");
           const statParts = [];
           if (topClip?.views > 0) statParts.push(`👁️ ${topClip.views.toLocaleString("vi-VN")} view`);
@@ -4294,6 +4335,7 @@
               ? make("small", "bp-step1-clone-stats", `${topClip ? `[${topClip.platform}] ${topClip.title} · ` : ""}${statParts.join(" · ")}`)
               : make("small", "bp-step1-clone-stats", `${mAng.matched_ads_count || warehouseMatch.matchedClips.length} clip tham chiếu trong kho`)
           );
+          vLead.append(vCopy);
           const vActs = make("div", "bp-stage-actions");
           const attachOpenBtn = make("button", "bp-btn-primary bp-btn-sm", "Đưa vào Plan & Mở Studio Clone 1-1 →");
           attachOpenBtn.type = "button";
@@ -4313,7 +4355,7 @@
               sourceUrl: topClip?.sourceUrl || "",
               title: topClip?.title || mAng.name || activeClipId,
               platform: topClip?.platform || "tiktok_vn",
-              thumbUrl: topClip?.cover || "",
+              thumbUrl: verdictCover || "",
               durationS: topClip?.durationS || 20,
               likes: topClip?.likes || 0,
               fitScore: topClip?.fitScore || mAng.product_fit_score || 85,
@@ -4321,7 +4363,7 @@
             });
           });
           vActs.append(attachOpenBtn);
-          verdictCard.append(vCopy, vActs);
+          verdictCard.append(vLead, vActs);
         } else {
           const vCopy = make("div", "bp-step1-match-copy");
           vCopy.append(
@@ -4345,9 +4387,14 @@
           topAngles.forEach((ang) => {
             const isLinkedToClip = linkedRadarAngleId && ang.angle_id === linkedRadarAngleId;
             const isSelected = (state.selectedRadarAngleId || (warehouseMatch.hasWarehouseMatch ? warehouseMatch.matchedAngle?.angle_id : "")) === ang.angle_id;
-            const aCard = make("button", `bp-step1-angle-card${isSelected ? " is-selected" : ""}${isLinkedToClip ? " is-linked" : ""}`);
+            const angCover = resolveStep1AngleCover(ang);
+            const aCard = make("button", `bp-step1-angle-card${isSelected ? " is-selected" : ""}${isLinkedToClip ? " is-linked" : ""}${angCover ? " has-thumb" : ""}`);
             aCard.type = "button";
             aCard.dataset.bpRadarAngleCard = ang.angle_id;
+            if (angCover) {
+              aCard.append(makeStep1ThumbEl(angCover, ang.name || ang.angle_id, "bp-step1-angle-thumb", ang.angle_id));
+            }
+            const aBody = make("div", "bp-step1-angle-body");
             const topMeta = make("div", "bp-step1-angle-top");
             const topPills = [
               make("span", "bp-tag is-id", `${ang.angle_id} · Fit ${ang.product_fit_score}/100`),
@@ -4357,11 +4404,12 @@
             topMeta.append(...topPills);
             const platStr = Array.isArray(ang.platforms) ? ang.platforms.join(" · ") : "multi-platform";
             const reasonTxt = Array.isArray(ang.why_apply) && ang.why_apply[0] ? ang.why_apply[0] : `${ang.matched_ads_count || 0} ad thắng khớp sản phẩm`;
-            aCard.append(
+            aBody.append(
               topMeta,
               make("strong", "bp-step1-angle-name", ang.name || ang.angle_id),
               make("small", "bp-step1-angle-reason", `${reasonTxt} · ${ang.matched_ads_count || 0} ad (${platStr})`)
             );
+            aCard.append(aBody);
             aCard.addEventListener("click", () => {
               state.selectedRadarAngleId = state.selectedRadarAngleId === ang.angle_id ? "" : ang.angle_id;
               render();
@@ -4381,15 +4429,8 @@
           const cGrid = make("div", "bp-step1-clone-grid");
           warehouseMatch.matchedClips.slice(0, 6).forEach((item) => {
             const card = make("article", "bp-step1-clone-card is-angle-match");
-            if (item.cover && /^\/angle-media\//u.test(item.cover)) {
-              const thumbWrap = make("div", "bp-step1-clone-thumb");
-              const img = new Image();
-              img.src = item.cover;
-              img.alt = item.title;
-              img.loading = "lazy";
-              thumbWrap.append(img, make("span", "bp-step1-clone-badge", `${item.angleId || "VIRAL"} · Fit ${item.fitScore}`));
-              card.append(thumbWrap);
-            }
+            const thumbCover = isSafeStep1Cover(item.cover) ? item.cover : resolveStep1AngleCover({ angle_id: item.angleId });
+            card.append(makeStep1ThumbEl(thumbCover, item.title, "bp-step1-clone-thumb", `${item.angleId || "VIRAL"} · Fit ${item.fitScore}`));
             const bodyCol = make("div", "bp-step1-clone-body");
             const mRow = make("div", "bp-post-tags");
             const mItems = [

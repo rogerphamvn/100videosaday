@@ -494,6 +494,15 @@
     return clean(url).toLowerCase().replace(/^https?:\/\/(?:www\.|m\.)?/u, "").replace(/[?#].*$/u, "").replace(/\/+$/u, "");
   }
 
+  function isGenericPortalUrlKey(urlKey) {
+    if (!urlKey) return true;
+    return (
+      /^ads\.tiktok\.com\/business\/creativecenter/u.test(urlKey) ||
+      /\/(?:search|explore|ads\/library|discover)(?:\/|$)/u.test(urlKey) ||
+      !/\/(?:video|reel|reels|p|shorts|status|post|share\/video|videos)\//u.test(urlKey)
+    );
+  }
+
   function isSafeExternalUrl(url) {
     return typeof url === "string" && url.startsWith("https://");
   }
@@ -2151,17 +2160,22 @@
         legacyUnverified.push(entry);
         return;
       }
-      if (urlKey) seenUrls.add(urlKey);
+      if (urlKey && !isGenericPortalUrlKey(urlKey)) seenUrls.add(urlKey);
       items.push(entry);
     });
 
-    // 2. Curated Multi-Platform Top Ads from Winning Angle Radar (deduplicated against Monid URLs)
+    // 2. Curated Multi-Platform Top Ads from Winning Angle Radar (deduplicated by unique ID & specific permalink only — NEVER collapse shared TikTok Creative Center portal URLs!)
+    const seenAdIds = new Set();
     const fallbackCaptured = data?.meta?.captured_at || "2026-12-16";
     asArray(topAds).forEach((ad) => {
       const pid = adPlatform(ad);
+      const adIdKey = `${pid}:${String(ad.id || "").trim()}`;
+      if (ad.id && seenAdIds.has(adIdKey)) return;
       const urlKey = normalizeClipUrlKey(ad.ad_url);
-      if (urlKey && seenUrls.has(urlKey)) return;
-      if (urlKey) seenUrls.add(urlKey);
+      const isSpecificPermalink = Boolean(urlKey) && !isGenericPortalUrlKey(urlKey);
+      if (isSpecificPermalink && seenUrls.has(urlKey)) return;
+      if (ad.id) seenAdIds.add(adIdKey);
+      if (isSpecificPermalink) seenUrls.add(urlKey);
       const platMetaCaptured = data?.platforms?.[pid]?.updated_at || data?.platforms?.[pid]?.captured_at || ad.captured_at || fallbackCaptured;
       const crawledAt = parseDateEpochSeconds(platMetaCaptured);
       const publishedAt = parseDateEpochSeconds(ad.published_at || ad.posted_at || 0);
@@ -2902,16 +2916,84 @@
     const topAngles = asArray(state.cloneRecommendations?.topAngles);
     const recAds = asArray(state.cloneRecommendations?.recommendedAds);
 
-    // 1. Top Recommended Winning Angles strip
+    // Build cover lookup from all curated Top Ads + Monid live clips so every Angle chip, Clone Ad row & Inspector shows real visual thumbnails
+    const coverByKey = new Map();
+    const coverByUrl = new Map();
+    const coverByAngle = new Map();
+    const registerVisualCover = (platform, id, url, cover, angleIds = []) => {
+      if (!isSafeThumb(cover)) return;
+      const k = `${platform}:${String(id || "").trim()}`;
+      if (id && !coverByKey.has(k)) coverByKey.set(k, cover);
+      const uk = normalizeClipUrlKey(url);
+      if (uk && !isGenericPortalUrlKey(uk) && !coverByUrl.has(uk)) coverByUrl.set(uk, cover);
+      asArray(angleIds).filter(Boolean).forEach((aid) => {
+        if (!coverByAngle.has(aid)) coverByAngle.set(aid, cover);
+      });
+    };
+    asArray(state.productViralData?.clips).forEach((c) => {
+      const cov = isSafeThumb(c.thumbProxyUrl) ? c.thumbProxyUrl : (isSafeThumb(c.thumbUrl) ? c.thumbUrl : "");
+      registerVisualCover(c.platform || "tiktok_vn", c.id, c.sourceUrl, cov, [c.angleId]);
+    });
+    const allPlatformAds = [
+      ...asArray(state.data?.top_ads),
+      ...Object.entries(state.data?.platforms || {}).flatMap(([pid, pb]) => asArray(pb?.ads).map((a) => ({ ...a, platform: a.platform || pid })))
+    ];
+    allPlatformAds.forEach((a) => {
+      registerVisualCover(adPlatform(a), a.id, a.ad_url, a.cover, [a.primary_angle_id, ...asArray(a.pos)]);
+    });
+    recAds.forEach((r) => {
+      registerVisualCover(r.platform, r.ad_id, r.ad_url, r.cover, [r.primary_angle_id, ...asArray(r.angles)]);
+    });
+    const resolveVisualCover = (item) => {
+      if (!item) return "";
+      if (isSafeThumb(item.cover)) return item.cover;
+      if (isSafeThumb(item.best_ad_cover)) return item.best_ad_cover;
+      const k = `${item.platform || item.sourcePlatform || ""}:${String(item.ad_id || item.sourceAdId || item.id || "").trim()}`;
+      if (coverByKey.has(k)) return coverByKey.get(k);
+      const uk = normalizeClipUrlKey(item.ad_url || item.sourceAdUrl || "");
+      if (uk && coverByUrl.has(uk)) return coverByUrl.get(uk);
+      const aid = item.primary_angle_id || item.sourceAngleId || item.angle_id || "";
+      if (aid && coverByAngle.has(aid)) return coverByAngle.get(aid);
+      return "";
+    };
+    const buildVisualThumb = (coverUrl, altText, cls, badgeText = "") => {
+      const wrap = el("div", cls);
+      if (isSafeThumb(coverUrl)) {
+        const img = document.createElement("img");
+        img.src = coverUrl;
+        img.alt = clean(altText, "Visual preview").slice(0, 80);
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.addEventListener("error", () => {
+          img.remove();
+          wrap.classList.add("is-fallback");
+          wrap.append(el("span", "ar-thumb-fallback-tag", badgeText || "AD"));
+        });
+        wrap.append(img);
+      } else {
+        wrap.classList.add("is-fallback");
+        wrap.append(el("span", "ar-thumb-fallback-tag", badgeText || "AD"));
+      }
+      if (badgeText) wrap.append(el("span", "ar-thumb-mini-badge", badgeText));
+      return wrap;
+    };
+
+    // 1. Top Recommended Winning Angles strip (with visual sample thumbnail per Angle)
     if (topAngles.length) {
       const angStrip = el("div", "ar-clone-angles-strip");
       topAngles.slice(0, 6).forEach((ang) => {
-        const chip = el("div", "ar-clone-angle-chip");
-        chip.append(
+        const angCover = resolveVisualCover(ang);
+        const chip = el("div", `ar-clone-angle-chip${angCover ? " has-thumb" : ""}`);
+        if (angCover) {
+          chip.append(buildVisualThumb(angCover, ang.name || ang.angle_id, "ar-clone-angle-thumb", ang.angle_id));
+        }
+        const chipBody = el("div", "ar-clone-angle-body");
+        chipBody.append(
           el("div", "ar-clone-angle-top", `${ang.angle_id} · Fit ${ang.product_fit_score}/100`),
           el("strong", "", ang.name),
           el("span", "ar-muted", `${ang.matched_ads_count} ad khớp · ${asArray(ang.platforms).map((p) => getPlatformMeta(p).shortLabel).join(" · ")}`)
         );
+        chip.append(chipBody);
         angStrip.append(chip);
       });
       card.append(angStrip);
@@ -2940,6 +3022,7 @@
         platform: bp.sourcePlatform,
         title: bp.sourceAdTitle,
         ad_url: bp.sourceAdUrl,
+        cover: resolveVisualCover({ platform: bp.sourcePlatform, ad_id: bp.sourceAdId, ad_url: bp.sourceAdUrl, cover: recMatch?.cover || bp.blueprint?.source_ad?.cover || "", primary_angle_id: bp.sourceAngleId }),
         primary_angle_id: bp.sourceAngleId,
         fit_score: bp.fitScore || recMatch?.fit_score || 90,
         win_index: bp.blueprint?.source_ad?.win_index || recMatch?.win_index || 0,
@@ -2977,16 +3060,19 @@
       });
     }
 
-    combinedItems.slice(0, 8).forEach((item) => {
+    combinedItems.slice(0, 12).forEach((item) => {
       const pMeta = getPlatformMeta(item.platform);
       const isSelected = state.selectedCloneKey === item.key;
-      const row = el("button", `ar-clone-item${isSelected ? " is-selected" : ""}`);
+      const itemCover = resolveVisualCover(item);
+      const row = el("button", `ar-clone-item${isSelected ? " is-selected" : ""} has-thumb`);
       row.type = "button";
       row.addEventListener("click", () => {
         state.selectedCloneKey = item.key;
         state.selectedCloneAd = item;
         render();
       });
+      const thumbEl = buildVisualThumb(itemCover, item.title || `Ad #${item.ad_id}`, "ar-clone-item-thumb", item.primary_angle_id || pMeta.shortLabel);
+      const bodyEl = el("div", "ar-clone-item-body");
       const badges = el("div", "ar-clone-item-badges");
       badges.append(
         el("span", `ar-platform-pill ${pMeta.badgeClass}`, pMeta.shortLabel),
@@ -3004,11 +3090,12 @@
       } else if (item.blueprint) {
         badges.append(el("span", "ar-pill is-partial", "🧬 Đã bóc tách Frame"));
       }
-      row.append(
+      bodyEl.append(
         badges,
         el("p", "ar-clone-item-title", item.title || `Ad #${item.ad_id}`),
         el("span", "ar-muted", asArray(item.why_it_fits)[0] || "Phù hợp để clone cấu trúc 1:1")
       );
+      row.append(thumbEl, bodyEl);
       listCol.append(row);
     });
 
@@ -3021,13 +3108,17 @@
       const bpWrap = activeItem.blueprint;
       const bp = bpWrap.blueprint || {};
       const pMeta = getPlatformMeta(bpWrap.sourcePlatform);
+      const activeCover = resolveVisualCover(activeItem);
       const insHead = el("div", "ar-clone-ins-head");
+      const insLead = el("div", "ar-clone-ins-lead");
+      insLead.append(buildVisualThumb(activeCover, bpWrap.sourceAdTitle || activeItem.title, "ar-clone-ins-visual", activeItem.primary_angle_id || pMeta.shortLabel));
       const insTitle = el("div");
       insTitle.append(
         el("div", "ar-clone-item-badges", ""),
         el("h3", "", `Bản bóc tách 100% Frame-by-Frame · ${pMeta.label} #${bpWrap.sourceAdId}`),
         el("p", "ar-muted", `Nguồn gốc: "${bpWrap.sourceAdTitle}" · ${bp.authored_by || "Creative Director + Kongming"}`)
       );
+      insLead.append(insTitle);
       const badgeHost = insTitle.firstChild;
       badgeHost.append(
         el("span", `ar-platform-pill ${pMeta.badgeClass}`, pMeta.label),
@@ -3078,7 +3169,7 @@
         });
       });
       actBtns.append(openStandaloneBtn);
-      insHead.append(insTitle, actBtns);
+      insHead.append(insLead, actBtns);
       inspector.append(insHead);
 
       // Cinematography DNA 8-field grid
@@ -3136,14 +3227,20 @@
       scWrap.append(scTable);
       inspector.append(scWrap);
     } else {
-      // Ad not yet deep-analyzed -> show Agent Team Dispatch card
+      // Ad not yet deep-analyzed -> show visual preview + Agent Team Dispatch card
       const pMeta = getPlatformMeta(activeItem.platform);
-      inspector.append(
+      const activeCover = resolveVisualCover(activeItem);
+      const preHead = el("div", "ar-clone-ins-lead");
+      preHead.append(buildVisualThumb(activeCover, activeItem.title || `Ad #${activeItem.ad_id}`, "ar-clone-ins-visual", activeItem.primary_angle_id || pMeta.shortLabel));
+      const preMeta = el("div");
+      preMeta.append(
         el("h3", "", `Chuẩn bị bóc tách Frame-by-Frame · ${pMeta.label} #${activeItem.ad_id}`),
         el("p", "ar-detail-desc", `Ad nguồn: "${activeItem.title}" (Fit ${activeItem.fit_score}/100 · Góc ${activeItem.primary_angle_id})`),
         el("p", "ar-muted", `Lý do phù hợp SP: ${asArray(activeItem.why_it_fits).join(" · ") || "—"}`),
         el("p", "ar-muted", `Bằng chứng S0 sẽ khóa vào bản clone: ${asArray(activeItem.s0_evidence_used).join(" · ") || "—"}`)
       );
+      preHead.append(preMeta);
+      inspector.append(preHead);
       const actRow = el("div", "ar-actions-row");
       const dispatchBtn = el("button", "ar-btn is-primary", state.cloneActionBusy ? "Đang gửi Agent Team…" : "🤖 Giao Agent Team (CD + Kongming) bóc tách từng frame");
       dispatchBtn.type = "button";
@@ -3227,8 +3324,8 @@
     const latestBar = el("div", "ar-latest-bar");
     const latestCopy = el("div", "ar-latest-copy");
     latestCopy.append(
-      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.57.0 · Bìa Lưu D1 Vĩnh Viễn (0 Hết Hạn) + Biểu Đồ 18 Angle Live Monid.ai"),
-      el("strong", "", `Ảnh bìa 9:16 lưu trực tiếp trong D1 tải tức thì (không lỗi 403) · Biểu đồ 18 Angle tự động cập nhật trực tiếp theo clip mới cào Monid.ai`)
+      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.59.0 · Khôi Phục Full Kho Top Ads + Ảnh Bìa Trực Quan Mọi Thẻ Clone & Bước 1B"),
+      el("strong", "", `Hiển thị đủ toàn bộ Top Ads thật + Clip mới cào Monid.ai (không gộp nhầm URL TikTok) · Có ảnh bìa minh họa trên toàn bộ Top Ad nên Clone & Bước 1B Social Plan`)
     );
     const jumpBtn = el("button", "ar-btn is-primary", "🧬 Mở Studio Clone 1-1 & 7 Giọng VieNeu →");
     jumpBtn.type = "button";
