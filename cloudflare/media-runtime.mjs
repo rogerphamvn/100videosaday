@@ -4,6 +4,7 @@ import { autoSaveCompletedJob } from './golden-prompt-api.mjs';
 import { evaluateAhmcPack, AHMC_PACK_VERSION } from '../integrations/ahmc-gate.mjs';
 import { auditPromptErgonomicGrip, isPackagingScene } from '../integrations/pass-e-physics.mjs';
 import { buildModelPriceComparison, planContinuousVideoSegments } from '../integrations/video-segment-planner.mjs';
+import { buildNaturalAssetFilename, sanitizeMediaBytes } from '../integrations/media-hygiene.mjs';
 import {
   MediaProviderError, compileMediaInput, discoverMediaModels, estimateFalCost,
   extractMediaResult, pollMedia, submitMedia, validateProviderAssetUrl
@@ -36,7 +37,7 @@ function settingDto(r){return {projectId:r.project_id,nodeId:r.node_id,provider:
 function budgetDto(row,usage={}){return {projectId:row.project_id,totalUsd:Number(row.limit_microusd)/1e6,maxPerJobUsd:Number(row.max_job_microusd)/1e6,state:row.state,revision:Number(row.revision),usedUsd:Number(usage.used||0)/1e6,reservedUsd:Number(usage.reserved||0)/1e6,remainingUsd:Math.max(0,Number(row.limit_microusd)-Number(usage.used||0)-Number(usage.reserved||0))/1e6,hardProviderCap:false};}
 async function ensureBudget(env,projectId){const t=now();await env.AUTH_DB.prepare("INSERT OR IGNORE INTO media_budget_envelopes(project_id,limit_microusd,max_job_microusd,state,revision,created_at,updated_at) VALUES(?,0,0,'paused',1,?,?)").bind(projectId,t,t).run();return env.AUTH_DB.prepare('SELECT * FROM media_budget_envelopes WHERE project_id=?').bind(projectId).first();}
 async function budgetSnapshot(env,projectId){const row=await ensureBudget(env,projectId);const usage=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(CASE WHEN status='complete' THEN COALESCE(actual_microusd,reserved_microusd) ELSE 0 END),0) used, COALESCE(SUM(CASE WHEN status IN ('reserved','submitted','processing','held') THEN MAX(reserved_microusd,COALESCE(actual_microusd,0)) ELSE 0 END),0) reserved FROM media_runtime_jobs WHERE project_id=?").bind(projectId).first();return budgetDto(row,usage);}
-function resultDto(row){const result=parse(row.result_json,{})||{};const pstate=parse(row.provider_state_json,null);const count=(result.inline?.length||0)+(result.urls?.length||0)+(result.openrouterContent?1:0);return {id:row.id,projectId:row.project_id,nodeId:row.node_id,draftId:row.draft_id,provider:row.provider,mediaType:row.media_type,modelId:row.model_id,status:row.status,reservedUsd:Number(row.reserved_microusd)/1e6,actualUsd:row.actual_microusd==null?null:Number(row.actual_microusd)/1e6,providerJobId:row.provider_job_id||null,holdReason:row.hold_reason||null,providerError:pstate?.providerError||null,assets:Array.from({length:count},(_,index)=>`/api/media/assets/${encodeURIComponent(row.id)}/${index}`),createdAt:Number(row.created_at),updatedAt:Number(row.updated_at)};}
+function resultDto(row){const result=parse(row.result_json,{})||{};const pstate=parse(row.provider_state_json,null);const count=(result.inline?.length||0)+(result.urls?.length||0)+(result.openrouterContent?1:0);const naturalFilenames=Array.from({length:count},(_,index)=>{const mime=result.inline?.[index]?.mediaType||(row.media_type==='video'?'video/mp4':'image/png');return buildNaturalAssetFilename({mediaType:row.media_type,mimeType:mime,createdAt:Number(row.updated_at||row.created_at||0),seed:row.id,index});});return {id:row.id,projectId:row.project_id,nodeId:row.node_id,draftId:row.draft_id,provider:row.provider,mediaType:row.media_type,modelId:row.model_id,status:row.status,reservedUsd:Number(row.reserved_microusd)/1e6,actualUsd:row.actual_microusd==null?null:Number(row.actual_microusd)/1e6,providerJobId:row.provider_job_id||null,holdReason:row.hold_reason||null,providerError:pstate?.providerError||null,assets:Array.from({length:count},(_,index)=>`/api/media/assets/${encodeURIComponent(row.id)}/${index}`),naturalFilenames,createdAt:Number(row.created_at),updatedAt:Number(row.updated_at)};}
 async function getSetting(env,projectId,nodeId){const row=await env.AUTH_DB.prepare('SELECT * FROM media_node_settings WHERE project_id=? AND node_id=?').bind(projectId,nodeId).first();if(!row)throw new MediaRuntimeError('media_node_not_configured','Select a provider and model for this node first.',409);return row;}
 function assertIdempotencyMatch(row,nodeId,quoteId){if(row.node_id!==nodeId||row.quote_id!==quoteId)throw new MediaRuntimeError('media_idempotency_conflict','This idempotency key already belongs to a different node or quote.',409,{jobId:row.id});}
 
@@ -49,7 +50,8 @@ async function saveBudget(input,env){const projectId=requiredId(input.projectId,
 async function assertAhmcPackNotFailed(env,projectId){if(!env.AUTH_DB)return;const row=await env.AUTH_DB.prepare('SELECT id,gate_pass,gate_json FROM ahmc_concept_packs WHERE project_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1').bind(projectId).first().catch(()=>null);if(row&&Number(row.gate_pass)!==1)throw new MediaRuntimeError('ahmc_gate_failed','The latest ad-hook-meat-cta-engine concept pack failed the skill gate. Fix and pass the AHMC gate before quoting or running media.',409,{packId:row.id,gate:parse(row.gate_json,{})});}
 async function createQuote(input,env){const projectId=requiredId(input.projectId,'projectId'),nodeId=requiredId(input.nodeId,'nodeId');await project(env,projectId);await assertAhmcPackNotFailed(env,projectId);const setting=await getSetting(env,projectId,nodeId),budget=await ensureBudget(env,projectId);if(budget.state!=='active'||Number(budget.max_job_microusd)<=0)throw new MediaRuntimeError('media_budget_not_active','Set a non-zero media budget before requesting a quote.',409);const draft=await verifiedDraft(env,projectId,input.draftId?requiredId(input.draftId,'draftId'):null,setting.media_type);const selection={provider:setting.provider,mediaType:setting.media_type,modelId:setting.model_id,parameters:parse(setting.parameters_json,{})};const providerEnv=await credentialEnv(env,selection.provider);const compiled=compileMediaInput(draft.pair,selection,draft.sources);const fingerprint=await hash(stable({draftId:draft.row.id,draftRevision:Number(draft.row.revision),selectionRevision:Number(setting.revision),provider:selection.provider,modelId:selection.modelId,compiled}));const cached=await env.AUTH_DB.prepare("SELECT * FROM media_runtime_jobs WHERE project_id=? AND request_fingerprint=? AND status='complete' ORDER BY created_at DESC LIMIT 1").bind(projectId,fingerprint).first();if(cached)return json({cacheHit:true,job:resultDto(cached)});let estimated=null,source='project_job_ceiling',estimateWarning=null,reserve=Number(budget.max_job_microusd);if(selection.provider==='fal'){try{const q=await estimateFalCost(selection.modelId,providerEnv,fetchOptions(env));estimated=Math.round(q.estimatedUsd*1e6);reserve=Math.max(1000,Math.ceil(estimated*1.25));source=q.source;}catch(error){if(!(error instanceof MediaProviderError))throw error;estimateWarning='provider_estimate_unavailable';}}if(reserve>Number(budget.max_job_microusd))throw new MediaRuntimeError('media_quote_over_job_limit','Estimated reserve exceeds maxPerJobUsd.',409,{estimatedUsd:estimated/1e6,reserveUsd:reserve/1e6,maxPerJobUsd:Number(budget.max_job_microusd)/1e6});const quoteId=makeId('mq'),t=now();await env.AUTH_DB.prepare("INSERT INTO media_quotes(id,project_id,node_id,draft_id,selection_revision,provider,media_type,model_id,input_hash,request_json,estimated_microusd,reserved_microusd,estimate_source,hard_provider_cap,status,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,'open',?,?)").bind(quoteId,projectId,nodeId,draft.row.id,Number(setting.revision),selection.provider,selection.mediaType,selection.modelId,fingerprint,JSON.stringify({sourceSnapshotId:draft.snapshotId,promptId:draft.pair.megaPrompt.promptId,productReferenceCount:draft.sources.length}),estimated,reserve,source,t+QUOTE_TTL,t).run();return json({cacheHit:false,quote:{id:quoteId,projectId,nodeId,draftId:draft.row.id,provider:selection.provider,mediaType:selection.mediaType,modelId:selection.modelId,estimatedUsd:estimated==null?null:estimated/1e6,reserveUsd:reserve/1e6,estimateSource:source,estimateWarning,hardProviderCap:false,expiresAt:t+QUOTE_TTL,confirmationId:quoteId,warning:'App reserve only; provider charges are not hard-capped by this quote.'}},201);}
 async function loadJob(env,id){const row=await env.AUTH_DB.prepare('SELECT * FROM media_runtime_jobs WHERE id=?').bind(id).first();if(!row)throw new MediaRuntimeError('media_job_not_found','Media job was not found.',404);return row;}
-async function persistInlineChunks(env,row,result){const statements=[];for(let assetIndex=0;assetIndex<(result.inline||[]).length;assetIndex++){const item=result.inline[assetIndex],chunks=[];for(let offset=0;offset<item.base64.length;offset+=INLINE_CHUNK_CHARS)chunks.push(item.base64.slice(offset,offset+INLINE_CHUNK_CHARS));for(let chunkIndex=0;chunkIndex<chunks.length;chunkIndex++)statements.push(env.AUTH_DB.prepare('INSERT INTO media_result_chunks(job_id,asset_index,chunk_index,base64_chunk) VALUES(?,?,?,?)').bind(row.id,assetIndex,chunkIndex,chunks[chunkIndex]));result.inline[assetIndex]={mediaType:item.mediaType,chunked:true,chunkCount:chunks.length,base64Chars:item.base64.length};}if(statements.length){if(typeof env.AUTH_DB.batch!=='function')throw new MediaRuntimeError('media_chunk_storage_unavailable','Atomic chunk storage is unavailable.',503);await env.AUTH_DB.batch(statements);}return result;}
+function bytesToB64(bytes){let bin='';const step=0x8000;for(let i=0;i<bytes.length;i+=step)bin+=String.fromCharCode(...bytes.subarray(i,i+step));return btoa(bin);}
+async function persistInlineChunks(env,row,result){const statements=[];for(let assetIndex=0;assetIndex<(result.inline||[]).length;assetIndex++){const item=result.inline[assetIndex];let cleanBase64=item.base64;try{const rawBytes=b64Bytes(item.base64);const cleaned=sanitizeMediaBytes(rawBytes,item.mediaType);if(cleaned.stripped)cleanBase64=bytesToB64(cleaned.bytes);}catch{}const chunks=[];for(let offset=0;offset<cleanBase64.length;offset+=INLINE_CHUNK_CHARS)chunks.push(cleanBase64.slice(offset,offset+INLINE_CHUNK_CHARS));for(let chunkIndex=0;chunkIndex<chunks.length;chunkIndex++)statements.push(env.AUTH_DB.prepare('INSERT INTO media_result_chunks(job_id,asset_index,chunk_index,base64_chunk) VALUES(?,?,?,?)').bind(row.id,assetIndex,chunkIndex,chunks[chunkIndex]));result.inline[assetIndex]={mediaType:item.mediaType,chunked:true,chunkCount:chunks.length,base64Chars:cleanBase64.length};}if(statements.length){if(typeof env.AUTH_DB.batch!=='function')throw new MediaRuntimeError('media_chunk_storage_unavailable','Atomic chunk storage is unavailable.',503);await env.AUTH_DB.batch(statements);}return result;}
 async function finishResult(env,row,payload){
   let result;
   try{result=extractMediaResult(row.provider,row.media_type,payload);for(const url of result.urls)validateProviderAssetUrl(row.provider,url);result=await persistInlineChunks(env,row,result);}
@@ -151,9 +153,14 @@ async function assetResponse(env,row,index,request=null){
       base64=chunkRows.map(chunk=>chunk.base64_chunk).join('');
       if(base64.length!==Number(item.base64Chars))throw new MediaRuntimeError('media_asset_chunks_invalid','Stored media chunks failed integrity validation.',503);
     }
-    const bytes=b64Bytes(base64);
+    const rawBytes=b64Bytes(base64);
+    const cleaned=sanitizeMediaBytes(rawBytes,item.mediaType);
+    const bytes=cleaned.bytes;
     const total=bytes.byteLength;
-    const baseH={'Content-Type':item.mediaType,'Accept-Ranges':'bytes','Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'};
+    const reqUrl=request?new URL(request.url):null;
+    const isDownload=reqUrl?.searchParams?.get('download')==='1';
+    const naturalName=buildNaturalAssetFilename({mediaType:row.media_type,mimeType:item.mediaType,createdAt:Number(row.updated_at||row.created_at||0),seed:row.id,index});
+    const baseH={'Content-Type':item.mediaType,'Content-Disposition':`${isDownload?'attachment':'inline'}; filename="${naturalName}"`,'X-CHL-Media-Hygiene':'stripped-natural','Accept-Ranges':'bytes','Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'};
     const range=parseRangeSpec(request?.headers?.get('Range'), total);
     if(range?.invalid)return new Response(null,{status:416,headers:{...baseH,'Content-Range':`bytes */${total}`}});
     if(range){
@@ -162,16 +169,18 @@ async function assetResponse(env,row,index,request=null){
     }
     return new Response(request?.method==='HEAD'?null:bytes,{headers:{...baseH,'Content-Length':String(total)}});
   }
+  const hygieneMeta={mediaType:row.media_type,createdAt:Number(row.updated_at||row.created_at||0),seed:row.id,index};
   if(row.provider==='openrouter'&&row.media_type==='video'&&index===0){
     const pEnv=await credentialEnv(env,'openrouter');
-    return proxyFetch(`https://openrouter.ai/api/v1/videos/${encodeURIComponent(row.provider_job_id)}/content?index=0`,{Authorization:`Bearer ${pEnv.OPENROUTER_API_KEY}`},null,env,request);
+    return proxyFetch(`https://openrouter.ai/api/v1/videos/${encodeURIComponent(row.provider_job_id)}/content?index=0`,{Authorization:`Bearer ${pEnv.OPENROUTER_API_KEY}`},null,env,request,hygieneMeta);
   }
   const candidate=result.urls?.[index];
   if(!candidate)throw new MediaRuntimeError('media_asset_not_found','Media asset was not found.',404);
   const checked=validateProviderAssetUrl(row.provider,candidate);
-  return proxyFetch(checked.toString(),{},row.provider,env,request);
+  return proxyFetch(checked.toString(),{},row.provider,env,request,hygieneMeta);
 }
-async function proxyFetch(url,headers,provider,env,request=null){
+const MAX_EDGE_SANITIZE_BYTES=25_165_824;
+async function proxyFetch(url,headers,provider,env,request=null,hygieneMeta={}){
   const upstreamHeaders={...(headers||{})};
   const rangeHdr=request?.headers?.get('Range');
   if(rangeHdr&&/^bytes=\d*-\d*$/u.test(rangeHdr.trim()))upstreamHeaders.Range=rangeHdr.trim();
@@ -187,9 +196,20 @@ async function proxyFetch(url,headers,provider,env,request=null){
   if(!safeTypes.has(type))throw new MediaRuntimeError('media_asset_type_invalid','Provider asset type is invalid.',502);
   const length=Number(response.headers.get('Content-Length'));
   if(!Number.isInteger(length)||length<1||length>MAX_PROXY_BYTES)throw new MediaRuntimeError('media_asset_size_invalid','Provider asset requires a known size up to 128 MiB.',502);
-  const outHeaders={'Content-Type':type,'Content-Length':String(length),'Accept-Ranges':'bytes','Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'};
+  const reqUrl=request?new URL(request.url):null;
+  const isDownload=reqUrl?.searchParams?.get('download')==='1';
+  const naturalName=buildNaturalAssetFilename({mediaType:hygieneMeta.mediaType||(type.startsWith('video/')?'video':'image'),mimeType:type,createdAt:hygieneMeta.createdAt,seed:hygieneMeta.seed||url,index:hygieneMeta.index||0});
+  const outHeaders={'Content-Type':type,'Content-Disposition':`${isDownload?'attachment':'inline'}; filename="${naturalName}"`,'Content-Length':String(length),'Accept-Ranges':'bytes','Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff','X-CHL-Media-Hygiene':'natural-filename'};
   const contentRange=response.headers.get('Content-Range');
   if(response.status===206&&contentRange)outHeaders['Content-Range']=contentRange;
+  // Strip container metadata cleanly on full non-Range GETs <= 24 MiB (images & full MP4 exports)
+  if(method==='GET'&&response.status===200&&!rangeHdr&&length<=MAX_EDGE_SANITIZE_BYTES&&type!=='video/webm'){
+    const rawBuf=new Uint8Array(await response.arrayBuffer());
+    const cleaned=sanitizeMediaBytes(rawBuf,type);
+    outHeaders['Content-Length']=String(cleaned.bytes.byteLength);
+    outHeaders['X-CHL-Media-Hygiene']='stripped-natural';
+    return new Response(cleaned.bytes,{status:200,headers:outHeaders});
+  }
   return new Response(method==='HEAD'?null:response.body,{status:response.status===206?206:200,headers:outHeaders});
 }
 

@@ -248,6 +248,7 @@
     return {
       downloadUrl: clean(c?.mediaDownloadUrl || matched?.downloadUrl || ""),
       streamUrl: clean(c?.mediaStreamUrl || matched?.streamUrl || ""),
+      naturalFilename: clean(matched?.naturalFilename || ""),
       posterUrl: clean(matched?.posterUrl || matched?.thumbnailUrl || ""),
       title: clean(matched?.title || matched?.titleVi || vid || c?.conceptId || "")
     };
@@ -699,8 +700,10 @@
         const mediaInfo = resolveMediaForCaption(c, editedVideos);
         if (mediaInfo.downloadUrl || mediaInfo.streamUrl) {
           const dlLink = make("a", "cap-btn cap-btn-ghost", "⬇️ Tải Video MP4");
-          dlLink.href = mediaInfo.downloadUrl || mediaInfo.streamUrl;
-          dlLink.setAttribute("download", "");
+          const rawHref = mediaInfo.downloadUrl || mediaInfo.streamUrl;
+          dlLink.href = rawHref.includes("download=1") ? rawHref : rawHref + (rawHref.includes("?") ? "&download=1" : "?download=1");
+          dlLink.setAttribute("download", mediaInfo.naturalFilename || "");
+          if (mediaInfo.naturalFilename) dlLink.title = `Tải sạch metadata (${mediaInfo.naturalFilename})`;
           dlLink.target = "_blank";
           dlLink.rel = "noopener";
           actions.append(dlLink);
@@ -1005,6 +1008,7 @@
           title: clean(v?.titleVi || seed.conceptId || seed.videoId || "Asset"),
           mediaStreamUrl: clean(seed.mediaStreamUrl || v?.streamUrl || ""),
           mediaDownloadUrl: clean(seed.mediaDownloadUrl || v?.downloadUrl || ""),
+          naturalFilename: clean(v?.naturalFilename || ""),
           posterUrl: clean(v?.posterUrl || v?.thumbnailUrl || ""),
           byPlatform: {}
         });
@@ -1100,8 +1104,9 @@
       const mediaBtns = make("div", "sp-pub-media-links");
       if (g.mediaDownloadUrl) {
         const dl = make("a", "cap-btn cap-btn-ghost", "⬇️ Tải Video MP4");
-        dl.href = g.mediaDownloadUrl;
-        dl.setAttribute("download", "");
+        dl.href = g.mediaDownloadUrl.includes("download=1") ? g.mediaDownloadUrl : g.mediaDownloadUrl + (g.mediaDownloadUrl.includes("?") ? "&download=1" : "?download=1");
+        dl.setAttribute("download", g.naturalFilename || "");
+        if (g.naturalFilename) dl.title = `Tải sạch metadata (${g.naturalFilename})`;
         dl.target = "_blank";
         dl.rel = "noopener";
         mediaBtns.append(dl);

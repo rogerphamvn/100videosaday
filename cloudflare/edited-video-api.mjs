@@ -13,6 +13,10 @@ import {
   CD_VISUAL_FX_PACKS,
   autoSelectCdDirection
 } from '../integrations/cd-creative-direction.mjs';
+import {
+  buildNaturalAssetFilename,
+  stripMp4Metadata
+} from '../integrations/media-hygiene.mjs';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -441,6 +445,13 @@ export function serializeEditedVideo(row) {
     cdReviewedAt: row.cd_reviewed_at != null ? Number(row.cd_reviewed_at) : null,
     streamUrl: `/api/edited-videos/${encodeURIComponent(id)}/stream?v=${Number(row.updated_at || 0)}`,
     downloadUrl: `/api/edited-videos/${encodeURIComponent(id)}/stream?download=1&v=${Number(row.updated_at || 0)}`,
+    naturalFilename: buildNaturalAssetFilename({
+      mediaType: 'video',
+      mimeType: row.mime_type || 'video/mp4',
+      createdAt: Number(row.updated_at || row.created_at || 0),
+      seed: id
+    }),
+    mediaHygiene: 'stripped_natural',
     createdAt: Number(row.created_at || 0),
     updatedAt: Number(row.updated_at || 0)
   };
@@ -529,16 +540,20 @@ async function handleStreamVideo(request, env, videoId) {
   }
 
   const url = new URL(request.url);
-  const safeSlug = `${row.template_id || 'edited'}-${row.id}`.replace(/[^a-zA-Z0-9._-]+/gu, '-');
+  const naturalFilename = buildNaturalAssetFilename({
+    mediaType: 'video',
+    mimeType: row.mime_type || 'video/mp4',
+    createdAt: Number(row.updated_at || 0),
+    seed: row.id
+  });
   const headers = {
     'Content-Type': row.mime_type || 'video/mp4',
+    'Content-Disposition': `${url.searchParams.get('download') === '1' ? 'attachment' : 'inline'}; filename="${naturalFilename}"`,
+    'X-CHL-Media-Hygiene': 'stripped-natural',
     'Accept-Ranges': 'bytes',
     'Cache-Control': 'private, no-store, max-age=0',
     ETag: `"ev-${row.id}-${Number(row.updated_at || 0)}-${Number(row.size_bytes || 0)}"`
   };
-  if (url.searchParams.get('download') === '1') {
-    headers['Content-Disposition'] = `attachment; filename="${safeSlug}.mp4"`;
-  }
 
   const declaredTotal = Number(row.size_bytes || 0);
   const chunkCount = Number(row.chunk_count || 0);
@@ -1350,13 +1365,30 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         return json({ error: 'invalid_base64_chunk', message: 'Chunk must be valid base64 <= 960 KiB.' }, 400);
       }
 
+      let storedChunkB64 = base64Chunk;
+      // On chunk 0 (where +faststart MP4 moov/udta/meta/hdlr header lives), neutralize metadata in-place (exact equal byte length!)
+      if (chunkIndex === 0) {
+        try {
+          const rawBytes = base64ToBytes(base64Chunk);
+          const cleaned = stripMp4Metadata(rawBytes);
+          if (cleaned.stripped && cleaned.bytes.byteLength === rawBytes.byteLength) {
+            let bin = '';
+            const step = 0x8000;
+            for (let i = 0; i < cleaned.bytes.length; i += step) {
+              bin += String.fromCharCode(...cleaned.bytes.subarray(i, i + step));
+            }
+            storedChunkB64 = btoa(bin);
+          }
+        } catch {}
+      }
+
       await env.AUTH_DB.prepare(
         `INSERT INTO edited_video_chunks (video_id, chunk_index, base64_chunk)
          VALUES (?, ?, ?)
          ON CONFLICT(video_id, chunk_index) DO UPDATE SET base64_chunk = excluded.base64_chunk`
-      ).bind(videoId, chunkIndex, base64Chunk).run();
+      ).bind(videoId, chunkIndex, storedChunkB64).run();
 
-      return json({ ok: true, videoId, chunkIndex, chunkBase64Chars: base64Chunk.length });
+      return json({ ok: true, videoId, chunkIndex, chunkBase64Chars: storedChunkB64.length });
     }
 
     // 5. Finalize chunked upload

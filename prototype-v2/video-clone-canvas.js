@@ -841,9 +841,14 @@
       }
       const rightFoot = make("div", "bp-stage-actions");
       if (run.finalVideoUrl) {
-        const dl = make("a", "bp-btn-primary bp-btn-sm", "⬇️ Tải MP4 Bản Làm Lại");
+        const seed = String(run.finalVideoId || run.id || "vid");
+        let h = 2166136261;
+        for (let i = 0; i < seed.length; i += 1) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+        const d = new Date(Date.now() + 7 * 3600 * 1000);
+        const natName = `VID_${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}_${1000 + (h % 9000)}.mp4`;
+        const dl = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải MP4 (${natName})`);
         dl.href = run.finalVideoUrl + (run.finalVideoUrl.includes("?") ? "&download=1" : "?download=1");
-        dl.download = `${run.id}.mp4`;
+        dl.download = natName;
         rightFoot.append(dl);
       } else if (hasReal && !cloneThumbs.length) {
         const approveBtn = make("button", "bp-btn-primary bp-btn-sm", "🎨 Duyệt 5 Khung Gốc → Xếp Lệnh Tạo 5 Khung S0 (Node 05)");
@@ -1343,9 +1348,14 @@
         );
         const stBtns = make("div", "vc-stage-btns");
         if (activeRun.finalVideoUrl) {
-          const dl = make("a", "bp-btn-primary bp-btn-sm", "⬇️ Tải MP4 Bản Làm Lại");
+          const seed = String(activeRun.finalVideoId || activeRun.id || "vid");
+          let h = 2166136261;
+          for (let i = 0; i < seed.length; i += 1) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+          const d = new Date(Date.now() + 7 * 3600 * 1000);
+          const natName = `VID_${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}_${1000 + (h % 9000)}.mp4`;
+          const dl = make("a", "bp-btn-primary bp-btn-sm", `⬇️ Tải MP4 (${natName})`);
           dl.href = activeRun.finalVideoUrl + (activeRun.finalVideoUrl.includes("?") ? "&download=1" : "?download=1");
-          dl.download = `${activeRun.id}.mp4`;
+          dl.download = natName;
           stBtns.append(dl);
         }
         const cmpBtn = make("button", "bp-btn-primary bp-btn-sm vc-compare-btn", "⚖️ Xem Khung Thật & So Sánh 1-1");
