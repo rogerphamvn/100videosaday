@@ -334,4 +334,108 @@ for (const scenario of [
   assert.equal(validateProviderAssetUrl('apimart','https://files.minimax.io/out/clip.mp4').hostname,'files.minimax.io');
 }
 
-console.log('MEDIA RUNTIME PASS: assertions cover live catalog contracts, provider-specific request shapes, nested fal queue paths, canonical OpenRouter references, execution-off zero-fetch, retryable polling without resubmit, unresolved-budget holds, and credit/cost holds.');
+{
+  // Held media job reconciliation & safe budget reactivation checks
+  const jobs = [
+    jobRow({
+      id: 'mjob_held_1',
+      status: 'held',
+      provider: 'apimart',
+      media_type: 'image',
+      reserved_microusd: 150_000,
+      actual_microusd: null,
+      hold_reason: 'media_provider_terminal_failure',
+      provider_state_json: JSON.stringify({ terminalStatus: 'failed', providerError: 'Content safety review rejected prompt.' })
+    }),
+    jobRow({
+      id: 'mjob_held_2',
+      status: 'held',
+      provider: 'apimart',
+      media_type: 'image',
+      reserved_microusd: 150_000,
+      actual_microusd: null,
+      hold_reason: 'media_provider_terminal_failure',
+      provider_state_json: JSON.stringify({ terminalStatus: 'failed' })
+    })
+  ];
+  const budgetRow = { project_id: 'project_1', limit_microusd: 2_000_000, max_job_microusd: 500_000, state: 'held', revision: 4, created_at: 1, updated_at: 1 };
+  const resolveDb = {
+    prepare(sql) {
+      return {
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (sql.startsWith('SELECT * FROM media_runtime_jobs WHERE id=')) return jobs.find((j) => j.id === this.values[0]) || null;
+          if (sql.startsWith("SELECT COUNT(*) count FROM media_runtime_jobs WHERE project_id=? AND status='held'")) {
+            return { count: jobs.filter((j) => j.project_id === this.values[0] && j.status === 'held').length };
+          }
+          if (sql.startsWith('SELECT * FROM media_budget_envelopes WHERE project_id=')) return budgetRow;
+          if (sql.includes("SUM(CASE WHEN status='complete'")) {
+            const used = jobs.filter((j) => j.status === 'complete').reduce((s, j) => s + Number(j.actual_microusd ?? j.reserved_microusd), 0);
+            const reserved = jobs.filter((j) => ['reserved', 'submitted', 'processing', 'held'].includes(j.status)).reduce((s, j) => s + Math.max(Number(j.reserved_microusd), Number(j.actual_microusd || 0)), 0);
+            return { used, reserved };
+          }
+          throw new Error(`Unexpected first SQL in resolveDb: ${sql}`);
+        },
+        async run() {
+          if (sql.startsWith('INSERT OR IGNORE INTO media_budget_envelopes')) return { success: true };
+          if (sql.startsWith('UPDATE media_runtime_jobs SET status=?,actual_microusd=?,hold_reason=?,provider_state_json=?,updated_at=? WHERE id=?')) {
+            const target = jobs.find((j) => j.id === this.values[5] && j.status === 'held');
+            if (target) {
+              [target.status, target.actual_microusd, target.hold_reason, target.provider_state_json, target.updated_at] = this.values;
+            }
+            return { success: true };
+          }
+          if (sql.startsWith("UPDATE media_budget_envelopes SET state='active'")) {
+            if (budgetRow.state === 'held') { budgetRow.state = 'active'; budgetRow.revision += 1; budgetRow.updated_at = this.values[0]; }
+            return { success: true };
+          }
+          throw new Error(`Unexpected run SQL in resolveDb: ${sql}`);
+        }
+      };
+    }
+  };
+
+  // Asset-less held job cannot be marked complete
+  const badComplete = await handleMedia(new Request('https://studio.example/api/media/jobs/mjob_held_1/resolve', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ outcome: 'complete', reason: 'Attempt to complete missing asset' })
+  }), { AUTH_DB: resolveDb });
+  assert.equal(badComplete.status, 409);
+  assert.equal((await badComplete.json()).error, 'media_reconcile_asset_missing');
+
+  // Reconciling 1 of 2 held jobs keeps budget held until all held jobs are resolved
+  const r1 = await handleMedia(new Request('https://studio.example/api/media/jobs/mjob_held_1/resolve', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ outcome: 'failed', reason: 'Safety filter rejected prompt with no output image generated', actualUsd: 0.02, reactivateBudget: true })
+  }), { AUTH_DB: resolveDb });
+  assert.equal(r1.status, 200);
+  const b1 = await r1.json();
+  assert.equal(b1.job.status, 'failed');
+  assert.equal(b1.job.actualUsd, 0.02);
+  assert.equal(b1.remainingHeldJobs, 1);
+  assert.equal(b1.budgetReactivated, false);
+  assert.equal(b1.budget.state, 'held');
+  assert.equal(JSON.parse(jobs[0].provider_state_json).reconciliation.actor, 'session_ui');
+
+  // Reconciling a non-held job fails cleanly
+  const rDup = await handleMedia(new Request('https://studio.example/api/media/jobs/mjob_held_1/resolve', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ outcome: 'failed', reason: 'Duplicate reconciliation attempt' })
+  }), { AUTH_DB: resolveDb });
+  assert.equal(rDup.status, 409);
+  assert.equal((await rDup.json()).error, 'media_job_not_held');
+
+  // Reconciling the final held job reactivates the held budget envelope when requested
+  const r2 = await handleMedia(new Request('https://studio.example/api/media/jobs/mjob_held_2/resolve', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ outcome: 'failed', reason: 'Second held safety refusal reconciled after prompt update', reactivateBudget: true })
+  }), { AUTH_DB: resolveDb });
+  assert.equal(r2.status, 200);
+  const b2 = await r2.json();
+  assert.equal(b2.remainingHeldJobs, 0);
+  assert.equal(b2.budgetReactivated, true);
+  assert.equal(b2.budget.state, 'active');
+}
+
+console.log('MEDIA RUNTIME PASS: assertions cover live catalog contracts, provider-specific request shapes, nested fal queue paths, canonical OpenRouter references, execution-off zero-fetch, retryable polling without resubmit, unresolved-budget holds, audited held-job reconciliation, and credit/cost holds.');

@@ -260,7 +260,7 @@ const cancelCompletedRes = await worker.fetch(new Request(`https://studio.exampl
 assert.equal(cancelCompletedRes.status, 409);
 
 // 8. Verify MCP tool count, UI wiring, and zero hardcoded secrets
-assert.equal(TOOLS.length, 40, 'Expected 40 registered MCP tools including CD gate, 3-stage video flow, 8-node clone studio, 132 explainer styles, Muse prompts & Caption Studio');
+assert.equal(TOOLS.length, 41, 'Expected 41 registered MCP tools including CD gate, 3-stage video flow, 8-node clone studio, 132 explainer styles, Muse prompts, Caption Studio & held-job reconciliation');
 assert.ok(TOOLS.some((t) => t.name === 'chl_push_concept_pack'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_get_concept_pack'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_list_projects'));
