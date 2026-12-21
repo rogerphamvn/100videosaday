@@ -7,6 +7,7 @@ import {
   MONID_SUPPORTED_PLATFORMS,
   crawlMultiPlatformViaMonid,
   evaluateFreshViralGate,
+  extractClipMediaUrls,
   monidWhoami,
   normalizeMonidItemsToClips,
   parsePublishedAtSeconds
@@ -16,7 +17,7 @@ import {
   saveCredential,
   withProviderCredentials
 } from '../cloudflare/provider-credentials.mjs';
-import { handleProductViralRadar } from '../cloudflare/product-viral-and-variants-api.mjs';
+import { handleProductViralRadar, isAllowedSocialMediaUrl } from '../cloudflare/product-viral-and-variants-api.mjs';
 import { TOOLS, handleToolCall } from '../mcp/creative-hook-lab-mcp.mjs';
 
 function makeSqliteD1(db) {
@@ -619,4 +620,125 @@ test('Angle Radar UI wires Monid.ai 6-platform encrypted key box, freshness/vira
   assert.ok(css.includes('.ar-monid-box'));
   assert.ok(css.includes('.ar-platform-pill.is-yt'));
   assert.ok(css.includes('.ar-platform-pill.is-threads'));
+});
+
+test('extractClipMediaUrls & SSRF-hardened same-origin media proxy serve full covers and Range-playable inline videos', async () => {
+  const longIgThumb = `https://scontent-lga3-3.cdninstagram.com/v/t51.82787-15/sample.jpg?sig=${'a'.repeat(620)}`;
+  const longIgVideo = `https://instagram.fsac1-1.fna.fbcdn.net/o1/v/t2/f2/m86/sample.mp4?sig=${'b'.repeat(240)}`;
+  const extracted = extractClipMediaUrls(
+    { thumb_url: longIgThumb.slice(0, 500), raw: { display_url: longIgThumb, video_url: longIgVideo } },
+    longIgThumb.slice(0, 500)
+  );
+  assert.equal(extracted.thumbUrl, longIgThumb, 'Must recover full untruncated >500-char signed cover URL from nested raw');
+  assert.equal(extracted.videoUrl, longIgVideo, 'Must extract direct playable video URL from nested raw');
+
+  // Host allowlist SSRF guard checks
+  assert.equal(isAllowedSocialMediaUrl('https://p5-ex-gddgtc-sign.douyinpic.com/cover.webp'), true);
+  assert.equal(isAllowedSocialMediaUrl('https://v3-dymsearch.douyinvod.com/video.mp4'), true);
+  assert.equal(isAllowedSocialMediaUrl(longIgThumb), true);
+  assert.equal(isAllowedSocialMediaUrl(longIgVideo), true);
+  assert.equal(isAllowedSocialMediaUrl('http://p5-ex-gddgtc-sign.douyinpic.com/cover.webp'), false);
+  assert.equal(isAllowedSocialMediaUrl('https://169.254.169.254/latest/meta-data/'), false);
+  assert.equal(isAllowedSocialMediaUrl('https://evil.example.com/douyinpic.com/fake.jpg'), false);
+
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE production_projects (id TEXT PRIMARY KEY, name TEXT NOT NULL);`);
+  db.exec(`INSERT INTO production_projects (id, name) VALUES ('proj_media_proxy', 'Neutral Travel Mug');`);
+  const d1 = makeSqliteD1(db);
+
+  // Bootstrap table & insert a clip with nested full IG thumb + playable video URL
+  const bootstrap = await handleProductViralRadar(
+    new Request('https://studio.test/api/angle-radar/product-viral?projectId=proj_media_proxy'),
+    { AUTH_DB: d1 },
+    'session_ui',
+    '/api/angle-radar/product-viral'
+  );
+  assert.equal(bootstrap.status, 200);
+  const nowSec = Math.floor(Date.now() / 1000);
+  db.prepare(`INSERT INTO product_viral_clips
+    (id, project_id, platform, source_url, title, thumb_url, duration_s, views, likes, viral_tier, angle_id, fit_score, evidence_status, raw_json, created_at, updated_at, published_at, age_days)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(
+      'pvc_proxy_1', 'proj_media_proxy', 'instagram_reels', 'https://www.instagram.com/reel/ProxyTest1/',
+      'Insulated mug ice retention test', longIgThumb.slice(0, 500), 22, 120000, 14500, 'mega_viral', 'A9', 96,
+      'verified_live_crawl', JSON.stringify({ raw: { display_url: longIgThumb, video_url: longIgVideo } }),
+      nowSec - 120, nowSec, nowSec - 5 * 86400, 5
+    );
+
+  // List exposes thumbProxyUrl, videoProxyUrl, hasInlineVideo & crawledAt
+  const listRes = await handleProductViralRadar(
+    new Request('https://studio.test/api/angle-radar/product-viral?projectId=proj_media_proxy'),
+    { AUTH_DB: d1 },
+    'session_ui',
+    '/api/angle-radar/product-viral'
+  );
+  const listJson = await listRes.json();
+  assert.equal(listJson.clips[0].thumbProxyUrl, '/api/angle-radar/product-viral/media/pvc_proxy_1?kind=thumb');
+  assert.equal(listJson.clips[0].videoProxyUrl, '/api/angle-radar/product-viral/media/pvc_proxy_1?kind=video');
+  assert.equal(listJson.clips[0].hasInlineVideo, true);
+  assert.equal(listJson.clips[0].crawledAt, nowSec);
+
+  // Proxy serves thumbnail & Range 206 video while checking headers & blocking invalid redirects
+  const seenFetches = [];
+  const mockMediaFetch = async (url, init) => {
+    seenFetches.push({ url: String(url), headers: init.headers });
+    if (String(url).includes('sample.jpg')) {
+      return new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
+        status: 200,
+        headers: { 'Content-Type': 'image/jpeg', 'Content-Length': '3' }
+      });
+    }
+    if (String(url).includes('sample.mp4')) {
+      return new Response(new Uint8Array([0, 0, 0, 24]), {
+        status: 206,
+        headers: { 'Content-Type': 'video/mp4', 'Content-Length': '4', 'Content-Range': 'bytes 0-3/1000' }
+      });
+    }
+    return new Response('nope', { status: 404 });
+  };
+
+  const thumbRes = await handleProductViralRadar(
+    new Request('https://studio.test/api/angle-radar/product-viral/media/pvc_proxy_1?kind=thumb'),
+    { AUTH_DB: d1, __socialMediaFetch: mockMediaFetch },
+    'session_ui',
+    '/api/angle-radar/product-viral/media/pvc_proxy_1'
+  );
+  assert.equal(thumbRes.status, 200);
+  assert.equal(thumbRes.headers.get('Content-Type'), 'image/jpeg');
+  assert.equal(seenFetches[0].url, longIgThumb, 'Proxy must fetch full untruncated URL from raw_json');
+
+  const vidRes = await handleProductViralRadar(
+    new Request('https://studio.test/api/angle-radar/product-viral/media/pvc_proxy_1?kind=video', {
+      headers: { Range: 'bytes=0-3' }
+    }),
+    { AUTH_DB: d1, __socialMediaFetch: mockMediaFetch },
+    'session_ui',
+    '/api/angle-radar/product-viral/media/pvc_proxy_1'
+  );
+  assert.equal(vidRes.status, 206);
+  assert.equal(vidRes.headers.get('Content-Type'), 'video/mp4');
+  assert.equal(vidRes.headers.get('Content-Range'), 'bytes 0-3/1000');
+  assert.equal(seenFetches[1].headers.Range, 'bytes=0-3');
+});
+
+test('Angle Radar UI unifies Monid live clips & Top Ads into ONE visual 9:16 gallery with inline video & crawl/publish dates', () => {
+  const js = readFileSync(new URL('../prototype-v2/angle-radar.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../prototype-v2/angle-radar.css', import.meta.url), 'utf8');
+  for (const marker of [
+    'data-ar-unified-library',
+    'data-ar-gallery',
+    'data-ar-gallery-sort',
+    'data-ar-clip-dates',
+    'data-ar-play-clip',
+    'ar-ad-video-player',
+    '✨ MỚI CÀO',
+    '🕒 Cào:',
+    '📅 Đăng:'
+  ]) {
+    assert.ok(js.includes(marker), `angle-radar.js must include unified gallery marker: ${marker}`);
+  }
+  assert.equal(js.includes('Thư viện Top Ads thật —'), false, 'Duplicate bottom Top Ads section must be merged into the unified library');
+  assert.ok(css.includes('.ar-ad-play-btn'));
+  assert.ok(css.includes('.ar-ad-dates'));
+  assert.ok(css.includes('.ar-ad-video-player'));
 });

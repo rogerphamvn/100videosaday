@@ -434,10 +434,17 @@ export function normalizeMonidItemsToClips(output, platform, { searchQuery = '',
     const durationS = rawDur > 6000 ? Math.round(rawDur / 1000) : Math.round(rawDur);
 
     const thumbUrl = cleanStr(
-      item.cover_image_url || item.cover || item.thumbnail_url || item.thumbnail || item.thumbnailUrl || item.display_url || item.displayUrl || item.image
+      item.cover_image_url || item.cover || item.thumbnail_url || item.thumbnail || item.thumbnailUrl || item.display_url || item.displayUrl || item.thumbnail_src || item.image
       || item.video?.cover?.url_list?.[0] || item.video?.origin_cover?.url_list?.[0]
       || item.image_versions2?.candidates?.[0]?.url || item.thumbnails?.[0]?.url || '',
-      500
+      2048
+    );
+
+    const videoUrl = cleanStr(
+      item.video_url || item.videoUrl || item.play_url || item.playUrl || item.download_url
+      || item.video?.play_addr?.url_list?.[0] || item.video?.download_addr?.url_list?.[0]
+      || item.video_versions?.[0]?.url || item.media?.video_url || '',
+      2048
     );
 
     const publishedRaw = item.postedAt ?? item.posted_at ?? item.createdUtc ?? item.created_utc
@@ -451,6 +458,7 @@ export function normalizeMonidItemsToClips(output, platform, { searchQuery = '',
       title,
       creator_handle: creatorHandle ? (creatorHandle.startsWith('@') ? creatorHandle : `@${creatorHandle}`) : '',
       thumb_url: thumbUrl,
+      video_url: videoUrl,
       duration_s: Math.max(5, Math.min(180, durationS)),
       views,
       likes,
@@ -465,6 +473,64 @@ export function normalizeMonidItemsToClips(output, platform, { searchQuery = '',
   }
 
   return clips;
+}
+
+/**
+ * Recovers full untruncated cover thumbnail and direct playable video URLs from a stored clip's
+ * raw payload (including older rows where thumb_url was truncated at 500 chars before v0.55.0).
+ */
+export function extractClipMediaUrls(rawObj, fallbackThumbUrl = '') {
+  const outer = rawObj && typeof rawObj === 'object' ? rawObj : {};
+  const inner = outer.raw && typeof outer.raw === 'object' ? outer.raw : outer;
+  const pickUrl = (list) => {
+    for (const candidate of list) {
+      if (typeof candidate === 'string') {
+        const trimmed = candidate.trim();
+        if (trimmed && (/^https:\/\//iu.test(trimmed) || /^\/angle-media\//u.test(trimmed))) {
+          return trimmed.slice(0, 2048);
+        }
+      }
+    }
+    return '';
+  };
+  const innerThumb = pickUrl([
+    inner.cover_image_url,
+    inner.display_url,
+    inner.displayUrl,
+    inner.thumbnail_src,
+    inner.thumbnail_url,
+    inner.thumbnailUrl,
+    inner.cover,
+    inner.thumbnail,
+    inner.image,
+    inner.video?.cover?.url_list?.[0],
+    inner.video?.origin_cover?.url_list?.[0],
+    inner.image_versions2?.candidates?.[0]?.url,
+    inner.thumbnails?.[0]?.url
+  ]);
+  const fallbackClean = typeof fallbackThumbUrl === 'string' ? fallbackThumbUrl.trim().slice(0, 2048) : '';
+  const outerThumb = pickUrl([outer.thumb_url, outer.thumbUrl]);
+  // Prefer full untruncated inner cover over 500-char truncated legacy thumb_url
+  const thumbUrl = (/^\/angle-media\//u.test(fallbackClean) ? fallbackClean : '')
+    || innerThumb
+    || (outerThumb.length > fallbackClean.length ? outerThumb : fallbackClean)
+    || outerThumb;
+
+  const videoUrl = pickUrl([
+    inner.video_url,
+    inner.videoUrl,
+    inner.play_url,
+    inner.playUrl,
+    inner.download_url,
+    inner.video?.play_addr?.url_list?.[0],
+    inner.video?.download_addr?.url_list?.[0],
+    inner.video_versions?.[0]?.url,
+    inner.media?.video_url,
+    outer.video_url,
+    outer.videoUrl
+  ]);
+
+  return { thumbUrl, videoUrl };
 }
 
 async function monidFetchJson(path, apiKey, { method = 'GET', body = null, fetchImpl = fetch } = {}) {

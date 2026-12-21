@@ -373,7 +373,9 @@
     galleryIndustry: "all",
     galleryAngle: "all",
     gallerySearch: "",
-    galleryLimit: 12,
+    gallerySort: "newest_crawled", // newest_crawled | win_fit | engagement | newest_published
+    galleryLimit: 16,
+    playingClipId: "",
     projectId: "",
     snapshot: null,
     evgHandoffs: [],
@@ -439,7 +441,57 @@
   }
 
   function isSafeThumb(url) {
-    return typeof url === "string" && /^\/angle-media\/[A-Za-z0-9_-]{4,60}\.(?:jpg|jpeg|webp|png|avif)$/u.test(url);
+    return typeof url === "string" && (
+      /^\/angle-media\/[A-Za-z0-9_-]{4,80}\.(?:jpg|jpeg|webp|png|avif)$/u.test(url)
+      || /^\/api\/angle-radar\/product-viral\/media\/[A-Za-z0-9._:%-]+\?kind=thumb$/u.test(url)
+    );
+  }
+
+  function isSafeVideoProxy(url) {
+    return typeof url === "string" && /^\/api\/angle-radar\/product-viral\/media\/[A-Za-z0-9._:%-]+\?kind=video$/u.test(url);
+  }
+
+  function formatVnDate(tsOrStr, includeTime = false) {
+    if (tsOrStr === null || tsOrStr === undefined || tsOrStr === "") return "";
+    let d = null;
+    if (typeof tsOrStr === "number" && Number.isFinite(tsOrStr) && tsOrStr > 0) {
+      d = new Date(tsOrStr > 1_000_000_000_000 ? tsOrStr : tsOrStr * 1000);
+    } else if (typeof tsOrStr === "string") {
+      const s = tsOrStr.trim();
+      if (/^\d{10,13}$/u.test(s)) {
+        const n = Number(s);
+        d = new Date(n > 1_000_000_000_000 ? n : n * 1000);
+      } else {
+        const ms = Date.parse(s.includes(" ") && !s.includes("T") ? s.replace(" ", "T") : s);
+        if (Number.isFinite(ms)) d = new Date(ms);
+        else return s.slice(0, 16);
+      }
+    }
+    if (!d || Number.isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    const dateStr = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+    if (!includeTime) return dateStr;
+    return `${dateStr} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function parseDateEpochSeconds(raw) {
+    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+      return raw > 1_000_000_000_000 ? Math.floor(raw / 1000) : Math.floor(raw);
+    }
+    if (typeof raw === "string" && raw.trim()) {
+      const s = raw.trim();
+      if (/^\d{10,13}$/u.test(s)) {
+        const n = Number(s);
+        return n > 1_000_000_000_000 ? Math.floor(n / 1000) : Math.floor(n);
+      }
+      const ms = Date.parse(s.includes(" ") && !s.includes("T") ? s.replace(" ", "T") : s);
+      if (Number.isFinite(ms)) return Math.floor(ms / 1000);
+    }
+    return 0;
+  }
+
+  function normalizeClipUrlKey(url) {
+    return clean(url).toLowerCase().replace(/^https?:\/\/(?:www\.|m\.)?/u, "").replace(/[?#].*$/u, "").replace(/\/+$/u, "");
   }
 
   function isSafeExternalUrl(url) {
@@ -918,6 +970,7 @@
       const examples = [];
       const indMap = new Map();
 
+      const seenEx = new Set();
       platformSlices.forEach((slice) => {
         const match = slice.angles.find((a) => a.id === cat.id);
         if (!match) return;
@@ -931,7 +984,13 @@
         }
         weightedTop10 += Number(match.top10_rate || 0) * c;
         asArray(match.examples).forEach((ex) => {
-          examples.push({ ...ex, platform: ex.platform || slice.platformId });
+          const exPlat = ex.platform || slice.platformId;
+          const exKey = `${exPlat}:${clean(String(ex.id || "")).toLowerCase() || clean(ex.title).toLowerCase().slice(0, 60)}`;
+          const titleKey = `${exPlat}:t:${clean(ex.title).toLowerCase().slice(0, 60)}`;
+          if (seenEx.has(exKey) || (ex.title && seenEx.has(titleKey))) return;
+          seenEx.add(exKey);
+          if (ex.title) seenEx.add(titleKey);
+          examples.push({ ...ex, platform: exPlat });
         });
         asArray(match.industry_mix).forEach((m) => {
           indMap.set(m.name, (indMap.get(m.name) || 0) + Number(m.count || 0));
@@ -1291,10 +1350,11 @@
       btn.append(labelSpan, countBadge);
       btn.addEventListener("click", () => {
         state.platform = pid;
+        state.productViralPlatform = pid;
         state.galleryPlatform = "all";
         state.galleryIndustry = "all";
         state.galleryAngle = "all";
-        state.galleryLimit = 12;
+        state.galleryLimit = 16;
         render();
       });
       tabs.append(btn);
@@ -1932,26 +1992,227 @@
     }
   }
 
-  function renderProductViralSection() {
-    const card = el("section", "ar-card ar-pviral-card");
+  function buildUnifiedRadarItems(monidClips, topAds, data) {
+    const items = [];
+    const seenUrls = new Set();
+
+    // 1. Live Monid.ai / Deep-Researched product viral clips (highest freshness priority)
+    asArray(monidClips).forEach((clip) => {
+      const urlKey = normalizeClipUrlKey(clip.sourceUrl);
+      if (urlKey) seenUrls.add(urlKey);
+      const crawledAt = Number(clip.crawledAt || clip.updatedAt || clip.createdAt || 0);
+      const publishedAt = Number(clip.publishedAt || 0);
+      const coverUrl = isSafeThumb(clip.thumbProxyUrl) ? clip.thumbProxyUrl : (isSafeThumb(clip.thumbUrl) ? clip.thumbUrl : "");
+      const videoUrl = isSafeVideoProxy(clip.videoProxyUrl) ? clip.videoProxyUrl : "";
+      const angleCodes = clip.angleId ? [clip.angleId] : [];
+      items.push({
+        uid: `monid:${clip.id}`,
+        id: clip.id,
+        sourceKind: "monid_live",
+        isFreshCrawl: true,
+        platform: clip.platform || "tiktok_vn",
+        title: clip.title || "Clip viral mới cào",
+        contentNote: clean(clip.fitReason || clip.hookPattern || ""),
+        creatorHandle: clean(clip.creatorHandle).replace(/^@+/u, ""),
+        industry: "Sản phẩm đang mở",
+        angles: angleCodes,
+        primaryAngleId: clip.angleId || "",
+        scoreLabel: `Fit ${Math.round(Number(clip.fitScore || 0))}`,
+        scoreValue: Number(clip.fitScore || 0),
+        durationS: Number(clip.durationS || 15),
+        views: Number(clip.views || 0),
+        likes: Number(clip.likes || 0),
+        comments: Number(clip.comments || 0),
+        shares: Number(clip.shares || 0),
+        ctr: 0,
+        engagementRate: Number(clip.engagementRate || 0),
+        viralTier: clip.viralTier || (clip.viralPass ? "high_viral" : "low_engagement"),
+        viralPass: Boolean(clip.viralPass),
+        coverUrl,
+        videoUrl,
+        sourceUrl: clip.sourceUrl || "",
+        crawledAt,
+        crawledLabel: formatVnDate(crawledAt, true) || "Mới cào",
+        publishedAt,
+        publishedLabel: publishedAt > 0 ? formatVnDate(publishedAt, false) : "",
+        ageDays: clip.ageDays != null ? Number(clip.ageDays) : null,
+        provenanceLabel: [clip.monidEndpoint ? `Monid: ${clip.monidEndpoint}` : clip.evidenceStatus, clip.directorModel].filter(Boolean).join(" · "),
+        rawClip: clip,
+        rawAd: null
+      });
+    });
+
+    // 2. Curated Multi-Platform Top Ads from Winning Angle Radar (deduplicated against Monid URLs)
+    const fallbackCaptured = data?.meta?.captured_at || "2026-12-16";
+    asArray(topAds).forEach((ad) => {
+      const pid = adPlatform(ad);
+      const urlKey = normalizeClipUrlKey(ad.ad_url);
+      if (urlKey && seenUrls.has(urlKey)) return;
+      if (urlKey) seenUrls.add(urlKey);
+      const platMetaCaptured = data?.platforms?.[pid]?.updated_at || data?.platforms?.[pid]?.captured_at || ad.captured_at || fallbackCaptured;
+      const crawledAt = parseDateEpochSeconds(platMetaCaptured);
+      const publishedAt = parseDateEpochSeconds(ad.published_at || ad.posted_at || 0);
+      const likeNum = Number(ad.like || 0);
+      const viewNum = Number(ad.views || 0);
+      const tier = ad.engagement_tier === "mega_viral" || likeNum >= 50_000
+        ? "mega_viral"
+        : likeNum >= 5_000 || viewNum >= 50_000
+          ? "high_viral"
+          : "high_viral";
+      const winPct = Math.round(Number(ad.win || 0) * 100);
+      const angleCodes = asArray(ad.pos).filter(Boolean);
+      items.push({
+        uid: `ad:${pid}:${ad.id}`,
+        id: String(ad.id || ""),
+        sourceKind: "radar_top_ad",
+        isFreshCrawl: false,
+        platform: pid,
+        title: ad.title || `Ad #${ad.id}`,
+        contentNote: [clean(ad.brand), clean(ad.hook_pattern || ad.summary || "")].filter(Boolean).join(" · "),
+        creatorHandle: clean(ad.brand).replace(/^@+/u, ""),
+        industry: clean(ad.industry, "Khác"),
+        angles: angleCodes,
+        primaryAngleId: ad.primary_angle_id || angleCodes[0] || "",
+        scoreLabel: `Win ${winPct}`,
+        scoreValue: winPct,
+        durationS: Number(ad.duration || 0),
+        views: viewNum,
+        likes: likeNum,
+        comments: Number(ad.comments || 0),
+        shares: Number(ad.shares || 0),
+        ctr: Number(ad.ctr || 0),
+        engagementRate: Number(ad.engagement_rate || 0),
+        viralTier: tier,
+        viralPass: true,
+        coverUrl: isSafeThumb(ad.cover) ? ad.cover : "",
+        videoUrl: "",
+        sourceUrl: ad.ad_url || "",
+        crawledAt,
+        crawledLabel: formatVnDate(platMetaCaptured, false) || String(platMetaCaptured).slice(0, 16),
+        publishedAt,
+        publishedLabel: publishedAt > 0 ? formatVnDate(publishedAt, false) : "",
+        ageDays: null,
+        provenanceLabel: getPlatformMeta(pid).sourceHint || getPlatformMeta(pid).label,
+        rawClip: null,
+        rawAd: ad
+      });
+    });
+
+    return items;
+  }
+
+  function buildPosterFallback(item, platMeta) {
+    const placeholder = el("div", "ar-ad-placeholder");
+    const excerpt = el("p", "ar-ad-placeholder-title", clean(item.title, `Clip #${item.id}`).slice(0, 105));
+    const subParts = [
+      item.creatorHandle ? `@${item.creatorHandle}` : platMeta.shortLabel,
+      item.angles.join(" · ") || item.industry
+    ].filter(Boolean);
+    const brandLine = el("small", "ar-ad-placeholder-sub", subParts.join(" · "));
+    placeholder.append(
+      el("span", `ar-platform-pill ${platMeta.badgeClass}`, item.isFreshCrawl ? `${platMeta.shortLabel} · Mới cào` : `${platMeta.shortLabel} · Chỉ mục thật`),
+      excerpt,
+      brandLine
+    );
+    return placeholder;
+  }
+
+  function renderUnifiedMediaStage(item, platMeta) {
+    const media = el("div", "ar-ad-media");
+    const isPlaying = Boolean(item.videoUrl) && state.playingClipId === item.uid;
+
+    if (isPlaying) {
+      const video = document.createElement("video");
+      video.className = "ar-ad-video-player";
+      video.src = item.videoUrl;
+      if (item.coverUrl) video.poster = item.coverUrl;
+      video.controls = true;
+      video.autoplay = true;
+      video.playsInline = true;
+      video.loop = true;
+      video.preload = "metadata";
+      video.addEventListener("error", () => {
+        media.textContent = "";
+        media.append(buildPosterFallback(item, platMeta));
+        const errBar = el("div", "ar-ad-video-err");
+        errBar.append(el("span", "", "Link phát tạm hết hạn từ CDN gốc"));
+        if (isSafeExternalUrl(item.sourceUrl)) {
+          const ext = el("a", "ar-btn is-primary", "🔗 Mở clip gốc ↗");
+          ext.href = item.sourceUrl;
+          ext.target = "_blank";
+          ext.rel = "noopener noreferrer";
+          errBar.append(ext);
+        }
+        media.append(errBar);
+      });
+      const closeBtn = el("button", "ar-ad-video-close", "✕");
+      closeBtn.type = "button";
+      closeBtn.title = "Đóng trình phát clip";
+      closeBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        state.playingClipId = "";
+        render();
+      });
+      media.append(video, closeBtn);
+      return media;
+    }
+
+    if (item.coverUrl) {
+      const img = document.createElement("img");
+      img.src = item.coverUrl;
+      img.alt = clean(item.title, `Clip ${item.id}`).slice(0, 80);
+      img.loading = "lazy";
+      img.addEventListener("error", () => {
+        img.replaceWith(buildPosterFallback(item, platMeta));
+      });
+      media.append(img);
+    } else {
+      media.append(buildPosterFallback(item, platMeta));
+    }
+
+    media.append(el("span", "ar-ad-win-badge", item.scoreLabel));
+    if (item.isFreshCrawl) {
+      media.append(el("span", "ar-ad-fresh-badge", "✨ MỚI CÀO"));
+    }
+    media.append(el("span", "ar-ad-dur-badge", formatDuration(item.durationS)));
+
+    if (item.videoUrl) {
+      const playBtn = el("button", "ar-ad-play-btn", "▶ Xem clip");
+      playBtn.type = "button";
+      playBtn.setAttribute("data-ar-play-clip", item.uid);
+      playBtn.setAttribute("aria-label", `Phát trực tiếp clip ${clean(item.title).slice(0, 60)}`);
+      playBtn.addEventListener("click", () => {
+        state.playingClipId = item.uid;
+        render();
+      });
+      media.append(playBtn);
+    }
+    return media;
+  }
+
+  function renderUnifiedViralLibrarySection(view, data, anglesForMatrix) {
+    const card = el("section", "ar-card ar-pviral-card ar-unified-library");
     card.setAttribute("data-ar-product-viral", "");
+    card.setAttribute("data-ar-unified-library", "1");
 
     const pv = state.productViralData;
     const prodName = pv?.product?.name || state.snapshot?.project?.name || "Sản phẩm đang mở";
-    const clips = asArray(pv?.clips);
-    const byPlat = pv?.byPlatform || {};
+    const monidClips = asArray(pv?.clips);
     const monidInfo = pv?.monid || { configured: false, source: "none" };
     const monidConfigured = Boolean(monidInfo.configured);
+    const unifiedAll = buildUnifiedRadarItems(monidClips, view?.empty ? [] : asArray(view?.topAds), data);
+    const freshCount = unifiedAll.filter((x) => x.isFreshCrawl).length;
+    const latestCrawlEpoch = unifiedAll.reduce((m, x) => Math.max(m, Number(x.crawledAt || 0)), 0);
 
     const head = el("div", "ar-card-head");
     const titleWrap = el("div");
     titleWrap.append(
-      el("span", "ar-pill is-full", "⚡ Monid.ai 6 Nền Tảng · Số Tương Tác Thật · Lọc Clip Mới + Viral Gate + Clone 1-1"),
-      el("h2", "", `Clip Viral / Hot Đích Danh Sản Phẩm: ${prodName}`),
+      el("span", "ar-pill is-full", `⚡ Thư Viện Hợp Nhất 6 Nền Tảng · ${unifiedAll.length} Clip & Top Ads Thật · Cập Nhật Mới Nhất: ${formatVnDate(latestCrawlEpoch, true) || data?.meta?.captured_at || "Hôm nay"}`),
+      el("h2", "", `Kho Clip Viral & Top Ads Thật (Hợp Nhất): ${prodName}`),
       el(
         "p",
         "",
-        "Cào trực tiếp số view, like, comment, share & ngày đăng thật trên 6 nền tảng (TikTok · Douyin · IG Reels · FB Reels · YT Shorts · Threads) qua Monid.ai — tự động chặn clip cũ quá hạn và tương tác thấp, sau đó bấm 1 chạm Clone 1-1."
+        "Gộp toàn bộ clip mới cào từ Monid.ai (6 nền tảng: TikTok · Douyin · IG Reels · FB Reels · YT Shorts · Threads) và Top Ads thắng thật vào 1 thư viện trực quan duy nhất — tự động đẩy bản mới cào lên đầu, hiển thị đầy đủ nội dung, phát clip trực tiếp ngay trong thẻ, kèm cả ngày đăng & ngày đi cào."
       )
     );
 
@@ -1972,299 +2233,451 @@
     head.append(titleWrap, modeSwitch);
     card.append(head);
 
-    if (!state.projectId) {
-      card.append(el("p", "ar-muted", "Hãy chọn một dự án sản phẩm ở thanh trên cùng để kích hoạt cào số liệu thật đa nền tảng cho sản phẩm đó."));
-      return card;
-    }
+    if (state.projectId) {
+      // Monid.ai 6-Platform Live Real-Metrics Crawler Box
+      const monidBox = el("div", "ar-monid-box");
+      monidBox.setAttribute("data-ar-monid-box", "1");
 
-    // Monid.ai 6-Platform Live Real-Metrics Crawler Box
-    const monidBox = el("div", "ar-monid-box");
-    monidBox.setAttribute("data-ar-monid-box", "1");
+      const monidTop = el("div", "ar-monid-top");
+      const monidTitleCol = el("div", "ar-monid-title-col");
+      monidTitleCol.append(
+        el(
+          "span",
+          `ar-pill ${monidConfigured ? "is-full" : "is-partial"}`,
+          monidConfigured
+            ? `🟢 Monid.ai Đã Kết Nối (${monidInfo.source === "vault" ? "AES-GCM Vault" : "Worker Secret"})${state.monidVerified === true ? " · Verified" : ""}`
+            : "🔑 Chưa nối Monid.ai API Key"
+        ),
+        el("strong", "ar-monid-heading", "Cào Số Thật 6 Nền Tảng (TikTok · Douyin · IG · FB · YT Shorts · Threads)")
+      );
 
-    const monidTop = el("div", "ar-monid-top");
-    const monidTitleCol = el("div", "ar-monid-title-col");
-    monidTitleCol.append(
-      el(
-        "span",
-        `ar-pill ${monidConfigured ? "is-full" : "is-partial"}`,
-        monidConfigured
-          ? `🟢 Monid.ai Đã Kết Nối (${monidInfo.source === "vault" ? "AES-GCM Vault" : "Worker Secret"})${state.monidVerified === true ? " · Verified" : ""}`
-          : "🔑 Chưa nối Monid.ai API Key"
-      ),
-      el("strong", "ar-monid-heading", "Cào Số Thật 6 Nền Tảng (TikTok · Douyin · IG · FB · YT Shorts · Threads)")
-    );
-
-    const monidKeyActions = el("div", "ar-monid-key-actions");
-    const toggleKeyBtn = el(
-      "button",
-      "ar-btn",
-      state.monidKeyPanelOpen || !monidConfigured ? "▲ Ẩn ô nhập Key" : "🔑 Đổi Monid API Key"
-    );
-    toggleKeyBtn.type = "button";
-    toggleKeyBtn.addEventListener("click", () => {
-      state.monidKeyPanelOpen = !state.monidKeyPanelOpen;
-      render();
-    });
-    monidKeyActions.append(toggleKeyBtn);
-
-    if (monidConfigured) {
-      const testKeyBtn = el("button", "ar-btn", state.monidChecking ? "⏳ Đang kiểm tra..." : "🔄 Test Key");
-      testKeyBtn.type = "button";
-      testKeyBtn.disabled = state.monidChecking;
-      testKeyBtn.setAttribute("data-ar-monid-check", "1");
-      testKeyBtn.addEventListener("click", checkMonidStatus);
-      monidKeyActions.append(testKeyBtn);
-    }
-    monidTop.append(monidTitleCol, monidKeyActions);
-    monidBox.append(monidTop);
-
-    if (!monidConfigured || state.monidKeyPanelOpen) {
-      const keyRow = el("div", "ar-monid-key-row");
-      const keyInp = document.createElement("input");
-      keyInp.type = "password";
-      keyInp.autocomplete = "off";
-      keyInp.className = "ar-pviral-input ar-monid-key-input";
-      keyInp.placeholder = "Dán monid_live_... từ app.monid.ai/api-keys (mã hóa AES-GCM trên server)";
-      keyInp.value = state.monidKeyInput;
-      keyInp.setAttribute("data-ar-monid-key-input", "1");
-      keyInp.addEventListener("input", (e) => { state.monidKeyInput = e.target.value; });
-
-      const saveKeyBtn = el(
+      const monidKeyActions = el("div", "ar-monid-key-actions");
+      const toggleKeyBtn = el(
         "button",
-        "ar-btn is-primary",
-        state.monidSavingKey ? "🔐 Đang mã hóa..." : "💾 Lưu Key Mã Hóa"
+        "ar-btn",
+        state.monidKeyPanelOpen || !monidConfigured ? "▲ Ẩn ô nhập Key" : "🔑 Đổi Monid API Key"
       );
-      saveKeyBtn.type = "button";
-      saveKeyBtn.disabled = state.monidSavingKey;
-      saveKeyBtn.setAttribute("data-ar-monid-save-key", "1");
-      saveKeyBtn.addEventListener("click", saveMonidApiKey);
-
-      keyRow.append(keyInp, saveKeyBtn);
-      monidBox.append(
-        keyRow,
-        el("div", "ar-monid-hint", "🔐 Key chỉ gửi qua HTTPS và mã hóa AES-GCM trong D1 Vault (không bao giờ trả ngược về trình duyệt). 0% markup (~$0.00015–$0.0014/lượt, trần bảo vệ $0.25/lần cào).")
-      );
-    }
-
-    // 6-Platform Multi-Select Toggle Chips
-    const platToggleRow = el("div", "ar-monid-plat-toggles");
-    platToggleRow.setAttribute("data-ar-monid-platforms", "1");
-    MONID_PLATFORM_ORDER.forEach((pid) => {
-      const meta = getPlatformMeta(pid);
-      const active = state.monidSelectedPlatforms.includes(pid);
-      const chip = el("button", `ar-monid-plat-chip${active ? " is-selected" : ""}`, `${active ? "☑" : "☐"} ${meta.shortLabel}`);
-      chip.type = "button";
-      chip.setAttribute("data-ar-monid-plat", pid);
-      chip.addEventListener("click", () => {
-        if (state.monidSelectedPlatforms.includes(pid)) {
-          state.monidSelectedPlatforms = state.monidSelectedPlatforms.filter((x) => x !== pid);
-        } else {
-          state.monidSelectedPlatforms = [...state.monidSelectedPlatforms, pid];
-        }
+      toggleKeyBtn.type = "button";
+      toggleKeyBtn.addEventListener("click", () => {
+        state.monidKeyPanelOpen = !state.monidKeyPanelOpen;
         render();
       });
-      platToggleRow.append(chip);
-    });
-    monidBox.append(platToggleRow);
+      monidKeyActions.append(toggleKeyBtn);
 
-    // Freshness Gate + Viral Threshold + Primary Monid Crawl CTA
-    const monidFilters = el("div", "ar-monid-filters");
+      if (monidConfigured) {
+        const testKeyBtn = el("button", "ar-btn", state.monidChecking ? "⏳ Đang kiểm tra..." : "🔄 Test Key");
+        testKeyBtn.type = "button";
+        testKeyBtn.disabled = state.monidChecking;
+        testKeyBtn.setAttribute("data-ar-monid-check", "1");
+        testKeyBtn.addEventListener("click", checkMonidStatus);
+        monidKeyActions.append(testKeyBtn);
+      }
+      monidTop.append(monidTitleCol, monidKeyActions);
+      monidBox.append(monidTop);
 
-    const ageSel = document.createElement("select");
-    ageSel.className = "ar-monid-select";
-    ageSel.setAttribute("aria-label", "Giới hạn độ mới clip");
-    ageSel.setAttribute("data-ar-monid-age", "1");
-    [
-      [30, "🗓️ Siêu mới: ≤ 30 ngày"],
-      [60, "🗓️ Mới: ≤ 60 ngày"],
-      [90, "🗓️ Chuẩn: ≤ 90 ngày (Chặn clip cũ)"],
-      [180, "🗓️ Mở rộng: ≤ 180 ngày"]
-    ].forEach(([days, label]) => {
-      const opt = document.createElement("option");
-      opt.value = String(days);
-      opt.textContent = label;
-      if (Number(state.monidMaxAgeDays) === days) opt.selected = true;
-      ageSel.append(opt);
-    });
-    ageSel.addEventListener("change", (e) => { state.monidMaxAgeDays = Number(e.target.value) || 90; });
+      if (!monidConfigured || state.monidKeyPanelOpen) {
+        const keyRow = el("div", "ar-monid-key-row");
+        const keyInp = document.createElement("input");
+        keyInp.type = "password";
+        keyInp.autocomplete = "off";
+        keyInp.className = "ar-pviral-input ar-monid-key-input";
+        keyInp.placeholder = "Dán monid_live_... từ app.monid.ai/api-keys (mã hóa AES-GCM trên server)";
+        keyInp.value = state.monidKeyInput;
+        keyInp.setAttribute("data-ar-monid-key-input", "1");
+        keyInp.addEventListener("input", (e) => { state.monidKeyInput = e.target.value; });
 
-    const threshSel = document.createElement("select");
-    threshSel.className = "ar-monid-select";
-    threshSel.setAttribute("aria-label", "Ngưỡng view và tương tác viral");
-    threshSel.setAttribute("data-ar-monid-threshold", "1");
-    [
-      ["high", "⚡ Viral Cao: View ≥ 50K · Like ≥ 2K"],
-      ["mega", "🔥 Siêu Khủng: View ≥ 200K · Like ≥ 10K"],
-      ["broad", "🔎 Mở rộng: View ≥ 20K · Like ≥ 1K"]
-    ].forEach(([val, label]) => {
-      const opt = document.createElement("option");
-      opt.value = val;
-      opt.textContent = label;
-      if (state.monidThresholdPreset === val) opt.selected = true;
-      threshSel.append(opt);
-    });
-    threshSel.addEventListener("change", (e) => { state.monidThresholdPreset = e.target.value; });
+        const saveKeyBtn = el(
+          "button",
+          "ar-btn is-primary",
+          state.monidSavingKey ? "🔐 Đang mã hóa..." : "💾 Lưu Key Mã Hóa"
+        );
+        saveKeyBtn.type = "button";
+        saveKeyBtn.disabled = state.monidSavingKey;
+        saveKeyBtn.setAttribute("data-ar-monid-save-key", "1");
+        saveKeyBtn.addEventListener("click", saveMonidApiKey);
 
-    const monidCrawlBtn = el(
-      "button",
-      "ar-btn is-primary ar-monid-crawl-btn",
-      state.monidCrawling
-        ? `⏳ Đang cào ${state.monidSelectedPlatforms.length} nền tảng qua Monid.ai...`
-        : `🚀 Cào Số Thật ${state.monidSelectedPlatforms.length} Nền Tảng qua Monid.ai`
-    );
-    monidCrawlBtn.type = "button";
-    monidCrawlBtn.disabled = state.monidCrawling || state.productViralBusy || !monidConfigured;
-    monidCrawlBtn.setAttribute("data-ar-monid-crawl", "1");
-    if (!monidConfigured) {
-      monidCrawlBtn.title = "Dán và lưu Monid API Key (monid_live_...) trước khi bấm cào";
-    }
-    monidCrawlBtn.addEventListener("click", triggerMonidLiveCrawl);
+        keyRow.append(keyInp, saveKeyBtn);
+        monidBox.append(
+          keyRow,
+          el("div", "ar-monid-hint", "🔐 Key chỉ gửi qua HTTPS và mã hóa AES-GCM trong D1 Vault (không bao giờ trả ngược về trình duyệt). 0% markup (~$0.00015–$0.0014/lượt, trần bảo vệ $0.25/lần cào).")
+        );
+      }
 
-    monidFilters.append(ageSel, threshSel, monidCrawlBtn);
-    monidBox.append(monidFilters);
+      // 6-Platform Multi-Select Toggle Chips
+      const platToggleRow = el("div", "ar-monid-plat-toggles");
+      platToggleRow.setAttribute("data-ar-monid-platforms", "1");
+      MONID_PLATFORM_ORDER.forEach((pid) => {
+        const meta = getPlatformMeta(pid);
+        const active = state.monidSelectedPlatforms.includes(pid);
+        const chip = el("button", `ar-monid-plat-chip${active ? " is-selected" : ""}`, `${active ? "☑" : "☐"} ${meta.shortLabel}`);
+        chip.type = "button";
+        chip.setAttribute("data-ar-monid-plat", pid);
+        chip.addEventListener("click", () => {
+          if (state.monidSelectedPlatforms.includes(pid)) {
+            state.monidSelectedPlatforms = state.monidSelectedPlatforms.filter((x) => x !== pid);
+          } else {
+            state.monidSelectedPlatforms = [...state.monidSelectedPlatforms, pid];
+          }
+          render();
+        });
+        platToggleRow.append(chip);
+      });
+      monidBox.append(platToggleRow);
 
-    if (state.monidLastSummary) {
-      const s = state.monidLastSummary;
-      const sumStrip = el("div", "ar-monid-summary");
-      sumStrip.append(
-        el("span", "ar-pill", `📊 Quét thật: ${s.totalScanned} clip`),
-        el("span", "ar-pill is-full", `✅ Đạt mới & viral: ${s.totalPassed}`),
-        el("span", "ar-pill is-gap", `🗓️ Loại quá cũ (>${s.maxAgeDays}d): ${s.totalRejectedOutdated}`),
-        el("span", "ar-pill is-partial", `📉 Loại tương tác thấp: ${s.totalRejectedLowEngagement}`),
-        el("span", "ar-pill", `💵 Chi phí: $${s.totalCostUsd.toFixed(4)}`)
+      // Freshness Gate + Viral Threshold + Primary Monid Crawl CTA
+      const monidFilters = el("div", "ar-monid-filters");
+
+      const ageSel = document.createElement("select");
+      ageSel.className = "ar-monid-select";
+      ageSel.setAttribute("aria-label", "Giới hạn độ mới clip");
+      ageSel.setAttribute("data-ar-monid-age", "1");
+      [
+        [30, "🗓️ Siêu mới: ≤ 30 ngày"],
+        [60, "🗓️ Mới: ≤ 60 ngày"],
+        [90, "🗓️ Chuẩn: ≤ 90 ngày (Chặn clip cũ)"],
+        [180, "🗓️ Mở rộng: ≤ 180 ngày"]
+      ].forEach(([days, label]) => {
+        const opt = document.createElement("option");
+        opt.value = String(days);
+        opt.textContent = label;
+        if (Number(state.monidMaxAgeDays) === days) opt.selected = true;
+        ageSel.append(opt);
+      });
+      ageSel.addEventListener("change", (e) => { state.monidMaxAgeDays = Number(e.target.value) || 90; });
+
+      const threshSel = document.createElement("select");
+      threshSel.className = "ar-monid-select";
+      threshSel.setAttribute("aria-label", "Ngưỡng view và tương tác viral");
+      threshSel.setAttribute("data-ar-monid-threshold", "1");
+      [
+        ["high", "⚡ Viral Cao: View ≥ 50K · Like ≥ 2K"],
+        ["mega", "🔥 Siêu Khủng: View ≥ 200K · Like ≥ 10K"],
+        ["broad", "🔎 Mở rộng: View ≥ 20K · Like ≥ 1K"]
+      ].forEach(([val, label]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = label;
+        if (state.monidThresholdPreset === val) opt.selected = true;
+        threshSel.append(opt);
+      });
+      threshSel.addEventListener("change", (e) => { state.monidThresholdPreset = e.target.value; });
+
+      const monidCrawlBtn = el(
+        "button",
+        "ar-btn is-primary ar-monid-crawl-btn",
+        state.monidCrawling
+          ? `⏳ Đang cào ${state.monidSelectedPlatforms.length} nền tảng qua Monid.ai...`
+          : `🚀 Cào Số Thật ${state.monidSelectedPlatforms.length} Nền Tảng qua Monid.ai`
       );
-      monidBox.append(sumStrip);
+      monidCrawlBtn.type = "button";
+      monidCrawlBtn.disabled = state.monidCrawling || state.productViralBusy || !monidConfigured;
+      monidCrawlBtn.setAttribute("data-ar-monid-crawl", "1");
+      if (!monidConfigured) {
+        monidCrawlBtn.title = "Dán và lưu Monid API Key (monid_live_...) trước khi bấm cào";
+      }
+      monidCrawlBtn.addEventListener("click", triggerMonidLiveCrawl);
+
+      monidFilters.append(ageSel, threshSel, monidCrawlBtn);
+      monidBox.append(monidFilters);
+
+      if (state.monidLastSummary) {
+        const s = state.monidLastSummary;
+        const sumStrip = el("div", "ar-monid-summary");
+        sumStrip.append(
+          el("span", "ar-pill", `📊 Quét thật: ${s.totalScanned} clip`),
+          el("span", "ar-pill is-full", `✅ Đạt mới & viral: ${s.totalPassed}`),
+          el("span", "ar-pill is-gap", `🗓️ Loại quá cũ (>${s.maxAgeDays}d): ${s.totalRejectedOutdated}`),
+          el("span", "ar-pill is-partial", `📉 Loại tương tác thấp: ${s.totalRejectedLowEngagement}`),
+          el("span", "ar-pill", `💵 Chi phí: $${s.totalCostUsd.toFixed(4)}`)
+        );
+        monidBox.append(sumStrip);
+      }
+
+      card.append(monidBox);
+
+      // Keyword & Deep Research controls bar
+      const ctrlBar = el("div", "ar-pviral-controls");
+      const kwWrap = el("div", "ar-pviral-kw-inputs");
+      const enInp = document.createElement("input");
+      enInp.type = "text";
+      enInp.className = "ar-pviral-input";
+      enInp.placeholder = "Từ khóa EN (IG · YT Shorts · Threads, VD: dry brushing bamboo)";
+      enInp.value = state.productViralEnKw;
+      enInp.addEventListener("input", (e) => { state.productViralEnKw = e.target.value; });
+
+      const zhInp = document.createElement("input");
+      zhInp.type = "text";
+      zhInp.className = "ar-pviral-input";
+      zhInp.placeholder = "Từ khóa ZH (Douyin, VD: 干刷 搓澡刷)";
+      zhInp.value = state.productViralZhKw;
+      zhInp.addEventListener("input", (e) => { state.productViralZhKw = e.target.value; });
+      kwWrap.append(enInp, zhInp);
+
+      const runBtn = el(
+        "button",
+        "ar-btn ar-pviral-run-btn",
+        state.productViralBusy
+          ? "⏳ Đang chạy Deep Research Agent..."
+          : state.productViralMode === "mcp_neo_high"
+            ? "🧠 Giao Agent MCP Deep Research"
+            : "☁️ Giao Cloud Opus 5.5 Deep Research"
+      );
+      runBtn.type = "button";
+      runBtn.disabled = state.productViralBusy || state.monidCrawling;
+      runBtn.setAttribute("data-ar-pviral-run", "1");
+      runBtn.addEventListener("click", triggerProductViralResearch);
+      ctrlBar.append(kwWrap, runBtn);
+      card.append(ctrlBar);
+
+      if (state.productViralStatus) {
+        card.append(el("div", `ar-import-status${state.productViralTone === "ok" ? " is-ok" : state.productViralTone === "err" ? " is-err" : ""}`, state.productViralStatus));
+      }
+    } else {
+      card.append(el("p", "ar-muted", "Hãy chọn một dự án sản phẩm ở thanh trên cùng để cào thêm clip viral đích danh qua Monid.ai; bên dưới đang hiển thị kho Top Ads thắng thật đã nạp."));
     }
 
-    card.append(monidBox);
-
-    // Orchestration explanation + controls bar
-    const ctrlBar = el("div", "ar-pviral-controls");
-    const kwWrap = el("div", "ar-pviral-kw-inputs");
-    const enInp = document.createElement("input");
-    enInp.type = "text";
-    enInp.className = "ar-pviral-input";
-    enInp.placeholder = "Từ khóa EN (IG · YT Shorts · Threads, VD: dry brushing bamboo)";
-    enInp.value = state.productViralEnKw;
-    enInp.addEventListener("input", (e) => { state.productViralEnKw = e.target.value; });
-
-    const zhInp = document.createElement("input");
-    zhInp.type = "text";
-    zhInp.className = "ar-pviral-input";
-    zhInp.placeholder = "Từ khóa ZH (Douyin, VD: 干刷 搓澡刷)";
-    zhInp.value = state.productViralZhKw;
-    zhInp.addEventListener("input", (e) => { state.productViralZhKw = e.target.value; });
-    kwWrap.append(enInp, zhInp);
-
-    const runBtn = el(
-      "button",
-      "ar-btn ar-pviral-run-btn",
-      state.productViralBusy
-        ? "⏳ Đang chạy Deep Research Agent..."
-        : state.productViralMode === "mcp_neo_high"
-          ? "🧠 Giao Agent MCP Deep Research"
-          : "☁️ Giao Cloud Opus 5.5 Deep Research"
-    );
-    runBtn.type = "button";
-    runBtn.disabled = state.productViralBusy || state.monidCrawling;
-    runBtn.setAttribute("data-ar-pviral-run", "1");
-    runBtn.addEventListener("click", triggerProductViralResearch);
-    ctrlBar.append(kwWrap, runBtn);
-    card.append(ctrlBar);
-
-    if (state.productViralStatus) {
-      card.append(el("div", `ar-import-status${state.productViralTone === "ok" ? " is-ok" : state.productViralTone === "err" ? " is-err" : ""}`, state.productViralStatus));
-    }
-
-    // 6-Platform Filter Pills
+    // Unified Platform & Freshness Filter Pills
+    const countByPlat = (pid) => unifiedAll.filter((x) => x.platform === pid).length;
     const platBar = el("div", "ar-pviral-plats");
     const platDefs = [
-      { id: "all", label: `Tất cả (${clips.length})` },
-      { id: "tiktok_vn", label: `TikTok (${byPlat.tiktok_vn?.total || 0})` },
-      { id: "douyin", label: `Douyin (${byPlat.douyin?.total || 0})` },
-      { id: "instagram_reels", label: `IG Reels (${byPlat.instagram_reels?.total || 0})` },
-      { id: "facebook_reels", label: `FB Reels (${byPlat.facebook_reels?.total || 0})` },
-      { id: "youtube_shorts", label: `YT Shorts (${byPlat.youtube_shorts?.total || 0})` },
-      { id: "threads", label: `Threads (${byPlat.threads?.total || 0})` }
+      { id: "all", label: `Tất cả (${unifiedAll.length})` },
+      { id: "monid_live", label: `✨ Mới cào Monid (${freshCount})` },
+      { id: "tiktok_vn", label: `TikTok (${countByPlat("tiktok_vn")})` },
+      { id: "douyin", label: `Douyin (${countByPlat("douyin")})` },
+      { id: "instagram_reels", label: `IG Reels (${countByPlat("instagram_reels")})` },
+      { id: "facebook_reels", label: `FB Reels (${countByPlat("facebook_reels")})` },
+      { id: "youtube_shorts", label: `YT Shorts (${countByPlat("youtube_shorts")})` },
+      { id: "threads", label: `Threads (${countByPlat("threads")})` }
     ];
     platDefs.forEach((pd) => {
       const b = el("button", `ar-platform-tab${state.productViralPlatform === pd.id ? " is-active" : ""}`, pd.label);
       b.type = "button";
       b.addEventListener("click", () => {
         state.productViralPlatform = pd.id;
+        state.galleryLimit = 16;
         render();
       });
       platBar.append(b);
     });
-    card.append(platBar);
 
-    const visibleClips = state.productViralPlatform === "all"
-      ? clips
-      : clips.filter((c) => c.platform === state.productViralPlatform);
+    // Unified Industry, Angle, Sort & Search Filters
+    const galFilters = el("div", "ar-gallery-filters");
 
-    if (!visibleClips.length) {
+    const sortSel = document.createElement("select");
+    sortSel.setAttribute("aria-label", "Sắp xếp thư viện clip");
+    sortSel.setAttribute("data-ar-gallery-sort", "1");
+    [
+      ["newest_crawled", "🕒 Mới cào nhất (Ưu tiên mới update)"],
+      ["win_fit", "🏆 Win / Fit cao nhất"],
+      ["engagement", "❤️ Tương tác cao nhất"],
+      ["newest_published", "📅 Ngày đăng mới nhất"]
+    ].forEach(([val, lbl]) => sortSel.append(new Option(lbl, val)));
+    sortSel.value = state.gallerySort;
+    sortSel.addEventListener("change", () => {
+      state.gallerySort = sortSel.value;
+      state.galleryLimit = 16;
+      render();
+    });
+
+    const indSelect = document.createElement("select");
+    indSelect.setAttribute("aria-label", "Lọc theo ngành");
+    indSelect.append(new Option("Tất cả ngành", "all"));
+    const industries = [...new Set(unifiedAll.map((x) => clean(x.industry)).filter(Boolean))].sort();
+    industries.forEach((ind) => indSelect.append(new Option(ind, ind)));
+    indSelect.value = state.galleryIndustry;
+    indSelect.addEventListener("change", () => {
+      state.galleryIndustry = indSelect.value;
+      state.galleryLimit = 16;
+      render();
+    });
+
+    const angSelect = document.createElement("select");
+    angSelect.setAttribute("aria-label", "Lọc theo 18 góc angle");
+    angSelect.append(new Option("Tất cả 18 góc angle", "all"));
+    asArray(anglesForMatrix).forEach((a) => angSelect.append(new Option(`${a.id} · ${a.short}`, a.id)));
+    angSelect.value = state.galleryAngle;
+    angSelect.addEventListener("change", () => {
+      state.galleryAngle = angSelect.value;
+      state.galleryLimit = 16;
+      render();
+    });
+
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.placeholder = "Tìm tiêu đề, nội dung, hashtag, @tác giả…";
+    searchInput.value = state.gallerySearch;
+    searchInput.setAttribute("aria-label", "Tìm kiếm thư viện clip hợp nhất");
+    searchInput.addEventListener("input", () => {
+      state.gallerySearch = searchInput.value;
+      state.galleryLimit = 16;
+      render();
+    });
+
+    galFilters.append(sortSel, indSelect, angSelect, searchInput);
+
+    const unifiedToolbar = el("div", "ar-unified-toolbar");
+    unifiedToolbar.append(platBar, galFilters);
+    card.append(unifiedToolbar);
+
+    const q = state.gallerySearch.trim().toLowerCase();
+    const filteredItems = unifiedAll
+      .filter((item) => {
+        if (state.productViralPlatform === "monid_live" && !item.isFreshCrawl) return false;
+        if (state.productViralPlatform !== "all" && state.productViralPlatform !== "monid_live" && item.platform !== state.productViralPlatform) return false;
+        if (state.galleryIndustry !== "all" && item.industry !== state.galleryIndustry) return false;
+        if (state.galleryAngle !== "all" && !item.angles.includes(state.galleryAngle)) return false;
+        if (q) {
+          const hay = `${item.title} ${item.contentNote} ${item.creatorHandle} ${item.industry} ${item.platform} ${item.angles.join(" ")}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (state.gallerySort === "win_fit") {
+          return (b.scoreValue - a.scoreValue) || (b.crawledAt - a.crawledAt) || (b.likes - a.likes);
+        }
+        if (state.gallerySort === "engagement") {
+          const engA = a.likes * 10 + a.views + a.shares * 25;
+          const engB = b.likes * 10 + b.views + b.shares * 25;
+          return (engB - engA) || (b.crawledAt - a.crawledAt);
+        }
+        if (state.gallerySort === "newest_published") {
+          return (b.publishedAt - a.publishedAt) || (b.crawledAt - a.crawledAt) || (b.scoreValue - a.scoreValue);
+        }
+        // Default: newest_crawled — newly crawled Monid clips ALWAYS first, sorted by crawledAt desc then Fit/Win!
+        if (a.isFreshCrawl !== b.isFreshCrawl) return a.isFreshCrawl ? -1 : 1;
+        return (b.crawledAt - a.crawledAt) || (b.scoreValue - a.scoreValue) || (b.likes - a.likes);
+      });
+
+    if (!filteredItems.length) {
       const emptyBox = el("div", "ar-pviral-empty");
       emptyBox.append(
-        el("strong", "", state.productViralLoading ? "Đang tải danh sách clip viral đích danh sản phẩm..." : "Chưa có clip viral đích danh sản phẩm ở bộ lọc này."),
-        el("p", "", "Bấm nút Deep Research phía trên để Agent Team (MCP Neo High hoặc Cloud Opus 5.5) quét clip thật trên TikTok VN · Douyin · IG Reels · FB Reels theo đúng Viral Engagement Gate — không bao giờ hiển thị clip giả.")
+        el("strong", "", state.productViralLoading ? "Đang tải thư viện clip viral & Top Ads thật..." : "Không có clip nào khớp bộ lọc hiện tại."),
+        el("p", "", "Thử đổi nền tảng/từ khóa hoặc bấm nút Cào Số Thật 6 Nền Tảng qua Monid.ai phía trên để nạp thêm clip mới nhất.")
       );
       card.append(emptyBox);
     } else {
-      const grid = el("div", "ar-pviral-grid");
-      visibleClips.forEach((clip) => {
-        const item = el("article", `ar-pviral-item${clip.viralPass ? " is-viral" : " is-warn"}`);
-        const topRow = el("div", "ar-pviral-item-top");
-        const platMeta = getPlatformMeta(clip.platform);
-        topRow.append(
-          el("span", `ar-platform-pill ${platMeta.badgeClass}`, platMeta.shortLabel),
-          el(
-            "span",
-            `ar-pill ${clip.viralTier === "mega_viral" ? "is-full" : clip.viralPass ? "is-partial" : "is-gap"}`,
-            clip.viralTier === "mega_viral"
-              ? "🔥 MEGA VIRAL"
-              : clip.viralPass
-                ? "⚡ HIGH VIRAL"
-                : clip.viralTier === "unverified_metrics"
-                  ? "⚠️ Chưa xác minh like/view"
-                  : "⛔ Dưới ngưỡng Viral"
-          ),
-          el("span", "ar-pill", `${clip.angleId} · Fit ${clip.fitScore}/100`)
-        );
+      const galGrid = el("div", "ar-gallery-grid");
+      galGrid.setAttribute("data-ar-gallery", "");
 
-        const titleEl = el("h3", "ar-pviral-title", clip.title);
-        const metricsParts = [];
-        if (clip.views > 0) metricsParts.push(`👁️ ${formatNumber(clip.views)} views`);
-        if (clip.likes > 0) metricsParts.push(`❤️ ${formatNumber(clip.likes)} likes`);
-        if (clip.comments > 0) metricsParts.push(`💬 ${formatNumber(clip.comments)} cmt`);
-        if (clip.shares > 0) metricsParts.push(`🔁 ${formatNumber(clip.shares)} shares`);
-        if (Number(clip.engagementRate || 0) > 0) metricsParts.push(`⚡ ER ${clip.engagementRate}%`);
-        if (clip.ageDays != null) metricsParts.push(clip.ageDays === 0 ? "📅 Hôm nay" : `📅 ${clip.ageDays} ngày trước`);
-        metricsParts.push(`⏱️ ${Math.round(clip.durationS || 15)}s`);
-        if (clip.creatorHandle) metricsParts.push(`@${clip.creatorHandle.replace(/^@/, "")}`);
+      filteredItems.slice(0, state.galleryLimit).forEach((item) => {
+        const pMeta = getPlatformMeta(item.platform);
+        const adCard = el("article", `ar-ad-card${item.isFreshCrawl ? " is-monid-fresh" : ""}`);
+        adCard.setAttribute("data-ar-clip-card", item.uid);
 
-        const metricsEl = el("div", "ar-pviral-metrics", metricsParts.join(" · "));
-        const reasonEl = el("p", "ar-pviral-reason", clip.fitReason || clip.hookPattern);
-        const provParts = [`Nguồn: ${clip.evidenceStatus}`];
-        if (clip.monidEndpoint) provParts.push(`Monid: ${clip.monidEndpoint}`);
-        provParts.push(`Đạo diễn: ${clip.directorModel}`);
-        const provEl = el("div", "ar-pviral-prov", provParts.join(" · "));
+        const media = renderUnifiedMediaStage(item, pMeta);
 
-        const btnRow = el("div", "ar-pviral-actions");
-        const openLink = el("a", "ar-btn", "🔗 Mở clip gốc");
-        openLink.href = clip.sourceUrl;
-        openLink.target = "_blank";
-        openLink.rel = "noopener noreferrer";
+        const body = el("div", "ar-ad-body");
+        const topPart = el("div", "ar-ad-top-part");
+        topPart.append(el("p", "ar-ad-title", item.title));
+        if (item.contentNote) {
+          topPart.append(el("p", "ar-ad-excerpt", item.contentNote));
+        }
 
-        const cloneBtn = el("button", "ar-btn is-primary", "🎬 Clone 1-1 ngay");
-        cloneBtn.type = "button";
-        cloneBtn.disabled = state.productViralBusy;
-        cloneBtn.addEventListener("click", () => launchCloneFromProductViralClip(clip));
+        const tags = el("div", "ar-ad-tags");
+        tags.append(el("span", `ar-platform-pill ${pMeta.badgeClass}`, pMeta.shortLabel));
+        if (item.viralTier === "mega_viral") {
+          tags.append(el("span", "ar-pill is-full", "🔥 MEGA VIRAL"));
+        } else if (item.viralPass) {
+          tags.append(el("span", "ar-pill is-partial", "⚡ HIGH VIRAL"));
+        } else {
+          tags.append(el("span", "ar-pill is-gap", "⛔ Tham khảo"));
+        }
+        if (item.industry && item.industry !== "Sản phẩm đang mở") {
+          tags.append(el("span", "ar-tag", item.industry));
+        }
+        item.angles.forEach((code) => tags.append(el("span", "ar-tag", code)));
+        if (item.creatorHandle) {
+          tags.append(el("span", "ar-tag", `@${item.creatorHandle}`));
+        }
+        topPart.append(tags);
 
-        btnRow.append(openLink, cloneBtn);
-        item.append(topRow, titleEl, metricsEl, reasonEl, provEl, btnRow);
-        grid.append(item);
+        // Explicit Crawl Date + Publish Date strip on EVERY card
+        const dateRow = el("div", "ar-ad-dates");
+        dateRow.setAttribute("data-ar-clip-dates", "1");
+        dateRow.append(el("span", "ar-ad-date-pill is-crawl", `🕒 Cào: ${item.crawledLabel}`));
+        if (item.publishedLabel || item.ageDays != null) {
+          const pubText = item.publishedLabel && item.ageDays != null
+            ? `📅 Đăng: ${item.publishedLabel} (${item.ageDays}d)`
+            : item.publishedLabel
+              ? `📅 Đăng: ${item.publishedLabel}`
+              : `📅 ${item.ageDays === 0 ? "Hôm nay" : `${item.ageDays} ngày trước`}`;
+          dateRow.append(el("span", "ar-ad-date-pill is-pub", pubText));
+        }
+        topPart.append(dateRow);
+
+        const foot = el("div", "ar-ad-foot");
+        const mParts = [];
+        if (item.views > 0) mParts.push(`👁️ ${formatNumber(item.views)}`);
+        if (item.likes > 0) mParts.push(`❤️ ${formatNumber(item.likes)}`);
+        if (item.comments > 0) mParts.push(`💬 ${formatNumber(item.comments)}`);
+        if (item.shares > 0) mParts.push(`🔁 ${formatNumber(item.shares)}`);
+        if (item.engagementRate > 0) mParts.push(`ER ${item.engagementRate}%`);
+        else if (item.ctr > 0) mParts.push(`CTR ${formatCtr(item.ctr)}`);
+        foot.append(el("span", "ar-ad-metric-line", mParts.join(" · ") || "Chỉ mục thật"));
+
+        const footActions = el("div", "ar-ad-foot-actions");
+        const directCloneBtn = el("button", "ar-clone-mini-btn is-primary-mini", "🎬 Clone 1-1");
+        directCloneBtn.type = "button";
+        directCloneBtn.disabled = state.productViralBusy;
+        directCloneBtn.addEventListener("click", () => {
+          if (item.rawClip) {
+            launchCloneFromProductViralClip(item.rawClip);
+          } else {
+            openStandaloneCloneStudio({
+              adId: item.id,
+              sourceUrl: item.sourceUrl,
+              title: item.title,
+              platform: item.platform,
+              thumbUrl: item.coverUrl,
+              durationS: item.durationS || 20,
+              likes: item.likes,
+              angleId: item.primaryAngleId,
+              from: "angle_radar_unified_library"
+            });
+          }
+        });
+        footActions.append(directCloneBtn);
+
+        if (item.rawAd) {
+          const bpBtn = el("button", "ar-clone-mini-btn", "🧬 Blueprint");
+          bpBtn.type = "button";
+          bpBtn.addEventListener("click", () => {
+            state.selectedCloneKey = `${item.platform}:${item.id}`;
+            state.selectedCloneAd = item.rawAd;
+            render();
+            root.querySelector("[data-ar-clone-studio]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          footActions.append(bpBtn);
+        }
+
+        if (isSafeExternalUrl(item.sourceUrl)) {
+          const link = el("a", "ar-ex-link", "Xem gốc ↗");
+          link.href = item.sourceUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          footActions.append(link);
+        }
+        foot.append(footActions);
+
+        body.append(topPart, foot);
+        adCard.append(media, body);
+        galGrid.append(adCard);
       });
-      card.append(grid);
+
+      card.append(galGrid);
+
+      if (filteredItems.length > state.galleryLimit) {
+        const moreRow = el("div", "ar-actions-row");
+        const moreBtn = el("button", "ar-btn", `Xem thêm (${filteredItems.length - state.galleryLimit} clip còn lại)`);
+        moreBtn.type = "button";
+        moreBtn.addEventListener("click", () => {
+          state.galleryLimit = Math.min(filteredItems.length, state.galleryLimit + 16);
+          render();
+        });
+        moreRow.append(moreBtn);
+        card.append(moreRow);
+      }
     }
 
     // Collapsible 4-platform research query blueprint
@@ -2279,7 +2692,7 @@
         const box = el("div", "ar-pviral-qbox");
         box.append(el("strong", "", `${entry.label} · ${entry.viralRule}`));
         const ul = document.createElement("ul");
-        asArray(entry.queries).forEach((q) => ul.append(el("li", "", q)));
+        asArray(entry.queries).forEach((qItem) => ul.append(el("li", "", qItem)));
         box.append(ul);
         qGrid.append(box);
       });
@@ -2667,8 +3080,8 @@
     const latestBar = el("div", "ar-latest-bar");
     const latestCopy = el("div", "ar-latest-copy");
     latestCopy.append(
-      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.49.0 · Product Viral 4 Nền Tảng + Nhân Bản Biến Thể"),
-      el("strong", "", `Deep Research Clip Sản Phẩm (4 nền tảng) · Dual-Brain MCP Neo High / Cloud Opus 5.5 · Nhân bản & Chọn nhiều biến thể sản xuất 1 lần`)
+      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.55.0 · Kho Clip & Top Ads Hợp Nhất 6 Nền Tảng + Phát Clip Trực Tiếp"),
+      el("strong", "", `Gộp Monid.ai 6 nền tảng & Top Ads thật vào 1 thư viện trực quan duy nhất · Xem clip ngay trong thẻ · Hiển thị đủ nội dung, ngày đăng & ngày đi cào`)
     );
     const jumpBtn = el("button", "ar-btn is-primary", "🧬 Mở Studio Clone 1-1 & 7 Giọng VieNeu →");
     jumpBtn.type = "button";
@@ -2678,11 +3091,14 @@
     latestBar.append(latestCopy, jumpBtn);
     root.append(latestBar);
 
+    const fw = data.framework || {};
+    const anglesForMatrix = view.empty ? baseAngles : asArray(view.angles);
+
     // 1.5 4-Platform Switcher Bar
     root.append(renderPlatformBar());
 
-    // 1.7 Product-Specific Multi-Platform Viral Deep Research Section
-    root.append(renderProductViralSection());
+    // 1.7 Unified Visual Clip & Top Ads Library (Monid 6-Platform Live Crawl + Radar Top Ads in ONE gallery!)
+    root.append(renderUnifiedViralLibrarySection(view, data, anglesForMatrix));
 
     // 2. Honest Provenance Banner
     const noteBanner = el("div", "ar-note-banner");
@@ -2699,8 +3115,6 @@
     noteBanner.append(noteBody);
     root.append(noteBanner);
 
-    const fw = data.framework || {};
-    const anglesForMatrix = view.empty ? baseAngles : asArray(view.angles);
     const angleById = new Map(anglesForMatrix.map((a) => [a.id, a]));
     if (!angleById.has(state.selectedAngleId) && anglesForMatrix[0]) {
       state.selectedAngleId = anglesForMatrix[0].id;
@@ -3003,190 +3417,6 @@
       chartSplit.append(barsWrap, detail);
       chartCard.append(chartSplit);
       root.append(chartCard);
-
-      // 7. Top Ads Gallery
-      const galCard = el("section", "ar-card");
-      const galHead = el("div", "ar-card-head");
-      const galTitle = el("div");
-      galTitle.append(
-        el("h2", "", `Thư viện Top Ads thật — ${activePlatformMeta.label}`),
-        el("p", "", `${formatNumber(view.topAds.length)} ad nổi bật đã nạp — lọc theo nền tảng, ngành, góc angle hoặc từ khóa.`)
-      );
-
-      const galFilters = el("div", "ar-gallery-filters");
-      if (state.platform === "all") {
-        const platFilter = document.createElement("select");
-        platFilter.setAttribute("aria-label", "Lọc Top Ads theo nền tảng");
-        platFilter.append(new Option("Tất cả nền tảng", "all"));
-        PLATFORM_ORDER.forEach((pid) => {
-          const pCnt = view.topAds.filter((a) => adPlatform(a) === pid).length;
-          if (pCnt > 0) platFilter.append(new Option(`${getPlatformMeta(pid).shortLabel} (${pCnt})`, pid));
-        });
-        platFilter.value = state.galleryPlatform;
-        platFilter.addEventListener("change", () => {
-          state.galleryPlatform = platFilter.value;
-          state.galleryLimit = 12;
-          render();
-        });
-        galFilters.append(platFilter);
-      }
-
-      const indSelect = document.createElement("select");
-      indSelect.setAttribute("aria-label", "Lọc Top Ads theo ngành");
-      indSelect.append(new Option("Tất cả ngành", "all"));
-      const industries = [...new Set(view.topAds.map((x) => clean(x.industry)).filter(Boolean))].sort();
-      industries.forEach((ind) => indSelect.append(new Option(ind, ind)));
-      indSelect.value = state.galleryIndustry;
-      indSelect.addEventListener("change", () => {
-        state.galleryIndustry = indSelect.value;
-        state.galleryLimit = 12;
-        render();
-      });
-
-      const angSelect = document.createElement("select");
-      angSelect.setAttribute("aria-label", "Lọc Top Ads theo nhóm angle");
-      angSelect.append(new Option("Tất cả 18 góc angle", "all"));
-      anglesForMatrix.forEach((a) => angSelect.append(new Option(`${a.id} · ${a.short}`, a.id)));
-      angSelect.value = state.galleryAngle;
-      angSelect.addEventListener("change", () => {
-        state.galleryAngle = angSelect.value;
-        state.galleryLimit = 12;
-        render();
-      });
-
-      const searchInput = document.createElement("input");
-      searchInput.type = "search";
-      searchInput.placeholder = "Tìm tiêu đề, hashtag…";
-      searchInput.value = state.gallerySearch;
-      searchInput.setAttribute("aria-label", "Tìm kiếm Top Ads");
-      searchInput.addEventListener("input", () => {
-        state.gallerySearch = searchInput.value;
-        state.galleryLimit = 12;
-        render();
-      });
-
-      galFilters.append(indSelect, angSelect, searchInput);
-      galHead.append(galTitle, galFilters);
-      galCard.append(galHead);
-
-      const q = state.gallerySearch.trim().toLowerCase();
-      const filteredAds = view.topAds.filter((ad) => {
-        if (state.platform === "all" && state.galleryPlatform !== "all" && adPlatform(ad) !== state.galleryPlatform) return false;
-        if (state.galleryIndustry !== "all" && ad.industry !== state.galleryIndustry) return false;
-        if (state.galleryAngle !== "all" && !asArray(ad.pos).includes(state.galleryAngle)) return false;
-        if (q && !`${ad.title || ""} ${ad.industry || ""} ${adPlatform(ad)} ${asArray(ad.pos).join(" ")}`.toLowerCase().includes(q)) return false;
-        return true;
-      });
-
-      const galGrid = el("div", "ar-gallery-grid");
-      galGrid.setAttribute("data-ar-gallery", "");
-      filteredAds.slice(0, state.galleryLimit).forEach((ad) => {
-        const pid = adPlatform(ad);
-        const pMeta = getPlatformMeta(pid);
-        const card = el("article", "ar-ad-card");
-        const media = el("div", "ar-ad-media");
-        if (isSafeThumb(ad.cover)) {
-          const img = document.createElement("img");
-          img.src = ad.cover;
-          img.alt = clean(ad.title, `Top Ad ${ad.id}`).slice(0, 80);
-          img.loading = "lazy";
-          media.append(img);
-        } else {
-          const placeholder = el("div", "ar-ad-placeholder");
-          placeholder.style.cssText = "padding:14px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;text-align:left;";
-          const excerpt = el("p", "", clean(ad.title, `Ad #${ad.id}`).slice(0, 90));
-          excerpt.style.cssText = "margin:0;font-size:0.82rem;line-height:1.4;font-weight:600;color:var(--ar-txt, #f3f6ef);";
-          const brandLine = el("small", "", `${clean(ad.brand, pMeta.shortLabel)} · ${asArray(ad.pos).join(" · ") || "Chưa gắn góc"}`);
-          brandLine.style.cssText = "font-size:0.72rem;color:var(--ar-muted, #9fb09a);";
-          placeholder.append(
-            el("span", `ar-platform-pill ${pMeta.badgeClass}`, `${pMeta.shortLabel} · Chỉ mục thật`),
-            excerpt,
-            brandLine
-          );
-          media.append(placeholder);
-        }
-        media.append(
-          el("span", "ar-ad-win-badge", `Win ${Math.round((ad.win || 0) * 100)}`),
-          el("span", "ar-ad-dur-badge", formatDuration(ad.duration))
-        );
-
-        const body = el("div", "ar-ad-body");
-        const topPart = el("div");
-        topPart.append(el("p", "ar-ad-title", ad.title || `Ad #${ad.id}`));
-        const tags = el("div", "ar-ad-tags");
-        tags.append(el("span", `ar-platform-pill ${pMeta.badgeClass}`, pMeta.shortLabel));
-        if (ad.engagement_tier === "mega_viral" || Number(ad.like || 0) >= 50000) {
-          tags.append(el("span", "ar-pill is-full", "🔥 MEGA VIRAL"));
-        } else if (Number(ad.like || 0) >= 5000) {
-          tags.append(el("span", "ar-pill is-partial", "⚡ HIGH VIRAL"));
-        }
-        tags.append(el("span", "ar-tag", ad.industry || "Khác"));
-        asArray(ad.pos).forEach((code) => tags.append(el("span", "ar-tag", code)));
-        topPart.append(tags);
-
-        const foot = el("div", "ar-ad-foot");
-        const metricLabel = ad.views > 0
-          ? `${formatNumber(ad.views)} view${ad.like > 0 ? ` · ${formatNumber(ad.like)} like` : ""}`
-          : ad.ctr > 0
-            ? `${formatNumber(ad.like)} like · CTR ${formatCtr(ad.ctr)}`
-            : ad.like > 0
-              ? `${formatNumber(ad.like)} like · thật`
-              : "Chỉ mục thật · chưa có CTR";
-        foot.append(el("span", "", metricLabel));
-        const footActions = el("div", "ar-ad-foot-actions");
-        const cloneBtn = el("button", "ar-clone-mini-btn", "🧬 Clone 100%");
-        cloneBtn.type = "button";
-        cloneBtn.addEventListener("click", () => {
-          state.selectedCloneKey = `${pid}:${ad.id}`;
-          state.selectedCloneAd = ad;
-          render();
-          root.querySelector("[data-ar-clone-studio]")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
-        const directCloneBtn = el("button", "ar-clone-mini-btn", "🎬 Clone 1-1");
-        directCloneBtn.type = "button";
-        directCloneBtn.addEventListener("click", () => {
-          openStandaloneCloneStudio({
-            adId: ad.id || "",
-            sourceUrl: ad.ad_url || "",
-            title: ad.title || "",
-            platform: pid || ad.platform || "",
-            thumbUrl: ad.cover || "",
-            durationS: ad.duration || 20,
-            likes: ad.like || 0,
-            angleId: ad.primary_angle_id || "",
-            from: "angle_radar_top_ads"
-          });
-        });
-        footActions.append(cloneBtn, directCloneBtn);
-        if (isSafeExternalUrl(ad.ad_url)) {
-          const link = el("a", "ar-ex-link", "Xem ↗");
-          link.href = ad.ad_url;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          footActions.append(link);
-        }
-        foot.append(footActions);
-        body.append(topPart, foot);
-        card.append(media, body);
-        galGrid.append(card);
-      });
-      if (!filteredAds.length) {
-        galGrid.append(el("p", "empty-state", "Không có ad nào khớp bộ lọc hiện tại."));
-      }
-      galCard.append(galGrid);
-
-      if (filteredAds.length > state.galleryLimit) {
-        const moreRow = el("div", "ar-actions-row");
-        const moreBtn = el("button", "ar-btn", `Xem thêm (${filteredAds.length - state.galleryLimit} ad còn lại)`);
-        moreBtn.type = "button";
-        moreBtn.addEventListener("click", () => {
-          state.galleryLimit = Math.min(filteredAds.length, state.galleryLimit + 16);
-          render();
-        });
-        moreRow.append(moreBtn);
-        galCard.append(moreRow);
-      }
-      root.append(galCard);
 
       // 8. Media Duration Pattern + Framework v1.2 Proposals Split
       const bottomSplit = el("div", "ar-bottom-split");

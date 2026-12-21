@@ -676,8 +676,17 @@ async function handleApi(request, env, pathname) {
   }
   if (pathname === '/api/angle-radar/product-viral' || pathname.startsWith('/api/angle-radar/product-viral/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
-    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
-    return applyBaseHeaders(await handleProductViralRadar(request, env, 'session_ui', pathname));
+    if (!['GET', 'HEAD', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    const res = await handleProductViralRadar(request, env, 'session_ui', pathname);
+    if (pathname.startsWith('/api/angle-radar/product-viral/media/')) {
+      const secured = new Response(res.body, res);
+      for (const [key, value] of Object.entries(BASE_HEADERS)) {
+        if (key === 'Cache-Control' && res.headers.get('Cache-Control')) continue;
+        secured.headers.set(key, value);
+      }
+      return secured;
+    }
+    return applyBaseHeaders(res);
   }
   if (pathname === '/api/taste-rules' || pathname.startsWith('/api/taste-rules/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
