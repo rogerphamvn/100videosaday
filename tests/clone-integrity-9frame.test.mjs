@@ -6,7 +6,7 @@ import {
   handleVideoClone,
   isGeneratedCloneAssetUrl
 } from '../cloudflare/video-clone-api.mjs';
-import { MAX_CHUNKS_PER_VIDEO } from '../cloudflare/edited-video-api.mjs';
+import { handleEditedVideos, MAX_CHUNKS_PER_VIDEO } from '../cloudflare/edited-video-api.mjs';
 import { handleMcpMedia, mediaRuntimeInternals } from '../cloudflare/media-runtime.mjs';
 
 function makeMockCloneDb() {
@@ -245,4 +245,70 @@ test('v0.60.1 limits: MAX_CHUNKS_PER_VIDEO === 64 and project USD cap 25 <= 30 w
     env
   );
   assert.equal(overRes.status, 400);
+});
+
+test('edited-videos /finalize computes exact byte size via SQL LENGTH/SUBSTR without pulling 50MB base64 rows', async () => {
+  const b0 = Buffer.alloc(600 * 1024, 1).toString('base64');
+  const b1 = Buffer.alloc(408_806, 2).toString('base64'); // exact tail size for 37.88MB MP4
+  const expectedBytes = 600 * 1024 + 408_806;
+  let capturedSelect = '';
+  let updatedSize = null;
+  let updatedChunks = null;
+
+  const mockDb = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          this._args = args;
+          return this;
+        },
+        async run() {
+          if (/UPDATE edited_video_deliverables/iu.test(sql)) {
+            updatedSize = this._args[0];
+            updatedChunks = this._args[1];
+          }
+          return { success: true };
+        },
+        async first() {
+          if (/FROM edited_video_deliverables/iu.test(sql)) {
+            return {
+              id: 'src_tt_big', project_id: 'proj_test', concept_id: 'SOURCE_CLONE', title: 'Big',
+              template_id: 'tpl-split-compare', template_title: 'Split', duration_s: 131.53,
+              size_bytes: updatedSize || 0, chunk_count: updatedChunks || 0, status: updatedSize ? 'ready' : 'uploading',
+              created_at: 1, updated_at: 2
+            };
+          }
+          return null;
+        },
+        async all() {
+          if (/FROM edited_video_chunks/iu.test(sql)) {
+            capturedSelect = sql;
+            return {
+              results: [
+                { chunk_index: 0, b64_len: b0.length, b64_tail: b0.slice(-2) },
+                { chunk_index: 1, b64_len: b1.length, b64_tail: b1.slice(-2) }
+              ]
+            };
+          }
+          return { results: [] };
+        }
+      };
+    }
+  };
+
+  const res = await handleEditedVideos(
+    new Request('https://example.test/api/integrations/mcp/edited-videos/src_tt_big/finalize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chunkCount: 2 })
+    }),
+    { AUTH_DB: mockDb },
+    'api_token'
+  );
+  assert.equal(res.status, 200);
+  assert.match(capturedSelect, /LENGTH\(base64_chunk\)/iu);
+  assert.match(capturedSelect, /SUBSTR\(base64_chunk,\s*-2\)/iu);
+  assert.doesNotMatch(capturedSelect, /SELECT\s+chunk_index,\s*base64_chunk\s+FROM/iu);
+  assert.equal(updatedSize, expectedBytes);
+  assert.equal(updatedChunks, 2);
 });
