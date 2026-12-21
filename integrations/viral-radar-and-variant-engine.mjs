@@ -493,7 +493,7 @@ export function scoreProductViralClip(rawClip = {}, productInfo = {}) {
     sourceUrl,
     title: title || `Clip ${PLATFORM_LABELS[platform] || platform}`,
     creatorHandle: String(rawClip.creator_handle || rawClip.creatorHandle || '').trim().slice(0, 100),
-    thumbUrl: String(rawClip.thumb_url || rawClip.thumbUrl || '').trim().slice(0, 500),
+    thumbUrl: String(rawClip.thumb_url || rawClip.thumbUrl || '').trim().slice(0, 2048),
     durationS,
     views: ev.views,
     likes: ev.likes,

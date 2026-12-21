@@ -26,6 +26,7 @@ import {
   MONID_SUPPORTED_PLATFORMS,
   crawlMultiPlatformViaMonid,
   evaluateFreshViralGate,
+  extractClipMediaUrls,
   monidWhoami
 } from '../integrations/monid-social-radar.mjs';
 import { buildOpusReaVideoSystemBrief } from '../integrations/rea-video-clone.mjs';
@@ -37,8 +38,120 @@ const JSON_HEADERS = {
 };
 
 const MAX_BODY_BYTES = 262_144;
+const MAX_SOCIAL_PROXY_BYTES = 67_108_864;
 const VALID_CLIP_URL_RE = /^https:\/\/(?:[a-z0-9-]+\.)?(?:tiktok\.com|douyin\.com|iesdouyin\.com|instagram\.com|facebook\.com|fb\.watch|youtube\.com|youtu\.be|threads\.net|threads\.com)\/\S+/iu;
+const SAFE_LOCAL_ANGLE_THUMB_RE = /^\/angle-media\/[A-Za-z0-9_-]{4,80}\.(?:jpg|jpeg|webp|png|avif)$/u;
+const ALLOWED_SOCIAL_MEDIA_HOST_RE = /(?:^|\.)(?:douyinpic\.com|douyinvod\.com|byteimg\.com|bytedance\.com|snssdk\.com|zjcdn\.com|amemv\.com|cdninstagram\.com|fbcdn\.net|tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|tiktokv\.com|ytimg\.com|ggpht\.com|googlevideo\.com)$/iu;
 const encoder = new TextEncoder();
+
+export function isAllowedSocialMediaUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password) return false;
+    return ALLOWED_SOCIAL_MEDIA_HOST_RE.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function platformMediaReferer(platform, hostname) {
+  const host = String(hostname || '').toLowerCase();
+  if (platform === 'douyin' || /douyin|byteimg|zjcdn|amemv/u.test(host)) return 'https://www.douyin.com/';
+  if (platform === 'tiktok_vn' || /tiktok/u.test(host)) return 'https://www.tiktok.com/';
+  if (platform === 'instagram_reels' || /instagram/u.test(host)) return 'https://www.instagram.com/';
+  if (platform === 'facebook_reels' || /fbcdn/u.test(host)) return 'https://www.facebook.com/';
+  if (platform === 'youtube_shorts' || /ytimg|googlevideo|ggpht/u.test(host)) return 'https://www.youtube.com/';
+  return '';
+}
+
+async function proxyClipMedia(request, env, clipId) {
+  const safeId = requiredId(clipId, 'clipId');
+  const url = new URL(request.url);
+  const kind = url.searchParams.get('kind') === 'video' ? 'video' : 'thumb';
+  const row = await env.AUTH_DB.prepare(
+    'SELECT id, platform, thumb_url, raw_json FROM product_viral_clips WHERE id = ?'
+  ).bind(safeId).first();
+  if (!row) return json({ error: 'clip_not_found' }, 404);
+
+  const rawParsed = safeParse(row.raw_json, {});
+  const { thumbUrl, videoUrl } = extractClipMediaUrls(rawParsed, row.thumb_url || '');
+  const target = kind === 'video' ? videoUrl : thumbUrl;
+  if (!target) return json({ error: 'clip_media_unavailable' }, 404);
+
+  if (kind === 'thumb' && SAFE_LOCAL_ANGLE_THUMB_RE.test(target)) {
+    return new Response(null, { status: 302, headers: { Location: target } });
+  }
+  if (!isAllowedSocialMediaUrl(target)) {
+    return json({ error: 'clip_media_host_blocked' }, 403);
+  }
+
+  const fetchImpl = env.__socialMediaFetch || fetch;
+  const method = request.method === 'HEAD' ? 'HEAD' : 'GET';
+  const rangeHdr = request.headers.get('Range');
+  let currentUrl = target;
+  let upstream = null;
+
+  // Follow at most 2 CDN edge redirects strictly inside ALLOWED_SOCIAL_MEDIA_HOST_RE
+  for (let hop = 0; hop < 3; hop += 1) {
+    const parsedUrl = new URL(currentUrl);
+    const referer = platformMediaReferer(row.platform, parsedUrl.hostname);
+    const headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      Accept: kind === 'video' ? 'video/mp4,video/webm,video/*;q=0.9,*/*;q=0.5' : 'image/avif,image/webp,image/jpeg,image/png,image/*;q=0.9,*/*;q=0.5'
+    };
+    if (referer) headers.Referer = referer;
+    if (kind === 'video' && rangeHdr && /^bytes=\d*-\d*$/u.test(rangeHdr.trim())) {
+      headers.Range = rangeHdr.trim();
+    }
+    upstream = await fetchImpl(currentUrl, { method, headers, redirect: 'manual' });
+    if (upstream.status >= 300 && upstream.status < 400) {
+      const loc = upstream.headers.get('Location');
+      if (!loc) return json({ error: 'clip_media_redirect_invalid' }, 502);
+      const nextUrl = new URL(loc, currentUrl).toString();
+      if (!isAllowedSocialMediaUrl(nextUrl)) {
+        return json({ error: 'clip_media_redirect_blocked' }, 502);
+      }
+      currentUrl = nextUrl;
+      continue;
+    }
+    break;
+  }
+
+  if (!upstream || (!upstream.ok && upstream.status !== 206)) {
+    return json({ error: 'clip_media_upstream_failed', upstreamStatus: upstream?.status || 502 }, 502);
+  }
+  const rawCt = (upstream.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  const isImageCt = /^image\/(?:jpeg|jpg|png|webp|avif|gif)$/u.test(rawCt);
+  const isVideoCt = /^video\/(?:mp4|webm|quicktime)$/u.test(rawCt) || (kind === 'video' && rawCt === 'application/octet-stream');
+  if (kind === 'thumb' && !isImageCt) {
+    return json({ error: 'clip_media_type_invalid' }, 502);
+  }
+  if (kind === 'video' && !isVideoCt) {
+    return json({ error: 'clip_media_type_invalid' }, 502);
+  }
+  const len = Number(upstream.headers.get('Content-Length') || 0);
+  if (Number.isFinite(len) && len > MAX_SOCIAL_PROXY_BYTES) {
+    return json({ error: 'clip_media_too_large' }, 502);
+  }
+
+  const outHeaders = new Headers({
+    'Content-Type': rawCt === 'application/octet-stream' ? 'video/mp4' : rawCt,
+    'Cache-Control': 'private, max-age=1800',
+    'Accept-Ranges': 'bytes',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  const cl = upstream.headers.get('Content-Length');
+  const cr = upstream.headers.get('Content-Range');
+  if (cl) outHeaders.set('Content-Length', cl);
+  if (upstream.status === 206 && cr) outHeaders.set('Content-Range', cr);
+
+  return new Response(method === 'HEAD' ? null : upstream.body, {
+    status: upstream.status === 206 ? 206 : 200,
+    headers: outHeaders
+  });
+}
 
 const json = (payload, status = 200) => new Response(JSON.stringify(payload), { status, headers: JSON_HEADERS });
 const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -295,6 +408,12 @@ async function loadProjectProductContext(env, projectId) {
 }
 
 function serializeClip(row) {
+  const rawParsed = safeParse(row.raw_json, {});
+  const { thumbUrl, videoUrl } = extractClipMediaUrls(rawParsed, row.thumb_url || '');
+  const localThumb = SAFE_LOCAL_ANGLE_THUMB_RE.test(thumbUrl) ? thumbUrl : '';
+  const thumbProxyUrl = localThumb || (isAllowedSocialMediaUrl(thumbUrl) ? `/api/angle-radar/product-viral/media/${encodeURIComponent(row.id)}?kind=thumb` : '');
+  const videoProxyUrl = isAllowedSocialMediaUrl(videoUrl) ? `/api/angle-radar/product-viral/media/${encodeURIComponent(row.id)}?kind=video` : '';
+  const crawledAt = Number(row.updated_at || row.created_at || 0);
   return {
     id: row.id,
     projectId: row.project_id,
@@ -303,7 +422,10 @@ function serializeClip(row) {
     sourceUrl: row.source_url,
     title: row.title,
     creatorHandle: row.creator_handle || '',
-    thumbUrl: row.thumb_url || '',
+    thumbUrl: thumbUrl || row.thumb_url || '',
+    thumbProxyUrl,
+    videoProxyUrl,
+    hasInlineVideo: Boolean(videoProxyUrl),
     durationS: Number(row.duration_s || 15),
     views: Number(row.views || 0),
     likes: Number(row.likes || 0),
@@ -325,7 +447,8 @@ function serializeClip(row) {
     engagementRate: Number(row.engagement_rate || 0),
     monidEndpoint: row.monid_endpoint || '',
     crawlCostUsd: Number(row.crawl_cost_usd || 0),
-    raw: safeParse(row.raw_json, {}),
+    crawledAt,
+    raw: rawParsed,
     createdAt: Number(row.created_at || 0),
     updatedAt: Number(row.updated_at || 0)
   };
@@ -538,6 +661,12 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
     await ensureProductViralAndVariantTables(env);
     const url = new URL(request.url);
     const subPath = pathname.replace(/^\/api(?:\/integrations\/mcp)?\/angle-radar\/product-viral/u, '') || '/';
+
+    // GET|HEAD /api/angle-radar/product-viral/media/:clipId?kind=thumb|video (same-origin SSRF-hardened proxy)
+    const mediaMatch = subPath.match(/^\/media\/([A-Za-z0-9._:-]+)$/u);
+    if (mediaMatch && ['GET', 'HEAD'].includes(request.method)) {
+      return await proxyClipMedia(request, env, decodeURIComponent(mediaMatch[1]));
+    }
 
     // GET /api/angle-radar/product-viral?projectId=...
     if ((subPath === '/' || subPath === '') && request.method === 'GET') {

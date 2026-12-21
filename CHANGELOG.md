@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.55.0] — 2026-12-21
+
+- **Unified Visual Clip & Top Ads Library on `Radar Angle VN` + Same-Origin Inline Video & Cover Proxy (`prototype-v2/angle-radar.js`, `prototype-v2/angle-radar.css`, `cloudflare/product-viral-and-variants-api.mjs`, `cloudflare/worker.mjs`, `integrations/monid-social-radar.mjs`, `integrations/viral-radar-and-variant-engine.mjs`, `tests/monid-social-radar.test.mjs`)**:
+  - **Single Unified 6-Platform Visual Gallery**: Merged the top text-only Monid viral clip list and the bottom `Thư viện Top Ads thật` gallery into ONE unified 9:16 visual library (`Kho Clip Viral & Top Ads Thật (Hợp Nhất)`) with the Monid.ai 6-platform crawl bar integrated on top, URL deduplication across sources, newest-crawled-first default sorting (`Mới cào nhất`), sort controls (`Mới cào nhất`, `Win/Fit`, `Tương tác`, `Ngày đăng mới nhất`), and unified 6-platform + `✨ Mới cào Monid` filters.
+  - **Real Covers & Inline Playable Clips Under Strict CSP**: Raised Monid `thumb_url` extraction limit from 500 → 2048 chars, extracted direct `video_url` fields, added `extractClipMediaUrls` to recover full untruncated signed CDN cover and MP4 URLs from stored `raw_json`, and added SSRF-hardened same-origin media proxy `GET|HEAD /api/angle-radar/product-viral/media/:clipId?kind=thumb|video` (explicit social CDN allowlist, safe redirect validation, `Range`/`206` streaming) so users can see real 9:16 covers and click `▶ Xem clip` to play clips inline right inside each card without relaxing `img-src 'self'` / `media-src 'self'` CSP.
+  - **Explicit Crawl & Publish Dates + Angle Inspector Deduplication**: Displayed full clip content/hook excerpts plus both `🕒 Cào: DD/MM/YYYY HH:mm` and `📅 Đăng: DD/MM/YYYY (Xd)` pills on every unified card, and deduplicated repeated ads inside the 18-angle chart `Ad thật tiêu biểu` inspector (`aggregateAllPlatforms`).
+  - **Verification**: Ran `node --check` on modified files, `node scripts/build-cloudflare.mjs`, `node scripts/test-cloudflare.mjs`, `node scripts/test-angle-radar.mjs`, `node --test tests/*.test.mjs`, and `python scripts/check-release.py`.
+
 ## [0.54.2] — 2026-12-21
 
 - **Sanctioned Held Media Job Reconciliation API & MCP Tool (`cloudflare/media-runtime.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `scripts/test-media-runtime.mjs`)**:
