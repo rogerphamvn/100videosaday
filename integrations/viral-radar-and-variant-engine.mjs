@@ -235,8 +235,380 @@ export const DEFAULT_OPUS_TASTE_RULES = Object.freeze([
     status: 'approved',
     approved_by: 'abu_neo_high_owner_verified',
     eval_notes: 'Owner feedback (2026-12-20): forehead & collarbone still had glossy AI shine; mandate Sony BURANO/VENICE 2/FX5 cinema color + anti-AI camera blocking + Muse 2 30s/clip segment planning.'
+  }),
+  Object.freeze({
+    id: 'taste_v5_wardrobe_s0_measured_proportions',
+    version: 5,
+    scope: 'global',
+    source_advisor: 'claude-opus-5.5',
+    rule_title: 'Cohesive Luxury Wardrobe & Measured Exact S0 Physical Aspect Ratios',
+    rule_body: Object.freeze({
+      wardrobe_cohesion: 'Lock one cohesive, natural, safety-filter-clean wardrobe across all scenes of a story/campaign; forbid mismatched outerwear or illogical bath/home layering.',
+      s0_measured_geometry: 'Measure physical S0 aspect ratios directly from official S0 reference cutouts (total-length-to-head ratio, handle thickness ratio, packaging silhouette) before writing image prompts so AI never stretches or shrinks the real SKU into an oar or toy.',
+      endcard_qa: 'Inspect generated keyframes against official S0 cutouts before spending video render credits.'
+    }),
+    status: 'approved',
+    approved_by: 'abu_neo_high_owner_verified',
+    eval_notes: 'Distilled from C03 Taste v5 QA (2026-12-21): wardrobe cohesion + measured S0 physical proportions lock.'
+  }),
+  Object.freeze({
+    id: 'taste_v6_pinterest_high_craft_and_branding_mix',
+    version: 6,
+    scope: 'global',
+    source_advisor: 'claude-opus-5.5',
+    rule_title: 'Pinterest High-Craft Taste v6 (64 Refs) & Mandatory 70-80% Performance / 20-30% Ultra-Creative Branding Mix',
+    rule_body: Object.freeze({
+      portfolio_mix_policy: 'Every brand Social Plan MUST allocate 70-80% High-Craft Performance assets and 20-30% Ultra-Creative Branding assets (default 75% / 25%, bounded [20%, 30%] Branding).',
+      performance_craft_standard: 'Even direct-response Performance assets MUST elevate above cheap UGC/discount slop using 6 curated archetypes: Surreal Scale-Shift Prop, Frame-Breaking UI Portal, Tactile Visual Benefit Metaphor, Wide-Angle/Fisheye Insider POV, Motion-Blur Contrast Freeze, and Hard-Light Editorial Still-Life & Bold Type.',
+      ultra_creative_branding_standard: 'The 20-30% Branding allocation MUST prioritize cultural imagination, brand world-building, and organic save/share virality via 6 curated archetypes: FOOH Architectural CGI Spectacle, Tactile Miniature-World Storytelling, Anthropomorphic Product Persona, Intimate POV & Reflection Iconography, Calm-Luxury/Sporty-Chic Lookbook, and Playful Retro-Pop Surreal Mashup.',
+      anti_cliche_kill_switch: 'Auto-discard the first 2 safe/obvious ideas for Branding slots; pass the 1-Second Pinterest Save / DM Share Test; keep typography minimal (0-5 words, ZERO price/coupon badges on Branding) while preserving 100% S0 physical geometry and Sony Cinema Taste v4 optics.'
+    }),
+    status: 'approved',
+    approved_by: 'abu_neo_high_owner_verified',
+    eval_notes: 'Distilled from Owner curated Pinterest boards (2026-12-21): perfomance_marketing (16 pins) + branding_marketing (48 pins); independently approved by Abu (Neo High) + Owner.'
   })
 ]);
+
+export const SOCIAL_PLAN_PORTFOLIO_POLICY = Object.freeze({
+  tasteVersion: 'taste_v6',
+  minBrandingPct: 20,
+  maxBrandingPct: 30,
+  defaultBrandingPct: 25,
+  defaultPerformancePct: 75,
+  curatedPinCount: 64,
+  sourceBoards: Object.freeze({
+    branding: 'https://www.pinterest.com/happycandlevn/branding_marketing/',
+    performance: 'https://www.pinterest.com/happycandlevn/perfomance_marketing/'
+  }),
+  antiClicheRule: 'Loại bỏ 2 ý tưởng an toàn đầu tiên ở mọi slot Branding; bắt buộc có phép ghép thị giác bất ngờ (Scale Shift × Nghi thức × Bối cảnh trái ngược × Ẩn dụ xúc giác), vượt bài test "1 giây muốn bấm Save/Share" và giữ nguyên 100% hình học S0 + Taste v4.'
+});
+
+export const CREATIVE_TASTE_V6_ARCHETYPES = Object.freeze([
+  // --- 6 High-Craft Performance Archetypes (perfomance_marketing, 16 pins) ---
+  Object.freeze({
+    id: 'perf_scale_shift_prop',
+    code: 'P-V6-1',
+    portfolioRole: 'performance',
+    sourceBoard: 'perfomance_marketing',
+    nameVi: 'Phóng Đại Siêu Thực & Đạo Cụ Bất Khả Thi',
+    shortTag: 'Scale-Shift Prop',
+    visualHookMechanism: 'Phóng đại sản phẩm hoặc báo chí/bao bì thành cỡ người thật trong bối cảnh đời thường (phố, thang máy kim loại, sàn caro) tạo cú khựng mắt 0.5 giây đầu.',
+    lightingAndPalette: 'Ánh sáng đô thị / thang máy thật 100%, màu sắc sắc nét tương phản cao, giữ đúng hình học & nhãn S0.',
+    typographyRule: 'Headline editorial cô đọng 4–7 từ, căn gọn vào mảng trống tự nhiên, không che thân sản phẩm.',
+    shareTrigger: 'Bất ngờ tỷ lệ vật lý ngoài đời thật → dừng ngón tay ngay lập tức.',
+    recommendedFormats: Object.freeze(['image', 'video']),
+    promptBlueprint: 'Candid street-level / architectural photograph with real natural daylight; real-world human carries or stands beside an impossible human-scale version of the exact S0 hero product (zero geometry drift); crisp 35mm documentary optics, matte natural skin, clean negative space for minimal headline.'
+  }),
+  Object.freeze({
+    id: 'perf_frame_break_ui',
+    code: 'P-V6-2',
+    portfolioRole: 'performance',
+    sourceBoard: 'perfomance_marketing',
+    nameVi: 'Phá Khung UI & Chia Đôi Truyền Sản Phẩm',
+    shortTag: 'Frame-Break UI',
+    visualHookMechanism: 'Chủ thể vươn tay xuyên ra khỏi khung bài đăng Social/IG giả lập hoặc 2 khung split-screen truyền sản phẩm thật xuyên qua đường cắt giữa.',
+    lightingAndPalette: 'Ánh sáng sạch đồng bộ cả 2 nửa khung hình, khung giao diện tối giản sắc nét tạo chiều sâu 3D thật.',
+    typographyRule: 'Chữ native tối giản tích hợp trong khung UI, không sticker khuyến mãi rẻ tiền.',
+    shareTrigger: 'Ảo giác quang học phá vỡ định dạng feed quen thuộc.',
+    recommendedFormats: Object.freeze(['video', 'image']),
+    promptBlueprint: 'High-craft frame-breaking editorial composition: either real hands/subject physically reaching outside a clean overlaid social post frame or vertical 2-panel seamless split-screen passing the exact S0 product across the seam with matched studio daylight.'
+  }),
+  Object.freeze({
+    id: 'perf_tactile_benefit_metaphor',
+    code: 'P-V6-3',
+    portfolioRole: 'performance',
+    sourceBoard: 'perfomance_marketing',
+    nameVi: 'Ẩn Dụ Xúc Giác Biểu Trưng Công Dụng',
+    shortTag: 'Tactile Metaphor',
+    visualHookMechanism: 'Thay tường chữ liệt kê tính năng bằng 1 hình ảnh xúc giác biểu tượng nhìn là cảm nhận ngay (độ căng mướt, mềm êm, thoáng nhẹ) cạnh sản phẩm S0.',
+    lightingAndPalette: 'Close-up macro giàu bề mặt chạm được, ánh sáng định hướng rõ nguồn, da khô matte thật 100%.',
+    typographyRule: 'Tối đa 5 từ nêu đúng 1 cảm giác lợi ích; để hình ảnh tự chứng minh.',
+    shareTrigger: 'Não cảm nhận công dụng bằng xúc giác thị giác trước khi kịp đọc chữ.',
+    recommendedFormats: Object.freeze(['image', 'video']),
+    promptBlueprint: 'Intimate macro editorial close-up pairing the exact S0 product with a single iconic tactile physical metaphor symbolizing the core consumer benefit; rich touchable textures, Sony BURANO 8.6K crisp micro-contrast, dry matte authentic skin.'
+  }),
+  Object.freeze({
+    id: 'perf_fisheye_insider_pov',
+    code: 'P-V6-4',
+    portfolioRole: 'performance',
+    sourceBoard: 'perfomance_marketing',
+    nameVi: 'Góc Nhìn Siêu Rộng Từ Bên Trong (Insider POV)',
+    shortTag: 'Fisheye Insider POV',
+    visualHookMechanism: 'Đặt máy góc rộng/fisheye từ bên trong túi xách, giỏ đồ hoặc hộp quà nhìn ngược lên chủ thể đang lấy sản phẩm S0 ra dùng.',
+    lightingAndPalette: 'Ánh sáng trời tự nhiên chiếu xuyên miệng túi/hộp, chất liệu giấy kraft/vải/da chân thực.',
+    typographyRule: '1 dòng ngắn đậm cá tính in như stencil trên chất liệu thật hoặc góc trên gọn gàng.',
+    shareTrigger: 'Cảm giác "người trong cuộc" độc lạ phá vỡ góc quay chính diện nhàm chán.',
+    recommendedFormats: Object.freeze(['image', 'video']),
+    promptBlueprint: 'Playful wide-angle 16mm insider POV looking upward from inside a textured tote bag or open box toward a candid person reaching in for the exact S0 product; real sunlit sky overhead, crisp editorial contrast.'
+  }),
+  Object.freeze({
+    id: 'perf_kinetic_contrast_freeze',
+    code: 'P-V6-5',
+    portfolioRole: 'performance',
+    sourceBoard: 'perfomance_marketing',
+    nameVi: 'Nhòe Chuyển Động Đối Lập Sản Phẩm Nét Căng',
+    shortTag: 'Motion-Blur Freeze',
+    visualHookMechanism: 'Hậu cảnh / nhịp sống hối hả nhòe tốc độ (shutter drag) đối lập hoàn toàn với sản phẩm S0 đứng sắc nét tuyệt đối ở tiền cảnh + micro-tag thông số.',
+    lightingAndPalette: 'Tông đô thị điện ảnh, độ tương phản chuyển động cực mạnh, sản phẩm giữ 100% chi tiết sắc cạnh.',
+    typographyRule: 'Micro UI tags mảnh kiểu đồng hồ/telemetry; không khối hộp tối che khuất cảnh.',
+    shareTrigger: 'Thẩm mỹ tạp chí hiện đại kết hợp thông số chốt nhanh gọn.',
+    recommendedFormats: Object.freeze(['image', 'video']),
+    promptBlueprint: 'Editorial shutter-drag photograph: dynamic motion-blurred urban commuter background contrasting with a razor-sharp frozen foreground hero S0 product held naturally in hand; Sony VENICE 2 cinema color science, crisp micro-contrast.'
+  }),
+  Object.freeze({
+    id: 'perf_hard_light_editorial_grid',
+    code: 'P-V6-6',
+    portfolioRole: 'performance',
+    sourceBoard: 'perfomance_marketing',
+    nameVi: 'Nắng Gắt Editorial & Typo Cấu Trúc Táo Bạo',
+    shortTag: 'Hard-Light Editorial',
+    visualHookMechanism: 'Ánh nắng trưa sắc cạnh trên bề mặt bất ngờ (nhựa đường, sân thể thao, lưới ảnh 3×3) kết hợp chữ nghiêng khổ lớn hoặc chữ uốn quanh vật thể + dấu mộc tròn.',
+    lightingAndPalette: 'Nắng trực tiếp đổ bóng đen dài sắc nét, color-blocking rực rỡ có chủ đích.',
+    typographyRule: 'Condensed italic cỡ lớn hoặc chữ uốn ôm contour + 1 con dấu tròn editorial.',
+    shareTrigger: 'Đậm chất chiến dịch quốc tế, nổi bật tuyệt đối giữa biển quảng cáo nhợt nhạt.',
+    recommendedFormats: Object.freeze(['image', 'video']),
+    promptBlueprint: 'High-contrast harsh midday sunlight overhead editorial still-life on architectural asphalt or vibrant court surface with bold color-blocking and crisp long cast shadows; exact S0 product hero with clean open space for structural condensed italic typography.'
+  }),
+
+  // --- 6 Ultra-Creative Branding Archetypes (branding_marketing, 48 pins) ---
+  Object.freeze({
+    id: 'brand_fooh_architectural_cgi',
+    code: 'B-V6-1',
+    portfolioRole: 'branding',
+    sourceBoard: 'branding_marketing',
+    nameVi: 'FOOH Kiến Trúc Đường Phố Siêu Thực (CGI)',
+    shortTag: 'FOOH Street CGI',
+    visualHookMechanism: 'Đưa sản phẩm hoặc chất liệu thương hiệu cỡ tòa nhà tích hợp vật lý thật vào mặt tiền phố cổ, quảng trường hoặc ngã tư đông người qua lại.',
+    lightingAndPalette: 'Ánh sáng trời thật khớp 100% bóng đổ kiến trúc và người đi bộ ngoài phố; ZERO chữ bán hàng.',
+    typographyRule: '0–3 từ tối đa hoặc để chính logo trên sản phẩm khổng lồ tự kể chuyện.',
+    shareTrigger: 'Hiệu ứng "Ủa thật hay CGI vậy?" khiến người xem buộc phải lưu & gửi ngay cho bạn bè.',
+    recommendedFormats: Object.freeze(['video', 'image']),
+    promptBlueprint: 'Photorealistic Fake Out-Of-Home (FOOH) street-level spectacle: colossal architectural-scale activation of the exact S0 product or signature material emerging naturally from a historic city building facade with real pedestrians, authentic overcast/sunlit shadows, handheld phone realism, zero ad copy overlays.'
+  }),
+  Object.freeze({
+    id: 'brand_miniature_world_macro',
+    code: 'B-V6-2',
+    portfolioRole: 'branding',
+    sourceBoard: 'branding_marketing',
+    nameVi: 'Thế Giới Tí Hon Trên Bề Mặt Sản Phẩm Macro',
+    shortTag: 'Miniature World',
+    visualHookMechanism: 'Biến sản phẩm S0 hoặc chất liệu/kết cấu macro thành một thế giới đồ chơi sống động có những nhân vật tí hon đang chăm chút, trượt tuyết hay khám phá.',
+    lightingAndPalette: 'Ánh sáng điện ảnh mềm ấm, kết cấu macro siêu thực sờ-thấy-được, bảng màu pastel cao cấp.',
+    typographyRule: 'Tối đa 3–4 từ tinh tế ở góc sạch; không gạch đầu dòng tính năng.',
+    shareTrigger: 'Trí tưởng tượng giàu chất thơ & dễ thương khiến người xem muốn lưu vào moodboard ngay.',
+    recommendedFormats: Object.freeze(['image', 'video']),
+    promptBlueprint: 'Whimsical miniature-world storytelling macro scene: tiny realistic 1:40 scale figures carefully interacting with an oversized hyper-detailed exact S0 product or rich tactile texture; warm studio daylight, shallow depth of field, authentic macro grain, zero cheap promo badges.'
+  }),
+  Object.freeze({
+    id: 'brand_anthropomorphic_persona',
+    code: 'B-V6-3',
+    portfolioRole: 'branding',
+    sourceBoard: 'branding_marketing',
+    nameVi: 'Nhân Hóa Sản Phẩm Thành Nhân Vật Có Gu',
+    shortTag: 'Product Persona',
+    visualHookMechanism: 'Đặt sản phẩm S0 vào một tình huống rất "người" đầy duyên dáng (mặc áo choàng spa + kính râm, thắt dây an toàn ghế phụ xe hơi, ngồi ghế nghỉ mát).',
+    lightingAndPalette: 'Ánh nắng vàng tự nhiên, chất liệu da ghế / vải bông terry / gỗ thật ấm áp.',
+    typographyRule: '1 câu wit duyên dáng 3–5 từ bằng italic serif mỏng (vd: "your new daily ritual").',
+    shareTrigger: 'Duyên dáng, dí dỏm, khắc sâu cá tính thương hiệu mà không cần gào bán hàng.',
+    recommendedFormats: Object.freeze(['image', 'video']),
+    promptBlueprint: 'Witty editorial anthropomorphic still-life treating the exact S0 product like a charming VIP character in a sun-drenched real lifestyle ritual (e.g., buckled into tan leather passenger seat or lounging in plush spa terry cloth); crisp natural daylight, minimal editorial italic serif space.'
+  }),
+  Object.freeze({
+    id: 'brand_reflection_intimate_pov',
+    code: 'B-V6-4',
+    portfolioRole: 'branding',
+    sourceBoard: 'branding_marketing',
+    nameVi: 'Khung Gương Chiếu Hậu & Nghi Thức Đời Sống POV',
+    shortTag: 'Reflection & POV',
+    visualHookMechanism: 'Khung hình đầy điện ảnh qua gương chiếu hậu xe cổ nền trời xanh, nhìn xuyên quai túi da, giỏ xe đạp gingham hoặc bàn caro nhìn từ trên xuống.',
+    lightingAndPalette: 'Nắng giờ vàng / trời xanh trong tương phản màu pop (cam đất, xanh rêu, kem ấm, đỏ cherry).',
+    typographyRule: 'Logo trên bao bì S0 là điểm neo chính; chữ phụ 0–3 từ nhẹ như bìa tạp chí.',
+    shareTrigger: 'Đậm chất "nơi chốn muốn bước vào" — cực hợp feed Instagram & Pinterest Brand World.',
+    recommendedFormats: Object.freeze(['image', 'video']),
+    promptBlueprint: 'Cinematic sunlit reflection or intimate top-down ritual framing (vintage car side mirror against crisp blue sky, or gingham basket / checkerboard overhead lifestyle table) featuring the exact S0 product naturally in use; Kodak 2383 film grain, zero clutter.'
+  }),
+  Object.freeze({
+    id: 'brand_wellness_locker_editorial',
+    code: 'B-V6-5',
+    portfolioRole: 'branding',
+    sourceBoard: 'branding_marketing',
+    nameVi: 'Lookbook Calm-Luxury & Sporty-Chic Đương Đại',
+    shortTag: 'Editorial Lookbook',
+    visualHookMechanism: 'Dựng không gian sống có gu (tủ locker đất nung + khăn trắng, phòng khách nhung xanh rêu + máy đĩa than, sofa vàng mù tạt, giường gối đồng tông màu).',
+    lightingAndPalette: 'Bảng màu đồng điệu 2 cực: pastel nắng ấm (kem/vàng bơ/tím oải hương/xanh rêu) hoặc đất nung sạch sẽ.',
+    typographyRule: 'Grotesque đậm tự tin hoặc serif nghiêng mảnh theo tỷ lệ bìa tạp chí; cấm gắn giá tiền.',
+    shareTrigger: 'Nâng tầm định vị thương hiệu lên chuẩn D2C quốc tế đáng tự hào khi sở hữu.',
+    recommendedFormats: Object.freeze(['image', 'video']),
+    promptBlueprint: 'Contemporary D2C brand lookbook editorial set: curated architectural living room, terracotta wellness locker, or plush tonal textile suite with harmonious color-blocking and the exact S0 product anchored naturally in the lifestyle moment; Sony BURANO 8.6K natural window light.'
+  }),
+  Object.freeze({
+    id: 'brand_retro_pop_surreal_mashup',
+    code: 'B-V6-6',
+    portfolioRole: 'branding',
+    sourceBoard: 'branding_marketing',
+    nameVi: 'Retro-Pop Dí Dỏm & Ghép Cảnh Siêu Thực Social',
+    shortTag: 'Retro-Pop Surreal',
+    visualHookMechanism: 'Chân dung sáng tạo táo bạo đầy màu sắc (nhiều bàn tay vây quanh đưa sản phẩm, bối cảnh nhung lục bảo tương phản, ghép mặt bằng vật thể đặc trưng, dòng chất liệu đổ xuyên khung IG).',
+    lightingAndPalette: 'Màu pop bão hòa có kiểm soát (xanh ngọc lục bảo + vàng mật ong, hồng phấn + vàng bơ), đèn editorial sắc nét.',
+    typographyRule: '0–4 từ siêu ngắn hoặc zero text; để độ độc đáo của hình ảnh tạo thảo luận.',
+    shareTrigger: 'Bứt phá hoàn toàn khỏi lối mòn an toàn — định nghĩa lại "gu" của cả ngành hàng.',
+    recommendedFormats: Object.freeze(['image', 'video']),
+    promptBlueprint: 'Playful retro-pop editorial campaign portrait with bold controlled color-blocking, surreal witty composition (e.g., multiple hands presenting the exact S0 product or unexpected playful juxtaposition against emerald velvet / pastel set); crisp studio flash realism, authentic skin texture, zero generic discount graphics.'
+  })
+]);
+
+const BRANDING_AFFINITY_RE = /\b(branding|brand|story|storytime|ritual|vibe|aesthetic|lookbook|lifestyle|pov|trend|qua tang|quà tặng|cam xuc|cảm xúc|nghi thuc|nghi thức|thu gian|thư giãn|spa|unaware|brand aware|fooh|miniature|editorial|manifesto)\b/iu;
+const DIRECT_PERF_RE = /\b(gia|giá|sale|combo|voucher|deal|chot don|chốt đơn|so sanh|so sánh|test|canh bao|cảnh báo|noi dau|nỗi đau|cpc|roas|problem aware|most aware|before|after)\b/iu;
+
+/**
+ * Enforces the 70-80% Performance Craft / 20-30% Ultra-Creative Branding Social Plan portfolio policy
+ * (default 75% Performance / 25% Branding) across ANY brand's concepts without hardcoding any SKU.
+ */
+export function allocateSocialPlanPortfolioMix(concepts = [], options = {}) {
+  const list = Array.isArray(concepts) ? concepts : [];
+  const rawTarget = Number(options.brandingTargetPct);
+  const targetBrandingPct = Number.isFinite(rawTarget)
+    ? Math.max(SOCIAL_PLAN_PORTFOLIO_POLICY.minBrandingPct, Math.min(SOCIAL_PLAN_PORTFOLIO_POLICY.maxBrandingPct, Math.round(rawTarget)))
+    : SOCIAL_PLAN_PORTFOLIO_POLICY.defaultBrandingPct;
+
+  const perfArchetypes = CREATIVE_TASTE_V6_ARCHETYPES.filter((a) => a.portfolioRole === 'performance');
+  const brandArchetypes = CREATIVE_TASTE_V6_ARCHETYPES.filter((a) => a.portfolioRole === 'branding');
+
+  const total = list.length;
+  const minBrandingCount = total >= 4 ? Math.ceil((total * SOCIAL_PLAN_PORTFOLIO_POLICY.minBrandingPct) / 100) : (total >= 2 ? 1 : 0);
+  const maxBrandingCount = total >= 4 ? Math.floor((total * SOCIAL_PLAN_PORTFOLIO_POLICY.maxBrandingPct) / 100) : Math.min(1, total);
+  const idealBrandingCount = total >= 4
+    ? Math.max(minBrandingCount, Math.min(maxBrandingCount, Math.round((total * targetBrandingPct) / 100)))
+    : minBrandingCount;
+
+  // Score each concept for natural Branding fit while respecting explicit portfolioRole overrides
+  const scored = list.map((item, idx) => {
+    const explicit = String(item?.portfolioRole || item?.portfolio_role || '').trim().toLowerCase();
+    const textBlob = [
+      item?.title,
+      item?.name,
+      item?.hookText,
+      item?.hook_text,
+      item?.awareness,
+      item?.awarenessStage,
+      item?.visualFamily,
+      item?.visual_family,
+      item?.subtitle
+    ].filter(Boolean).join(' ');
+    let brandScore = 0;
+    if (explicit === 'branding') brandScore += 100;
+    else if (explicit === 'performance') brandScore -= 100;
+    if (BRANDING_AFFINITY_RE.test(textBlob)) brandScore += 14;
+    if (DIRECT_PERF_RE.test(textBlob)) brandScore -= 8;
+    // Spread Branding posts evenly across weeks (prefer week 1..4 diversity)
+    brandScore += ((idx % 4) === 2 || (idx % 4) === 3) ? 2 : 0;
+    return { idx, explicit, brandScore };
+  });
+
+  const chosenBrandingIndices = new Set();
+  // First honor explicit branding tags up to maxBrandingCount
+  scored
+    .filter((s) => s.explicit === 'branding')
+    .slice(0, Math.max(idealBrandingCount, maxBrandingCount))
+    .forEach((s) => chosenBrandingIndices.add(s.idx));
+
+  // Top up remaining Branding quota using highest branding-affinity non-explicit-performance items
+  if (chosenBrandingIndices.size < idealBrandingCount) {
+    const candidates = scored
+      .filter((s) => !chosenBrandingIndices.has(s.idx) && s.explicit !== 'performance')
+      .sort((a, b) => b.brandScore - a.brandScore || a.idx - b.idx);
+    for (const c of candidates) {
+      if (chosenBrandingIndices.size >= idealBrandingCount) break;
+      chosenBrandingIndices.add(c.idx);
+    }
+  }
+  // Final fallback if caller marked everything performance yet wants policy compliance
+  if (chosenBrandingIndices.size < idealBrandingCount) {
+    const fallback = scored
+      .filter((s) => !chosenBrandingIndices.has(s.idx))
+      .sort((a, b) => b.brandScore - a.brandScore || b.idx - a.idx);
+    for (const c of fallback) {
+      if (chosenBrandingIndices.size >= idealBrandingCount) break;
+      chosenBrandingIndices.add(c.idx);
+    }
+  }
+
+  let perfCursor = 0;
+  let brandCursor = 0;
+  const annotated = list.map((item, idx) => {
+    const isBranding = chosenBrandingIndices.has(idx);
+    const portfolioRole = isBranding ? 'branding' : 'performance';
+    const explicitArchId = String(item?.creativeArchetypeId || item?.creative_archetype_id || '').trim();
+    const pool = isBranding ? brandArchetypes : perfArchetypes;
+    const arch = pool.find((a) => a.id === explicitArchId)
+      || pool[(isBranding ? brandCursor++ : perfCursor++) % pool.length];
+    return {
+      ...item,
+      portfolioRole,
+      tasteVersion: 'taste_v6',
+      creativeArchetype: {
+        id: arch.id,
+        code: arch.code,
+        nameVi: arch.nameVi,
+        shortTag: arch.shortTag,
+        sourceBoard: arch.sourceBoard,
+        visualHookMechanism: arch.visualHookMechanism,
+        typographyRule: arch.typographyRule,
+        shareTrigger: arch.shareTrigger
+      }
+    };
+  });
+
+  const brandingCount = annotated.filter((c) => c.portfolioRole === 'branding').length;
+  const performanceCount = annotated.length - brandingCount;
+  const brandingPct = total > 0 ? Number(((brandingCount / total) * 100).toFixed(1)) : 0;
+  const performancePct = total > 0 ? Number(((performanceCount / total) * 100).toFixed(1)) : 0;
+  const withinPolicy = total < 4
+    ? brandingCount >= minBrandingCount
+    : (brandingPct >= SOCIAL_PLAN_PORTFOLIO_POLICY.minBrandingPct && brandingPct <= SOCIAL_PLAN_PORTFOLIO_POLICY.maxBrandingPct);
+
+  const safeBrand = String(options.brandName || 'Brand').trim() || 'Brand';
+  const skuList = Array.isArray(options.skuNames) && options.skuNames.length
+    ? options.skuNames.map((s) => String(s || '').trim()).filter(Boolean)
+    : ['Hero SKU'];
+
+  const brandingSeedDeck = brandArchetypes.map((arch, idx) => {
+    const targetSku = skuList[idx % skuList.length];
+    return {
+      archetypeId: arch.id,
+      code: arch.code,
+      shortTag: arch.shortTag,
+      nameVi: arch.nameVi,
+      targetSku,
+      recommendedFormats: arch.recommendedFormats,
+      creativeBriefVi: `[${safeBrand} · ${targetSku}] Áp dụng ${arch.code} (${arch.nameVi}): ${arch.visualHookMechanism} Quy tắc chữ: ${arch.typographyRule}`,
+      shareTrigger: arch.shareTrigger,
+      promptBlueprint: arch.promptBlueprint
+    };
+  });
+
+  return {
+    concepts: annotated,
+    summary: {
+      policy: SOCIAL_PLAN_PORTFOLIO_POLICY,
+      targetBrandingPct,
+      targetPerformancePct: 100 - targetBrandingPct,
+      totalCount: total,
+      performanceCount,
+      brandingCount,
+      performancePct,
+      brandingPct,
+      withinPolicy,
+      archetypeCounts: annotated.reduce((acc, c) => {
+        const key = c.creativeArchetype?.code || 'OTHER';
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+      }, {}),
+      archetypes: CREATIVE_TASTE_V6_ARCHETYPES,
+      brandingSeedDeck
+    }
+  };
+}
 
 /**
  * Enforces repository & AGENTS.md non-self-approval rule:

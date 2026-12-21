@@ -10,8 +10,10 @@
  */
 
 import {
+  CREATIVE_TASTE_V6_ARCHETYPES,
   DEFAULT_OPUS_TASTE_RULES,
   PLATFORM_LABELS,
+  SOCIAL_PLAN_PORTFOLIO_POLICY,
   SUPPORTED_VIRAL_PLATFORMS,
   buildBatchProductionPlan,
   buildProductViralSearchQueries,
@@ -304,8 +306,6 @@ export async function ensureProductViralAndVariantTables(env) {
 }
 
 async function seedDefaultTasteRulesIfEmpty(env) {
-  const existing = await env.AUTH_DB.prepare('SELECT COUNT(*) AS cnt FROM creative_taste_rules').first().catch(() => null);
-  if (Number(existing?.cnt || 0) > 0) return;
   const ts = nowSeconds();
   for (const rule of DEFAULT_OPUS_TASTE_RULES) {
     await env.AUTH_DB.prepare(
@@ -1127,6 +1127,8 @@ export async function handleTasteRules(request, env, authMode) {
         proposedCount: rules.filter((r) => r.status === 'proposed').length,
         rolledBackCount: rules.filter((r) => r.status === 'rolled_back').length,
         activeVersion: rules.filter((r) => r.status === 'approved').reduce((m, r) => Math.max(m, r.version), 1),
+        portfolioPolicy: SOCIAL_PLAN_PORTFOLIO_POLICY,
+        archetypes: CREATIVE_TASTE_V6_ARCHETYPES,
         rules
       });
     }

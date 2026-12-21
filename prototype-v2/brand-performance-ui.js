@@ -49,6 +49,10 @@
     selectedTplCategory: "all",
     selectedTplId: "tpl-product-demo-3d",
     selectedSku: "all",
+    selectedPortfolioRole: "all",
+    tasteV6Open: false,
+    brandingActionBusy: false,
+    brandingActionMsg: "",
     selectedPhaseIdx: 0,
     goldenEntries: [],
     goldenSummary: null,
@@ -468,6 +472,8 @@
         targetDurationS: Number(c.targetDurationS) || 30,
         requiresS0Upload: Boolean(c.requiresS0Upload),
         compliancePass: c.compliance?.pass !== false,
+        portfolioRole: c.portfolioRole || "performance",
+        creativeArchetype: c.creativeArchetype || null,
         isCloneEntry: /clone/i.test(cid)
       });
     });
@@ -1245,17 +1251,21 @@
     const hero = make("section", "bp-hero");
     const heroLeft = make("div", "bp-hero-info");
     const badgeRow = make("div", "bp-badge-row");
-    badgeRow.append(
+    const heroChips = [
       make("span", "bp-chip is-lime", `Brand: ${mp.brandName} · ${mp.shopUsername}`),
       make("span", "bp-chip", `${mp.skuCount} SKU trong Brand`),
       make("span", "bp-chip", `${mp.totalConcepts} Concept Demo`),
+      mp.creativePortfolioMix
+        ? make("span", "bp-chip is-violet", `🎨 Taste v6 · ${mp.creativePortfolioMix.performancePct}% Perf / ${mp.creativePortfolioMix.brandingPct}% Branding`)
+        : null,
       make("span", `bp-chip ${mp.complianceSummary?.pass ? "is-mint" : "is-coral"}`,
         mp.complianceSummary?.pass
           ? `✅ ${mp.complianceSummary.regulation} · 0 vi phạm`
           : `⛔ ${mp.complianceSummary.violationCount} lỗi compliance`),
       make("span", `bp-chip ${approved ? "is-mint" : "is-amber"}`,
         approved ? "✅ Đã duyệt · Sẵn sàng Production Media" : "⏳ Chờ Marketing Staff duyệt Plan")
-    );
+    ].filter(Boolean);
+    badgeRow.append(...heroChips);
     heroLeft.append(
       badgeRow,
       make("h2", "bp-title", `Master Brand Performance & Dây Chuyền Dọc Từng Clip — ${mp.brandName}`),
@@ -2825,8 +2835,132 @@
       portFrag.append(d6);
     });
 
-    // 5. Unified Multi-SKU 4-Week Social & Performance Calendar
+    // 5. Unified Multi-SKU 4-Week Social & Performance Calendar + Taste v6 70-80% Performance / 20-30% Ultra-Creative Branding Mix
     const calSec = make("section", "bp-section");
+    const mix = mp.creativePortfolioMix || null;
+
+    if (mix) {
+      const mixCard = make("div", "bp-taste-mix-card");
+      mixCard.dataset.bpTasteV6Mix = "1";
+      const mixHead = make("div", "bp-taste-mix-head");
+      const mixLeft = make("div", "bp-taste-mix-copy");
+      mixLeft.append(
+        make("div", "bp-badge-row"),
+        make("h4", "bp-taste-mix-title", `🎨 Creative Director Taste v6 (64 Pins Pinterest) — Tỷ lệ ${mix.performancePct}% Performance Craft / ${mix.brandingPct}% Ultra-Creative Branding`),
+        make("p", "bp-sub", "Khóa chuẩn 70–80% Performance Craft (chuyển đổi sắc bén, 0 UGC rẻ tiền) + 20–30% Ultra-Creative Branding (FOOH CGI, Thế Giới Tí Hon, Nhân Hóa Sản Phẩm, Lookbook Calm-Luxury, Retro-Pop Siêu Thực) — bắt buộc có 'gu' viral thật sự.")
+      );
+      mixLeft.firstChild.append(
+        make("span", "bp-chip is-lime", `⚡ Performance: ${mix.performanceCount} bài (${mix.performancePct}%)`),
+        make("span", "bp-chip is-violet", `🎨 Ultra-Creative Branding: ${mix.brandingCount} bài (${mix.brandingPct}%)`),
+        make("span", `bp-chip ${mix.withinPolicy ? "is-mint" : "is-amber"}`, mix.withinPolicy ? "✅ Đạt chuẩn 20–30% Branding" : "⚙️ Đang cân tỷ lệ Branding")
+      );
+      const mixActions = make("div", "bp-taste-mix-actions");
+      const toggleDeckBtn = make(
+        "button",
+        `bp-btn-outline bp-btn-sm${state.tasteV6Open ? " is-active" : ""}`,
+        state.tasteV6Open ? "▲ Ẩn Kho 12 Gu Taste v6" : "✨ Mở Kho 12 Gu Pinterest (6 Perf · 6 Branding)"
+      );
+      toggleDeckBtn.type = "button";
+      toggleDeckBtn.dataset.bpToggleTasteV6 = "1";
+      toggleDeckBtn.addEventListener("click", () => { state.tasteV6Open = !state.tasteV6Open; render(); });
+
+      const spawnBrandBtn = make(
+        "button",
+        "bp-btn-primary bp-btn-sm",
+        state.brandingActionBusy ? "⏳ Đang gửi lệnh CD…" : "🧠 Giao CD Sinh 3 Concept Branding Viral (MCP)"
+      );
+      spawnBrandBtn.type = "button";
+      spawnBrandBtn.disabled = state.brandingActionBusy;
+      spawnBrandBtn.addEventListener("click", async () => {
+        if (!state.projectId || state.brandingActionBusy) return;
+        state.brandingActionBusy = true;
+        const seedSkus = (mp.skus || []).map((s) => `${s.skuCode} (${s.skuName})`).join(", ") || mp.brandName;
+        const promptTxt = [
+          `[TASTE v6 ULTRA-CREATIVE BRANDING SPRINT · ${mp.brandName}]`,
+          `Dự án: ${state.projectId} · SKU: ${seedSkus}`,
+          `1) Nạp creative-taste-engine (Taste v6 · 64 Pins Pinterest) + marketing-creative-director + Anti-Cliché Kill Switch (hủy 2 ý tưởng an toàn đầu tiên).`,
+          `2) Thiết kế 3 Concept Ultra-Creative Branding (thuộc quỹ 20–30% Branding của Social Plan) chọn từ 6 archetype B-V6-1..6: FOOH Architectural CGI, Tactile Miniature-World, Anthropomorphic Product Persona, Intimate POV Reflection, Calm-Luxury Lookbook, Playful Retro-Pop Surreal.`,
+          `3) Bắt buộc vượt "1-Second Pinterest Save / Share Test", giữ 100% hình học & nhãn S0 thật, quang học Sony BURANO/VENICE 2 (Taste v4), tối đa 0–5 từ typo editorial, CẤM tem giá/CTA đè lên visual Branding.`
+        ].join("\n");
+        try { if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(promptTxt); } catch {}
+        state.brandingActionMsg = "🧠 Đang giao lệnh sáng tạo 3 Concept Ultra-Creative Branding (Taste v6) cho Creative Director MCP…";
+        render();
+        try {
+          const res = await fetch("/api/integrations/agent-bridge/jobs", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              projectId: state.projectId,
+              agentId: "antigravity",
+              taskType: "taste_v6_branding_concepts",
+              title: `Taste v6 · 3 Ultra-Creative Branding Concepts [${mp.brandName}]`,
+              payload: {
+                tasteVersion: "taste_v6",
+                portfolioRole: "branding",
+                targetBrandingPct: mix.targetBrandingPct || 25,
+                requireSkills: ["creative-taste-engine", "marketing-creative-director", "product-fidelity-lock"],
+                archetypes: (mix.brandingSeedDeck || []).map((d) => d.archetypeId),
+                prompt: promptTxt
+              }
+            })
+          });
+          if (res.ok) {
+            const out = await res.json().catch(() => ({}));
+            state.brandingActionMsg = `✅ Đã tạo lệnh CD MCP (${out.job?.id || "queued"}) + chép Brief Taste v6 Ultra-Creative Branding vào clipboard!`;
+          } else {
+            state.brandingActionMsg = "📋 Đã chép Brief Taste v6 Ultra-Creative Branding vào clipboard — dán thẳng vào Antigravity MCP.";
+          }
+        } catch {
+          state.brandingActionMsg = "📋 Đã chép Brief Taste v6 Ultra-Creative Branding vào clipboard — dán thẳng vào Antigravity MCP.";
+        } finally {
+          state.brandingActionBusy = false;
+          render();
+        }
+      });
+
+      mixActions.append(toggleDeckBtn, spawnBrandBtn);
+      mixHead.append(mixLeft, mixActions);
+
+      const mixBar = make("div", "bp-taste-mix-bar");
+      const perfSeg = make("div", "bp-taste-seg is-perf");
+      perfSeg.style.width = `${Math.max(0, Math.min(100, Number(mix.performancePct) || 75))}%`;
+      perfSeg.textContent = `Performance ${mix.performancePct}%`;
+      const brandSeg = make("div", "bp-taste-seg is-brand");
+      brandSeg.style.width = `${Math.max(0, Math.min(100, Number(mix.brandingPct) || 25))}%`;
+      brandSeg.textContent = `Branding ${mix.brandingPct}%`;
+      mixBar.append(perfSeg, brandSeg);
+
+      mixCard.append(mixHead, mixBar);
+      if (state.brandingActionMsg) {
+        mixCard.append(make("div", "bp-status-banner", state.brandingActionMsg));
+      }
+
+      if (state.tasteV6Open && Array.isArray(mix.archetypes)) {
+        const deckGrid = make("div", "bp-taste-archetype-grid");
+        deckGrid.dataset.bpTasteV6Deck = "1";
+        mix.archetypes.forEach((arch) => {
+          const isBrand = arch.portfolioRole === "branding";
+          const card = make("article", `bp-taste-arch-card ${isBrand ? "is-branding" : "is-performance"}`);
+          const topTags = make("div", "bp-post-tags");
+          topTags.append(
+            make("span", `bp-tag ${isBrand ? "is-violet" : "is-id"}`, `${arch.code} · ${isBrand ? "🎨 BRANDING (20–30%)" : "⚡ PERFORMANCE (70–80%)"}`),
+            make("span", "bp-tag", (arch.recommendedFormats || ["image", "video"]).join(" / ").toUpperCase())
+          );
+          card.append(
+            topTags,
+            make("strong", "bp-post-title", arch.nameVi),
+            make("p", "bp-post-hook", arch.visualHookMechanism),
+            make("small", "bp-post-meta", `🎯 Viral trigger: ${arch.shareTrigger}`),
+            make("small", "bp-post-meta", `✍️ Typo: ${arch.typographyRule}`)
+          );
+          deckGrid.append(card);
+        });
+        mixCard.append(deckGrid);
+      }
+      calSec.append(mixCard);
+    }
+
     const calHead = make("div", "bp-cal-head");
     calHead.append(make("h3", "bp-sec-title", `Lịch Social & Performance Plan 4 Tuần — Đủ tất cả SKU trong Brand ${mp.brandName}`));
     const filterRow = make("div", "bp-filter-pills");
@@ -2836,24 +2970,43 @@
       b.addEventListener("click", () => { state.selectedSku = code; render(); });
       filterRow.append(b);
     });
+    if (mix) {
+      [
+        ["all", "Tất cả vai trò"],
+        ["performance", `⚡ Performance (${mix.performanceCount})`],
+        ["branding", `🎨 Branding (${mix.brandingCount})`]
+      ].forEach(([roleVal, lbl]) => {
+        const rb = make("button", `bp-pill-btn${state.selectedPortfolioRole === roleVal ? " is-active" : ""}`, lbl);
+        rb.type = "button";
+        rb.dataset.bpPortfolioFilter = roleVal;
+        rb.addEventListener("click", () => { state.selectedPortfolioRole = roleVal; render(); });
+        filterRow.append(rb);
+      });
+    }
     calHead.append(filterRow);
     calSec.append(calHead);
 
     const weekGrid = make("div", "bp-weeks-grid");
     (mp.weeks || []).forEach((wk) => {
-      const items = (wk.items || []).filter((c) => state.selectedSku === "all" || c.skuCode === state.selectedSku);
+      const items = (wk.items || []).filter((c) => {
+        if (state.selectedSku !== "all" && c.skuCode !== state.selectedSku) return false;
+        if (state.selectedPortfolioRole !== "all" && (c.portfolioRole || "performance") !== state.selectedPortfolioRole) return false;
+        return true;
+      });
       const col = make("div", "bp-week-col");
       const wHead = make("div", "bp-week-head");
       wHead.append(make("strong", "", `${wk.label} (${items.length} bài)`), make("small", "", wk.focus));
       col.append(wHead);
       if (!items.length) {
-        col.append(make("p", "bp-empty-sm", "Không có bài thuộc SKU đang lọc trong tuần này."));
+        col.append(make("p", "bp-empty-sm", "Không có bài thuộc bộ lọc đang chọn trong tuần này."));
       } else {
         items.forEach((item) => {
-          const card = make("article", "bp-post-card");
+          const isBrandItem = item.portfolioRole === "branding";
+          const card = make("article", `bp-post-card${isBrandItem ? " is-branding-card" : ""}`);
           const tags = make("div", "bp-post-tags");
           tags.append(
             make("span", "bp-tag is-id", item.id),
+            make("span", `bp-tag ${isBrandItem ? "is-violet" : "is-lime-soft"}`, isBrandItem ? `🎨 Branding · ${item.creativeArchetype?.shortTag || "Taste v6"}` : `⚡ Perf · ${item.creativeArchetype?.shortTag || "Craft"}`),
             make("span", "bp-tag is-sku", item.skuCode),
             make("span", "bp-tag", item.channel),
             make("span", `bp-tag ${item.compliance?.pass ? "is-mint" : "is-coral"}`, item.compliance?.pass ? "TT06 OK" : "VI PHẠM")
@@ -2865,7 +3018,7 @@
             tags,
             make("strong", "bp-post-title", item.title),
             make("p", "bp-post-hook", `“${item.hookText}”`),
-            make("small", "bp-post-meta", `${item.awareness} · ${item.targetDurationS}s${item.kpiGate ? ` · ${item.kpiGate}` : ""}${item.requiresS0Upload ? " · 📷 Chờ ảnh S0 sản phẩm" : " · ✅ Sẵn sàng render"}`),
+            make("small", "bp-post-meta", `${item.awareness} · ${item.targetDurationS}s${item.creativeArchetype ? ` · ${item.creativeArchetype.code}` : ""}${item.kpiGate ? ` · ${item.kpiGate}` : ""}${item.requiresS0Upload ? " · 📷 Chờ ảnh S0 sản phẩm" : " · ✅ Sẵn sàng render"}`),
             openFlowBtn
           );
           col.append(card);
@@ -3706,7 +3859,7 @@
             `1) Đọc toàn bộ Deep Research sản phẩm + ${allSources.length} ảnh S0 thật (Pass E++ & Ergonomics).`,
             `2) BẮT BUỘC dùng skill ad-hook-meat-cta-engine (Hook 0–3s + Meat bằng chứng S0 + CTA check giỏ hàng 0 giá cứng).`,
             `3) Tham chiếu dữ liệu Angle Viral Radar đã chọn: ${angleTag} (Win ${angleObj?.radar_win_index || activeVariant?.radar_inspiration?.win_index || "—"}).`,
-            `4) Xuất cực kỳ chi tiết: nội dung kịch bản + mega_prompt_json (khóa product_truth, reference_slots, Taste v4 Sony BURANO 8.6K ARRI PL / VENICE 2 X-OCN, Negative Fill da khô matte, góc máy off-axis không AI, Muse 2 max 30s/clip) + negative_prompt_json chi tiết → đẩy lên MCP chl_push_concept_pack.`
+            `4) Xuất cực kỳ chi tiết: nội dung kịch bản + mega_prompt_json (khóa product_truth, reference_slots, Taste v4 Sony BURANO 8.6K ARRI PL / VENICE 2 X-OCN, Taste v6 Pinterest High-Craft Archetype [${activeClipObj?.portfolioRole === "branding" ? "ULTRA-CREATIVE BRANDING" : "PERFORMANCE CRAFT"} · ${activeClipObj?.creativeArchetype?.code || "P-V6"}], Negative Fill da khô matte, góc máy off-axis không AI, Muse 2 max 30s/clip) + negative_prompt_json chi tiết → đẩy lên MCP chl_push_concept_pack.`
           ].join("\n");
           try { if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(briefText); } catch {}
           state.step1ActionMsg = `🧠 Đang gửi lệnh lên Concept chuẩn AHMC (${angleTag}) + Mega/Negative JSON cho Agent Team…`;
@@ -3750,6 +3903,10 @@
         const bTags = make("div", "bp-post-tags");
         const bTagItems = [
           make("span", "bp-tag is-id", activeClipId),
+          make("span", `bp-tag ${activeClipObj?.portfolioRole === "branding" ? "is-violet" : "is-lime-soft"}`,
+            activeClipObj?.portfolioRole === "branding"
+              ? `🎨 ULTRA-CREATIVE BRANDING · ${activeClipObj?.creativeArchetype?.shortTag || "Taste v6"}`
+              : `⚡ PERFORMANCE CRAFT · ${activeClipObj?.creativeArchetype?.shortTag || "Taste v6"}`),
           activeClipObj?.skuCode ? make("span", "bp-tag is-sku", activeClipObj.skuCode) : null,
           make("span", "bp-tag", activeClipObj?.channel || "TikTok / Reels"),
           make("span", "bp-tag", `Mục tiêu: ${activeClipObj?.targetDurationS || 30}s`),

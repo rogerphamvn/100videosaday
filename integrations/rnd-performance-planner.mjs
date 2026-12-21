@@ -5,6 +5,10 @@
  * channel priority gap diagnostics, and Multi-SKU Brand Master Plan aggregation.
  */
 
+import {
+  allocateSocialPlanPortfolioMix
+} from './viral-radar-and-variant-engine.mjs';
+
 export const RND_HANDOFF_SCHEMA = 'HF-SKU-DETAIL-V9.0';
 
 const DEFAULT_FORBIDDEN_BYT = Object.freeze([
@@ -520,16 +524,22 @@ export function buildBrandMasterPlan({
     });
   }
 
-  // 3. Run TT 06/2011 Compliance Audit across EVERY concept in the Brand Plan
+  // 3. Run TT 06/2011 Compliance Audit + Taste v6 Portfolio Allocation (70-80% Performance / 20-30% Ultra-Creative Branding)
   const forbiddenList = [...allForbidden];
-  const auditedConcepts = allConcepts.map((c) => {
+  const complianceChecked = allConcepts.map((c) => {
     const check = scanLegalCompliance([c.title, c.hookText, c.meatScript, c.voiceoverVi, c.cta], forbiddenList);
     return { ...c, compliance: check };
   });
+  const brandName = parsedHandoffs[0]?.plan?.brandName || 'Tinh Mơ';
+  const portfolioMix = allocateSocialPlanPortfolioMix(complianceChecked, {
+    brandingTargetPct: 25,
+    brandName,
+    skuNames: skus.map((s) => s.skuName).filter(Boolean)
+  });
+  const auditedConcepts = portfolioMix.concepts;
   const complianceViolations = auditedConcepts.filter((c) => !c.compliance.pass);
 
   // 4. Multi-SKU Brand Rollup Totals
-  const brandName = parsedHandoffs[0]?.plan?.brandName || 'Tinh Mơ';
   const totalPhase1GmvVnd = skus.reduce((s, x) => s + num(x.phase1GmvVnd), 0);
   const totalPhase2GmvVnd = skus.reduce((s, x) => s + num(x.phase2GmvVnd), 0);
   const totalPhase1MktVnd = skus.reduce((s, x) => s + num(x.phase1MktMidVnd), 0);
@@ -589,6 +599,7 @@ export function buildBrandMasterPlan({
     skus,
     handoffs: parsedHandoffs,
     weeks,
-    concepts: auditedConcepts
+    concepts: auditedConcepts,
+    creativePortfolioMix: portfolioMix.summary
   };
 }

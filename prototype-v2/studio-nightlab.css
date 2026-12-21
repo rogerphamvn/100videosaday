@@ -2678,8 +2678,70 @@ html[data-theme="daylight"] .bp-tpl-cat {
 .bp-tag { padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: var(--c-elev); color: var(--c-txt-2); }
 .bp-tag.is-id { background: color-mix(in srgb, var(--c-lime) 18%, var(--c-panel)); color: var(--c-lime); }
 .bp-tag.is-sku { background: color-mix(in srgb, var(--c-violet) 18%, var(--c-panel)); color: #c4b5fd; }
+.bp-tag.is-violet { background: color-mix(in srgb, #a855f7 22%, var(--c-panel)); color: #e9d5ff; border: 1px solid color-mix(in srgb, #a855f7 42%, transparent); }
+.bp-tag.is-lime-soft { background: color-mix(in srgb, var(--c-lime) 12%, var(--c-panel)); color: var(--c-lime); border: 1px solid color-mix(in srgb, var(--c-lime) 30%, transparent); }
 .bp-tag.is-mint { background: color-mix(in srgb, var(--c-mint) 18%, var(--c-panel)); color: var(--c-mint); }
 .bp-tag.is-coral { background: color-mix(in srgb, var(--c-coral) 18%, var(--c-panel)); color: var(--c-coral); }
+.bp-chip.is-violet { background: color-mix(in srgb, #a855f7 22%, var(--c-panel)); color: #f3e8ff; border-color: color-mix(in srgb, #a855f7 48%, transparent); }
+.bp-post-card.is-branding-card { border-left: 3px solid #a855f7; background: color-mix(in srgb, #a855f7 6%, var(--c-panel-2)); }
+
+/* Taste v6 — 70-80% Performance Craft / 20-30% Ultra-Creative Branding Mix Panel */
+.bp-taste-mix-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c-lime) 7%, var(--c-panel-2)), color-mix(in srgb, #a855f7 10%, var(--c-panel-2)));
+  border: 1px solid color-mix(in srgb, #a855f7 38%, var(--c-line-strong));
+  margin-bottom: 14px;
+}
+.bp-taste-mix-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.bp-taste-mix-copy { flex: 1 1 360px; min-width: 0; display: grid; gap: 6px; }
+.bp-taste-mix-title { margin: 0; font-size: 14.5px; color: var(--c-txt); line-height: 1.35; }
+.bp-taste-mix-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bp-taste-mix-bar {
+  display: flex;
+  width: 100%;
+  height: 26px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-panel);
+}
+.bp-taste-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bp-taste-seg.is-perf { background: color-mix(in srgb, var(--c-lime) 85%, #16301b); color: #0b160c; }
+.bp-taste-seg.is-brand { background: linear-gradient(90deg, #9333ea, #db2777); color: #ffffff; }
+.bp-taste-archetype-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+.bp-taste-arch-card {
+  display: grid;
+  gap: 6px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  align-content: start;
+}
+.bp-taste-arch-card.is-branding { border-left: 3px solid #a855f7; }
+.bp-taste-arch-card.is-performance { border-left: 3px solid var(--c-lime); }
+html[data-theme="daylight"] .bp-tag.is-violet,
+html[data-theme="daylight"] .bp-chip.is-violet { background: #f3e8ff; color: #6b21a8; border-color: #c084fc; }
+html[data-theme="daylight"] .bp-taste-mix-card { background: linear-gradient(135deg, #f7fee7, #faf5ff); border-color: #c084fc; }
+html[data-theme="daylight"] .bp-taste-seg.is-perf { background: #4d7c0f; color: #ffffff; }
 .bp-post-title { font-size: 12.5px; color: var(--c-txt); line-height: 1.4; }
 .bp-post-hook { margin: 0; font-size: 11.5px; color: var(--c-txt-2); line-height: 1.45; }
 .bp-post-meta { font-size: 11px; color: var(--c-txt-3); line-height: 1.4; }
