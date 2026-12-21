@@ -102,9 +102,9 @@
     youtube_shorts: {
       id: "youtube_shorts",
       label: "YouTube Shorts",
-      shortLabel: "YT Shorts",
+      shortLabel: "YouTube",
       badgeClass: "is-yt",
-      sourceHint: "Monid.ai · YouTube Shorts Search (Free)"
+      sourceHint: "Monid.ai / Deep Research · YouTube"
     },
     threads: {
       id: "threads",
@@ -404,6 +404,16 @@
     productViralTone: "",
     productViralEnKw: "",
     productViralZhKw: "",
+    proposalGoalFilter: "all", // all | performance | ctr | branding
+    approvedProposalKeys: (() => {
+      try {
+        const raw = localStorage.getItem("chl_approved_proposal_angles_v1");
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      } catch {
+        return {};
+      }
+    })(),
     monidKeyInput: "",
     monidKeyPanelOpen: false,
     monidSavingKey: false,
@@ -491,11 +501,16 @@
   }
 
   function normalizeClipUrlKey(url) {
-    return clean(url).toLowerCase().replace(/^https?:\/\/(?:www\.|m\.)?/u, "").replace(/[?#].*$/u, "").replace(/\/+$/u, "");
+    const raw = clean(url);
+    if (!raw) return "";
+    const ytMatch = raw.match(/(?:youtube\.com\/watch\?(?:[^#]*&)?v=|youtu\.be\/)([A-Za-z0-9_-]{6,20})/iu);
+    if (ytMatch) return `youtube.com/watch?v=${ytMatch[1].toLowerCase()}`;
+    return raw.toLowerCase().replace(/^https?:\/\/(?:www\.|m\.)?/u, "").replace(/[?#].*$/u, "").replace(/\/+$/u, "");
   }
 
   function isGenericPortalUrlKey(urlKey) {
     if (!urlKey) return true;
+    if (/^youtube\.com\/watch\?v=[a-z0-9_-]+$/iu.test(urlKey)) return false;
     return (
       /^ads\.tiktok\.com\/business\/creativecenter/u.test(urlKey) ||
       /\/(?:search|explore|ads\/library|discover)(?:\/|$)/u.test(urlKey) ||
@@ -513,7 +528,7 @@
 
   function adPlatform(ad) {
     const raw = clean(ad?.platform).toLowerCase();
-    return PLATFORM_ORDER.includes(raw) ? raw : "tiktok_vn";
+    return MONID_PLATFORM_ORDER.includes(raw) ? raw : "tiktok_vn";
   }
 
   function isBeautyAd(ad) {
@@ -920,8 +935,11 @@
 
   function getPlatformCount(data, pid) {
     if (!data) return 0;
+    const liveClips = asArray(state.productViralData?.clips).filter((c) => c && (c.evidenceStatus === "verified_live_crawl" || Number(c.likes || 0) > 0 || Number(c.views || 0) > 0));
     if (pid === "all") {
-      return PLATFORM_ORDER.reduce((sum, p) => sum + getPlatformCount(data, p), 0);
+      const baseAll = PLATFORM_ORDER.reduce((sum, p) => sum + getPlatformCount(data, p), 0);
+      const ytCount = getPlatformCount(data, "youtube_shorts");
+      return baseAll + ytCount;
     }
     const pBlock = data.platforms?.[pid];
     if (pBlock) {
@@ -933,7 +951,8 @@
       if (rootCount > 0) return rootCount;
     }
     const matchingAds = asArray(data.top_ads).filter((ad) => adPlatform(ad) === pid);
-    return matchingAds.length;
+    if (matchingAds.length > 0) return matchingAds.length;
+    return liveClips.filter((c) => (c.platform || "tiktok_vn") === pid).length;
   }
 
   function aggregateAllPlatforms(data) {
@@ -1127,9 +1146,27 @@
       };
     }
 
-    // Fallback: platform ads exist in top_ads without data.platforms[platformId]
+    // Fallback: platform ads exist in top_ads or live verified clips without data.platforms[platformId]
     const rawAds = asArray(data.top_ads).filter((ad) => adPlatform(ad) === platformId);
-    const derived = computeBatchMetrics(rawAds, platformId, data.angles);
+    const livePlatformAds = rawAds.length
+      ? rawAds
+      : asArray(state.productViralData?.clips)
+          .filter((c) => (c.platform || "tiktok_vn") === platformId && (c.evidenceStatus === "verified_live_crawl" || Number(c.likes || 0) > 0 || Number(c.views || 0) > 0))
+          .map((c) => ({
+            id: c.id,
+            platform: c.platform || platformId,
+            title: c.title,
+            brand: c.creatorHandle || "",
+            industry: "Beauty & Personal Care",
+            like: Number(c.likes || 0),
+            views: Number(c.views || 0),
+            duration: Number(c.durationS || 15),
+            ad_url: c.sourceUrl || "",
+            cover: c.thumbProxyUrl || c.thumbUrl || "",
+            pos: c.angleId ? [c.angleId] : ["A9"]
+          }));
+    const derived = computeBatchMetrics(livePlatformAds, platformId, data.angles);
+    if (!derived) return { empty: true, platformId, count: 0 };
     return {
       empty: false,
       platformId,
@@ -1446,7 +1483,7 @@
     tabs.setAttribute("role", "group");
     tabs.setAttribute("aria-label", "Chuyển nền tảng dữ liệu");
 
-    ["all", ...PLATFORM_ORDER].forEach((pid) => {
+    ["all", ...PLATFORM_ORDER, "youtube_shorts"].forEach((pid) => {
       const meta = getPlatformMeta(pid);
       const count = getPlatformCount(state.data, pid);
       const btn = el("button", `ar-platform-tab${state.platform === pid ? " is-active" : ""}`);
@@ -1454,7 +1491,7 @@
       btn.dataset.arPlatform = pid;
       btn.setAttribute("aria-pressed", String(state.platform === pid));
 
-      const labelSpan = el("span", "ar-platform-tab-label", meta.label);
+      const labelSpan = el("span", "ar-platform-tab-label", pid === "all" ? "Tất cả (5 nền tảng)" : meta.label);
       const countBadge = el(
         "span",
         `ar-platform-count${count === 0 ? " is-zero" : ""}`,
@@ -2054,8 +2091,44 @@
     }
   }
 
-  async function launchCloneFromProductViralClip(clip) {
+  function computeMuse15sSegments(durationSec) {
+    const raw = Number(durationSec || 15);
+    if (!Number.isFinite(raw) || raw <= 0) return 1;
+    const cleanDur = Math.abs(raw - 60) < 1 ? 60 : Math.ceil(raw);
+    return Math.max(1, Math.ceil(cleanDur / 15));
+  }
+
+  function classifyProposalGoal(clip) {
+    const explicit = clean(clip?.raw?.proposalGoal || clip?.proposalGoal).toLowerCase();
+    if (explicit === "performance" || explicit === "ctr" || explicit === "branding") return explicit;
+    const aid = clean(clip?.angleId).toUpperCase();
+    if (aid === "A2" || aid === "A16") return "branding";
+    if (aid === "A10" || aid === "A4" || aid === "A15") return "ctr";
+    return "performance";
+  }
+
+  function markProposalApproved(clip) {
+    if (!clip) return;
+    const keys = [clip.id, clip.sourceUrl].filter(Boolean);
+    const next = { ...(state.approvedProposalKeys || {}) };
+    keys.forEach((k) => { next[k] = Date.now(); });
+    state.approvedProposalKeys = next;
+    try {
+      localStorage.setItem("chl_approved_proposal_angles_v1", JSON.stringify(next));
+    } catch {}
+  }
+
+  function isProposalApproved(clip) {
+    if (!clip) return false;
+    const map = state.approvedProposalKeys || {};
+    return Boolean((clip.id && map[clip.id]) || (clip.sourceUrl && map[clip.sourceUrl]));
+  }
+
+  async function launchCloneFromProductViralClip(clip, opts = {}) {
     if (!state.projectId || !clip?.sourceUrl || state.productViralBusy) return;
+    if (opts.approvedSourceReview) {
+      markProposalApproved(clip);
+    }
     state.productViralBusy = true;
     state.productViralStatus = `🎬 Đang đưa clip "${clip.title.slice(0, 60)}" vào Studio Clone 1-1 để bóc khung gốc thật...`;
     state.productViralTone = "";
@@ -2072,10 +2145,13 @@
           sourceTitle: clip.title,
           sourceAdId: clip.id,
           sourceDurationS: clip.durationS || 20,
-          sourceThumbUrl: clip.thumbUrl || "",
+          sourceThumbUrl: clip.thumbProxyUrl || clip.thumbUrl || "",
           sourceLikes: clip.likes || 0,
           sourceEngagementTier: clip.viralTier || "high_viral",
           videoModelId: "muse-video-2-ext",
+          segmentSeconds: Number(opts.recommendedSegmentSec || 15),
+          approvedSourceReview: Boolean(opts.approvedSourceReview),
+          proposalGoal: opts.proposalGoal || classifyProposalGoal(clip),
           voicePreset: "Thục Đoan"
         })
       });
@@ -2090,11 +2166,15 @@
         sourceUrl: clip.sourceUrl || "",
         title: clip.title || "",
         platform: clip.platform || "",
-        thumbUrl: clip.thumbUrl || "",
+        thumbUrl: clip.thumbProxyUrl || clip.thumbUrl || "",
         durationS: clip.durationS || 20,
         likes: clip.likes || 0,
         angleId: clip.angleId || "",
-        from: "angle_radar_product_viral"
+        videoModelId: "muse-video-2-ext",
+        segmentSeconds: Number(opts.recommendedSegmentSec || 15),
+        approvedSourceReview: Boolean(opts.approvedSourceReview),
+        proposalGoal: opts.proposalGoal || classifyProposalGoal(clip),
+        from: opts.approvedSourceReview ? "angle_proposal_gate" : "angle_radar_product_viral"
       });
     } catch (err) {
       state.productViralStatus = `❌ Không tạo được phiên Clone 1-1: ${err.message}`;
@@ -2325,6 +2405,176 @@
       media.append(playBtn);
     }
     return media;
+  }
+
+  function renderProposalGateSection(monidClips) {
+    const panel = el("section", "ar-card ar-proposal-gate-panel");
+    panel.id = "angleProposalGatePanel";
+    panel.setAttribute("data-ar-proposal-gate", "1");
+
+    const verifiedProposals = asArray(monidClips)
+      .filter((c) => c && (c.raw?.shortlistApprovedGate || c.raw?.proposalGoal || c.evidenceStatus === "verified_live_crawl"))
+      .map((c) => ({
+        clip: c,
+        goal: classifyProposalGoal(c),
+        segments: computeMuse15sSegments(c.durationS),
+        coverUrl: isSafeThumb(c.thumbProxyUrl) ? c.thumbProxyUrl : `/api/angle-radar/product-viral/media/${encodeURIComponent(c.id)}?kind=thumb`
+      }))
+      .sort((a, b) => {
+        const sa = a.clip.raw?.shortlistApprovedGate ? 1 : 0;
+        const sb = b.clip.raw?.shortlistApprovedGate ? 1 : 0;
+        if (sb !== sa) return sb - sa;
+        return (Number(b.clip.fitScore || 0) - Number(a.clip.fitScore || 0)) || (Number(b.clip.views || 0) - Number(a.clip.views || 0));
+      });
+
+    const goalCounts = {
+      all: verifiedProposals.length,
+      performance: verifiedProposals.filter((x) => x.goal === "performance").length,
+      ctr: verifiedProposals.filter((x) => x.goal === "ctr").length,
+      branding: verifiedProposals.filter((x) => x.goal === "branding").length
+    };
+
+    const head = el("div", "ar-card-head");
+    const headCopy = el("div");
+    headCopy.append(
+      el("span", "ar-pill is-full", `🛡️ Cổng Duyệt Đề Xuất Trước Khi Clone · ${verifiedProposals.length} Clip Đa Nền Tảng · Muse 2.0 Ext 15s/clip`),
+      el("h2", "", "Đề xuất Angle & Duyệt Link Gốc Trước Khi Clone"),
+      el(
+        "p",
+        "",
+        "Kiểm tra ảnh bìa + số đo thật và bấm \"Xem clip gốc ↗\" trước khi chốt. Mọi clip dài được Muse 2.0 Ext chia chuẩn 15s/clip (60s → 4×15s) để giữ độ nét, màu Sony Cinema và đồng bộ nhân vật."
+      )
+    );
+
+    const goalTabs = el("div", "ar-proposal-goal-tabs");
+    goalTabs.setAttribute("role", "group");
+    goalTabs.setAttribute("aria-label", "Lọc đề xuất theo mục tiêu");
+    [
+      { id: "all", label: `Tất cả (${goalCounts.all})` },
+      { id: "performance", label: `⚡ Performance ra đơn (${goalCounts.performance})` },
+      { id: "ctr", label: `🎯 CTR Hook thị giác (${goalCounts.ctr})` },
+      { id: "branding", label: `🎨 Branding 20–30% (${goalCounts.branding})` }
+    ].forEach((tab) => {
+      const b = el("button", `ar-platform-tab${state.proposalGoalFilter === tab.id ? " is-active" : ""}`, tab.label);
+      b.type = "button";
+      b.setAttribute("data-ar-proposal-goal", tab.id);
+      b.addEventListener("click", () => {
+        state.proposalGoalFilter = tab.id;
+        render();
+      });
+      goalTabs.append(b);
+    });
+    head.append(headCopy, goalTabs);
+    panel.append(head);
+
+    const visibleProposals = verifiedProposals.filter((x) => (
+      state.proposalGoalFilter === "all" || x.goal === state.proposalGoalFilter
+    ));
+
+    if (!visibleProposals.length) {
+      const emptyBox = el("div", "ar-pviral-empty");
+      emptyBox.append(
+        el("strong", "", state.productViralLoading ? "Đang tải danh sách đề xuất đa nền tảng..." : "Chưa có clip đề xuất khớp bộ lọc mục tiêu này."),
+        el("p", "", "Chọn dự án sản phẩm hoặc chuyển bộ lọc sang Tất cả để xem các clip đã xác minh trên TikTok, Douyin, IG Reels, FB Reels và YouTube.")
+      );
+      panel.append(emptyBox);
+      return panel;
+    }
+
+    const goalLabels = {
+      performance: "⚡ Performance ra đơn",
+      ctr: "🎯 CTR Hook thị giác",
+      branding: "🎨 Branding 20–30%"
+    };
+
+    const grid = el("div", "ar-proposal-grid");
+    visibleProposals.slice(0, 16).forEach((entry) => {
+      const { clip, goal, segments, coverUrl } = entry;
+      const pMeta = getPlatformMeta(clip.platform);
+      const approved = isProposalApproved(clip);
+      const card = el("article", `ar-proposal-card${approved ? " is-approved" : ""}`);
+      card.setAttribute("data-ar-proposal-card", clip.id);
+
+      const media = el("div", "ar-proposal-media");
+      const img = document.createElement("img");
+      img.src = coverUrl;
+      img.alt = clean(clip.title, `Clip ${clip.id}`).slice(0, 80);
+      img.loading = "eager";
+      img.decoding = "async";
+      img.addEventListener("error", () => {
+        img.replaceWith(buildPosterFallback({
+          id: clip.id,
+          title: clip.title,
+          creatorHandle: clean(clip.creatorHandle).replace(/^@+/u, ""),
+          angles: clip.angleId ? [clip.angleId] : [],
+          industry: "",
+          isFreshCrawl: true
+        }, pMeta));
+      });
+      media.append(img);
+
+      const cleanDur = Math.abs(Number(clip.durationS || 15) - 60) < 1 ? 60 : Math.round(Number(clip.durationS || 15));
+      media.append(
+        el("span", `ar-platform-pill ${pMeta.badgeClass} ar-proposal-plat-float`, pMeta.shortLabel),
+        el("span", "ar-ad-dur-badge", `${cleanDur}s → ${segments}×15s Muse 2`)
+      );
+
+      const body = el("div", "ar-proposal-body");
+      const badgeRow = el("div", "ar-ad-tags");
+      badgeRow.append(
+        el("span", "ar-tag", clip.angleId || "A9"),
+        el("span", `ar-pill ${goal === "branding" ? "is-partial" : "is-full"}`, goalLabels[goal] || goal),
+        el("span", "ar-pill", `Fit ${Math.round(Number(clip.fitScore || 0))}`)
+      );
+
+      const noteText = clean(clip.raw?.proposalNote || clip.fitReason || clip.hookPattern);
+      const mParts = [];
+      if (clip.views > 0) mParts.push(`👁️ ${formatNumber(clip.views)}`);
+      if (clip.likes > 0) mParts.push(`❤️ ${formatNumber(clip.likes)}`);
+      if (clip.shares > 0) mParts.push(`🔁 ${formatNumber(clip.shares)}`);
+      if (clip.ageDays != null) mParts.push(`📅 ${clip.ageDays}d trước`);
+      else if (clip.publishedAt > 0) mParts.push(`📅 ${formatVnDate(clip.publishedAt, false)}`);
+      if (!mParts.length && clip.creatorHandle) mParts.push(`Creator: ${clip.creatorHandle}`);
+
+      const actions = el("div", "ar-proposal-actions");
+      if (isSafeExternalUrl(clip.sourceUrl)) {
+        const srcLink = el("a", "ar-btn ar-proposal-src-link", "Xem clip gốc ↗");
+        srcLink.href = clip.sourceUrl;
+        srcLink.target = "_blank";
+        srcLink.rel = "noopener noreferrer";
+        actions.append(srcLink);
+      }
+
+      const approveBtn = el(
+        "button",
+        `ar-btn is-primary ar-proposal-approve-btn${approved ? " is-approved" : ""}`,
+        approved ? "✅ Đã chốt · Mở Clone 1-1" : "✓ Chốt Angle này → Mở Clone 1-1"
+      );
+      approveBtn.type = "button";
+      approveBtn.disabled = state.productViralBusy;
+      approveBtn.setAttribute("data-ar-approve-proposal", clip.id);
+      approveBtn.addEventListener("click", () => {
+        launchCloneFromProductViralClip(clip, {
+          approvedSourceReview: true,
+          recommendedSegmentSec: 15,
+          proposalGoal: goal
+        });
+      });
+      actions.append(approveBtn);
+
+      body.append(
+        badgeRow,
+        el("h3", "ar-proposal-title", clip.title),
+        noteText ? el("p", "ar-proposal-note", noteText) : document.createTextNode(""),
+        el("div", "ar-ad-metric-line", mParts.join(" · ") || "Đã xác minh nguồn gốc"),
+        actions
+      );
+
+      card.append(media, body);
+      grid.append(card);
+    });
+    panel.append(grid);
+    return panel;
   }
 
   function renderUnifiedViralLibrarySection(view, data, anglesForMatrix) {
@@ -3324,8 +3574,8 @@
     const latestBar = el("div", "ar-latest-bar");
     const latestCopy = el("div", "ar-latest-copy");
     latestCopy.append(
-      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.59.0 · Khôi Phục Full Kho Top Ads + Ảnh Bìa Trực Quan Mọi Thẻ Clone & Bước 1B"),
-      el("strong", "", `Hiển thị đủ toàn bộ Top Ads thật + Clip mới cào Monid.ai (không gộp nhầm URL TikTok) · Có ảnh bìa minh họa trên toàn bộ Top Ad nên Clone & Bước 1B Social Plan`)
+      el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.60.0 · Cổng Duyệt Link Gốc Trước Khi Clone + Muse 2.0 Ext 15s/clip"),
+      el("strong", "", "Đề xuất đa nền tảng (TikTok · Douyin · IG · FB · YouTube) theo Performance / CTR / Branding · Duyệt link gốc trước khi mở Clone 1-1 (chia 15s/clip giữ nét & đồng bộ nhân vật)")
     );
     const jumpBtn = el("button", "ar-btn is-primary", "🧬 Mở Studio Clone 1-1 & 7 Giọng VieNeu →");
     jumpBtn.type = "button";
@@ -3339,8 +3589,11 @@
     const fw = data.framework || {};
     const anglesForMatrix = liveView.empty ? baseAngles : asArray(liveView.angles);
 
-    // 1.5 4-Platform Switcher Bar
+    // 1.5 5-Platform Switcher Bar
     root.append(renderPlatformBar());
+
+    // 1.6 Permanent Approve-Before-Clone Proposal Shortlist Gate
+    root.append(renderProposalGateSection(state.productViralData?.clips));
 
     // 1.7 Unified Visual Clip & Top Ads Library (Monid 6-Platform Live Crawl + Radar Top Ads in ONE gallery!)
     root.append(renderUnifiedViralLibrarySection(view, data, anglesForMatrix));
