@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.60.0] — 2026-12-21
+
+- **Multi-Platform Deep-Research Radar Sync + Permanent "Đề xuất Angle & Duyệt Link Gốc Trước Khi Clone" Gate + Muse 2.0 Ext 15s/Clip Segmentation (`prototype-v2/angle-radar.js`, `prototype-v2/angle-radar.css`, `prototype-v2/video-clone-canvas.js`, `prototype-v2/studio-nightlab.css`, `integrations/muse-video-prompts.mjs`, `tests/angle-proposal-gate.test.mjs`)**:
+  - **16 Visually-Verified Multi-Platform Clips in D1 `product_viral_clips` (`cached_thumb_data_url`)**: Upserted 16 verified clips across TikTok (`tiktok_vn`), Douyin (`douyin`), Instagram Reels (`instagram_reels`), Facebook Reels (`facebook_reels`), and YouTube (`youtube_shorts`) with resized JPEG `320px` base64 thumbnails cached directly in D1 so zero covers fail to load, plus Vietnamese `fit_reason`, `hook_pattern`, `proposalGoal` (`performance` / `ctr` / `branding`), and `recommendedSegmentSec: 15`.
+  - **Permanent Approve-Before-Clone Proposal Shortlist (`#angleProposalGatePanel`)**: Added above the unified Radar feed with goal filter tabs (**Tất cả**, **Performance ra đơn**, **CTR Hook thị giác**, **Branding 20–30%**), D1 proxy cover thumbnails, verified metrics, direct **`Xem clip gốc ↗`** inspection links, **`✓ Chốt Angle này → Mở Clone 1-1`** approval state + Studio pre-fill, and seamless `youtube_shorts` & `facebook_reels` tab counts.
+  - **Muse 2.0 Ext 15s/Clip Rule (`60s = 4 × 15s`, `45s = 3 × 15s`, `30s = 2 × 15s`)**: Updated `prototype-v2/video-clone-canvas.js` and added `planMuse15sSegments` in `integrations/muse-video-prompts.mjs` (`Math.ceil(durationSec / 15)`) with a visible Clone Studio banner: *"Cổng duyệt trước khi clone: Đã xem link gốc · Muse 2.0 Ext chia 15s/clip giữ nét & đồng bộ nhân vật"* locking synchronized character identity, Sony cinema color/sharpness, and straight-shaft S0 geometry across every 15s segment.
+  - **Verification**: Ran `npm test`, `node --test tests/*.test.mjs`, `node scripts/test-cloudflare.mjs`, `node scripts/test-media-runtime.mjs`, `node scripts/test-integrations.mjs`, `node scripts/test-angle-radar.mjs`, `node scripts/build-cloudflare.mjs`, and `python scripts/check-release.py`.
+
 ## [0.59.1] — 2026-12-21
 
 - **Runtime Video Prompt Guardrails — Rule `M7` Natural Eye Aperture & Rigid Straight-Shaft Anti-Warp (`integrations/muse-video-prompts.mjs`, `tests/muse-compiler-guardrails.test.mjs`)**:

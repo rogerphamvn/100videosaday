@@ -6,8 +6,17 @@
     return el;
   };
 
+  const MUSE_MAX_SEGMENT_S = 15;
+
+  function computeMuse15sSegmentCount(durationSec) {
+    const raw = Number(durationSec || MUSE_MAX_SEGMENT_S);
+    if (!Number.isFinite(raw) || raw <= 0) return 1;
+    const cleanDur = Math.abs(raw - 60) < 1 ? 60 : Math.ceil(raw);
+    return Math.max(1, Math.ceil(cleanDur / MUSE_MAX_SEGMENT_S));
+  }
+
   const VIDEO_MODELS = [
-    { id: "muse-video-2-ext", label: "Muse Video 2.0 Ext (APIMart · 720p · $0.012/s · Tối đa 30s/clip: 30s=1 clip, 60s=2 clip)" },
+    { id: "muse-video-2-ext", label: "Muse Video 2.0 Ext (APIMart · 720p · $0.012/s · Chia 15s/clip: 30s=2 · 45s=3 · 60s=4 clip · Giữ nét & nhân vật)" },
     { id: "gemini-omni-1.2-flash", label: "Omni Flash 1.2 (720p · $0.02/s · 15s/clip)" },
     { id: "minimax-h3/reference-to-video", label: "MiniMax H3 (2K · $0.065/s · 15s/clip)" },
     { id: "seedance-2.5", label: "Seedance 2.5 (1080p)" },
@@ -39,6 +48,7 @@
     if (s === "douyin") return "Douyin";
     if (s === "tiktok" || s === "tiktok_vn") return "TikTok VN";
     if (s === "facebook" || s === "fb_reels" || s === "facebook_reels") return "FB Reels";
+    if (s === "youtube" || s === "yt_shorts" || s === "youtube_shorts") return "YT Shorts";
     return s ? s.toUpperCase() : "Radar";
   }
 
@@ -107,7 +117,8 @@
       statusMsg: "",
       cloneCount: 1,
       hookVariants: 3,
-      videoModelId: "gemini-omni-1.2-flash",
+      videoModelId: "muse-video-2-ext",
+      approvedGate: null,
       resizeObserver: null,
       variantsByRun: {},
       tasteRules: [],
@@ -125,6 +136,22 @@
       const intentAdId = String(intent.adId || intent.clipId || "").trim();
       const intentUrl = String(intent.sourceUrl || "").trim();
       const intentUrlKey = normUrlKey(intentUrl);
+
+      if (intent.videoModelId) {
+        state.videoModelId = String(intent.videoModelId);
+      }
+      if (intent.approvedSourceReview || intentUrl) {
+        const dur = Number(intent.durationS || 15);
+        state.approvedGate = {
+          approvedSourceReview: Boolean(intent.approvedSourceReview),
+          sourceUrl: intentUrl,
+          title: String(intent.title || intent.angleName || ""),
+          proposalGoal: String(intent.proposalGoal || ""),
+          durationS: dur,
+          segmentSeconds: MUSE_MAX_SEGMENT_S,
+          segmentCount: computeMuse15sSegmentCount(dur)
+        };
+      }
 
       if (intentRunId) {
         const byRun = state.runs.find((r) => r.id === intentRunId);
@@ -289,6 +316,8 @@
             cloneCount: Number(override.cloneCount ?? state.cloneCount) || 1,
             hookVariants: Number(override.hookVariants ?? state.hookVariants) || 3,
             videoModelId: state.videoModelId,
+            segmentSeconds: MUSE_MAX_SEGMENT_S,
+            museSegmentCount: computeMuse15sSegmentCount(override.sourceDurationS || ad?.duration || 15),
             voicePreset: state.voicePreset,
             explainerStyleId: state.explainerStyleId || null
           })
@@ -1261,6 +1290,37 @@
 
       topBar.append(radarSelWrap, prodLock, cloneCounter, hookCounter, modelSel, runBtn);
       sec.append(topBar);
+
+      // Permanent Approve-Before-Clone Gate + Muse 15s/clip Continuity Banner
+      const gateSourceUrl = state.approvedGate?.sourceUrl || selAd?.url || "";
+      const gateDurS = Number(state.approvedGate?.durationS || selAd?.duration || 60);
+      const gateSegCount = computeMuse15sSegmentCount(gateDurS);
+      const gateBanner = make("div", "vc-proposal-gate-banner");
+      gateBanner.setAttribute("data-vc-proposal-gate-banner", "1");
+      const gateLeft = make("div", "vc-proposal-gate-copy");
+      gateLeft.append(
+        make(
+          "strong",
+          "",
+          "🛡️ Cổng duyệt trước khi clone: Đã xem link gốc · Muse 2.0 Ext chia 15s/clip giữ nét & đồng bộ nhân vật"
+        ),
+        make(
+          "small",
+          "",
+          `Quy tắc chia đoạn Muse 2.0 Ext: ${Math.round(gateDurS)}s → ${gateSegCount} × 15s/clip (30s = 2×15s · 45s = 3×15s · 60s = 4×15s) · Khóa đồng bộ nhân vật, màu Sony Cinema & cán thẳng S0 xuyên suốt từng đoạn.`
+        )
+      );
+      const gateRight = make("div", "vc-proposal-gate-actions");
+      gateRight.append(make("span", "bp-chip is-mint", `${Math.round(gateDurS)}s → ${gateSegCount}×15s Muse 2`));
+      if (gateSourceUrl && /^https:\/\//i.test(gateSourceUrl)) {
+        const srcA = make("a", "bp-btn-outline bp-btn-sm", "Xem clip gốc ↗");
+        srcA.href = gateSourceUrl;
+        srcA.target = "_blank";
+        srcA.rel = "noopener noreferrer";
+        gateRight.append(srcA);
+      }
+      gateBanner.append(gateLeft, gateRight);
+      sec.append(gateBanner);
 
       if (state.statusMsg) {
         sec.append(make("p", "bp-status", state.statusMsg));

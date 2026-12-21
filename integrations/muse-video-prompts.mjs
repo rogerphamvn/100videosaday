@@ -415,23 +415,23 @@ export const MUSE_PRESETS = Object.freeze([
     bestForTemplates: ['tpl-lookbook-beat', 'tpl-story-broll']
   },
 
-  // 6. Documentary & Landscapes (85mm Prime + Multi-Segment 30s Stitch)
+  // 6. Documentary & Landscapes (85mm Prime + Multi-Segment 15s Stitch)
   {
     slug: 'swiss-snowy-night-drive-pov',
     topicSlug: 'documentary-landscapes',
     previewUrl: '/style-previews/muse/swiss-snowy-night-drive-pov.webp',
-    titleVi: 'Ghép 4 Đoạn 30s Liền Mạch Không Đứt Màu',
-    titleEn: '4-Segment Stitched 30s Vertical Documentary',
-    visualCueVi: 'Chuỗi 4 đoạn nối liền màu & tiêu cự cho clip dài 30–60s',
+    titleVi: 'Ghép 4 Đoạn 15s Liền Mạch Không Đứt Màu (60s = 4×15s)',
+    titleEn: '4-Segment Stitched 15s Vertical Documentary',
+    visualCueVi: 'Chuỗi 4 đoạn 15s nối liền màu, nhân vật & tiêu cự cho clip dài 30–60s',
     bestForCategories: ['Mọi ngành hàng', 'Clip dài 30–60s', 'Review sâu', 'Du lịch & Ngoài trời'],
     ratio: '9:16',
     kind: 'video',
     urlEn: 'https://www.museaigen.com/gallery/swiss-snowy-night-drive-pov',
-    tags: ['30s Multi-Segment', '9:16', 'Documentary', 'Continuity'],
-    cameraGrammar: 'Vertical 9:16 multi-segment continuity protocol (30s generated in seamless segments): lock identical focal length, exposure, color temperature, and camera height across every segment.',
-    lightingRealism: 'Authentic photographic live-action texture, consistent practical ambient lighting across all stitched clips, zero text or watermarks.',
-    microBeatCadence: 'Seg 1 (0–8s) hook → Seg 2 (8–16s) deep tactile demo → Seg 3 (16–24s) real-use proof → Seg 4 (24–30s) official packaging & offer.',
-    commercialUseCase: 'Khuôn mẫu chuẩn cho quy trình dựng clip dài 30s–45s–60s ghép liền mạch từ các đoạn 15s (Omni Flash / MiniMax H3).',
+    tags: ['15s/Clip Multi-Segment', '9:16', 'Documentary', 'Continuity'],
+    cameraGrammar: 'Vertical 9:16 multi-segment continuity protocol (strictly 15s/clip: 30s=2×15s, 45s=3×15s, 60s=4×15s): lock identical focal length, Sony BURANO/VENICE 2 exposure, color temperature, character face/wardrobe, and straight-shaft S0 grip across every 15s segment.',
+    lightingRealism: 'Authentic photographic live-action texture, consistent practical ambient lighting across all 15s stitched clips, zero text or watermarks.',
+    microBeatCadence: 'Seg 1 (0–15s) hook & pain → Seg 2 (15–30s) tactile S0 demo → Seg 3 (30–45s) real-use proof → Seg 4 (45–60s) official packaging & CTA.',
+    commercialUseCase: 'Khuôn mẫu chuẩn cho Muse Video 2.0 Ext / Omni Flash / MiniMax H3: chia clip dài 30s–45s–60s thành các đoạn 15s/clip để giữ độ nét, màu sắc & đồng bộ nhân vật.',
     bestForAngles: ['A9', 'A11', 'A16'],
     bestForTemplates: ['tpl-step-by-step', 'tpl-story-broll', 'tpl-top-list']
   },
@@ -706,5 +706,46 @@ export function buildMusePromptKitSummary(concepts = [], projectMeta = {}) {
       score: top1.score,
       reasons: top1.reasons
     }
+  };
+}
+
+export const MUSE_MAX_CLIP_SECONDS = 15;
+
+/**
+ * Plan Muse Video 2.0 Ext segments strictly at 15s/clip (`Math.ceil(durationSec / 15)`)
+ * so character identity, Sony cinema color/sharpness, and straight-shaft S0 locks
+ * remain crisp without 30s drift.
+ */
+export function planMuse15sSegments(durationSec = 60, { modelId = 'muse-video-2-ext', ratio = '9:16' } = {}) {
+  const safeDur = Math.max(1, Math.round(Number(durationSec || 15) || 15));
+  const clipCount = Math.max(1, Math.ceil(safeDur / MUSE_MAX_CLIP_SECONDS));
+  const segments = [];
+  for (let i = 0; i < clipCount; i += 1) {
+    const startS = i * MUSE_MAX_CLIP_SECONDS;
+    const endS = Math.min(safeDur, (i + 1) * MUSE_MAX_CLIP_SECONDS);
+    const segDur = Math.max(1, endS - startS);
+    segments.push({
+      clipIndex: i + 1,
+      totalClips: clipCount,
+      startS,
+      endS,
+      durationS: segDur,
+      modelId,
+      ratio,
+      locks: [
+        'synchronized_character_identity',
+        'sony_cinema_color_sharpness',
+        'straight_shaft_s0_lock',
+        i === 0 ? 'frame0_cold_start' : `anchor_last_frame_clip_${i}`
+      ]
+    });
+  }
+  return {
+    modelId,
+    maxClipSeconds: MUSE_MAX_CLIP_SECONDS,
+    targetDurationS: safeDur,
+    clipCount,
+    segments,
+    summaryLabel: `${safeDur}s → ${clipCount} × ${MUSE_MAX_CLIP_SECONDS}s Muse 2.0 Ext`
   };
 }

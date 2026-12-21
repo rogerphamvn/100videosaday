@@ -2261,3 +2261,140 @@ html[data-theme="studio"] .ar-clone-mini-btn.is-primary-mini {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Approve-Before-Clone Proposal Shortlist Gate (#angleProposalGatePanel · v0.60.0) */
+.ar-proposal-gate-panel {
+  display: grid;
+  gap: 14px;
+  border-left: 4px solid #16a34a;
+}
+
+html[data-at-theme="dark"] .ar-proposal-gate-panel,
+html[data-theme="studio"] .ar-proposal-gate-panel {
+  border-left-color: #c6f24e;
+}
+
+.ar-proposal-goal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ar-proposal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ar-proposal-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--at-hairline, rgba(18, 60, 45, 0.16));
+  background: var(--at-bg-well, #f7f6f1);
+}
+
+.ar-proposal-card.is-approved {
+  border-color: rgba(22, 163, 74, 0.6);
+  box-shadow: 0 4px 16px rgba(22, 163, 74, 0.12);
+}
+
+html[data-at-theme="dark"] .ar-proposal-card,
+html[data-theme="studio"] .ar-proposal-card {
+  background: #121b17;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-at-theme="dark"] .ar-proposal-card.is-approved,
+html[data-theme="studio"] .ar-proposal-card.is-approved {
+  border-color: rgba(198, 242, 78, 0.55);
+}
+
+.ar-proposal-media {
+  position: relative;
+  aspect-ratio: 9 / 12;
+  background: #0f1713;
+  overflow: hidden;
+}
+
+.ar-proposal-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ar-proposal-plat-float {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.ar-proposal-body {
+  display: grid;
+  gap: 8px;
+  align-content: space-between;
+  padding: 11px 12px 12px;
+}
+
+.ar-proposal-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.38;
+  color: var(--at-ink-primary, #0e1713);
+}
+
+html[data-at-theme="dark"] .ar-proposal-title,
+html[data-theme="studio"] .ar-proposal-title {
+  color: #f0f7f2;
+}
+
+.ar-proposal-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.42;
+  color: var(--at-ink-secondary, #394740);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-at-theme="dark"] .ar-proposal-note,
+html[data-theme="studio"] .ar-proposal-note {
+  color: #b7cbc0;
+}
+
+.ar-proposal-actions {
+  display: grid;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.ar-proposal-src-link,
+.ar-proposal-approve-btn {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  font-size: 11.5px;
+}
+
+@media (max-width: 1280px) {
+  .ar-proposal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 880px) {
+  .ar-proposal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .ar-proposal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
