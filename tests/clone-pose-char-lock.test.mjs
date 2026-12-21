@@ -132,7 +132,7 @@ test('auditPromptErgonomicGrip deterministically blocks mid-shaft/neck grips whi
 });
 
 test('MCP chl_generate_media exposes pose_reference_data_url & character_ref_job_id while keeping 40 tools', () => {
-  assert.equal(TOOLS.length, 40);
+  assert.equal(TOOLS.length, 41);
   const genTool = TOOLS.find((t) => t.name === 'chl_generate_media');
   assert.ok(genTool?.inputSchema?.properties?.pose_reference_data_url);
   assert.ok(genTool?.inputSchema?.properties?.character_ref_job_id);

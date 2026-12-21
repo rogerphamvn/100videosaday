@@ -275,6 +275,22 @@ export const TOOLS = [
     }
   },
   {
+    name: 'chl_resolve_held_media_job',
+    description: 'Auditably reconcile a held Creative Hook Lab media job (/api/integrations/mcp/media/:jobId/resolve) after inspecting holdReason/providerError, optionally reactivating the project media budget envelope when zero held jobs remain.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        job_id: { type: 'string', description: 'Held media job ID (mjob_...).' },
+        outcome: { type: 'string', enum: ['failed', 'complete'], description: 'Reconciled terminal status (complete requires stored deliverable assets).' },
+        reason: { type: 'string', description: 'Required audit explanation (8-300 chars).' },
+        actual_usd: { type: 'number', description: 'Optional verified actual USD charged (0..project cap).' },
+        reactivate_budget: { type: 'boolean', description: 'If true and zero held jobs remain, reactivate a held budget envelope back to active without changing its limit.' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['job_id', 'outcome', 'reason']
+    }
+  },
+  {
     name: 'chl_recommend_clone_angles',
     description: 'Read 4-platform Winning Angle Radar (TikTok VN, Douyin, IG Reels, FB Reels) + active project S0 truth and rank the highest-fit cloneable angles and winning ads for the product.',
     inputSchema: {
@@ -1056,6 +1072,26 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       method: 'POST',
       token,
       body: {}
+    });
+  }
+
+  if (name === 'chl_resolve_held_media_job') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const jobId = String(args?.job_id || args?.jobId || '').trim();
+    if (!jobId) throw new Error('job_id is required.');
+    const body = {
+      outcome: args?.outcome,
+      reason: args?.reason,
+      reactivateBudget: Boolean(args?.reactivate_budget ?? args?.reactivateBudget)
+    };
+    if (args?.actual_usd !== undefined || args?.actualUsd !== undefined) {
+      body.actualUsd = args?.actual_usd ?? args?.actualUsd;
+    }
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/media/${encodeURIComponent(jobId)}/resolve`, {
+      method: 'POST',
+      token,
+      body
     });
   }
 

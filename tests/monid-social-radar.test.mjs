@@ -565,7 +565,7 @@ test('Migration 0030 preserves existing AES-GCM Vault rows, enables provider=mon
   assert.equal(crawlJson.clips[0].evidenceStatus, 'verified_live_crawl');
 
   // 4. Verify MCP tool #39 chl_product_viral_radar keeps TOOLS.length === 40 and routes monid_status & monid_crawl
-  assert.equal(TOOLS.length, 40);
+  assert.equal(TOOLS.length, 41);
   const radarTool = TOOLS.find((t) => t.name === 'chl_product_viral_radar');
   assert.ok(radarTool.inputSchema.properties.action.enum.includes('monid_status'));
   assert.ok(radarTool.inputSchema.properties.action.enum.includes('monid_crawl'));

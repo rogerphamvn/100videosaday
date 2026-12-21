@@ -459,7 +459,7 @@ test('API end-to-end: product viral ingest, taste rule non-self-approval + rollb
 });
 
 test('MCP registers 40 tools including chl_product_viral_radar (#39) and chl_winner_variant_studio (#40)', async () => {
-  assert.equal(TOOLS.length, 40, `Expected 40 MCP tools, got ${TOOLS.length}`);
+  assert.equal(TOOLS.length, 41, `Expected 41 MCP tools, got ${TOOLS.length}`);
   assert.ok(TOOLS.find((t) => t.name === 'chl_product_viral_radar'));
   assert.ok(TOOLS.find((t) => t.name === 'chl_winner_variant_studio'));
 

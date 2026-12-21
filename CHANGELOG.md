@@ -15,6 +15,13 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.54.2] — 2026-12-21
+
+- **Sanctioned Held Media Job Reconciliation API & MCP Tool (`cloudflare/media-runtime.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `scripts/test-media-runtime.mjs`)**:
+  - Added audited reconciliation endpoints `POST /api/media/jobs/:id/resolve` (session auth) and `POST /api/integrations/mcp/media/:id/resolve` (Bearer `EVG_TOKEN`) plus MCP tool `chl_resolve_held_media_job`.
+  - Preserves all existing financial hold invariants (`media_budget_hold_guard`, `saveBudget` rejection while held jobs exist, asset-required guard before marking `complete`), requires an explicit audit `reason` (8–300 chars) persisted in `provider_state_json.reconciliation`, and safely reactivates an already-authorized `held` budget envelope back to `active` only when `reactivateBudget: true`, zero `held` jobs remain, and committed spend stays within the authorized limit.
+  - **Verification**: Ran `node scripts/test-media-runtime.mjs`, `node scripts/test-media-budget.mjs`, `node scripts/test-cloudflare.mjs`, `node --test tests/*.test.mjs`, and `python scripts/check-release.py`.
+
 ## [0.54.1] — 2026-12-21
 
 - **Local Media Output Policy on Drive D (`.gitignore`, `AGENTS.md`)**:
