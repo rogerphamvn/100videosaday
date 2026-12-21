@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.59.0] — 2026-12-21
+
+- **Radar Angle VN Full Feed Recovery & Visual Thumbnails Across Clone Recommendations + Social Plan Step 1B (`prototype-v2/angle-radar.js`, `prototype-v2/angle-radar.css`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `integrations/clone-blueprint.mjs`, `tests/radar-visual-feed-and-thumbs.test.mjs`)**:
+  - **Restored Full Unified Radar Feed Count (`Tất cả (9)` → full `~55+` Top Ads + Live Monid Clips)**: Fixed `buildUnifiedRadarItems` URL deduplication so generic shared portal URLs (e.g. `ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?...` shared across 40 distinct TikTok VN Top Ads) never collapse distinct ads; Top Ads now dedupe by unique `platform:ad_id` and specific video/reel permalinks only.
+  - **Visual Cover Thumbnails in Radar "Top Ad thắng nên Clone" & Frame Inspector**: Added `best_ad_cover` on `topAngles` (`integrations/clone-blueprint.mjs`), portrait cover thumbnails (`ar-clone-item-thumb`) on up to 12 recommended ads, sample visual thumbnails (`ar-clone-angle-thumb`) on the recommended Angle chips, and a cover preview (`ar-clone-ins-visual`) in the right-hand Frame-by-Frame Inspector.
+  - **Visual Cover Thumbnails in Social Plan Step 1B (`Đối chiếu Kho Angle & Clip Viral Monid`)**: Fixed `brand-performance-ui.js` to prioritize persistent D1 cached `thumbProxyUrl` (`/api/angle-radar/product-viral/media/<id>?kind=thumb`) instead of rejecting non-`/angle-media/` URLs, and added visual cover thumbnails to the Step 1B verdict card, every matched Angle card (`A11`, `A2`, `A9`, `A15`, `A1`, `A14`), and every matched Monid viral clip card.
+  - **Verification**: Ran `node --check`, `node scripts/build-cloudflare.mjs`, `node scripts/test-angle-radar.mjs`, `node scripts/test-cloudflare.mjs`, `node --test tests/*.test.mjs` (`55/55 PASS`), and `python scripts/check-release.py` (`RELEASE PASS`).
+
 ## [0.58.0] — 2026-12-21
 
 - **Automatic Media Hygiene: Metadata Stripping & Natural Filenames for All Generated Images and Videos (`integrations/media-hygiene.mjs`, `cloudflare/media-runtime.mjs`, `cloudflare/edited-video-api.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/video-clone-canvas.js`, `prototype-v2/caption-studio-ui.js`, `scripts/sanitize-media-asset.mjs`, `tests/media-hygiene.test.mjs`)**:

@@ -1355,6 +1355,67 @@ html[data-theme="studio"] .ar-muted {
   background: var(--at-bg-well, #f7f6f1);
 }
 
+.ar-clone-angle-chip.has-thumb {
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.ar-clone-angle-body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ar-clone-angle-thumb {
+  position: relative;
+  width: 44px;
+  height: 62px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0d1612;
+  border: 1px solid rgba(163, 230, 53, 0.22);
+  flex-shrink: 0;
+}
+
+.ar-clone-angle-thumb img,
+.ar-clone-item-thumb img,
+.ar-clone-ins-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.ar-clone-angle-thumb.is-fallback,
+.ar-clone-item-thumb.is-fallback,
+.ar-clone-ins-visual.is-fallback {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(155deg, #13221b 0%, #0b1410 100%);
+}
+
+.ar-thumb-fallback-tag {
+  font-size: 11px;
+  font-weight: 850;
+  color: #bef264;
+  letter-spacing: 0.04em;
+}
+
+.ar-thumb-mini-badge {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(8, 14, 10, 0.82);
+  color: #bef264;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
 .ar-clone-angle-top {
   font-size: 11px;
   font-weight: 800;
@@ -1373,7 +1434,7 @@ html[data-theme="studio"] .ar-clone-angle-top {
 
 .ar-clone-split {
   display: grid;
-  grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.65fr);
+  grid-template-columns: minmax(290px, 0.98fr) minmax(0, 1.62fr);
   gap: 14px;
   align-items: start;
 }
@@ -1401,6 +1462,49 @@ html[data-theme="studio"] .ar-clone-angle-top {
   color: inherit;
   cursor: pointer;
   transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.ar-clone-item.has-thumb {
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 11px;
+  align-items: start;
+}
+
+.ar-clone-item-thumb {
+  position: relative;
+  width: 58px;
+  height: 86px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #0d1612;
+  border: 1px solid rgba(163, 230, 53, 0.22);
+  flex-shrink: 0;
+}
+
+.ar-clone-item-body {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ar-clone-ins-lead {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.ar-clone-ins-visual {
+  position: relative;
+  width: 82px;
+  height: 122px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0d1612;
+  border: 1px solid rgba(163, 230, 53, 0.28);
+  flex-shrink: 0;
 }
 
 .ar-clone-item:hover,
