@@ -526,6 +526,23 @@ html[data-at-theme="dark"] .ar-bar-fill.is-partial {
   display: block;
 }
 
+.ar-ex-card.is-monid-ex {
+  border-color: rgba(163, 230, 53, 0.42);
+  background: rgba(163, 230, 53, 0.05);
+}
+
+.ar-legacy-links {
+  margin-top: 10px;
+}
+
+.ar-legacy-ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+
 .ar-ex-body {
   display: grid;
   gap: 6px;

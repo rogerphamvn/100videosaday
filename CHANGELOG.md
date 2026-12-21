@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.57.0] — 2026-12-21
+
+- **Persistent D1 Cover Thumbnail Cache + Clean Visual Gallery + Live Monid-Merged 18-Angle Chart (`cloudflare/product-viral-and-variants-api.mjs`, `prototype-v2/angle-radar.js`, `prototype-v2/angle-radar.css`, `tests/monid-social-radar.test.mjs`)**:
+  - **Zero-Expiry D1 Thumbnail Cache (`cached_thumb_data_url`)**: Added persistent D1 thumbnail caching on `product_viral_clips` (`≤ 260 KB` validated `image/*` data URLs) populated both on live Monid crawl and on first proxy read (`X-CHL-Thumb-Cache: filled` → `hit`), plus secondary cover fallback & public TikTok oEmbed recovery when signed upstream social CDN tokens expire (`HTTP 403/410`), eliminating slow China CDN blank loads and expired cover placeholders.
+  - **Clean Visual Gallery Partitioning**: Stopped tagging legacy pre-Monid zero-metric imageless citations (`unverified_metrics`, `likes=0`, `views=0`, no cover) as `✨ MỚI CÀO` cards at the top of the 9:16 gallery; grouped them into a collapsible `ar-legacy-links` strip below the gallery and eager-loaded the top 8 visible covers while keeping poster images visible behind inline video CDN fallback overlays.
+  - **Live Monid-Merged 18-Angle Chart & Self-Explanatory Inspector**: Added `mergeMonidClipsIntoAngleView` so newly crawled Monid.ai clips update the 18-angle counts, win scores, freshness header (`🕒 Cập nhật mới nhất`), and right-hand `Ad & Clip thật tiêu biểu` thumbnails in real time, plus added a dedicated `✨ Mới cào SP này (<N>)` scope toggle right in the 18-angle chart toolbar.
+  - **Verification**: Ran `node --check` on modified files, `node scripts/build-cloudflare.mjs`, `node scripts/test-cloudflare.mjs`, `node --test tests/*.test.mjs`, and `python scripts/check-release.py`.
+
 ## [0.56.0] — 2026-12-21
 
 - **Creative Taste v6 (64 Curated Pinterest Refs) & Mandatory 70–80% Performance Craft / 20–30% Ultra-Creative Branding Social Plan Mix (`integrations/viral-radar-and-variant-engine.mjs`, `integrations/rnd-performance-planner.mjs`, `cloudflare/product-viral-and-variants-api.mjs`, `cloudflare/rnd-performance-api.mjs`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `prototype-v2/deliverables-export.js`, `tests/product-viral-and-variants.test.mjs`, `scripts/test-rnd-performance-planner.mjs`)**:

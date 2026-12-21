@@ -41,10 +41,96 @@ const JSON_HEADERS = {
 
 const MAX_BODY_BYTES = 262_144;
 const MAX_SOCIAL_PROXY_BYTES = 67_108_864;
+const MAX_CACHED_THUMB_BYTES = 260_000;
 const VALID_CLIP_URL_RE = /^https:\/\/(?:[a-z0-9-]+\.)?(?:tiktok\.com|douyin\.com|iesdouyin\.com|instagram\.com|facebook\.com|fb\.watch|youtube\.com|youtu\.be|threads\.net|threads\.com)\/\S+/iu;
 const SAFE_LOCAL_ANGLE_THUMB_RE = /^\/angle-media\/[A-Za-z0-9_-]{4,80}\.(?:jpg|jpeg|webp|png|avif)$/u;
 const ALLOWED_SOCIAL_MEDIA_HOST_RE = /(?:^|\.)(?:douyinpic\.com|douyinvod\.com|byteimg\.com|bytedance\.com|snssdk\.com|zjcdn\.com|amemv\.com|cdninstagram\.com|fbcdn\.net|tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|tiktokv\.com|ytimg\.com|ggpht\.com|googlevideo\.com)$/iu;
+const CACHED_THUMB_DATA_URL_RE = /^data:(image\/(?:jpeg|jpg|png|webp|avif|gif));base64,([A-Za-z0-9+/=]+)$/u;
 const encoder = new TextEncoder();
+
+function bytesToBase64(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function decodeCachedThumbDataUrl(dataUrl) {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return null;
+  const m = CACHED_THUMB_DATA_URL_RE.exec(dataUrl.trim());
+  if (!m) return null;
+  try {
+    const bin = atob(m[2]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return { contentType: m[1], bytes };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchSocialImageBytes(fetchImpl, targetUrl, platform, timeoutMs = 4500) {
+  if (!isAllowedSocialMediaUrl(targetUrl)) return null;
+  let currentUrl = targetUrl;
+  let upstream = null;
+  for (let hop = 0; hop < 3; hop += 1) {
+    const parsedUrl = new URL(currentUrl);
+    const referer = platformMediaReferer(platform, parsedUrl.hostname);
+    const headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      Accept: 'image/webp,image/jpeg,image/png,image/avif,image/*;q=0.9,*/*;q=0.5'
+    };
+    if (referer) headers.Referer = referer;
+    const init = { method: 'GET', headers, redirect: 'manual' };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' && timeoutMs > 0) {
+      init.signal = AbortSignal.timeout(timeoutMs);
+    }
+    upstream = await fetchImpl(currentUrl, init).catch(() => null);
+    if (!upstream) return null;
+    if (upstream.status >= 300 && upstream.status < 400) {
+      const loc = upstream.headers.get('Location');
+      if (!loc) return null;
+      const nextUrl = new URL(loc, currentUrl).toString();
+      if (!isAllowedSocialMediaUrl(nextUrl)) return null;
+      currentUrl = nextUrl;
+      continue;
+    }
+    break;
+  }
+  if (!upstream || !upstream.ok) return { ok: false, status: upstream?.status || 502 };
+  const rawCt = (upstream.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  if (!/^image\/(?:jpeg|jpg|png|webp|avif|gif)$/u.test(rawCt)) return { ok: false, status: 502, error: 'clip_media_type_invalid' };
+  const buf = await upstream.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  if (!bytes.byteLength || bytes.byteLength > MAX_SOCIAL_PROXY_BYTES) return { ok: false, status: 502 };
+  const dataUrl = bytes.byteLength <= MAX_CACHED_THUMB_BYTES ? `data:${rawCt};base64,${bytesToBase64(bytes)}` : '';
+  return { ok: true, status: 200, contentType: rawCt, bytes, dataUrl };
+}
+
+function collectFallbackThumbCandidates(rawParsed, primaryThumb) {
+  const inner = rawParsed?.raw && typeof rawParsed.raw === 'object' ? rawParsed.raw : rawParsed;
+  const rawList = [
+    primaryThumb,
+    inner?.cover_image_url,
+    inner?.thumbnailUrl,
+    inner?.origin_cover,
+    inner?.cover,
+    inner?.display_url,
+    inner?.author_avatar_url,
+    rawParsed?.thumb_url
+  ];
+  const seen = new Set();
+  const out = [];
+  for (const cand of rawList) {
+    const s = typeof cand === 'string' ? cand.trim() : '';
+    if (!s || seen.has(s)) continue;
+    seen.add(s);
+    if (isAllowedSocialMediaUrl(s)) out.push(s);
+  }
+  return out;
+}
 
 export function isAllowedSocialMediaUrl(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
@@ -73,9 +159,32 @@ async function proxyClipMedia(request, env, clipId) {
   const url = new URL(request.url);
   const kind = url.searchParams.get('kind') === 'video' ? 'video' : 'thumb';
   const row = await env.AUTH_DB.prepare(
-    'SELECT id, platform, thumb_url, raw_json FROM product_viral_clips WHERE id = ?'
-  ).bind(safeId).first();
+    'SELECT id, platform, source_url, thumb_url, raw_json, cached_thumb_data_url FROM product_viral_clips WHERE id = ?'
+  ).bind(safeId).first().catch(async () => (
+    env.AUTH_DB.prepare(
+      'SELECT id, platform, source_url, thumb_url, raw_json FROM product_viral_clips WHERE id = ?'
+    ).bind(safeId).first()
+  ));
   if (!row) return json({ error: 'clip_not_found' }, 404);
+
+  const method = request.method === 'HEAD' ? 'HEAD' : 'GET';
+
+  // Fast instant zero-expiry path for persisted D1 cover thumbnails
+  if (kind === 'thumb' && row.cached_thumb_data_url) {
+    const cached = decodeCachedThumbDataUrl(row.cached_thumb_data_url);
+    if (cached) {
+      return new Response(method === 'HEAD' ? null : cached.bytes, {
+        status: 200,
+        headers: {
+          'Content-Type': cached.contentType,
+          'Content-Length': String(cached.bytes.byteLength),
+          'Cache-Control': 'private, max-age=86400',
+          'X-Content-Type-Options': 'nosniff',
+          'X-CHL-Thumb-Cache': 'hit'
+        }
+      });
+    }
+  }
 
   const rawParsed = safeParse(row.raw_json, {});
   const { thumbUrl, videoUrl } = extractClipMediaUrls(rawParsed, row.thumb_url || '');
@@ -90,7 +199,75 @@ async function proxyClipMedia(request, env, clipId) {
   }
 
   const fetchImpl = env.__socialMediaFetch || fetch;
-  const method = request.method === 'HEAD' ? 'HEAD' : 'GET';
+
+  // Thumbnails: fetch, validate, persist into D1 cached_thumb_data_url so signed CDN URLs never expire!
+  if (kind === 'thumb' && method === 'GET') {
+    const candidates = collectFallbackThumbCandidates(rawParsed, target);
+    let lastStatus = 502;
+    let lastErr = 'clip_media_upstream_failed';
+    for (const cand of candidates) {
+      const resImg = await fetchSocialImageBytes(fetchImpl, cand, row.platform, 5500);
+      if (resImg?.ok) {
+        if (resImg.dataUrl) {
+          await env.AUTH_DB.prepare(
+            'UPDATE product_viral_clips SET cached_thumb_data_url = ? WHERE id = ?'
+          ).bind(resImg.dataUrl, safeId).run().catch(() => {});
+        }
+        return new Response(resImg.bytes, {
+          status: 200,
+          headers: {
+            'Content-Type': resImg.contentType,
+            'Content-Length': String(resImg.bytes.byteLength),
+            'Cache-Control': 'private, max-age=86400',
+            'X-Content-Type-Options': 'nosniff',
+            'X-CHL-Thumb-Cache': resImg.dataUrl ? 'filled' : 'pass'
+          }
+        });
+      }
+      if (resImg?.status) lastStatus = resImg.status;
+      if (resImg?.error) lastErr = resImg.error;
+    }
+
+    // Free official public TikTok oEmbed recovery when signed TikTok CDN thumbnail expired (403/410)
+    if (row.platform === 'tiktok_vn' && row.source_url && !env.__socialMediaFetch) {
+      try {
+        const oe = await fetchImpl(`https://www.tiktok.com/oembed?url=${encodeURIComponent(row.source_url)}`, {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+          signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(4000) : undefined
+        });
+        if (oe.ok) {
+          const oeJson = await oe.json().catch(() => null);
+          const freshThumb = typeof oeJson?.thumbnail_url === 'string' ? oeJson.thumbnail_url.trim() : '';
+          if (freshThumb && isAllowedSocialMediaUrl(freshThumb)) {
+            const recovered = await fetchSocialImageBytes(fetchImpl, freshThumb, row.platform, 5000);
+            if (recovered?.ok) {
+              if (recovered.dataUrl) {
+                await env.AUTH_DB.prepare(
+                  'UPDATE product_viral_clips SET thumb_url = ?, cached_thumb_data_url = ? WHERE id = ?'
+                ).bind(freshThumb.slice(0, 2048), recovered.dataUrl, safeId).run().catch(() => {});
+              }
+              return new Response(recovered.bytes, {
+                status: 200,
+                headers: {
+                  'Content-Type': recovered.contentType,
+                  'Content-Length': String(recovered.bytes.byteLength),
+                  'Cache-Control': 'private, max-age=86400',
+                  'X-Content-Type-Options': 'nosniff',
+                  'X-CHL-Thumb-Cache': 'oembed_recovered'
+                }
+              });
+            }
+          }
+        }
+      } catch {}
+    }
+
+    if (lastErr === 'clip_media_type_invalid') {
+      return json({ error: 'clip_media_type_invalid' }, 502);
+    }
+    return json({ error: 'clip_media_upstream_failed', upstreamStatus: lastStatus }, 502);
+  }
+
   const rangeHdr = request.headers.get('Range');
   let currentUrl = target;
   let upstream = null;
@@ -246,7 +423,8 @@ export async function ensureProductViralAndVariantTables(env) {
     'age_days INTEGER',
     'engagement_rate REAL NOT NULL DEFAULT 0',
     'monid_endpoint TEXT',
-    'crawl_cost_usd REAL NOT NULL DEFAULT 0'
+    'crawl_cost_usd REAL NOT NULL DEFAULT 0',
+    'cached_thumb_data_url TEXT'
   ]) {
     try {
       await env.AUTH_DB.prepare(`ALTER TABLE product_viral_clips ADD COLUMN ${colDef}`).run();
@@ -410,8 +588,11 @@ async function loadProjectProductContext(env, projectId) {
 function serializeClip(row) {
   const rawParsed = safeParse(row.raw_json, {});
   const { thumbUrl, videoUrl } = extractClipMediaUrls(rawParsed, row.thumb_url || '');
+  const hasCachedThumb = Boolean(typeof row.cached_thumb_data_url === 'string' && row.cached_thumb_data_url.startsWith('data:image/'));
   const localThumb = SAFE_LOCAL_ANGLE_THUMB_RE.test(thumbUrl) ? thumbUrl : '';
-  const thumbProxyUrl = localThumb || (isAllowedSocialMediaUrl(thumbUrl) ? `/api/angle-radar/product-viral/media/${encodeURIComponent(row.id)}?kind=thumb` : '');
+  const thumbProxyUrl = hasCachedThumb
+    ? `/api/angle-radar/product-viral/media/${encodeURIComponent(row.id)}?kind=thumb`
+    : (localThumb || (isAllowedSocialMediaUrl(thumbUrl) ? `/api/angle-radar/product-viral/media/${encodeURIComponent(row.id)}?kind=thumb` : ''));
   const videoProxyUrl = isAllowedSocialMediaUrl(videoUrl) ? `/api/angle-radar/product-viral/media/${encodeURIComponent(row.id)}?kind=video` : '';
   const crawledAt = Number(row.updated_at || row.created_at || 0);
   return {
@@ -424,6 +605,7 @@ function serializeClip(row) {
     creatorHandle: row.creator_handle || '',
     thumbUrl: thumbUrl || row.thumb_url || '',
     thumbProxyUrl,
+    hasCachedThumb,
     videoProxyUrl,
     hasInlineVideo: Boolean(videoProxyUrl),
     durationS: Number(row.duration_s || 15),
@@ -914,6 +1096,16 @@ export async function handleProductViralRadar(request, env, authMode, pathname) 
             cleanStr(raw?.monid_endpoint || '', 160),
             Number(raw.crawl_cost_usd || 0)
           ).run();
+
+          // Eagerly snapshot the cover thumbnail into D1 before signed social CDN URLs expire
+          if (scored.thumbUrl && isAllowedSocialMediaUrl(scored.thumbUrl) && !env.__skipThumbSnapshot) {
+            const snap = await fetchSocialImageBytes(env.__socialMediaFetch || fetch, scored.thumbUrl, scored.platform, 3500).catch(() => null);
+            if (snap?.ok && snap.dataUrl) {
+              await env.AUTH_DB.prepare(
+                'UPDATE product_viral_clips SET cached_thumb_data_url = ? WHERE project_id = ? AND platform = ? AND source_url = ?'
+              ).bind(snap.dataUrl, projectId, scored.platform, scored.sourceUrl).run().catch(() => {});
+            }
+          }
           saved.push({
             id: clipId,
             ...scored,

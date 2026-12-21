@@ -705,7 +705,20 @@ test('extractClipMediaUrls & SSRF-hardened same-origin media proxy serve full co
   );
   assert.equal(thumbRes.status, 200);
   assert.equal(thumbRes.headers.get('Content-Type'), 'image/jpeg');
+  assert.equal(thumbRes.headers.get('X-CHL-Thumb-Cache'), 'filled');
   assert.equal(seenFetches[0].url, longIgThumb, 'Proxy must fetch full untruncated URL from raw_json');
+
+  // Second thumbnail request MUST serve instantaneously from D1 cached_thumb_data_url even when upstream CDN expires with 403!
+  const deadUpstreamFetch = async () => new Response('expired', { status: 403 });
+  const cachedThumbRes = await handleProductViralRadar(
+    new Request('https://studio.test/api/angle-radar/product-viral/media/pvc_proxy_1?kind=thumb'),
+    { AUTH_DB: d1, __socialMediaFetch: deadUpstreamFetch },
+    'session_ui',
+    '/api/angle-radar/product-viral/media/pvc_proxy_1'
+  );
+  assert.equal(cachedThumbRes.status, 200);
+  assert.equal(cachedThumbRes.headers.get('X-CHL-Thumb-Cache'), 'hit');
+  assert.equal((await cachedThumbRes.arrayBuffer()).byteLength, 3);
 
   const vidRes = await handleProductViralRadar(
     new Request('https://studio.test/api/angle-radar/product-viral/media/pvc_proxy_1?kind=video', {
@@ -733,7 +746,11 @@ test('Angle Radar UI unifies Monid live clips & Top Ads into ONE visual 9:16 gal
     'ar-ad-video-player',
     '✨ MỚI CÀO',
     '🕒 Cào:',
-    '📅 Đăng:'
+    '📅 Đăng:',
+    'mergeMonidClipsIntoAngleView',
+    'data-ar-18-angle-chart',
+    'data-ar-legacy-links',
+    '✨ Mới cào SP này'
   ]) {
     assert.ok(js.includes(marker), `angle-radar.js must include unified gallery marker: ${marker}`);
   }
