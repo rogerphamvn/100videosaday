@@ -55,6 +55,12 @@ export const MUSE_CINEMATOGRAPHY_RULES = Object.freeze([
     title: 'Ưu Tiên Tuyệt Đối Pass E++ S0 & TT 06/2011',
     enDirective: 'Product Truth S0 geometry, single-sided anatomy, and packaging reference-lock ALWAYS override creative style cues; zero unverified medical claims or foreign props.',
     viBenefit: 'Đẹp chuẩn điện ảnh nhưng không bao giờ méo sản phẩm hay bịa hộp giả.'
+  },
+  {
+    id: 'M7',
+    title: 'Khóa Mắt Tự Nhiên & Cán Cứng Thẳng Tắp',
+    enDirective: 'Maintain normal relaxed human eyelid aperture with natural blinking and warm crescent eye-smile (NEVER exaggerate wide bug-eyes or frozen tripod stares); rigid solid wood/metal/plastic product handles MUST stay 100% ruler-straight and unbending with compact controlled 4–6 cm strokes (zero curving, bowing, or rubbery warp).',
+    viBenefit: 'Triệt tiêu đồng thời lỗi mặt đơ chậm, mắt mở trợn bất thường và cán cứng bị cong khi vung tay nhanh.'
   }
 ]);
 
@@ -66,6 +72,10 @@ export const MUSE_ANTI_PLASTIC_NEGATIVES = Object.freeze([
   'no HDR sharpening',
   'no plastic skin',
   'no glossy CGI look',
+  'no wide bulging eyes',
+  'no uncanny wide-eyed stare',
+  'no curved or bent rigid handle',
+  'no rubbery warping shaft',
   'no extra fingers',
   'no flickering',
   'no subtitles',
@@ -653,8 +663,9 @@ export function buildMuseCinematographyBlock({
   ];
   if (mediaType === 'video') {
     lines.push(`4. MICRO-BEAT CADENCE: ${preset.microBeatCadence}`);
+    lines.push('5. NATURAL EYE APERTURE & RIGID STRAIGHT-SHAFT LOCK: Keep human eyelids at normal relaxed aperture with natural blinking and warm eye-smile (NEVER wide bulging eyes or frozen lifeless stare); keep rigid solid product handles/bodies 100% ruler-straight and unbending with compact controlled strokes (zero curving, bowing, or rubbery motion warp).');
   }
-  lines.push('5. PRODUCT-FIRST BOUNDARY: Apply ONLY the camera, lighting, and pacing craft above to the real S0 product — zero unrelated background props or settings.');
+  lines.push(`${mediaType === 'video' ? '6' : '4'}. PRODUCT-FIRST BOUNDARY: Apply ONLY the camera, lighting, and pacing craft above to the real S0 product — zero unrelated background props or settings.`);
   return {
     preset,
     score: pick.score,

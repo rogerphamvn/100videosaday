@@ -15,6 +15,13 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.59.1] — 2026-12-21
+
+- **Runtime Video Prompt Guardrails — Rule `M7` Natural Eye Aperture & Rigid Straight-Shaft Anti-Warp (`integrations/muse-video-prompts.mjs`, `tests/muse-compiler-guardrails.test.mjs`)**:
+  - Added Rule `M7` (`Khóa Mắt Tự Nhiên & Cán Cứng Thẳng Tắp`) to `MUSE_CINEMATOGRAPHY_RULES` and `buildMuseCinematographyBlock` so every compiled video prompt explicitly locks normal relaxed human eyelid aperture (forbidding wide bug-eyes AND frozen tripod stares) and rigid ruler-straight unbending solid product handles with compact controlled strokes (forbidding curved/bowed/rubbery motion warp).
+  - Appended `no wide bulging eyes`, `no uncanny wide-eyed stare`, `no curved or bent rigid handle`, and `no rubbery warping shaft` to `MUSE_ANTI_PLASTIC_NEGATIVES`.
+  - **Verification**: Ran `node --check`, `node scripts/build-cloudflare.mjs`, `node scripts/test-cloudflare.mjs`, `node scripts/test-media-runtime.mjs`, `node --test tests/*.test.mjs` (`56/56 PASS`), `python scripts/check-release.py` (`RELEASE PASS`), and local agent wiring check (`test_cd_wiring.py`).
+
 ## [0.59.0] — 2026-12-21
 
 - **Radar Angle VN Full Feed Recovery & Visual Thumbnails Across Clone Recommendations + Social Plan Step 1B (`prototype-v2/angle-radar.js`, `prototype-v2/angle-radar.css`, `prototype-v2/brand-performance-ui.js`, `prototype-v2/studio-nightlab.css`, `integrations/clone-blueprint.mjs`, `tests/radar-visual-feed-and-thumbs.test.mjs`)**:
