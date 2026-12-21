@@ -4312,8 +4312,17 @@ html[data-theme="daylight"] .bp-edited-timeline {
 }
 .vc-strip-5 {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
   gap: 4px;
+}
+.vc-strip-5.is-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.vc-strip-5.is-cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.vc-strip-5.is-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .vc-strip-clickable {
   cursor: pointer;

@@ -11,7 +11,7 @@ import {
 } from '../integrations/media-providers.mjs';
 
 const JSON_HEADERS={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store, max-age=0'};
-const MAX_BODY=262_144, MAX_MCP_MEDIA_BODY=2_097_152, QUOTE_TTL=600, DEFAULT_PROJECT_USD_CAP=2, OWNER_PROJECT_USD_CAP=15, MAX_PROXY_BYTES=134_217_728, INLINE_CHUNK_CHARS=900_000;
+const MAX_BODY=262_144, MAX_MCP_MEDIA_BODY=2_097_152, QUOTE_TTL=600, DEFAULT_PROJECT_USD_CAP=2, OWNER_PROJECT_USD_CAP=30, MAX_PROXY_BYTES=134_217_728, INLINE_CHUNK_CHARS=900_000;
 const encoder=new TextEncoder();
 export class MediaRuntimeError extends Error{constructor(code,message,status=400,details){super(message);this.name='MediaRuntimeError';this.code=code;this.status=status;this.details=details;}}
 const json=(payload,status=200)=>new Response(JSON.stringify(payload),{status,headers:JSON_HEADERS});
@@ -669,6 +669,12 @@ export async function handleMcpMedia(request, env) {
         jobs: jobRows.map(resultDto)
       });
     }
+    if (path === '/api/integrations/mcp/media/budget' && request.method === 'GET') {
+      return await getBudget(env, url);
+    }
+    if (path === '/api/integrations/mcp/media/budget' && (request.method === 'PUT' || request.method === 'POST')) {
+      return await saveBudget(await boundedJson(request), env);
+    }
     if (path === '/api/integrations/mcp/media/submit' && request.method === 'POST') {
       return await mcpSubmitMedia(await boundedJson(request, MAX_MCP_MEDIA_BODY), env);
     }
@@ -758,4 +764,4 @@ export async function handleMedia(request,env){
   }catch(error){const known=error instanceof MediaRuntimeError||error instanceof MediaProviderError;return json({error:known?error.code:'media_runtime_unavailable',message:known?error.message:'Media runtime is unavailable.',...(known&&error.details?{details:error.details}:{})},known?error.status:503);}
 }
 
-export const mediaRuntimeInternals={currentSources,verifiedDraft,normalizeParameters,budgetSnapshot,resultDto,credentialEnv,saveBudget,persistInlineChunks,proxyFetch,mcpSubmitMedia,pollJob,resolveHeldJob};
+export const mediaRuntimeInternals={currentSources,verifiedDraft,normalizeParameters,budgetSnapshot,resultDto,credentialEnv,saveBudget,persistInlineChunks,proxyFetch,mcpSubmitMedia,pollJob,resolveHeldJob,projectUsdCap,DEFAULT_PROJECT_USD_CAP,OWNER_PROJECT_USD_CAP};

@@ -25,7 +25,7 @@ const JSON_HEADERS = {
 
 const MAX_META_BODY_BYTES = 131_072;
 const MAX_CHUNK_BODY_BYTES = 1_310_720; // ~1.25 MiB JSON wrapper for <= 650 KiB binary (<= 870 KiB base64)
-const MAX_CHUNKS_PER_VIDEO = 32; // up to ~18 MB MP4
+const MAX_CHUNKS_PER_VIDEO = 64; // up to ~38 MB MP4 (64 × 600 KiB chunks via O(1)-memory ReadableStream)
 const VALID_DURATIONS = new Set([15, 20, 25, 30, 35, 45, 60]);
 const encoder = new TextEncoder();
 
@@ -1585,4 +1585,4 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
   }
 }
 
-export { handleEditedVideos as handleEditedVideoDeliverables };
+export { handleEditedVideos as handleEditedVideoDeliverables, MAX_CHUNKS_PER_VIDEO };
