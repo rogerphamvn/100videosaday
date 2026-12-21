@@ -1402,7 +1402,12 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
       const body = await readBoundedJson(request, MAX_META_BODY_BYTES);
       const expectedChunks = Number(body.chunkCount ?? body.chunk_count ?? 0);
       const rows = await allRows(
-        env.AUTH_DB.prepare('SELECT chunk_index, base64_chunk FROM edited_video_chunks WHERE video_id = ? ORDER BY chunk_index ASC').bind(videoId)
+        env.AUTH_DB.prepare(
+          `SELECT chunk_index, LENGTH(base64_chunk) AS b64_len, SUBSTR(base64_chunk, -2) AS b64_tail
+             FROM edited_video_chunks
+            WHERE video_id = ?
+            ORDER BY chunk_index ASC`
+        ).bind(videoId)
       );
       if (!rows.length || (expectedChunks > 0 && rows.length !== expectedChunks)) {
         return json({
@@ -1415,9 +1420,10 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
         if (Number(rows[i].chunk_index) !== i) {
           return json({ error: 'chunk_sequence_gap', message: `Missing chunk index ${i}.` }, 400);
         }
-        const b64 = String(rows[i].base64_chunk || '');
-        const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
-        totalBytes += Math.floor((b64.length * 3) / 4) - pad;
+        const b64Len = Number(rows[i].b64_len || 0);
+        const tail = String(rows[i].b64_tail || '');
+        const pad = tail.endsWith('==') ? 2 : (tail.endsWith('=') ? 1 : 0);
+        totalBytes += Math.floor((b64Len * 3) / 4) - pad;
       }
 
       const ts = nowSeconds();
