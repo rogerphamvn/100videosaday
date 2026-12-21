@@ -16,6 +16,10 @@ import {
   MUSE_CINEMATOGRAPHY_RULES,
   MUSE_REPO_META
 } from '../integrations/muse-video-prompts.mjs';
+import {
+  CREATIVE_TASTE_V6_ARCHETYPES,
+  SOCIAL_PLAN_PORTFOLIO_POLICY
+} from '../integrations/viral-radar-and-variant-engine.mjs';
 import { listReadyEditedVideos } from './edited-video-api.mjs';
 
 const JSON_HEADERS = {
@@ -262,7 +266,11 @@ export async function handleBrandPerformancePlan(request, env, authMode = 'sessi
       };
 
       const musePromptKit = buildMusePromptKitSummary(conceptList);
-      return json({ ok: true, ...data, videoTemplates: templates, templateRecommendations, projectMedia, editedVideos, musePromptKit });
+      const creativeTasteV6 = {
+        policy: SOCIAL_PLAN_PORTFOLIO_POLICY,
+        archetypes: CREATIVE_TASTE_V6_ARCHETYPES
+      };
+      return json({ ok: true, ...data, videoTemplates: templates, templateRecommendations, projectMedia, editedVideos, musePromptKit, creativeTasteV6 });
     }
 
     if (subPath === '/handoff' && request.method === 'POST') {

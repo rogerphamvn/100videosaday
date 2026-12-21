@@ -2,8 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  CREATIVE_TASTE_V6_ARCHETYPES,
   DEFAULT_OPUS_TASTE_RULES,
+  SOCIAL_PLAN_PORTFOLIO_POLICY,
   SUPPORTED_VIRAL_PLATFORMS,
+  allocateSocialPlanPortfolioMix,
   buildBatchProductionPlan,
   buildProductViralSearchQueries,
   buildWinnerVariantBlueprints,
@@ -12,6 +15,9 @@ import {
   scoreProductViralClip,
   validateTasteRuleApproval
 } from '../integrations/viral-radar-and-variant-engine.mjs';
+import {
+  buildBrandMasterPlan
+} from '../integrations/rnd-performance-planner.mjs';
 import {
   handleProductViralRadar,
   handleTasteRules,
@@ -501,4 +507,93 @@ test('DEFAULT_OPUS_TASTE_RULES ships Taste v3 Hyper-Real Skin/Sharpness + No-Pri
   assert.match(v4.rule_body.cinema_cameras_and_color, /Sony VENICE 2/);
   assert.match(v4.rule_body.cinema_cameras_and_color, /Sony FX5/);
   assert.match(v4.rule_body.muse2_exclusive_30s_clip_rule, /muse-video-2-ext/);
+
+  const v5 = DEFAULT_OPUS_TASTE_RULES.find((r) => r.id === 'taste_v5_wardrobe_s0_measured_proportions');
+  assert.ok(v5, 'taste_v5_wardrobe_s0_measured_proportions must exist in DEFAULT_OPUS_TASTE_RULES');
+  assert.equal(v5.version, 5);
+  assert.equal(v5.status, 'approved');
+
+  const v6 = DEFAULT_OPUS_TASTE_RULES.find((r) => r.id === 'taste_v6_pinterest_high_craft_and_branding_mix');
+  assert.ok(v6, 'taste_v6_pinterest_high_craft_and_branding_mix must exist in DEFAULT_OPUS_TASTE_RULES');
+  assert.equal(v6.version, 6);
+  assert.equal(v6.status, 'approved');
+  assert.equal(v6.approved_by, 'abu_neo_high_owner_verified');
+  assert.match(v6.rule_body.portfolio_mix_policy, /70-80%.*20-30%/);
+  assert.match(v6.rule_body.ultra_creative_branding_standard, /FOOH/i);
+});
+
+test('Taste v6 portfolio allocator enforces 20-30% Ultra-Creative Branding mix across neutral SKUs with zero brand leakage', async () => {
+  assert.equal(CREATIVE_TASTE_V6_ARCHETYPES.length, 12);
+  assert.equal(CREATIVE_TASTE_V6_ARCHETYPES.filter((a) => a.portfolioRole === 'performance').length, 6);
+  assert.equal(CREATIVE_TASTE_V6_ARCHETYPES.filter((a) => a.portfolioRole === 'branding').length, 6);
+  assert.equal(SOCIAL_PLAN_PORTFOLIO_POLICY.minBrandingPct, 20);
+  assert.equal(SOCIAL_PLAN_PORTFOLIO_POLICY.maxBrandingPct, 30);
+
+  const neutralConcepts = Array.from({ length: 12 }, (_, idx) => ({
+    id: `N${String(idx + 1).padStart(2, '0')}`,
+    title: idx % 4 === 2 ? `Morning Pour-Over Ritual Aesthetic #${idx + 1}` : `Filter Pour Speed Test #${idx + 1}`,
+    hookText: idx % 4 === 2 ? 'Brewing ritual vibe' : 'Stop bitter coffee extraction',
+    awareness: idx % 4 === 2 ? 'Unaware' : 'Problem Aware'
+  }));
+  const mix = allocateSocialPlanPortfolioMix(neutralConcepts, {
+    brandingTargetPct: 25,
+    brandName: 'Kuro Studio',
+    skuNames: ['Ceramic V60 Dripper', 'Gooseneck Kettle']
+  });
+  assert.equal(mix.concepts.length, 12);
+  assert.equal(mix.summary.withinPolicy, true);
+  assert.equal(mix.summary.brandingCount, 3);
+  assert.equal(mix.summary.performanceCount, 9);
+  assert.equal(mix.summary.brandingPct, 25);
+  assert.equal(mix.summary.performancePct, 75);
+  assert.equal(mix.summary.brandingSeedDeck.length, 6);
+  const serialized = JSON.stringify(mix).toLowerCase();
+  assert.doesNotMatch(serialized, /tinh mơ|sương mềm|chà lưng/u);
+
+  // Verify incremental seeding on an existing DB that already has v1..v4 adds v5 & v6 without clobbering existing rules
+  const db = createInMemoryD1();
+  const env = { AUTH_DB: db };
+  db._state.tasteRules.set('taste_v1_editorial_typography', {
+    id: 'taste_v1_editorial_typography',
+    version: 1,
+    scope: 'global',
+    source_advisor: 'claude-opus-5.5',
+    rule_title: 'Existing Custom Modified Rule',
+    rule_body_json: '{}',
+    status: 'rolled_back',
+    approved_by: 'owner',
+    eval_notes: 'preserved',
+    created_at: 1000,
+    updated_at: 1000
+  });
+  const res = await handleTasteRules(new Request('https://example.test/api/taste-rules'), env, 'session_ui');
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.activeVersion, 6);
+  assert.equal(data.archetypes.length, 12);
+  assert.equal(data.portfolioPolicy.defaultBrandingPct, 25);
+  assert.equal(data.rules.find((r) => r.id === 'taste_v1_editorial_typography')?.status, 'rolled_back', 'Existing DB rule state must never be overwritten');
+  assert.ok(data.rules.find((r) => r.id === 'taste_v6_pinterest_high_craft_and_branding_mix')?.status === 'approved');
+
+  // Verify buildBrandMasterPlan integrates Taste v6 70-80% Performance / 20-30% Branding cleanly on a neutral brand
+  const neutralMaster = buildBrandMasterPlan({
+    project: { id: 'proj_kuro', name: 'Kuro Coffee Studio', product: 'Ceramic V60 Dripper' },
+    evgIntake: { sku: 'KURO-V60', name: 'Ceramic V60 Dripper', price_vnd: 280000 },
+    ahmcPack: {
+      sku: 'KURO-V60',
+      variants: neutralConcepts.map((c) => ({
+        id: c.id,
+        title: c.title,
+        hook_text: c.hookText,
+        awareness: c.awareness,
+        target_duration_s: 15
+      }))
+    },
+    rndHandoffs: []
+  });
+  assert.equal(neutralMaster.totalConcepts, 12);
+  assert.equal(neutralMaster.creativePortfolioMix.withinPolicy, true);
+  assert.equal(neutralMaster.creativePortfolioMix.brandingPct, 25);
+  assert.equal(neutralMaster.creativePortfolioMix.performancePct, 75);
+  assert.ok(neutralMaster.concepts.every((c) => (c.portfolioRole === 'performance' || c.portfolioRole === 'branding') && c.creativeArchetype?.code));
 });

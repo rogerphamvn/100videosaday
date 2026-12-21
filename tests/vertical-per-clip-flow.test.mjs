@@ -125,8 +125,11 @@ test('Standalone Clone Video 1-1 workspace & AHMC-first Step 1B match keep Socia
     assert.doesNotMatch(content, /\.append\(\s*[^;]*:\s*null/m, `${fname} .append() calls must filter(Boolean) rather than passing raw null`);
   }
 
-  // 7. Standalone Clone & Step 1B Match CSS + Daylight + Mobile coverage
+  // 7. Standalone Clone & Step 1B Match + Taste v6 75/25 Mix CSS + Daylight + Mobile coverage
   assert.match(css, /\.vc-standalone-root\s*\{/, 'CSS must define .vc-standalone-root');
   assert.match(css, /\.bp-step1-match-card\s*\{/, 'CSS must define .bp-step1-match-card');
   assert.match(css, /\.vc-rea-protocol-card\s*\{/, 'CSS must define .vc-rea-protocol-card');
+  assert.match(css, /\.bp-taste-mix-card\s*\{/, 'CSS must define .bp-taste-mix-card');
+  assert.match(bpJs, /bpTasteV6Mix/, 'brand-performance-ui.js must surface Taste v6 75/25 Performance/Branding panel');
+  assert.match(bpJs, /bpPortfolioFilter/, 'brand-performance-ui.js must provide Performance/Branding filter pills');
 });

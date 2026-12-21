@@ -582,6 +582,60 @@
       }));
     }
 
+    const TASTE_V6_PERF_ARCHETYPES = [
+      { code: "P-V6-1", id: "perf_scale_shift_prop", shortTag: "Scale-Shift Prop", nameVi: "Phóng Đại Siêu Thực & Đạo Cụ Bất Khả Thi" },
+      { code: "P-V6-2", id: "perf_frame_break_ui", shortTag: "Frame-Break UI", nameVi: "Phá Khung UI & Chia Đôi Truyền Sản Phẩm" },
+      { code: "P-V6-3", id: "perf_tactile_benefit_metaphor", shortTag: "Tactile Metaphor", nameVi: "Ẩn Dụ Xúc Giác Biểu Trưng Công Dụng" },
+      { code: "P-V6-4", id: "perf_fisheye_insider_pov", shortTag: "Fisheye Insider POV", nameVi: "Góc Nhìn Siêu Rộng Từ Bên Trong" },
+      { code: "P-V6-5", id: "perf_kinetic_contrast_freeze", shortTag: "Motion-Blur Freeze", nameVi: "Nhòe Chuyển Động Đối Lập Nét Căng" },
+      { code: "P-V6-6", id: "perf_hard_light_editorial_grid", shortTag: "Hard-Light Editorial", nameVi: "Nắng Gắt Editorial & Typo Cấu Trúc" }
+    ];
+    const TASTE_V6_BRAND_ARCHETYPES = [
+      { code: "B-V6-1", id: "brand_fooh_architectural_cgi", shortTag: "FOOH Street CGI", nameVi: "FOOH Kiến Trúc Đường Phố Siêu Thực" },
+      { code: "B-V6-2", id: "brand_miniature_world_macro", shortTag: "Miniature World", nameVi: "Thế Giới Tí Hon Trên Sản Phẩm Macro" },
+      { code: "B-V6-3", id: "brand_anthropomorphic_persona", shortTag: "Product Persona", nameVi: "Nhân Hóa Sản Phẩm Thành Nhân Vật Có Gu" },
+      { code: "B-V6-4", id: "brand_reflection_intimate_pov", shortTag: "Reflection & POV", nameVi: "Khung Gương Chiếu Hậu & Nghi Thức POV" },
+      { code: "B-V6-5", id: "brand_wellness_locker_editorial", shortTag: "Editorial Lookbook", nameVi: "Lookbook Calm-Luxury & Sporty-Chic" },
+      { code: "B-V6-6", id: "brand_retro_pop_surreal_mashup", shortTag: "Retro-Pop Surreal", nameVi: "Retro-Pop Dí Dỏm & Ghép Cảnh Siêu Thực" }
+    ];
+    const totalCal = calendarDays.length;
+    const targetBrandingCount = totalCal >= 4
+      ? Math.max(Math.ceil(totalCal * 0.2), Math.min(Math.floor(totalCal * 0.3), Math.round(totalCal * 0.25)))
+      : (totalCal >= 2 ? 1 : 0);
+    const brandAffinityRe = /\b(branding|brand|story|storytime|ritual|vibe|aesthetic|lookbook|lifestyle|pov|trend|qua tang|quà tặng|nghi thức|thư giãn|spa|unaware|fooh|miniature|editorial)\b/iu;
+    const brandRankedIdx = calendarDays
+      .map((item, idx) => ({
+        idx,
+        score: (item.portfolioRole === "branding" ? 100 : 0) + (brandAffinityRe.test(`${item.hookText} ${item.awareness}`) ? 12 : 0) + ((idx % 4) === 3 ? 2 : 0)
+      }))
+      .sort((a, b) => b.score - a.score || a.idx - b.idx);
+    const brandingIdxSet = new Set(brandRankedIdx.slice(0, targetBrandingCount).map((x) => x.idx));
+    let pArchIdx = 0;
+    let bArchIdx = 0;
+    calendarDays.forEach((item, idx) => {
+      const isB = brandingIdxSet.has(idx);
+      const arch = isB
+        ? TASTE_V6_BRAND_ARCHETYPES[bArchIdx++ % TASTE_V6_BRAND_ARCHETYPES.length]
+        : TASTE_V6_PERF_ARCHETYPES[pArchIdx++ % TASTE_V6_PERF_ARCHETYPES.length];
+      item.portfolioRole = isB ? "branding" : "performance";
+      item.tasteVersion = "taste_v6";
+      item.creativeArchetypeCode = arch.code;
+      item.creativeArchetypeTag = arch.shortTag;
+      item.creativeArchetypeName = arch.nameVi;
+    });
+    const spBrandCount = calendarDays.filter((x) => x.portfolioRole === "branding").length;
+    const spPerfCount = calendarDays.length - spBrandCount;
+    const creativePortfolioMix = {
+      tasteVersion: "taste_v6",
+      minBrandingPct: 20,
+      maxBrandingPct: 30,
+      targetBrandingPct: 25,
+      performanceCount: spPerfCount,
+      brandingCount: spBrandCount,
+      performancePct: totalCal > 0 ? Number(((spPerfCount / totalCal) * 100).toFixed(1)) : 0,
+      brandingPct: totalCal > 0 ? Number(((spBrandCount / totalCal) * 100).toFixed(1)) : 0
+    };
+
     const rawCaptions = asArray(extra?.captions);
     const rawEditedVideos = asArray(extra?.editedVideos);
     const vidById = new Map();
@@ -656,6 +710,7 @@
       shootList,
       promptAssets,
       calendar: calendarDays,
+      creativePortfolioMix,
       captions: rawCaptions,
       editedVideos: rawEditedVideos,
       publishingPack
@@ -2946,6 +3001,7 @@
       activeView: "calendar",
       waveFilter: "ALL",
       channelFilter: "ALL",
+      roleFilter: "ALL",
       statusFilter: "ALL",
       hookSearch: "",
       selectedPromptIdx: 0,
@@ -3121,6 +3177,10 @@
     const selChannel = makeEl("select", "sp-mini-select");
     selChannel.add(new Option("📡 Tất cả kênh", "ALL"));
     CHANNELS.forEach((ch) => selChannel.add(new Option(ch.name, ch.name)));
+    const selRole = makeEl("select", "sp-mini-select");
+    selRole.add(new Option("🎨 Tất cả vai trò (75/25)", "ALL"));
+    selRole.add(new Option("⚡ Performance Craft (70–80%)", "performance"));
+    selRole.add(new Option("🎨 Ultra-Creative Branding (20–30%)", "branding"));
     const selStatus = makeEl("select", "sp-mini-select");
     [
       ["ALL", "Tất cả trạng thái"],
@@ -3129,7 +3189,7 @@
       ["approved", "Đã duyệt"],
       ["published", "Đã đăng"]
     ].forEach(([v, l]) => selStatus.add(new Option(l, v)));
-    filterRight.append(selChannel, selStatus);
+    filterRight.append(selChannel, selRole, selStatus);
     calToolbar.append(waveChipBar, filterRight);
 
     const calSplit = makeEl("div", "sp-cal-feed-split");
@@ -3277,7 +3337,14 @@
     sideProgress.appendChild(makeEl("div", "sp-side-kicker", "TIẾN ĐỘ TRẠNG THÁI (CỤC BỘ)"));
     const sideBars = document.createElement("div");
     sideProgress.appendChild(sideBars);
-    rightRail.append(sideSummary, sideProgress);
+    const sideMix = makeEl("div", "sp-side-card");
+    const mixData = DATA.creativePortfolioMix || { performancePct: 75, brandingPct: 25, performanceCount: 0, brandingCount: 0 };
+    sideMix.append(
+      makeEl("div", "sp-side-kicker", "TASTE v6 · TỶ LỆ PERF / BRANDING"),
+      makeEl("strong", "", `⚡ ${mixData.performancePct}% Performance · 🎨 ${mixData.brandingPct}% Branding`),
+      makeEl("p", "", `${mixData.performanceCount} bài Performance Craft + ${mixData.brandingCount} bài Ultra-Creative Branding (khóa chuẩn 20–30% Branding giàu gu viral).`)
+    );
+    rightRail.append(sideSummary, sideMix, sideProgress);
 
     frame.append(leftRail, mainCol, rightRail);
     const spModal = makeEl("div", "sp-preview-modal");
@@ -3399,6 +3466,7 @@
         const cur = statuses[item.variantId] || item.status || "planned";
         if (state.waveFilter !== "ALL" && item.wave !== state.waveFilter) return false;
         if (state.channelFilter !== "ALL" && item.channel !== state.channelFilter) return false;
+        if (state.roleFilter !== "ALL" && (item.portfolioRole || "performance") !== state.roleFilter) return false;
         if (state.statusFilter !== "ALL" && cur !== state.statusFilter) return false;
         return true;
       });
@@ -3419,7 +3487,10 @@
           const tdWave = document.createElement("td"); tdWave.appendChild(makeEl("span", "sp-pill-tag", item.wave));
           const tdCh = makeEl("td", "", item.channel);
           const tdAsset = document.createElement("td");
-          tdAsset.append(makeEl("code", "", item.assetId), document.createElement("br"), makeEl("small", "", item.variantId));
+          const isBrandCal = item.portfolioRole === "branding";
+          const rolePill = makeEl("span", "sp-pill-tag", isBrandCal ? `🎨 Branding · ${item.creativeArchetypeTag || "Taste v6"}` : `⚡ Perf · ${item.creativeArchetypeTag || "Craft"}`);
+          rolePill.style.cssText = isBrandCal ? "background:#f3e8ff;color:#6b21a8;margin-top:4px;display:inline-block;" : "margin-top:4px;display:inline-block;";
+          tdAsset.append(makeEl("code", "", item.assetId), document.createElement("br"), makeEl("small", "", item.variantId), document.createElement("br"), rolePill);
           if (item.videoUrl && isSafeImg(item.videoUrl)) {
             const vBadge = makeEl("a", "sp-asset-badge", "🎬 Video AI thật ↗");
             vBadge.href = item.videoUrl;
@@ -3540,6 +3611,7 @@
       renderCalendar();
     });
     selChannel.addEventListener("change", () => { state.channelFilter = selChannel.value; renderCalendar(); });
+    selRole.addEventListener("change", () => { state.roleFilter = selRole.value; renderCalendar(); });
     selStatus.addEventListener("change", () => { state.statusFilter = selStatus.value; renderCalendar(); });
     hookSearch.addEventListener("input", (e) => { state.hookSearch = e.target.value || ""; renderHooks(); });
 
