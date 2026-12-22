@@ -1,4 +1,16 @@
 import { VIRAL_ENGAGEMENT_THRESHOLDS, filterViralAds } from '../integrations/viral-engagement-gate.mjs';
+import {
+  DEFAULT_UGC_HOST_PACK,
+  UGC_PRODUCT_SLOT_SCHEMA,
+  UGC_RADAR_TEMPLATES,
+  UGC_TEMPLATE_SCHEMA_VERSION,
+  VALID_CONTACT_FACE_MODES,
+  VALID_UGC_CATEGORIES,
+  compileUgcTemplateForProduct,
+  extractProductSlotsFromProject,
+  renderUgcBlueprintMarkdown
+} from '../integrations/ugc-radar-templates.mjs';
+import { loadProjectProductContext } from './edited-video-api.mjs';
 
 const MAX_RADAR_BYTES = 2_097_152;
 const SAFE_THUMB_RE = /^\/angle-media\/[A-Za-z0-9_-]{4,60}\.(?:jpg|jpeg|webp|png|avif)$/u;
@@ -247,4 +259,67 @@ export async function handleAngleRadarApi(request, env, authMode = 'session_ui')
     kpis: payload.kpis || null,
     platformsSummary: buildPlatformsSummary(payload)
   });
+}
+
+export async function handleUgcTemplatesApi(request, env, authMode = 'session_ui', pathname = '/api/ugc-templates') {
+  if (request.method === 'GET' && pathname === '/api/ugc-templates') {
+    const url = new URL(request.url);
+    const projectId = (url.searchParams.get('projectId') || '').trim();
+    let projectPrefill = null;
+    if (projectId && /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/u.test(projectId) && env?.AUTH_DB) {
+      try {
+        const ctx = await loadProjectProductContext(env, projectId);
+        if (ctx) {
+          const srcRow = await env.AUTH_DB.prepare(
+            'SELECT COUNT(*) AS cnt FROM workflow_sources WHERE project_id = ?'
+          ).bind(projectId).first().catch(() => null);
+          projectPrefill = extractProductSlotsFromProject({
+            ...ctx,
+            s0PhotoCount: Number(srcRow?.cnt || 0)
+          });
+        }
+      } catch {
+        projectPrefill = null;
+      }
+    }
+    return json({
+      ok: true,
+      schemaVersion: UGC_TEMPLATE_SCHEMA_VERSION,
+      executionBoundary: 'Blueprint / Dry-Run ($0.00) — Chưa gọi API tạo ảnh/video hay render MP4.',
+      templates: UGC_RADAR_TEMPLATES,
+      productSlotSchema: UGC_PRODUCT_SLOT_SCHEMA,
+      defaultHostPack: DEFAULT_UGC_HOST_PACK,
+      categories: VALID_UGC_CATEGORIES,
+      contactFaceModes: VALID_CONTACT_FACE_MODES,
+      projectPrefill
+    });
+  }
+
+  if (request.method === 'POST' && pathname === '/api/ugc-templates/compile') {
+    const parsed = await readBoundedJson(request, 65_536);
+    if (parsed.error) return parsed.error;
+    const body = parsed.value || {};
+    const templateId = typeof body.templateId === 'string' ? body.templateId.trim() : '';
+    if (!templateId) {
+      return json({ ok: false, error: 'template_id_required', message: 'Cần chọn templateId (UGC-T01..UGC-T08).' }, 400);
+    }
+    const productSlots = body.productSlots && typeof body.productSlots === 'object' && !Array.isArray(body.productSlots)
+      ? body.productSlots
+      : {};
+    const options = body.options && typeof body.options === 'object' && !Array.isArray(body.options)
+      ? body.options
+      : {};
+    const blueprint = compileUgcTemplateForProduct(templateId, productSlots, options);
+    if (!blueprint.ok) {
+      return json(blueprint, 404);
+    }
+    return json({
+      ok: true,
+      origin: authMode,
+      blueprint,
+      markdown: renderUgcBlueprintMarkdown(blueprint)
+    });
+  }
+
+  return json({ error: 'method_not_allowed' }, 405);
 }
