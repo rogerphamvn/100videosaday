@@ -424,7 +424,32 @@
     monidMaxAgeDays: 90,
     monidThresholdPreset: "high", // high | mega | broad
     monidCrawling: false,
-    monidLastSummary: null
+    monidLastSummary: null,
+    // Plug-and-Play 8 Radar UGC Templates Studio ($0 Blueprint Dry-Run)
+    ugcCatalog: null,
+    ugcLoading: false,
+    ugcError: "",
+    ugcFilter: "all", // all | conversion | hook_ctr | compare_proof | routine_gap
+    ugcSelectedId: "UGC-T01",
+    ugcForm: {
+      product_name: "",
+      category_key: "body_care",
+      core_benefit: "",
+      key_spec_fact: "",
+      s0_ref_anchor: "",
+      contact_face_mode: "single_sided_down",
+      proof_test_prop: "",
+      competitor_contrast: "",
+      honest_limitation: "",
+      forbidden_claims: "trị bệnh, chữa khỏi, diệt khuẩn 99%",
+      outfit_swap: "",
+      bg_accent_10pct: ""
+    },
+    ugcCompiling: false,
+    ugcCompiled: null,
+    ugcCompiledMarkdown: "",
+    ugcOutputTab: "storyboard", // storyboard | prompts | gates
+    ugcStatusMsg: ""
   };
 
   function el(tag, cls, text) {
@@ -2577,6 +2602,434 @@
     return panel;
   }
 
+  async function loadUgcTemplatesCatalog(force = false, applyPrefill = false) {
+    if (state.ugcCatalog && !force && !applyPrefill) return;
+    if (state.ugcLoading) return;
+    state.ugcLoading = true;
+    state.ugcError = "";
+    try {
+      const qs = state.projectId ? `?projectId=${encodeURIComponent(state.projectId)}` : "";
+      const res = await fetch(`/api/ugc-templates${qs}`, { credentials: "same-origin" });
+      if (!res.ok) throw new Error(`Không tải được thư viện Template UGC (HTTP ${res.status}).`);
+      const payload = await res.json();
+      if (payload?.ok && Array.isArray(payload.templates)) {
+        state.ugcCatalog = payload;
+        if (!payload.templates.some((t) => t.id === state.ugcSelectedId) && payload.templates[0]) {
+          state.ugcSelectedId = payload.templates[0].id;
+        }
+        if (payload.projectPrefill && (applyPrefill || !state.ugcForm.product_name)) {
+          Object.entries(payload.projectPrefill).forEach(([k, v]) => {
+            if (typeof v === "string" && v.trim()) state.ugcForm[k] = v.trim();
+          });
+          if (applyPrefill) {
+            state.ugcStatusMsg = "✅ Đã nạp thông tin thật S0 từ dự án đang mở (anh kiểm tra bổ sung các ô còn trống rồi bấm Compile Blueprint).";
+          }
+        }
+      }
+    } catch (err) {
+      state.ugcError = err?.message || "Chưa kết nối được API thư viện Template UGC.";
+    } finally {
+      state.ugcLoading = false;
+      render();
+    }
+  }
+
+  async function compileSelectedUgcTemplate() {
+    if (state.ugcCompiling) return;
+    state.ugcCompiling = true;
+    state.ugcStatusMsg = "⏳ Đang compile Blueprint ($0) và kiểm định 4 cổng Rule #22B...";
+    render();
+    try {
+      const res = await fetch("/api/ugc-templates/compile", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          templateId: state.ugcSelectedId,
+          productSlots: { ...state.ugcForm },
+          options: { priceAllowed: false, budgetCapUsd: 6.5 }
+        })
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !payload?.blueprint) {
+        throw new Error(payload?.message || payload?.error || `HTTP ${res.status}`);
+      }
+      state.ugcCompiled = payload.blueprint;
+      state.ugcCompiledMarkdown = payload.markdown || "";
+      state.ugcStatusMsg = payload.blueprint.pass
+        ? `✅ Compile thành công ${payload.blueprint.template_id} ($0.00 Blueprint) — Vượt 4/4 cổng cứng Rule #22B!`
+        : `⚠️ Bị chặn tại Cổng cứng Rule #22B (${payload.blueprint.hard_gates_report?.error_count || 0} lỗi cần sửa trong form sản phẩm).`;
+      if (!payload.blueprint.pass) state.ugcOutputTab = "gates";
+    } catch (err) {
+      state.ugcStatusMsg = `❌ Lỗi compile: ${err?.message || "Không kết nối được server"}`;
+    } finally {
+      state.ugcCompiling = false;
+      render();
+    }
+  }
+
+  function downloadUgcBlueprintJson(bp) {
+    if (!bp) return;
+    const rawSlug = `${bp.template_id}_${bp.facts_vs_hypotheses?.owner_s0_facts?.product_name || "product"}`
+      .replace(/[^a-zA-Z0-9_-]+/gu, "_")
+      .slice(0, 64);
+    const blob = new Blob([JSON.stringify(bp, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${rawSlug}_blueprint.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function renderUgcTemplateStudioSection() {
+    const panel = el("section", "ar-card ar-ugc-studio");
+    panel.id = "ugcTemplateStudioPanel";
+    panel.setAttribute("data-ar-ugc-studio", "1");
+
+    const head = el("div", "ar-card-head");
+    const titleWrap = el("div");
+    titleWrap.append(
+      el("span", "ar-pill is-full", "🧩 8 Template UGC Từ Radar Angle · Plug-and-Play 10 Trường SP · Host Minh An v1.1"),
+      el("h2", "", "Thư Viện Template UGC Cắm Sản Phẩm Chạy Ngay (Từ Dữ Liệu Radar Angle)"),
+      el(
+        "p",
+        "",
+        "Chọn 1 trong 8 cấu trúc UGC đã kiểm chứng từ Radar 5 nền tảng (phủ Top Win Index VN + lấp 4 GAP A10/A13/A16/A17), điền 10 trường sản phẩm thật S0 hoặc nạp tự động từ dự án đang mở để xuất ngay Blueprint ($0) gồm Storyboard, Văn nói Sài Gòn, Mega/Negative Prompt JSON và kiểm định 4 cổng Rule #22B."
+      )
+    );
+    const boundaryPill = el("span", "ar-pill is-partial ar-ugc-boundary-pill", "🧪 Blueprint / Dry-Run ($0) — Chưa tạo media/render MP4");
+    head.append(titleWrap, boundaryPill);
+    panel.append(head);
+
+    if (!state.ugcCatalog && !state.ugcLoading && !state.ugcError) {
+      loadUgcTemplatesCatalog(false, false);
+    }
+
+    if (state.ugcLoading && !state.ugcCatalog) {
+      panel.append(el("p", "ar-muted", "⏳ Đang tải 8 Template UGC từ dữ liệu Radar Angle..."));
+      return panel;
+    }
+
+    if (state.ugcError && !state.ugcCatalog) {
+      const errBox = el("div", "ar-ugc-status-box is-warn");
+      errBox.append(el("p", "", state.ugcError));
+      const retryBtn = el("button", "ar-btn", "↻ Tải lại thư viện Template UGC");
+      retryBtn.type = "button";
+      retryBtn.addEventListener("click", () => loadUgcTemplatesCatalog(true, false));
+      errBox.append(retryBtn);
+      panel.append(errBox);
+      return panel;
+    }
+
+    const catalog = state.ugcCatalog || { templates: [], categories: [], contactFaceModes: [], defaultHostPack: {} };
+    const allTemplates = asArray(catalog.templates);
+    const filterDefs = [
+      { id: "all", label: `Tất cả (${allTemplates.length})` },
+      { id: "conversion", label: "Chuyển đổi & Review" },
+      { id: "hook_ctr", label: "Hook 3s & Cảnh báo (A8)" },
+      { id: "compare_proof", label: "So sánh & Test vật lý" },
+      { id: "routine_gap", label: "Routine & Lấp GAP VN" }
+    ];
+    const filtered = state.ugcFilter === "all"
+      ? allTemplates
+      : allTemplates.filter((t) => t.funnel_bucket === state.ugcFilter);
+    const activeList = filtered.length ? filtered : allTemplates;
+    const selectedTpl = activeList.find((t) => t.id === state.ugcSelectedId) || activeList[0] || null;
+    if (selectedTpl && state.ugcSelectedId !== selectedTpl.id) {
+      state.ugcSelectedId = selectedTpl.id;
+    }
+
+    // Filter toolbar
+    const filterBar = el("div", "ar-proposal-filters");
+    filterDefs.forEach((f) => {
+      const btn = el("button", `ar-chip${state.ugcFilter === f.id ? " is-active" : ""}`, f.label);
+      btn.type = "button";
+      btn.setAttribute("data-ugc-filter", f.id);
+      btn.addEventListener("click", () => {
+        state.ugcFilter = f.id;
+        render();
+      });
+      filterBar.append(btn);
+    });
+    panel.append(filterBar);
+
+    // Planar 2-column grid (Left: 8 Template cards with keyboard ArrowUp/ArrowDown | Right: 10-Field Form + Blueprint Inspector)
+    const split = el("div", "ar-ugc-split");
+
+    const listCol = el("div", "ar-ugc-list");
+    listCol.setAttribute("role", "listbox");
+    listCol.setAttribute("aria-label", "Danh sách 8 Template UGC từ Radar Angle");
+    listCol.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      const idx = activeList.findIndex((t) => t.id === state.ugcSelectedId);
+      const nextIdx = e.key === "ArrowDown"
+        ? (idx + 1) % activeList.length
+        : (idx - 1 + activeList.length) % activeList.length;
+      if (activeList[nextIdx]) {
+        state.ugcSelectedId = activeList[nextIdx].id;
+        render();
+        const nextBtn = panel.querySelector(`[data-ugc-tpl-id="${state.ugcSelectedId}"]`);
+        if (nextBtn) nextBtn.focus();
+      }
+    });
+
+    activeList.forEach((tpl) => {
+      const isSelected = tpl.id === selectedTpl?.id;
+      const item = el("button", `ar-ugc-tpl-card${isSelected ? " is-selected" : ""}`);
+      item.type = "button";
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", isSelected ? "true" : "false");
+      item.setAttribute("data-ugc-tpl-id", tpl.id);
+      item.addEventListener("click", () => {
+        state.ugcSelectedId = tpl.id;
+        render();
+      });
+
+      const topRow = el("div", "ar-ugc-tpl-top");
+      topRow.append(
+        el("span", "ar-tag", tpl.id),
+        el("span", "ar-pill is-full", asArray(tpl.radar_angles).join(" + ")),
+        el("span", "ar-pill", `${tpl.default_duration_s}s`),
+        el("span", "ar-pill is-partial", `~$${Number(tpl.estimated_bom_usd?.full_ai_low || 0).toFixed(2)}–$${Number(tpl.estimated_bom_usd?.full_ai_high || 0).toFixed(2)}`)
+      );
+      item.append(
+        topRow,
+        el("strong", "ar-ugc-tpl-name", tpl.name),
+        el("p", "ar-ugc-tpl-meta", `${tpl.funnel_label} · ${asArray(tpl.radar_proof)[0]?.ref || "Radar VN"} (${asArray(tpl.radar_proof)[0]?.metric || ""})`),
+        el("p", "ar-ugc-tpl-hook", `Hook 0–3s: "${tpl.hook_template_vi}"`)
+      );
+      listCol.append(item);
+    });
+
+    // Right column: Selected template details + 10-field form + Compile output
+    const rightCol = el("div", "ar-ugc-workspace");
+    if (selectedTpl) {
+      const detailBox = el("div", "ar-ugc-detail-box");
+      detailBox.append(
+        el("h3", "", `${selectedTpl.id} · ${selectedTpl.name}`),
+        el("p", "ar-muted", `🎬 Cấu trúc Cam A / Cam B: ${selectedTpl.cam_split}`),
+        el("p", "ar-muted", `✨ Motion Graphic (chỉ Cam B · Cam A sạch 100%): ${selectedTpl.cam_b_motion_graphic}`)
+      );
+      const proofList = el("div", "ar-ugc-proof-chips");
+      asArray(selectedTpl.radar_proof).forEach((pr) => {
+        proofList.append(el("span", "ar-pill", `📡 ${pr.ref}: ${pr.metric}`));
+      });
+      const hostInfo = catalog.defaultHostPack || {};
+      proofList.append(el("span", "ar-pill is-full", `👩 Host mặc định: ${hostInfo.name || "Minh An"} (${hostInfo.character_id || "char_minh_an_c1"}) · Chỉ đổi Outfit / SP / Nền 10%`));
+      detailBox.append(proofList);
+      rightCol.append(detailBox);
+
+      // 10-Field Universal Product Slot Form
+      const formHead = el("div", "ar-ugc-form-head");
+      formHead.append(el("strong", "", "Nhập 10 trường sản phẩm thật S0 (đa ngành — tách biệt Facts vs Creative)"));
+      const formActionsTop = el("div", "ar-actions-row");
+      const prefillBtn = el("button", "ar-btn", "⚡ Nạp từ Dự án đang mở");
+      prefillBtn.type = "button";
+      prefillBtn.setAttribute("data-ugc-prefill-project", "1");
+      prefillBtn.disabled = !state.projectId || state.ugcLoading;
+      prefillBtn.title = state.projectId ? "Tự động điền S0 từ dự án đang mở" : "Hãy chọn 1 dự án ở thanh trên cùng trước";
+      prefillBtn.addEventListener("click", () => loadUgcTemplatesCatalog(true, true));
+      formActionsTop.append(prefillBtn);
+      formHead.append(formActionsTop);
+      rightCol.append(formHead);
+
+      const formGrid = el("div", "ar-ugc-form-grid");
+      const schemaFields = asArray(catalog.productSlotSchema);
+      const catOpts = asArray(catalog.categories);
+      const contactOpts = asArray(catalog.contactFaceModes);
+
+      schemaFields.forEach((field) => {
+        const lbl = el("label", "ar-ugc-field");
+        lbl.append(el("span", "", field.label));
+        if (field.type === "select") {
+          const sel = document.createElement("select");
+          sel.className = "ar-ugc-input";
+          sel.setAttribute("data-ugc-field", field.key);
+          const opts = field.key === "category_key" ? catOpts : contactOpts;
+          opts.forEach((o) => {
+            const opt = document.createElement("option");
+            opt.value = o.key;
+            opt.textContent = o.label;
+            if (state.ugcForm[field.key] === o.key) opt.selected = true;
+            sel.append(opt);
+          });
+          sel.addEventListener("change", (e) => {
+            state.ugcForm[field.key] = e.target.value;
+          });
+          lbl.append(sel);
+        } else {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "ar-ugc-input";
+          inp.setAttribute("data-ugc-field", field.key);
+          inp.placeholder = field.placeholder || "";
+          inp.value = state.ugcForm[field.key] || "";
+          inp.addEventListener("input", (e) => {
+            state.ugcForm[field.key] = e.target.value;
+          });
+          lbl.append(inp);
+        }
+        formGrid.append(lbl);
+      });
+
+      // 2 optional Host Swap fields (Minh An v1.1)
+      [
+        { key: "outfit_swap", label: "Tùy chọn Host · Đổi Outfit (Minh An)", placeholder: "VD: Áo dệt kim xanh khói / Áo linen kem tối giản" },
+        { key: "bg_accent_10pct", label: "Tùy chọn Host · Đổi mảng nền nhẹ 10%", placeholder: "VD: Mảng tường phụ đồng tông màu bao bì sản phẩm" }
+      ].forEach((optField) => {
+        const lbl = el("label", "ar-ugc-field");
+        lbl.append(el("span", "", optField.label));
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "ar-ugc-input";
+        inp.setAttribute("data-ugc-field", optField.key);
+        inp.placeholder = optField.placeholder;
+        inp.value = state.ugcForm[optField.key] || "";
+        inp.addEventListener("input", (e) => {
+          state.ugcForm[optField.key] = e.target.value;
+        });
+        lbl.append(inp);
+        formGrid.append(lbl);
+      });
+      rightCol.append(formGrid);
+
+      // Primary Compile Bar ($0 Blueprint Dry-Run)
+      const compileRow = el("div", "ar-ugc-compile-bar");
+      const compileBtn = el(
+        "button",
+        "ar-btn is-primary",
+        state.ugcCompiling ? "⏳ Đang compile..." : `🧩 Compile Blueprint ($0) · ${selectedTpl.id}`
+      );
+      compileBtn.type = "button";
+      compileBtn.disabled = state.ugcCompiling;
+      compileBtn.setAttribute("data-ugc-compile-btn", "1");
+      compileBtn.addEventListener("click", compileSelectedUgcTemplate);
+      compileRow.append(compileBtn);
+
+      if (state.ugcCompiled) {
+        const copyJsonBtn = el("button", "ar-btn", "📋 Chép JSON");
+        copyJsonBtn.type = "button";
+        copyJsonBtn.addEventListener("click", () => {
+          navigator.clipboard?.writeText(JSON.stringify(state.ugcCompiled, null, 2)).then(() => {
+            copyJsonBtn.textContent = "✅ Đã chép JSON";
+            setTimeout(() => { copyJsonBtn.textContent = "📋 Chép JSON"; }, 1400);
+          }).catch(() => {});
+        });
+        const copyMdBtn = el("button", "ar-btn", "📄 Chép Markdown");
+        copyMdBtn.type = "button";
+        copyMdBtn.addEventListener("click", () => {
+          navigator.clipboard?.writeText(state.ugcCompiledMarkdown || "").then(() => {
+            copyMdBtn.textContent = "✅ Đã chép MD";
+            setTimeout(() => { copyMdBtn.textContent = "📄 Chép Markdown"; }, 1400);
+          }).catch(() => {});
+        });
+        const dlBtn = el("button", "ar-btn", "⬇ Tải Blueprint (.json)");
+        dlBtn.type = "button";
+        dlBtn.addEventListener("click", () => downloadUgcBlueprintJson(state.ugcCompiled));
+        compileRow.append(copyJsonBtn, copyMdBtn, dlBtn);
+      }
+      rightCol.append(compileRow);
+
+      if (state.ugcStatusMsg) {
+        const stBox = el("div", `ar-ugc-status-box${state.ugcCompiled && !state.ugcCompiled.pass ? " is-warn" : ""}`);
+        stBox.textContent = state.ugcStatusMsg;
+        rightCol.append(stBox);
+      }
+
+      // Compiled Output Inspector (3 Tabs)
+      if (state.ugcCompiled) {
+        const bp = state.ugcCompiled;
+        const outBox = el("div", "ar-ugc-output");
+        outBox.setAttribute("data-ar-ugc-output", "1");
+        const tabBar = el("div", "ar-ugc-tabs");
+        [
+          { id: "storyboard", label: `📋 Storyboard & Văn Nói (${asArray(bp.storyboard_and_vo).length} beats)` },
+          { id: "prompts", label: `🧬 Mega & Negative JSON (${asArray(bp.mega_prompts_json).length} shots)` },
+          { id: "gates", label: `🛡️ 4 Cổng Rule #22B (${bp.pass ? "PASS" : `${bp.hard_gates_report?.error_count || 0} lỗi`})` }
+        ].forEach((tb) => {
+          const b = el("button", `ar-chip${state.ugcOutputTab === tb.id ? " is-active" : ""}`, tb.label);
+          b.type = "button";
+          b.addEventListener("click", () => {
+            state.ugcOutputTab = tb.id;
+            render();
+          });
+          tabBar.append(b);
+        });
+        outBox.append(tabBar);
+
+        if (state.ugcOutputTab === "storyboard") {
+          const fvh = bp.facts_vs_hypotheses || {};
+          const fGrid = el("div", "ar-ugc-fvh-grid");
+          const fCard = el("div", "ar-ugc-fvh-card");
+          fCard.append(
+            el("strong", "", "🔒 Sự Thật S0 / Chủ Xác Nhận (Facts)"),
+            el("p", "", `${fvh.owner_s0_facts?.product_name || "—"} · ${fvh.owner_s0_facts?.key_spec_fact || "—"}`),
+            el("p", "ar-muted", `Neo S0: ${fvh.owner_s0_facts?.s0_ref_anchor || "—"} · Mặt tiếp xúc: ${fvh.owner_s0_facts?.contact_face_mode || "—"}`)
+          );
+          const hCard = el("div", "ar-ugc-fvh-card");
+          hCard.append(
+            el("strong", "", "✨ Giả Thuyết Sáng Tạo Template (Hypotheses)"),
+            el("p", "", `Hook 0–3s: "${fvh.creative_template_hypotheses?.hook_0_3s || "—"}"`),
+            el("p", "ar-muted", `Đạo cụ test: ${fvh.creative_template_hypotheses?.proof_test_prop || "—"}`)
+          );
+          fGrid.append(fCard, hCard);
+          outBox.append(fGrid);
+
+          const bList = el("div", "ar-ugc-beats-list");
+          asArray(bp.storyboard_and_vo).forEach((b) => {
+            const row = el("article", "ar-ugc-beat-row");
+            const bHead = el("div", "ar-ugc-beat-head");
+            bHead.append(
+              el("span", "ar-tag", `${b.beat_id} · ${b.time_range_s[0]}–${b.time_range_s[1]}s`),
+              el("span", `ar-pill ${b.camera_role === "cam_a_host" ? "is-full" : "is-partial"}`, b.camera_role === "cam_a_host" ? "Cam A Sạch 100%" : b.camera_role),
+              el("span", "ar-pill", `${b.syllables} âm tiết (~${b.est_speech_s}s)`),
+              el("span", "ar-pill", b.emotion_preset)
+            );
+            row.append(
+              bHead,
+              el("p", "ar-ugc-beat-vo", `🗣️ "${b.vo_vi}"`),
+              el("p", "ar-muted", b.motion_graphic ? `✨ MG Cam B (${b.motion_graphic.type}): ${b.motion_graphic.label}` : "👩 Cam A giữ sạch 100% — chỉ phụ đề căn giữa cx=540"),
+              el("p", "ar-muted", `🎥 ${b.shot_direction}`)
+            );
+            bList.append(row);
+          });
+          outBox.append(bList);
+        } else if (state.ugcOutputTab === "prompts") {
+          const pre = el("pre", "ar-ugc-json-pre");
+          pre.textContent = JSON.stringify({
+            mega_prompts_json: bp.mega_prompts_json,
+            negative_prompts_json: bp.negative_prompts_json
+          }, null, 2);
+          outBox.append(pre);
+        } else {
+          const gWrap = el("div", "ar-ugc-gates-wrap");
+          gWrap.append(
+            el("p", "", `Kết quả kiểm định: ${bp.pass ? "✅ PASS 4/4 Cổng cứng Rule #22B" : `❌ BLOCKED (${bp.hard_gates_report?.error_count || 0} lỗi)`}`),
+            el("p", "ar-muted", `Dự toán One-Shot BOM: Full-AI $${Number(bp.estimated_bom_usd?.full_ai_low || 0).toFixed(2)}–$${Number(bp.estimated_bom_usd?.full_ai_high || 0).toFixed(2)} USD · Hybrid quay Cam A thật ~$${Number(bp.estimated_bom_usd?.hybrid_real_cam_a || 0).toFixed(2)} USD.`),
+            el("p", "ar-muted", `Khóa phụ đề & Audio: cx=${bp.gate0_creative_charter?.rule22b_locks?.subtitle_cx || 540}px · box_w ≤ ${bp.gate0_creative_charter?.rule22b_locks?.subtitle_max_box_w || 720}px · Cam A MG = ${bp.gate0_creative_charter?.rule22b_locks?.cam_a_mg_count ?? 0} · ${bp.gate0_creative_charter?.rule22b_locks?.audio_master || "-14 LUFS"}.`)
+          );
+          if (asArray(bp.hard_gates_report?.errors).length) {
+            const ul = el("ul", "ar-ugc-err-list");
+            bp.hard_gates_report.errors.forEach((e) => {
+              ul.append(el("li", "", `❌ [${e.gate}] ${e.code}: ${e.detail}`));
+            });
+            gWrap.append(ul);
+          }
+          outBox.append(gWrap);
+        }
+        rightCol.append(outBox);
+      }
+    }
+
+    split.append(listCol, rightCol);
+    panel.append(split);
+    return panel;
+  }
+
   function renderUnifiedViralLibrarySection(view, data, anglesForMatrix) {
     const card = el("section", "ar-card ar-pviral-card ar-unified-library");
     card.setAttribute("data-ar-product-viral", "");
@@ -3595,6 +4048,9 @@
     // 1.6 Permanent Approve-Before-Clone Proposal Shortlist Gate
     root.append(renderProposalGateSection(state.productViralData?.clips));
 
+    // 1.65 Plug-and-Play 8 UGC Concept Templates Studio ($0 Blueprint Compiler)
+    root.append(renderUgcTemplateStudioSection());
+
     // 1.7 Unified Visual Clip & Top Ads Library (Monid 6-Platform Live Crawl + Radar Top Ads in ONE gallery!)
     root.append(renderUnifiedViralLibrarySection(view, data, anglesForMatrix));
 
@@ -4190,6 +4646,7 @@
       loadData();
       loadCloneData();
       loadProductViralClips();
+      loadUgcTemplatesCatalog();
     }
   });
   window.addEventListener("workflow:snapshot", (event) => {
@@ -4202,6 +4659,7 @@
       state.productViralData = null;
       loadCloneData(true);
       loadProductViralClips(true);
+      loadUgcTemplatesCatalog(true, false);
     }
     if (state.data) render();
   });

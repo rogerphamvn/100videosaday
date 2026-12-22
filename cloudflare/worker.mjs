@@ -2,7 +2,7 @@ import { handleProduction } from './production.mjs';
 import { handleWorkflow, putSource } from './workflow.mjs';
 import { handleMedia, handleMcpMedia } from './media-runtime.mjs';
 import { handleEvgHandoff } from './evg-handoff.mjs';
-import { handleAngleRadarApi } from './angle-radar-api.mjs';
+import { handleAngleRadarApi, handleUgcTemplatesApi } from './angle-radar-api.mjs';
 import { handleCloneBlueprints } from './clone-blueprint-api.mjs';
 import { handleBrandPerformancePlan } from './rnd-performance-api.mjs';
 import { handleGoldenPrompts } from './golden-prompt-api.mjs';
@@ -673,6 +673,11 @@ async function handleApi(request, env, pathname) {
     if (!session) return json({ error: 'authentication_required' }, 401);
     if (!['GET', 'HEAD', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
     return applyBaseHeaders(await handleEditedVideos(request, env, 'session_ui', pathname));
+  }
+  if (pathname === '/api/ugc-templates' || pathname === '/api/ugc-templates/compile') {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleUgcTemplatesApi(request, env, 'session_ui', pathname));
   }
   if (pathname === '/api/angle-radar/product-viral' || pathname.startsWith('/api/angle-radar/product-viral/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
