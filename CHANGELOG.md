@@ -15,6 +15,15 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.61.1] — 2026-12-25
+
+- **Multi-Shot Micro-Drama Verbatim Passthrough for `apimart/muse-video-2-ext` (`integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `tests/muse-compiler-guardrails.test.mjs`)**:
+  - Added optional `parameters.promptMode` (`"standard"` default vs `"raw_multishot_drama"`) in `normalizeParameters`, `buildMcpPromptPair`, `mcpSubmitMedia`, and `compileMediaInput`.
+  - When `promptMode: "raw_multishot_drama"` is passed for `apimart/muse-video-2-ext`, `compileMediaInput` preserves exact caller `@Image1..@Image10` slot ordering (skipping product-contact reordering and packaging auto-append) and passes verbatim multi-shot 9-block micro-drama prompts up to `12,000` characters without prepending `"SINGLE UNBROKEN CONTINUOUS TAKE, 0 CUTS"` or injecting product-ad boilerplate.
+  - Default `"standard"` mode behavior for all single-shot product-ad and clone pipelines remains 100% unchanged.
+  - **Material Limits**: Pure request-compiler/adapter enhancement; production Cloudflare Worker deployment and live APIMart multi-shot pilot billing/output quality are verified separately when deployed and run.
+  - **Verification**: Extended `tests/muse-compiler-guardrails.test.mjs`; ran `node --check`, `node scripts/build-cloudflare.mjs`, `node --test tests/*.test.mjs`, `node scripts/test-media-runtime.mjs`, `node scripts/test-apimart-kie.mjs`, `node scripts/test-cloudflare.mjs`, and `python scripts/check-release.py`.
+
 ## [0.61.0] — 2026-12-22
 
 - **Plug-and-Play 8 Radar UGC Concept Templates & `$0` Blueprint Compiler (`integrations/ugc-radar-templates.mjs`, `cloudflare/angle-radar-api.mjs`, `cloudflare/worker.mjs`, `prototype-v2/angle-radar.js`, `prototype-v2/angle-radar.css`, `tests/ugc-radar-templates.test.mjs`)**:

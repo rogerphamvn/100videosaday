@@ -255,7 +255,7 @@ export const TOOLS = [
         first_frame_job_id: { type: 'string', description: 'Optional completed image mjob_* ID in this project to pin as Frame 0 for I2V video generation (Node 05 -> Node 06).' },
         first_frame_only: { type: 'boolean', description: 'When true with first_frame_job_id, send only the approved Frame-0 keyframe (ideal for strict start-frame I2V models).' },
         concept_id: { type: 'string', description: 'REQUIRED: variant id from the latest gate-passed AHMC concept pack (e.g. C01). Prompt defaults to the variant image/video prompt.' },
-        parameters: { type: 'object', description: 'e.g. { aspectRatio: "9:16", duration: 15, resolution: "720p", generateAudio: false }' },
+        parameters: { type: 'object', description: 'e.g. { aspectRatio: "9:16", duration: 15, resolution: "720p", generateAudio: false, promptMode: "standard" | "raw_multishot_drama" }' },
         idempotency_key: { type: 'string' },
         baseUrl: { type: 'string' }
       },

@@ -454,7 +454,13 @@ export function compileMediaInput(promptPair,selection,sources){
   const isMiniMaxImage = /minimax-h3(?:\/image-edit|-image)/i.test(selection.modelId);
   const isMiniMaxVideo = /minimax-(?:h3|hailuo)/i.test(selection.modelId) && selection.mediaType === 'video';
   const isMuseVideo = /^muse-video/i.test(selection.modelId) && selection.mediaType === 'video';
-  const input={prompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1850):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):isMuseVideo?compileMuseDetailedPrompt(promptPair,orderedSources,physics,4400):compileCanonicalPrompt(promptPair,orderedSources,physics)};
+  const isRawMultiShotDrama = isMuseVideo && params.promptMode === 'raw_multishot_drama';
+  const finalSources = isRawMultiShotDrama ? sources : orderedSources;
+  const finalSourceUrls = isRawMultiShotDrama ? finalSources.map(x=>x.data_url) : sourceUrls;
+  const rawDramaPrompt = isRawMultiShotDrama
+    ? String((c.shots || []).map((s) => s.visual || '').filter(Boolean).join('\n\n')).trim().slice(0, 12000)
+    : '';
+  const input={prompt:isRawMultiShotDrama?rawDramaPrompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1850):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):isMuseVideo?compileMuseDetailedPrompt(promptPair,orderedSources,physics,4400):compileCanonicalPrompt(promptPair,orderedSources,physics)};
   if(selection.mediaType==='image'){
     if(selection.provider==='openrouter'){
       input.input_references=sourceUrls.map(url=>({type:'image_url',image_url:{url}}));
@@ -509,7 +515,7 @@ export function compileMediaInput(promptPair,selection,sources){
     }else if(/^muse-video/i.test(selection.modelId)){
       input.aspect_ratio=ratio;
       input.resolution='720p';
-      input.image_urls=sourceUrls.slice(0,10);
+      input.image_urls=finalSourceUrls.slice(0,10);
       input.nsfw_check=false;
     }else{
       input.size=ratio;
