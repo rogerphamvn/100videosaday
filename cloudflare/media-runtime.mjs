@@ -365,8 +365,9 @@ async function mcpSubmitMedia(input, env) {
   const fullSnapshot = await currentSources(env, projectId);
   const truth = pack.product_truth || {};
   const isRawDramaImage = mediaType === 'image' && input.parameters?.promptMode === 'raw_drama_image';
+  const isRawMultiShotDrama = mediaType === 'video' && input.parameters?.promptMode === 'raw_multishot_drama';
   // Deterministic Research Ergonomic Grip Guard (v0.48.2): block prompts instructing mid-shaft/neck/head grip on tail-grip products BEFORE spending provider credits!
-  if (!isRawDramaImage) {
+  if (!isRawDramaImage && !isRawMultiShotDrama) {
     const gripCheck = auditPromptErgonomicGrip(promptText, truth);
     if (!gripCheck.ok) {
       throw new MediaRuntimeError('prompt_ergonomic_grip_violation', `Prompt violates product research ergonomic grip rules: ${gripCheck.errors.join(' | ')}`, 422, { errors: gripCheck.errors });
@@ -406,6 +407,33 @@ async function mcpSubmitMedia(input, env) {
       throw new MediaRuntimeError(`${fieldName}_asset_missing`, `Approved image bytes for ${fieldName} are unavailable.`, 409, { [fieldName]: jid });
     }
     return { row: jRow, url: jUrl };
+  }
+
+  // Optional ordered reference_job_ids (1..16 completed image mjob_* IDs in same project) — bypasses 20-slot source_images cap for multi-episode drama series while preserving exact @Image1..@ImageN order
+  const rawRefJobIds = Array.isArray(input.referenceJobIds)
+    ? input.referenceJobIds
+    : (Array.isArray(input.reference_job_ids) ? input.reference_job_ids : null);
+  if (rawRefJobIds && rawRefJobIds.length) {
+    if (rawRefJobIds.length > 16) {
+      throw new MediaRuntimeError('reference_job_ids_limit', 'referenceJobIds supports at most 16 completed image job IDs.', 400);
+    }
+    const resolvedJobRefs = [];
+    for (let idx = 0; idx < rawRefJobIds.length; idx += 1) {
+      const loaded = await loadApprovedImageUrl(rawRefJobIds[idx], 'referenceJobIds');
+      resolvedJobRefs.push({
+        id: `refjob_${loaded.row.id}_${idx}`,
+        kind: 'product',
+        source_slot: idx + 1,
+        refRole: 'approved_job_reference',
+        filename: `approved_ref_${idx + 1}_${loaded.row.id}.png`,
+        content_hash: `job:${loaded.row.id}`,
+        data_url: loaded.url,
+        fromApprovedJob: true
+      });
+    }
+    refRows = (hasExplicitSlots && input.referenceSlots.length > 0)
+      ? [...resolvedJobRefs, ...refRows]
+      : resolvedJobRefs;
   }
 
   // Optional 1:1 Clone Pose/Composition Reference (original extracted video frame) & Hero Character Identity Lock (from Shot #1)

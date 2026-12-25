@@ -154,4 +154,29 @@ test('compileMediaInput supports APIMart muse-image-2-ext, gpt-image-2.6-ext, gp
     ),
     /trusted product source is required/i
   );
+
+  // 6. Approved HTTPS job references (from reference_job_ids) preserve exact caller order in raw_multishot_drama
+  const jobRefs = [
+    { kind: 'product', source_slot: 1, fromApprovedJob: true, filename: 'approved_ref_1.png', data_url: 'https://upload.apimart.ai/ref1.webp' },
+    { kind: 'product', source_slot: 2, fromApprovedJob: true, filename: 'approved_ref_2.png', data_url: 'https://upload.apimart.ai/ref2.webp' },
+    { kind: 'product', source_slot: 3, fromApprovedJob: true, filename: 'approved_ref_3.png', data_url: 'https://upload.apimart.ai/ref3.webp' }
+  ];
+  const vidPair = {
+    megaPrompt: {
+      mediaType: 'video',
+      productLock: { identity: 'drama', geometry: [], materials: [], packaging: [], logo: [], exactText: [] },
+      strategy: { objective: 'drama', audience: { statement: 'VN' }, motivator: { statement: 'm' }, painPoint: { statement: 'p' }, useCase: { statement: 'u' }, hook: { mechanism: 'h', promise: 'p' } },
+      taste: { direction: 'raw', mood: ['raw'], palette: ['neutral'], lighting: ['shade'], photography: ['50mm'], antiGenericRules: [] },
+      creative: { durationS: 15, fps: 24, continuityRules: [], audioPolicy: { music: false }, shots: [{ shotId: 's1', startS: 0, endS: 15, visual: 'FORMAT: One 9:16 live-action drama scene, 15 seconds, 4 shots, only hard cuts.', camera: '50mm', action: 'talk', continuity: [], audio: [], textOverlays: [] }] },
+      output: { aspectRatio: '9:16', widthPx: 720, heightPx: 1280, colorSpace: 'sRGB' }
+    },
+    negativePrompt: { constraints: [] }
+  };
+  const dramaOut = compileMediaInput(
+    vidPair,
+    { provider: 'apimart', mediaType: 'video', modelId: 'muse-video-2-ext', parameters: { aspectRatio: '9:16', resolution: '720p', duration: 15, promptMode: 'raw_multishot_drama' } },
+    jobRefs
+  );
+  assert.deepEqual(dramaOut.image_urls, jobRefs.map((r) => r.data_url));
+  assert.equal(dramaOut.prompt, 'FORMAT: One 9:16 live-action drama scene, 15 seconds, 4 shots, only hard cuts.');
 });
