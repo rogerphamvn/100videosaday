@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.61.3] — 2026-12-25
+
+- **Ordered `reference_job_ids` Asset Linking & `raw_multishot_drama` Ergonomic Guard Exemption (`cloudflare/media-runtime.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `tests/muse-compiler-guardrails.test.mjs`)**:
+  - Added optional `referenceJobIds` / `reference_job_ids` (up to 16 completed same-project image `mjob_*` IDs) to `mcpSubmitMedia` and `chl_generate_media`, resolving each approved job asset via `loadApprovedImageUrl` in exact caller order (`@Image1..@ImageN`) without consuming the 20-slot `source_images` cap.
+  - Exempted `mediaType === 'video' && promptMode === 'raw_multishot_drama'` from `auditPromptErgonomicGrip` (matching `raw_drama_image`), preventing false-positive tail-grip HTTP 422 blocks on non-product drama scripts containing words like `"hands"` and `"shoulder"` while keeping standard product-ad grip enforcement untouched.
+  - **Material Limits**: Pure MCP media-submit reference resolver and non-product drama guard fix; production Cloudflare Worker deployment is executed separately after CI passes.
+  - **Verification**: Extended `tests/muse-compiler-guardrails.test.mjs`; ran `node --check`, `node scripts/build-cloudflare.mjs`, `node --test tests/*.test.mjs`, `node scripts/test-media-runtime.mjs`, `node scripts/test-apimart-kie.mjs`, `node scripts/test-cloudflare.mjs`, and `python scripts/check-release.py`.
+
 ## [0.61.2] — 2026-12-25
 
 - **Cheapest-First APIMart Image Adapters (`muse-image-2-ext`, `gpt-image-2.6-ext`, `gpt-image-2.6-sunburst`) & `raw_drama_image` Mode (`integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `integrations/video-segment-planner.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `tests/muse-compiler-guardrails.test.mjs`)**:
