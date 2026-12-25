@@ -37,7 +37,9 @@ const clean = (v, fb = '') => (typeof v === 'string' && v.trim() ? v.trim() : fb
 function recommendBadge(model, mediaType, durationSeconds) {
   const id = String(model.modelId || '').toLowerCase();
   if (mediaType === 'image') {
-    if (id.includes('gpt-image-2.6') && model.provider === 'apimart') return '⭐ Khuyên dùng #1 · GPT Image 2.6 · Khóa S0 & bao bì sắc nét';
+    if (id === 'muse-image-2-ext') return '💎 Siêu rẻ $0.0048 (1K) · $0.0072 (2K) · 10 ref @Image · Đồng bộ Muse Video 2.0';
+    if (id === 'gpt-image-2.6-ext') return '⭐ GPT Image 2.6 Flat $0.0085 (1K) · 16 ref & quality high không phụ phí';
+    if (id.includes('gpt-image-2.6') && model.provider === 'apimart') return '⭐ GPT Image 2.6 APIMart (-20% vs Monid) · Chữ Việt & chi tiết sắc nét';
     if (id.includes('gpt-image-2.5-flare') && model.provider === 'apimart') return '⭐ Ổn định · Khóa S0 & chữ Việt';
     if (id === 'minimax-h3/image-edit') return '⭐ Rẻ hơn APIMart ~52% · 16 ref S0 · 4K gốc';
     if (id === 'minimax-h3-image') return '🖼️ MiniMax H3 · 16 ref S0 (dự phòng APIMart)';

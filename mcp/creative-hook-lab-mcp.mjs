@@ -244,7 +244,7 @@ export const TOOLS = [
         project_id: { type: 'string' },
         provider: { type: 'string', enum: ['apimart', 'kie', 'openrouter', 'fal'] },
         media_type: { type: 'string', enum: ['image', 'video'] },
-        model_id: { type: 'string', description: 'e.g. muse-video-2-ext, minimax-h3/reference-to-video, minimax-h3/image-edit, MiniMax-H3, MiniMax-H3-Max, MiniMax-Hailuo-2.3-Fast, gemini-omni-1.2-flash, gpt-image-2.5-flare, happywan-prime, gemini-nano-banana-3' },
+        model_id: { type: 'string', description: 'e.g. muse-video-2-ext, muse-image-2-ext, gpt-image-2.6-ext, gpt-image-2.6-sunburst, gpt-image-2.6-flare, minimax-h3/reference-to-video, minimax-h3/image-edit, MiniMax-H3, gemini-omni-1.2-flash, happywan-prime, nano-banana-3' },
         prompt: { type: 'string' },
         negative_prompt: { type: 'string' },
         product_lock: { type: 'object', description: 'Optional extra Pass A-E lock merged on top of the AHMC pack product_truth.' },
@@ -255,7 +255,7 @@ export const TOOLS = [
         first_frame_job_id: { type: 'string', description: 'Optional completed image mjob_* ID in this project to pin as Frame 0 for I2V video generation (Node 05 -> Node 06).' },
         first_frame_only: { type: 'boolean', description: 'When true with first_frame_job_id, send only the approved Frame-0 keyframe (ideal for strict start-frame I2V models).' },
         concept_id: { type: 'string', description: 'REQUIRED: variant id from the latest gate-passed AHMC concept pack (e.g. C01). Prompt defaults to the variant image/video prompt.' },
-        parameters: { type: 'object', description: 'e.g. { aspectRatio: "9:16", duration: 15, resolution: "720p", generateAudio: false, promptMode: "standard" | "raw_multishot_drama" }' },
+        parameters: { type: 'object', description: 'e.g. Video: { aspectRatio: "9:16", duration: 15, resolution: "720p", generateAudio: false, promptMode: "standard" | "raw_multishot_drama" } · Image: { aspectRatio: "3:4" | "16:9" | "9:16", resolution: "1k" | "2k", quality: "low" | "medium" | "high", version: "flare" | "sunburst", promptMode: "standard" | "raw_drama_image" }' },
         idempotency_key: { type: 'string' },
         baseUrl: { type: 'string' }
       },

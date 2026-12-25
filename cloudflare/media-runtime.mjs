@@ -32,7 +32,7 @@ const fetchOptions=env=>env.MEDIA_FETCH?{fetchImpl:env.MEDIA_FETCH}:{};
 async function currentSources(env,projectId){const workflow=await env.AUTH_DB.prepare('SELECT source_revision FROM workflow_projects WHERE project_id = ?').bind(projectId).first();if(!workflow)throw new MediaRuntimeError('workflow_not_found','Project workflow was not found.',409);const sourceRows=await rows(env.AUTH_DB.prepare('SELECT * FROM workflow_sources WHERE project_id = ? ORDER BY source_slot, id').bind(projectId));const basis=`${projectId}|${Number(workflow.source_revision)}|${sourceRows.map(r=>`${r.kind}:${r.content_hash}`).join('|')}`;return {id:`snap_${(await hash(basis)).slice(0,32)}`,rows:sourceRows};}
 async function verifiedDraft(env,projectId,draftId,mediaType){const snapshot=await currentSources(env,projectId);const row=draftId?await env.AUTH_DB.prepare("SELECT * FROM workflow_drafts WHERE id=? AND project_id=? AND draft_type IN ('prompt_pair','clone')").bind(draftId,projectId).first():await env.AUTH_DB.prepare("SELECT * FROM workflow_drafts WHERE project_id=? AND draft_type IN ('prompt_pair','clone') AND validation_status='valid' AND authoring_trust='verified_runtime' AND stale=0 ORDER BY updated_at DESC LIMIT 1").bind(projectId).first();if(!row)throw new MediaRuntimeError('verified_prompt_not_found','No verified current prompt pair is available.',409);if(row.validation_status!=='valid'||row.authoring_trust!=='verified_runtime'||Number(row.stale)!==0)throw new MediaRuntimeError('prompt_not_verified','Media execution requires a valid current prompt authored by the verified runtime.',409);const pair=parse(row.payload_json);const validation=pair?validatePromptPair(pair.megaPrompt,pair.negativePrompt):{valid:false,errors:['invalid JSON']};if(!validation.valid)throw new MediaRuntimeError('prompt_validation_failed','Canonical prompt pair failed validation.',422,{errors:validation.errors.slice(0,10)});if(pair.megaPrompt.mediaType!==mediaType||pair.negativePrompt.mediaType!==mediaType)throw new MediaRuntimeError('prompt_media_type_mismatch','Prompt media type does not match the selected node.',409);if(row.source_snapshot_id!==snapshot.id||pair.megaPrompt.provenance.projectId!==projectId||pair.megaPrompt.provenance.sourceSnapshotId!==snapshot.id||pair.negativePrompt.provenance.projectId!==projectId||pair.negativePrompt.provenance.sourceSnapshotId!==snapshot.id)throw new MediaRuntimeError('prompt_context_mismatch','Prompt provenance does not match current product sources.',409);const expected=new Map(snapshot.rows.map(r=>[`${r.kind}|${r.content_hash}`,r]));const evidence=new Map();for(const e of pair.megaPrompt.sourceEvidence||[]){const kind=e.kind==='product_photo'?'product':e.kind==='packaging_photo'?'packaging':null;if(kind&&e.productEvidence===true&&e.hashStatus==='verified_bytes')evidence.set(`${kind}|${e.contentHash}`,e);}if(expected.size!==evidence.size||[...expected.keys()].some(k=>!evidence.has(k)))throw new MediaRuntimeError('prompt_source_evidence_mismatch','Prompt evidence does not exactly match current source bytes.',409);for(const [key,source] of expected){const e=evidence.get(key),role=source.kind==='product'?'product_identity':'packaging_identity';if(!(pair.megaPrompt.productLock.references||[]).some(ref=>ref.evidenceRef===e.evidenceId&&ref.role===role&&ref.fidelity==='exact'))throw new MediaRuntimeError('prompt_identity_lock_incomplete','Prompt lacks an exact identity lock for every source.',409);}return {row,pair,sources:snapshot.rows,snapshotId:snapshot.id};}
 
-function normalizeParameters(mediaType,input={}){const out={};const ratio=input.aspectRatio??input.ratio;if(ratio!==undefined){if(!['auto','1:1','4:5','9:16','16:9','4:3','3:4','21:9'].includes(ratio))throw new MediaRuntimeError('validation_failed','ratio is invalid.',400);out.aspectRatio=ratio;}if(mediaType==='video'){const duration=Number(input.duration??input.segmentSeconds??15),totalDuration=Number(input.totalDuration??duration);if(!Number.isInteger(duration)||duration<3||duration>30)throw new MediaRuntimeError('validation_failed','segmentSeconds must be an integer from 3 to 30.',400);if(![15,30,45,60].includes(totalDuration)||totalDuration<duration)throw new MediaRuntimeError('validation_failed','totalDuration must be 15, 30, 45, or 60 seconds and no shorter than one segment.',400);out.duration=duration;out.totalDuration=totalDuration;if(input.resolution!==undefined){if(!['360p','480p','480P','720p','720P','768p','768P','1080p','1080P','1K','2K','2k','4K','4k'].includes(input.resolution))throw new MediaRuntimeError('validation_failed','resolution is invalid.',400);out.resolution=input.resolution;}out.generateAudio=input.generateAudio===true;if(input.promptMode!==undefined){if(!['standard','raw_multishot_drama'].includes(input.promptMode))throw new MediaRuntimeError('validation_failed','promptMode is invalid.',400);out.promptMode=input.promptMode;}}else{if(input.quality!==undefined){if(!['low','medium','high','xhigh','max','auto'].includes(input.quality))throw new MediaRuntimeError('validation_failed','quality is invalid.',400);out.quality=input.quality;}if(input.outputFormat!==undefined){if(!['png','jpeg','webp'].includes(input.outputFormat))throw new MediaRuntimeError('validation_failed','outputFormat is invalid.',400);out.outputFormat=input.outputFormat;}if(input.resolution!==undefined){if(!['1k','2k','4k','1K','2K','4K'].includes(input.resolution))throw new MediaRuntimeError('validation_failed','resolution is invalid.',400);out.resolution=input.resolution;}}return out;}
+function normalizeParameters(mediaType,input={}){const out={};const ratio=input.aspectRatio??input.ratio;if(ratio!==undefined){if(!['auto','1:1','4:5','9:16','16:9','4:3','3:4','3:2','2:3','21:9'].includes(ratio))throw new MediaRuntimeError('validation_failed','ratio is invalid.',400);out.aspectRatio=ratio;}if(mediaType==='video'){const duration=Number(input.duration??input.segmentSeconds??15),totalDuration=Number(input.totalDuration??duration);if(!Number.isInteger(duration)||duration<3||duration>30)throw new MediaRuntimeError('validation_failed','segmentSeconds must be an integer from 3 to 30.',400);if(![15,30,45,60].includes(totalDuration)||totalDuration<duration)throw new MediaRuntimeError('validation_failed','totalDuration must be 15, 30, 45, or 60 seconds and no shorter than one segment.',400);out.duration=duration;out.totalDuration=totalDuration;if(input.resolution!==undefined){if(!['360p','480p','480P','720p','720P','768p','768P','1080p','1080P','1K','2K','2k','4K','4k'].includes(input.resolution))throw new MediaRuntimeError('validation_failed','resolution is invalid.',400);out.resolution=input.resolution;}out.generateAudio=input.generateAudio===true;if(input.promptMode!==undefined){if(!['standard','raw_multishot_drama'].includes(input.promptMode))throw new MediaRuntimeError('validation_failed','promptMode is invalid.',400);out.promptMode=input.promptMode;}}else{if(input.quality!==undefined){if(!['low','medium','high','xhigh','max','auto'].includes(input.quality))throw new MediaRuntimeError('validation_failed','quality is invalid.',400);out.quality=input.quality;}if(input.outputFormat!==undefined){if(!['png','jpeg','webp'].includes(input.outputFormat))throw new MediaRuntimeError('validation_failed','outputFormat is invalid.',400);out.outputFormat=input.outputFormat;}if(input.resolution!==undefined){if(!['1k','2k','4k','1K','2K','4K'].includes(input.resolution))throw new MediaRuntimeError('validation_failed','resolution is invalid.',400);out.resolution=input.resolution;}if(input.promptMode!==undefined){if(!['standard','raw_drama_image'].includes(input.promptMode))throw new MediaRuntimeError('validation_failed','promptMode is invalid.',400);out.promptMode=input.promptMode;}if(input.version!==undefined){if(!['flare','sunburst'].includes(input.version))throw new MediaRuntimeError('validation_failed','version is invalid.',400);out.version=input.version;}}return out;}
 function settingDto(r){return {projectId:r.project_id,nodeId:r.node_id,provider:r.provider,mediaType:r.media_type,modelId:r.model_id,parameters:parse(r.parameters_json,{}),revision:Number(r.revision),updatedAt:Number(r.updated_at)};}
 function budgetDto(row,usage={}){return {projectId:row.project_id,totalUsd:Number(row.limit_microusd)/1e6,maxPerJobUsd:Number(row.max_job_microusd)/1e6,state:row.state,revision:Number(row.revision),usedUsd:Number(usage.used||0)/1e6,reservedUsd:Number(usage.reserved||0)/1e6,remainingUsd:Math.max(0,Number(row.limit_microusd)-Number(usage.used||0)-Number(usage.reserved||0))/1e6,hardProviderCap:false};}
 async function ensureBudget(env,projectId){const t=now();await env.AUTH_DB.prepare("INSERT OR IGNORE INTO media_budget_envelopes(project_id,limit_microusd,max_job_microusd,state,revision,created_at,updated_at) VALUES(?,0,0,'paused',1,?,?)").bind(projectId,t,t).run();return env.AUTH_DB.prepare('SELECT * FROM media_budget_envelopes WHERE project_id=?').bind(projectId).first();}
@@ -234,7 +234,7 @@ function buildMcpPromptPair(projectRow, snapshot, mediaType, parameters, promptT
     role: r.kind === 'packaging' ? 'packaging_identity' : 'product_identity',
     fidelity: 'exact'
   }));
-  const cleanPrompt = String(promptText || '').trim().slice(0, parameters.promptMode === 'raw_multishot_drama' ? 12000 : 6000);
+  const cleanPrompt = String(promptText || '').trim().slice(0, (parameters.promptMode === 'raw_multishot_drama' || parameters.promptMode === 'raw_drama_image') ? 12000 : 6000);
   const cleanNeg = String(negativeText || 'distorted product shape, double-sided or inverted working parts, altered label typography, medical symbols, blurry artifacts').trim().slice(0, 2000);
   const userLock = extra.productLock && typeof extra.productLock === 'object' ? extra.productLock : {};
   const mustKeep = Array.isArray(extra.mustKeep) ? extra.mustKeep.filter((x) => typeof x === 'string' && x.trim()) : [];
@@ -364,16 +364,22 @@ async function mcpSubmitMedia(input, env) {
 
   const fullSnapshot = await currentSources(env, projectId);
   const truth = pack.product_truth || {};
+  const isRawDramaImage = mediaType === 'image' && input.parameters?.promptMode === 'raw_drama_image';
   // Deterministic Research Ergonomic Grip Guard (v0.48.2): block prompts instructing mid-shaft/neck/head grip on tail-grip products BEFORE spending provider credits!
-  const gripCheck = auditPromptErgonomicGrip(promptText, truth);
-  if (!gripCheck.ok) {
-    throw new MediaRuntimeError('prompt_ergonomic_grip_violation', `Prompt violates product research ergonomic grip rules: ${gripCheck.errors.join(' | ')}`, 422, { errors: gripCheck.errors });
+  if (!isRawDramaImage) {
+    const gripCheck = auditPromptErgonomicGrip(promptText, truth);
+    if (!gripCheck.ok) {
+      throw new MediaRuntimeError('prompt_ergonomic_grip_violation', `Prompt violates product research ergonomic grip rules: ${gripCheck.errors.join(' | ')}`, 422, { errors: gripCheck.errors });
+    }
   }
-  const requestedSlotsRaw = Array.isArray(input.referenceSlots) ? input.referenceSlots : (Array.isArray(variant.reference_slots) ? variant.reference_slots : null);
+  const hasExplicitSlots = Array.isArray(input.referenceSlots);
+  const requestedSlotsRaw = hasExplicitSlots ? input.referenceSlots : (Array.isArray(variant.reference_slots) ? variant.reference_slots : null);
   const requestedSlots = requestedSlotsRaw ? requestedSlotsRaw.map(Number).filter(Number.isInteger) : null;
   const excludedSlots = new Set((Array.isArray(truth.reference_slots) ? truth.reference_slots : []).filter((r) => String(r?.use || '').toLowerCase() === 'exclude').map((r) => Number(r.slot)));
   let refRows = fullSnapshot.rows.filter((r) => !excludedSlots.has(Number(r.source_slot)));
-  if (requestedSlots && requestedSlots.length) {
+  if (isRawDramaImage && hasExplicitSlots && input.referenceSlots.length === 0) {
+    refRows = [];
+  } else if (requestedSlots && requestedSlots.length) {
     refRows = requestedSlots.map((slot) => fullSnapshot.rows.find((r) => Number(r.source_slot) === slot)).filter(Boolean);
   }
   // Helper: resolve completed image asset URL / data URL from a same-project media_runtime_jobs ID
@@ -451,20 +457,20 @@ async function mcpSubmitMedia(input, env) {
     };
     const firstFrameOnly = input.firstFrameOnly === true || input.first_frame_only === true;
     refRows = firstFrameOnly ? [firstFrameSource] : [firstFrameSource, ...refRows];
-  } else if (input.parameters?.promptMode !== 'raw_multishot_drama' && isPackagingScene(promptText, []) && !refRows.some((r) => r.kind === 'packaging')) {
+  } else if (!isRawDramaImage && input.parameters?.promptMode !== 'raw_multishot_drama' && isPackagingScene(promptText, []) && !refRows.some((r) => r.kind === 'packaging')) {
     const pkgRows = fullSnapshot.rows
       .filter((r) => r.kind === 'packaging' && !excludedSlots.has(Number(r.source_slot)))
       .sort((a, b) => Number(b.source_slot) - Number(a.source_slot));
     if (pkgRows[0]) refRows.push(pkgRows[0]);
   }
   if (clonePinnedRefs.length) {
-    if (!refRows.some((r) => r.kind === 'product')) {
+    if (!isRawDramaImage && !refRows.some((r) => r.kind === 'product')) {
       throw new MediaRuntimeError('product_source_required', 'At least one real S0 product photo is still required alongside pose/character references.', 409);
     }
     refRows = [...clonePinnedRefs, ...refRows];
   }
   const snapshot = { ...fullSnapshot, rows: refRows };
-  if (!snapshot.rows.some((r) => r.kind === 'product')) {
+  if (!isRawDramaImage && !snapshot.rows.some((r) => r.kind === 'product')) {
     throw new MediaRuntimeError('product_source_required', 'Upload at least one real product photo S0 first.', 409);
   }
 
@@ -559,7 +565,13 @@ async function mcpSubmitMedia(input, env) {
 
   const fingerprint = await hash(stable({ draftId, provider, modelId, compiled }));
   const quoteId = makeId('mq');
-  const imageReserveCap = modelId === 'minimax-h3/image-edit' ? 40_000 : 150_000;
+  const imageReserveCap = modelId === 'muse-image-2-ext'
+    ? 15_000
+    : modelId === 'gpt-image-2.6-ext'
+      ? 50_000
+      : modelId === 'minimax-h3/image-edit'
+        ? 40_000
+        : 150_000;
   const clipDur = Number(parameters.duration || 15);
   const is2kRes = /^2k|4k$/i.test(String(parameters.resolution || ''));
   const videoReserveCap = /omni-1\.2-flash|omni-flash-1-2/i.test(modelId)

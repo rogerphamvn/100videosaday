@@ -29,7 +29,10 @@ const CURATED = Object.freeze([
   { provider:'openrouter', mediaType:'image', modelId:'openai/gpt-image-2.5-sunburst', name:'GPT Image 2.5 Sunburst', source:'verified_curated', endpoint:'images', adapterImplemented:true, referenceMode:'input_references' },
   { provider:'openrouter', mediaType:'image', modelId:'google/gemini-nano-banana-2.1', name:'Nano Banana 2.1', source:'verified_curated', endpoint:'images', adapterImplemented:true, referenceMode:'input_references' },
   { provider:'openrouter', mediaType:'video', modelId:'bytedance/seedance-2.5', name:'Seedance 2.5', source:'verified_curated', endpoint:'videos', adapterImplemented:true, referenceMode:'first_frame', durations:{min:4,max:30}, aspectRatios:['16:9','4:3','1:1','3:4','9:16','21:9'] },
-  { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.6-flare', name:'GPT Image 2.6 Flare (APIMart)', description:'Thế hệ mới nhất của GPT Image Flare · chữ tiếng Việt & bao bì sắc nét, khóa S0 tốt nhất · đo thật ~$0.127/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.035,measuredUsd:0.127,currency:'USD',referenceOnly:true,note:'Catalog ~$0.035 · đo thật 9:16 + 4 ref S0 = $0.127'} },
+  { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.6-flare', name:'GPT Image 2.6 Flare (APIMart)', description:'GPT Image 2.6 Flare token-billed (rẻ hơn Monid 20%, KIE 11%) · chữ tiếng Việt & bao bì sắc nét · 1K low $0.0198 / med $0.0348 / high $0.0421', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3','3:2','2:3','21:9'], pricing:{perImageUsd:0.0348,measuredUsd:0.0807,currency:'USD',referenceOnly:true,note:'APIMart Gold token-billed: Text $4/1M · Img In $6.40/1M · Out $24/1M (rẻ hơn Monid 20%, KIE 11%); truyền quality=medium|high để tránh reserve mức max'} },
+  { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.6-sunburst', name:'GPT Image 2.6 Sunburst (APIMart)', description:'Bản Sunburst chi tiết cao & đồng bộ multi-turn edit · chữ Việt sắc nét · rẻ hơn Monid 20% (~$0.0198–$0.0421/ảnh 1K)', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3','3:2','2:3','21:9'], pricing:{perImageUsd:0.0348,currency:'USD',referenceOnly:true,note:'APIMart Gold token-billed: Text $4/1M · Img In $6.40/1M · Out $24/1M (rẻ hơn Monid 20%, KIE 11%)'} },
+  { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.6-ext', name:'GPT Image 2.6 Ext Flat (APIMart)', description:'Giá cố định theo ảnh (hỗ trợ version flare/sunburst · tới 16 ảnh ref & quality high không phụ phí token) · 1K $0.0085 · 2K $0.030 · 4K $0.040', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3','3:2','2:3','21:9'], pricing:{perImageUsd:0.0085,perImage2kUsd:0.03,perImage4kUsd:0.04,currency:'USD',referenceOnly:true,note:'APIMart Gold flat per-image: 1K $0.0085 · 2K $0.030 · 4K $0.040 (không phụ phí quality/ref)'} },
+  { provider:'apimart', mediaType:'image', modelId:'muse-image-2-ext', name:'Muse Image 2.0 Ext (APIMart)', description:'Ảnh WebP siêu rẻ hỗ trợ tới 10 ảnh ref @Image1..@Image10 (đồng bộ thẩm mỹ Muse Video 2.0 · không phụ phí ref) · 1K $0.0048 · 2K $0.0072', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3','3:2','2:3','21:9'], pricing:{perImageUsd:0.0048,perImage2kUsd:0.0072,currency:'USD',referenceOnly:true,note:'APIMart Gold flat: 1K 0.048 cr ($0.0048) · 2K 0.072 cr ($0.0072) · rẻ gấp 10× Monid GPT 2.6'} },
   { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.5-flare', name:'GPT Image 2.5 Flare (APIMart)', description:'Ảnh có chữ tiếng Việt rõ, bám ảnh S0 tốt · ~$0.0085–$0.034/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0085,measuredUsd:0.0341,currency:'USD',referenceOnly:true,note:'Catalog $0.0085 · đo thật 9:16 + 3 ref S0 = $0.0341'} },
   { provider:'apimart', mediaType:'image', modelId:'gpt-image-2.5-flare-ext', name:'GPT Image 2.5 Flare Ext (APIMart)', description:'Bản mở rộng hỗ trợ tối đa 16 ảnh ref, lên tới 4K · ~$0.0085/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.0085,currency:'USD',referenceOnly:true} },
   { provider:'apimart', mediaType:'image', modelId:'gemini-nano-banana-3', name:'Nano Banana 3 (APIMart)', description:'Ảnh sản phẩm thật, ánh sáng tự nhiên · ~$0.012–$0.043/ảnh', source:'verified_curated', endpoint:'images/generations', adapterImplemented:true, referenceMode:'image_urls', aspectRatios:['9:16','1:1','4:5','16:9','3:4','4:3'], pricing:{perImageUsd:0.012,measuredUsd:0.043,currency:'USD',referenceOnly:true,note:'Catalog $0.012 · đo thật 9:16 + 7 ref S0 = $0.043'} },
@@ -431,15 +434,17 @@ function compileMuseDetailedPrompt(promptPair, sources = [], physics = null, max
 }
 function falImageSize(ratio){return ({'1:1':'square_hd','9:16':'portrait_16_9','16:9':'landscape_16_9'})[ratio]||'auto';}
 export function compileMediaInput(promptPair,selection,sources){
-  if(!Array.isArray(sources)||!sources.some(x=>x.kind==='product'))throw new MediaProviderError('media_product_reference_required','At least one trusted product source is required.',409);
   const m=promptPair.megaPrompt,c=m.creative,params=selection.parameters||{},ratio=params.aspectRatio||params.ratio||m.output.aspectRatio;
+  const isRawDramaImage = selection.mediaType === 'image' && params.promptMode === 'raw_drama_image';
+  const safeSources = Array.isArray(sources) ? sources : [];
+  if(!isRawDramaImage && (!safeSources.length || !safeSources.some(x=>x.kind==='product')))throw new MediaProviderError('media_product_reference_required','At least one trusted product source is required.',409);
   const promptText = m.mediaType === 'image' ? (c.scene || '') : (c.shots || []).map((s) => s.visual || '').join(' ');
-  const physics = orderSourcesForPhysics(sources, {
+  const physics = isRawDramaImage ? null : orderSourcesForPhysics(safeSources, {
     promptText,
     productLock: m.productLock,
     referenceSlotMeta: m.productLock?.referenceSlotMeta || []
   });
-  const orderedSources = physics.ordered;
+  const orderedSources = isRawDramaImage ? safeSources : physics.ordered;
   const sourceUrls=orderedSources.map(x=>x.data_url);
   if(orderedSources.some(x=>typeof x.data_url!=='string'||!(/^data:image\/(?:jpeg|png|webp);base64,/u.test(x.data_url)||(x.fromApprovedJob===true&&/^https:\/\//u.test(x.data_url)))))throw new MediaProviderError('media_product_reference_invalid','A trusted product source is invalid.',409);
   const adapter=adapterFor(selection.provider,selection.mediaType,selection.modelId);
@@ -455,28 +460,53 @@ export function compileMediaInput(promptPair,selection,sources){
   const isMiniMaxVideo = /minimax-(?:h3|hailuo)/i.test(selection.modelId) && selection.mediaType === 'video';
   const isMuseVideo = /^muse-video/i.test(selection.modelId) && selection.mediaType === 'video';
   const isRawMultiShotDrama = isMuseVideo && params.promptMode === 'raw_multishot_drama';
-  const finalSources = isRawMultiShotDrama ? sources : orderedSources;
-  const finalSourceUrls = isRawMultiShotDrama ? finalSources.map(x=>x.data_url) : sourceUrls;
+  const finalSources = (isRawMultiShotDrama || isRawDramaImage) ? safeSources : orderedSources;
+  const finalSourceUrls = (isRawMultiShotDrama || isRawDramaImage) ? finalSources.map(x=>x.data_url) : sourceUrls;
   const rawDramaPrompt = isRawMultiShotDrama
     ? String((c.shots || []).map((s) => s.visual || '').filter(Boolean).join('\n\n')).trim().slice(0, 12000)
-    : '';
-  const input={prompt:isRawMultiShotDrama?rawDramaPrompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1850):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):isMuseVideo?compileMuseDetailedPrompt(promptPair,orderedSources,physics,4400):compileCanonicalPrompt(promptPair,orderedSources,physics)};
+    : isRawDramaImage
+      ? String(c.scene || '').trim().slice(0, 12000)
+      : '';
+  const input={prompt:(isRawMultiShotDrama||isRawDramaImage)?rawDramaPrompt:isMiniMaxImage?compileCompactPrompt(promptPair,orderedSources,1850):isMiniMaxVideo?compileCompactPrompt(promptPair,orderedSources,3500):isMuseVideo?compileMuseDetailedPrompt(promptPair,orderedSources,physics,4400):compileCanonicalPrompt(promptPair,orderedSources,physics)};
   if(selection.mediaType==='image'){
     if(selection.provider==='openrouter'){
-      input.input_references=sourceUrls.map(url=>({type:'image_url',image_url:{url}}));
+      if(finalSourceUrls.length)input.input_references=finalSourceUrls.map(url=>({type:'image_url',image_url:{url}}));
       input.aspect_ratio=ratio;input.n=1;input.quality=params.quality||'high';
     }else if(selection.provider==='apimart'){
-      input.size=ratio;
-      input.resolution=String(params.resolution||'1k').toLowerCase();
-      input.n=1;
-      input.image_urls=sourceUrls;
+      if(selection.modelId==='muse-image-2-ext'){
+        input.aspect_ratio=ratio;
+        input.resolution=/^2k|4mp$/i.test(String(params.resolution||'1K'))?'2K':'1K';
+        input.n=1;
+        input.nsfw_check=false;
+        if(finalSourceUrls.length)input.image_urls=finalSourceUrls.slice(0,10);
+      }else if(selection.modelId==='gpt-image-2.6-ext'){
+        input.version=params.version==='sunburst'?'sunburst':'flare';
+        input.size=ratio;
+        input.resolution=String(params.resolution||'1k').toLowerCase();
+        if(params.quality)input.quality=params.quality;
+        if(params.outputFormat)input.output_format=params.outputFormat;
+        input.n=1;
+        input.nsfw_check=false;
+        if(finalSourceUrls.length)input.image_urls=finalSourceUrls.slice(0,16);
+      }else{
+        input.size=ratio;
+        input.resolution=String(params.resolution||'1k').toLowerCase();
+        input.n=1;
+        if(/^gpt-image-2\.6-(?:flare|sunburst)$/i.test(selection.modelId)){
+          if(params.quality)input.quality=params.quality;
+          input.nsfw_check=false;
+        }
+        if(finalSourceUrls.length)input.image_urls=finalSourceUrls;
+      }
     }else if(selection.provider==='kie'){
       input.aspect_ratio=ratio;
       input.resolution=String(params.resolution||(selection.modelId==='minimax-h3/image-edit'?'2K':'1K')).toUpperCase();
-      if(adapter.referenceMode==='image_urls')input.image_urls=sourceUrls;
-      else input.image_input=sourceUrls;
+      if(finalSourceUrls.length){
+        if(adapter.referenceMode==='image_urls')input.image_urls=finalSourceUrls;
+        else input.image_input=finalSourceUrls;
+      }
     }else{
-      input.image_urls=sourceUrls;input.num_images=1;input.output_format=params.outputFormat||'png';
+      input.image_urls=finalSourceUrls;input.num_images=1;input.output_format=params.outputFormat||'png';
       if(selection.modelId.startsWith('openai/gpt-image-2.5/')){input.image_size=falImageSize(ratio);input.quality=params.quality||'high';input.enable_safety_checker=true;}
       else{input.aspect_ratio=ratio;input.resolution=params.resolution||'1K';input.limit_generations=true;}
     }
