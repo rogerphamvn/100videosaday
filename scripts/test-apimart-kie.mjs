@@ -90,6 +90,9 @@ const apimartExpected = [
   ['video', 'happywan'],
   ['video', 'happywan-prime'],
   ['image', 'gpt-image-2.6-flare'],
+  ['image', 'gpt-image-2.6-sunburst'],
+  ['image', 'gpt-image-2.6-ext'],
+  ['image', 'muse-image-2-ext'],
   ['image', 'gpt-image-2.5-flare'],
   ['image', 'gpt-image-2.5-flare-ext'],
   ['image', 'gemini-nano-banana-3'],
@@ -368,7 +371,7 @@ for (const [mediaType, modelId] of kieExpected) {
   assert.equal(catalogRes.status, 200);
   const catalogBody = await catalogRes.json();
   assert.equal(catalogBody.provider, 'apimart');
-  assert.equal(catalogBody.models.length, 6);
+  assert.equal(catalogBody.models.length, 9);
 
   let called = 0;
   const blockedSubmit = await handleMedia(new Request('https://studio.example/api/media/jobs', {

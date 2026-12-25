@@ -15,6 +15,16 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.61.2] — 2026-12-25
+
+- **Cheapest-First APIMart Image Adapters (`muse-image-2-ext`, `gpt-image-2.6-ext`, `gpt-image-2.6-sunburst`) & `raw_drama_image` Mode (`integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `integrations/video-segment-planner.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `tests/muse-compiler-guardrails.test.mjs`)**:
+  - Registered `apimart/muse-image-2-ext` (flat `$0.0048` 1K / `$0.0072` 2K, `aspect_ratio`, uppercase `1K`/`2K`, up to 10 `@Image` refs, omits empty `image_urls` & `quality`), `apimart/gpt-image-2.6-ext` (flat per-image `$0.0085` 1K / `$0.030` 2K / `$0.040` 4K with `version: "flare" | "sunburst"`, up to 16 refs & `quality` with zero input surcharge), and `apimart/gpt-image-2.6-sunburst` (token-billed `-20%` vs Monid).
+  - Forwarded explicit `quality` (`low | medium | high | xhigh | max | auto`) and `nsfw_check: false` on APIMart `gpt-image-2.6-*` requests so callers do not trigger APIMart's implicit `max`-quality credit reservation when omitting `quality`.
+  - Added optional `parameters.promptMode: "raw_drama_image"` for `media_type: "image"`, allowing `0..16` optional reference slots in exact caller order and verbatim drama character/location prompts up to `12,000` characters without product-ad S0 boilerplate, while keeping standard product-ad S0 guardrails 100% unchanged.
+  - Added `'3:2'` and `'2:3'` aspect ratios and tightened MCP image reserve ceilings (`$0.015` for `muse-image-2-ext`, `$0.050` for `gpt-image-2.6-ext`).
+  - **Material Limits**: Pure request-compiler/adapter enhancement; production Cloudflare Worker deployment and live billing verification happen separately upon explicit owner deploy authorization.
+  - **Verification**: Extended `tests/muse-compiler-guardrails.test.mjs`; ran `node --check`, `node scripts/build-cloudflare.mjs`, `node --test tests/*.test.mjs`, `node scripts/test-media-runtime.mjs`, `node scripts/test-apimart-kie.mjs`, `node scripts/test-cloudflare.mjs`, and `python scripts/check-release.py`.
+
 ## [0.61.1] — 2026-12-25
 
 - **Multi-Shot Micro-Drama Verbatim Passthrough for `apimart/muse-video-2-ext` (`integrations/media-providers.mjs`, `cloudflare/media-runtime.mjs`, `mcp/creative-hook-lab-mcp.mjs`, `tests/muse-compiler-guardrails.test.mjs`)**:
