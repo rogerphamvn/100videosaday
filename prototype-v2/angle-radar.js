@@ -449,7 +449,54 @@
     ugcCompiled: null,
     ugcCompiledMarkdown: "",
     ugcOutputTab: "storyboard", // storyboard | prompts | gates
-    ugcStatusMsg: ""
+    ugcStatusMsg: "",
+    // Curated US & VN Follow Channels Library (41+ verified channels + user-added)
+    followChannelsData: null,
+    followChannelsLoading: false,
+    followChannelsError: "",
+    followChannelsStorage: "",
+    followMarketFilter: "all", // all | VN | US | GLOBAL
+    followCategoryFilter: "all", // all | drama_storytelling | tvc_creative_ads | pro_product_intro | comedy_viral_skits
+    followOwnerSeedOnly: false,
+    followTierSOnly: false,
+    followSearch: "",
+    followSort: "priority", // priority | plays | name
+    followAddFormOpen: false,
+    followSaving: false,
+    followStatusMsg: "",
+    followStatusTone: "",
+    followLocalOverrides: (() => {
+      try {
+        const raw = localStorage.getItem("chl_follow_channel_overrides_v1");
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      } catch {
+        return {};
+      }
+    })(),
+    followLocalAdded: (() => {
+      try {
+        const raw = localStorage.getItem("chl_follow_channels_local_v1");
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    })(),
+    followForm: {
+      name: "",
+      handle: "",
+      url: "",
+      market: "VN",
+      platform: "facebook",
+      category: "comedy_viral_skits",
+      tier: "A",
+      hook_signature: "",
+      retention_secret: "",
+      what_to_study: "",
+      sample_urls: "",
+      notes: ""
+    }
   };
 
   function el(tag, cls, text) {
@@ -3030,6 +3077,757 @@
     return panel;
   }
 
+  const FOLLOW_CATEGORIES = [
+    { id: "drama_storytelling", label: "🎬 Drama Siêu Cuốn", shortLabel: "Drama Siêu Cuốn" },
+    { id: "tvc_creative_ads", label: "📺 TVC Creative Ads", shortLabel: "TVC Creative Ads" },
+    { id: "pro_product_intro", label: "🛍️ Giới Thiệu SP (Sunhouse)", shortLabel: "Giới Thiệu SP" },
+    { id: "comedy_viral_skits", label: "😂 Hài · Giải Trí (Lê Tuấn Khang)", shortLabel: "Hài · Giải Trí" }
+  ];
+
+  const FOLLOW_CATEGORY_MAP = new Map(FOLLOW_CATEGORIES.map((c) => [c.id, c]));
+  const FOLLOW_MARKET_META = {
+    VN: { label: "Việt Nam (VN)", badge: "VN", cls: "is-vn" },
+    US: { label: "Mỹ (US)", badge: "US", cls: "is-us" },
+    GLOBAL: { label: "Global", badge: "GLOBAL", cls: "is-global" }
+  };
+
+  function formatCompactCount(num) {
+    const n = Number(num);
+    if (!Number.isFinite(n) || n <= 0) return "";
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 1 : 2)}M`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 100_000 ? 0 : 1)}K`;
+    return String(Math.round(n));
+  }
+
+  function saveFollowLocalState() {
+    try {
+      localStorage.setItem("chl_follow_channel_overrides_v1", JSON.stringify(state.followLocalOverrides));
+      localStorage.setItem("chl_follow_channels_local_v1", JSON.stringify(state.followLocalAdded));
+    } catch {
+      // Ignore quota / privacy mode failures.
+    }
+  }
+
+  function getMergedFollowChannels() {
+    const base = asArray(state.followChannelsData?.channels);
+    const seenIds = new Set(base.map((c) => c.id));
+    const seenUrls = new Set(base.map((c) => String(c.url || "").toLowerCase()));
+    const localExtra = asArray(state.followLocalAdded).filter((c) => (
+      c && c.name && isSafeExternalUrl(c.url) && !seenIds.has(c.id) && !seenUrls.has(String(c.url).toLowerCase())
+    ));
+    return [...localExtra, ...base].map((ch) => {
+      const ov = state.followLocalOverrides?.[ch.id];
+      if (!ov) return ch;
+      return {
+        ...ch,
+        is_following: ov.is_following !== undefined ? Boolean(ov.is_following) : ch.is_following !== false,
+        notes: ov.notes !== undefined ? String(ov.notes) : (ch.notes || "")
+      };
+    });
+  }
+
+  function getFilteredFollowChannels(list) {
+    const q = clean(state.followSearch).toLowerCase();
+    const filtered = list.filter((ch) => {
+      if (state.followMarketFilter !== "all" && ch.market !== state.followMarketFilter) return false;
+      if (state.followCategoryFilter !== "all" && ch.category !== state.followCategoryFilter) return false;
+      if (state.followOwnerSeedOnly && !ch.owner_seed) return false;
+      if (state.followTierSOnly && ch.tier !== "S") return false;
+      if (q) {
+        const hay = [
+          ch.name,
+          ch.handle,
+          ch.platform,
+          ch.core_strength,
+          ch.hook_signature,
+          ch.retention_secret,
+          ch.what_to_study,
+          ch.notes,
+          ...asArray(ch.applicable_for_pq)
+        ].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const tierRank = { S: 0, A: 1, B: 2 };
+    return filtered.slice().sort((a, b) => {
+      if (state.followSort === "plays") {
+        const pa = Number(a.benchmark_metrics?.play_count || a.benchmark_metrics?.video_view_count || 0);
+        const pb = Number(b.benchmark_metrics?.play_count || b.benchmark_metrics?.video_view_count || 0);
+        if (pb !== pa) return pb - pa;
+      } else if (state.followSort === "name") {
+        return String(a.name || "").localeCompare(String(b.name || ""), "vi");
+      }
+      const oa = a.owner_seed ? 0 : 1;
+      const ob = b.owner_seed ? 0 : 1;
+      if (oa !== ob) return oa - ob;
+      const ua = a.source_kind === "user_added" ? 0 : 1;
+      const ub = b.source_kind === "user_added" ? 0 : 1;
+      if (ua !== ub) return ua - ub;
+      const ta = tierRank[a.tier] ?? 2;
+      const tb = tierRank[b.tier] ?? 2;
+      if (ta !== tb) return ta - tb;
+      const pa = Number(a.benchmark_metrics?.play_count || 0);
+      const pb = Number(b.benchmark_metrics?.play_count || 0);
+      if (pb !== pa) return pb - pa;
+      return String(a.name || "").localeCompare(String(b.name || ""), "vi");
+    });
+  }
+
+  function buildFollowChannelBrief(ch) {
+    const catMeta = FOLLOW_CATEGORY_MAP.get(ch.category);
+    const bm = ch.benchmark_metrics;
+    const lines = [
+      `[BRIEF HỌC HỎI KÊNH FOLLOW · CONTENT DIRECTOR]`,
+      `Kênh: ${ch.name}${ch.handle ? ` (${ch.handle})` : ""}`,
+      `Thị trường: ${ch.market} | Nền tảng: ${String(ch.platform || "").toUpperCase()} | Tier: ${ch.tier}${ch.owner_seed ? " | ⭐ Mẫu Chủ Chọn" : ""}`,
+      `Nhóm Template: ${catMeta ? catMeta.label : ch.category}`,
+      `Link kênh: ${ch.url}`
+    ];
+    if (bm) {
+      const mParts = [];
+      if (bm.followers) mParts.push(`${formatCompactCount(bm.followers)} followers`);
+      if (bm.play_count) mParts.push(`${formatCompactCount(bm.play_count)} plays`);
+      if (bm.view_to_play_ratio_pct != null) mParts.push(`${bm.view_to_play_ratio_pct}% V/P (proxy public HTML)`);
+      if (bm.reaction_rate_vs_play_pct != null) mParts.push(`${bm.reaction_rate_vs_play_pct}% reaction`);
+      if (bm.comment_count != null) mParts.push(`${bm.comment_count} comments`);
+      if (bm.asl_sec != null) mParts.push(`ASL ${bm.asl_sec}s`);
+      if (bm.duration_s != null) mParts.push(`${Math.round(bm.duration_s)}s`);
+      if (mParts.length) lines.push(`Số liệu thực chứng (public FB): ${mParts.join(" · ")}`);
+    }
+    if (ch.core_strength) lines.push(`Điểm mạnh lõi: ${ch.core_strength}`);
+    lines.push(`Hook đặc trưng: ${ch.hook_signature || "—"}`);
+    lines.push(`Bí kíp giữ chân: ${ch.retention_secret || "—"}`);
+    lines.push(`Học gì áp cho Phú Quý / Tinh Mơ: ${ch.what_to_study || "—"}`);
+    if (asArray(ch.applicable_for_pq).length) {
+      lines.push(`Ý tưởng áp dụng: ${ch.applicable_for_pq.join(" · ")}`);
+    }
+    const samples = asArray(ch.sample_urls).filter((u) => isSafeExternalUrl(u));
+    if (samples.length) {
+      lines.push(`Clip/Kênh mẫu:`);
+      samples.forEach((u, i) => lines.push(`  ${i + 1}. ${u}`));
+    }
+    if (ch.notes) lines.push(`Ghi chú thêm: ${ch.notes}`);
+    return lines.join("\n");
+  }
+
+  async function loadFollowChannels(force = false) {
+    if (state.followChannelsData && !force) return;
+    if (state.followChannelsLoading) return;
+    state.followChannelsLoading = true;
+    state.followChannelsError = "";
+    try {
+      const res = await fetch("/api/angle-radar/follow-channels", { credentials: "same-origin" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const payload = await res.json();
+      if (!payload?.ok || !Array.isArray(payload.channels)) {
+        throw new Error("Dữ liệu thư viện kênh follow không hợp lệ.");
+      }
+      state.followChannelsData = payload;
+      state.followChannelsStorage = payload.storage || "static_fallback";
+    } catch (err) {
+      state.followChannelsError = err?.message || "Chưa tải được danh sách kênh follow.";
+    } finally {
+      state.followChannelsLoading = false;
+      render();
+    }
+  }
+
+  async function toggleFollowChannel(channel) {
+    const nextFollowing = channel.is_following === false;
+    try {
+      const res = await fetch("/api/angle-radar/follow-channels", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_meta",
+          id: channel.id,
+          is_following: nextFollowing
+        })
+      });
+      if (res.ok) {
+        const payload = await res.json();
+        if (payload?.channel && Array.isArray(state.followChannelsData?.channels)) {
+          state.followChannelsData.channels = state.followChannelsData.channels.map((c) => (
+            c.id === channel.id ? payload.channel : c
+          ));
+          state.followChannelsStorage = "d1_live";
+        }
+        delete state.followLocalOverrides[channel.id];
+        saveFollowLocalState();
+        render();
+        return;
+      }
+      if (res.status !== 503) {
+        const errPayload = await res.json().catch(() => ({}));
+        state.followStatusMsg = `❌ Không cập nhật được trạng thái follow: ${errPayload.message || `HTTP ${res.status}`}`;
+        state.followStatusTone = "err";
+        render();
+        return;
+      }
+    } catch {
+      // Offline fallback below
+    }
+    state.followLocalOverrides[channel.id] = {
+      ...(state.followLocalOverrides[channel.id] || {}),
+      is_following: nextFollowing
+    };
+    saveFollowLocalState();
+    state.followStatusMsg = "💾 Đã lưu trạng thái follow tạm trên trình duyệt (localStorage) — chưa đồng bộ D1.";
+    state.followStatusTone = "warn";
+    render();
+  }
+
+  async function submitNewFollowChannel(ev) {
+    ev.preventDefault();
+    if (state.followSaving) return;
+    const f = state.followForm;
+    const name = clean(f.name);
+    const url = clean(f.url);
+    if (name.length < 2) {
+      state.followStatusMsg = "⚠️ Tên kênh tối thiểu 2 ký tự.";
+      state.followStatusTone = "err";
+      render();
+      return;
+    }
+    if (!isSafeExternalUrl(url)) {
+      state.followStatusMsg = "⚠️ Link kênh phải bắt đầu bằng https:// hợp lệ.";
+      state.followStatusTone = "err";
+      render();
+      return;
+    }
+    const sampleUrls = clean(f.sample_urls)
+      .split(/[\r\n,\s]+/u)
+      .map((u) => u.trim())
+      .filter((u) => isSafeExternalUrl(u));
+
+    const body = {
+      name,
+      handle: clean(f.handle),
+      url,
+      market: f.market || "VN",
+      platform: f.platform || "facebook",
+      category: f.category || "comedy_viral_skits",
+      tier: f.tier || "A",
+      hook_signature: clean(f.hook_signature),
+      retention_secret: clean(f.retention_secret),
+      what_to_study: clean(f.what_to_study),
+      sample_urls: sampleUrls,
+      notes: clean(f.notes),
+      is_following: true
+    };
+
+    state.followSaving = true;
+    state.followStatusMsg = "⏳ Đang lưu kênh follow mới...";
+    state.followStatusTone = "";
+    render();
+
+    const resetForm = () => {
+      state.followForm = {
+        name: "",
+        handle: "",
+        url: "",
+        market: f.market || "VN",
+        platform: f.platform || "facebook",
+        category: f.category || "comedy_viral_skits",
+        tier: "A",
+        hook_signature: "",
+        retention_secret: "",
+        what_to_study: "",
+        sample_urls: "",
+        notes: ""
+      };
+    };
+
+    let savedRemotely = false;
+    let clientError = false;
+    try {
+      const res = await fetch("/api/angle-radar/follow-channels", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (res.ok && payload?.channel) {
+        if (Array.isArray(state.followChannelsData?.channels)) {
+          state.followChannelsData.channels = [
+            payload.channel,
+            ...state.followChannelsData.channels.filter((c) => c.id !== payload.channel.id)
+          ];
+          state.followChannelsData.totalCount = payload.totalCount || state.followChannelsData.channels.length;
+          state.followChannelsStorage = "d1_live";
+        }
+        resetForm();
+        state.followAddFormOpen = false;
+        state.followStatusMsg = `✅ Đã thêm kênh "${payload.channel.name}" vào Kho Follow (D1 live · tổng ${payload.totalCount || getMergedFollowChannels().length} kênh).`;
+        state.followStatusTone = "ok";
+        savedRemotely = true;
+      } else if (res.status >= 400 && res.status < 500) {
+        state.followStatusMsg = `❌ ${payload.message || payload.error || `HTTP ${res.status}`}`;
+        state.followStatusTone = "err";
+        clientError = true;
+      }
+    } catch {
+      // Offline / network failure -> save locally below.
+    } finally {
+      state.followSaving = false;
+    }
+
+    if (savedRemotely || clientError) {
+      render();
+      return;
+    }
+
+    const localItem = {
+      ...body,
+      id: `local_${Date.now()}`,
+      owner_seed: false,
+      source_kind: "user_added",
+      applicable_for_pq: [],
+      sample_urls: sampleUrls.length ? sampleUrls : [url],
+      created_at: Math.floor(Date.now() / 1000)
+    };
+    state.followLocalAdded = [localItem, ...asArray(state.followLocalAdded)];
+    saveFollowLocalState();
+    resetForm();
+    state.followAddFormOpen = false;
+    state.followStatusMsg = `💾 Offline / D1 chưa sẵn sàng: đã lưu tạm "${localItem.name}" vào localStorage trình duyệt.`;
+    state.followStatusTone = "warn";
+    render();
+  }
+
+  function renderFollowChannelCard(ch) {
+    const mMeta = FOLLOW_MARKET_META[ch.market] || { label: ch.market, badge: ch.market, cls: "is-global" };
+    const catMeta = FOLLOW_CATEGORY_MAP.get(ch.category);
+    const isFollowing = ch.is_following !== false;
+    const card = el("article", `ar-follow-card${ch.owner_seed ? " is-owner-seed" : ""}${ch.tier === "S" ? " is-tier-s" : ""}`);
+    card.setAttribute("data-ar-follow-card", ch.id);
+
+    const top = el("div", "ar-follow-card-top");
+    const badges = el("div", "ar-follow-badges");
+    if (ch.owner_seed) {
+      badges.append(el("span", "ar-pill ar-follow-seed-badge", "⭐ Mẫu Chủ"));
+    }
+    if (ch.source_kind === "user_added") {
+      badges.append(el("span", "ar-pill is-full", "👤 Tự thêm"));
+    }
+    badges.append(
+      el("span", `ar-pill ar-follow-market ${mMeta.cls}`, mMeta.badge),
+      el("span", `ar-pill ${ch.tier === "S" ? "is-full" : "is-partial"}`, `Tier ${ch.tier || "A"}`),
+      el("span", "ar-tag", String(ch.platform || "other").toUpperCase())
+    );
+    if (catMeta) {
+      badges.append(el("span", "ar-tag ar-follow-cat-tag", catMeta.shortLabel));
+    }
+
+    const followBtn = el(
+      "button",
+      `ar-follow-toggle${isFollowing ? " is-following" : ""}`,
+      isFollowing ? "✓ Đang follow" : "+ Follow"
+    );
+    followBtn.type = "button";
+    followBtn.setAttribute("aria-pressed", String(isFollowing));
+    followBtn.addEventListener("click", () => toggleFollowChannel(ch));
+    top.append(badges, followBtn);
+
+    const heading = el("div", "ar-follow-heading");
+    const titleRow = el("div", "ar-follow-title-row");
+    titleRow.append(el("h3", "ar-follow-name", ch.name));
+    if (ch.followers_label) {
+      titleRow.append(el("span", "ar-follow-followers", ch.followers_label));
+    }
+    heading.append(
+      titleRow,
+      ch.handle ? el("span", "ar-follow-handle", ch.handle.startsWith("@") ? ch.handle : `@${ch.handle}`) : document.createTextNode("")
+    );
+
+    card.append(top, heading);
+
+    // Verified FB public benchmark metrics strip (for 7 owner-seeded FB channels)
+    const bm = ch.benchmark_metrics;
+    if (bm && typeof bm === "object") {
+      const mStrip = el("div", "ar-follow-metrics");
+      const metricItems = [];
+      if (bm.play_count) metricItems.push(`${formatCompactCount(bm.play_count)} plays`);
+      else if (bm.video_view_count) metricItems.push(`${formatCompactCount(bm.video_view_count)} views`);
+      if (bm.view_to_play_ratio_pct != null) metricItems.push(`${bm.view_to_play_ratio_pct}% V/P`);
+      if (bm.reaction_rate_vs_play_pct != null) metricItems.push(`${Number(bm.reaction_rate_vs_play_pct).toFixed(2)}% react`);
+      if (bm.comment_count != null) metricItems.push(`${formatNumber(bm.comment_count)} cmt`);
+      if (bm.asl_sec != null) metricItems.push(`ASL ${bm.asl_sec}s`);
+      if (bm.brand_integration_sec) {
+        const pct = (bm.brand_integration_sec.split("=")[1] || "").trim().split(/\s+/u)[0];
+        metricItems.push(`Collab ${pct || "10.1%"}`);
+      }
+      metricItems.forEach((txt) => mStrip.append(el("span", "ar-follow-metric-chip", txt)));
+      card.append(mStrip);
+    }
+
+    // 3 practical learning lines
+    const body = el("div", "ar-follow-lines");
+    [
+      ["Hook đặc trưng", ch.hook_signature || "—"],
+      ["Bí kíp giữ chân", ch.retention_secret || "—"],
+      ["Học gì áp cho Phú Quý / Tinh Mơ", ch.what_to_study || "—"]
+    ].forEach(([label, val]) => {
+      const row = el("div", "ar-follow-line");
+      row.append(el("span", "ar-follow-line-label", label), el("p", "ar-follow-line-text", val));
+      body.append(row);
+    });
+    if (ch.notes) {
+      const noteRow = el("div", "ar-follow-line is-note");
+      noteRow.append(el("span", "ar-follow-line-label", "Ghi chú riêng"), el("p", "ar-follow-line-text", ch.notes));
+      body.append(noteRow);
+    }
+    card.append(body);
+
+    // Applicable chips
+    const apps = asArray(ch.applicable_for_pq).filter(Boolean);
+    if (apps.length) {
+      const chipRow = el("div", "ar-follow-apps");
+      apps.slice(0, 3).forEach((a) => chipRow.append(el("span", "ar-tag", a)));
+      card.append(chipRow);
+    }
+
+    // Footer actions: open channel + sample clip links + Copy Brief
+    const foot = el("div", "ar-follow-foot");
+    const linksWrap = el("div", "ar-follow-links");
+    if (isSafeExternalUrl(ch.url)) {
+      const openLink = el("a", "ar-btn is-primary ar-follow-open", "Mở kênh ↗");
+      openLink.href = ch.url;
+      openLink.target = "_blank";
+      openLink.rel = "noopener noreferrer";
+      linksWrap.append(openLink);
+    }
+    const sampleUrls = asArray(ch.sample_urls).filter((u) => isSafeExternalUrl(u) && u !== ch.url);
+    sampleUrls.slice(0, 3).forEach((sUrl, idx) => {
+      const isReel = /\/(?:reel|videos|watch)\//u.test(sUrl);
+      const sLink = el("a", "ar-btn ar-follow-sample", `${isReel ? `Clip ${idx + 1}` : `Mẫu ${idx + 1}`} ↗`);
+      sLink.href = sUrl;
+      sLink.target = "_blank";
+      sLink.rel = "noopener noreferrer";
+      sLink.title = sUrl;
+      linksWrap.append(sLink);
+    });
+
+    const copyBtn = el("button", "ar-btn ar-follow-copy", "📋 Copy Brief cho Content Director");
+    copyBtn.type = "button";
+    copyBtn.addEventListener("click", () => {
+      const brief = buildFollowChannelBrief(ch);
+      navigator.clipboard?.writeText(brief).then(() => {
+        copyBtn.textContent = "✅ Đã chép Brief";
+        setTimeout(() => { copyBtn.textContent = "📋 Copy Brief cho Content Director"; }, 1600);
+      }).catch(() => {
+        copyBtn.textContent = "⚠️ Không chép được";
+      });
+    });
+
+    foot.append(linksWrap, copyBtn);
+    card.append(foot);
+    return card;
+  }
+
+  function populateFollowGrid(gridEl, countEl, allChannels) {
+    const filtered = getFilteredFollowChannels(allChannels);
+    gridEl.textContent = "";
+    countEl.textContent = `Đang hiển thị ${filtered.length} / ${allChannels.length} kênh`;
+    if (!filtered.length) {
+      gridEl.append(el("div", "ar-pviral-empty ar-follow-empty", "Không tìm thấy kênh phù hợp bộ lọc hiện tại. Thử xóa từ khóa hoặc chuyển về Tất cả."));
+      return;
+    }
+    filtered.forEach((ch) => gridEl.append(renderFollowChannelCard(ch)));
+  }
+
+  function renderFollowChannelsLibrarySection() {
+    const panel = el("section", "ar-card ar-follow-library");
+    panel.id = "followChannelsLibraryPanel";
+    panel.setAttribute("data-ar-follow-library", "1");
+
+    if (!state.followChannelsData && !state.followChannelsLoading && !state.followChannelsError) {
+      loadFollowChannels(false);
+    }
+
+    const allChannels = getMergedFollowChannels();
+    const totalCount = allChannels.length;
+    const ownerSeedCount = allChannels.filter((c) => c.owner_seed).length;
+    const marketCounts = {
+      VN: allChannels.filter((c) => c.market === "VN").length,
+      US: allChannels.filter((c) => c.market === "US").length,
+      GLOBAL: allChannels.filter((c) => c.market === "GLOBAL").length
+    };
+    const catCounts = FOLLOW_CATEGORIES.reduce((acc, cat) => {
+      acc[cat.id] = allChannels.filter((c) => c.category === cat.id).length;
+      return acc;
+    }, {});
+
+    const head = el("div", "ar-card-head");
+    const headText = el("div");
+    const badgeRow = el("div", "ar-head-meta");
+    badgeRow.append(
+      el("span", "ar-pill is-full", `${totalCount} kênh · VN & US`),
+      el("span", "ar-pill ar-follow-seed-badge", `⭐ ${ownerSeedCount} Kênh Mẫu Chủ Chọn`),
+      el(
+        "span",
+        `ar-pill ${state.followChannelsStorage === "d1_live" ? "is-full" : ""}`,
+        state.followChannelsStorage === "d1_live" ? "Live D1 Sync" : "Seed + Local"
+      )
+    );
+    headText.append(
+      badgeRow,
+      el("h2", "", "📚 Kho Thư Viện Kênh Follow (US & VN)"),
+      el(
+        "p",
+        "",
+        "Tổng hợp các kênh thực chiến đã xác minh ở Việt Nam, Mỹ & Global — đầy đủ 7 mẫu Facebook của Chủ dự án (Sunhouse, Lê Tuấn Khang, Minh Cá Đuối, Xe Lầyy, Anh Mặt Vuông, Chính Nghĩa, Vũ Trụ Xà Lơ) kèm hook đặc trưng, bí kíp giữ chân và bài học áp dụng cho Phú Quý / Tinh Mơ."
+      )
+    );
+
+    const addBtn = el(
+      "button",
+      `ar-btn is-primary ar-follow-add-btn`,
+      state.followAddFormOpen ? "✕ Đóng form thêm kênh" : "+ Thêm Kênh Follow Mới"
+    );
+    addBtn.type = "button";
+    addBtn.setAttribute("data-ar-follow-add-toggle", "1");
+    addBtn.addEventListener("click", () => {
+      state.followAddFormOpen = !state.followAddFormOpen;
+      render();
+    });
+    head.append(headText, addBtn);
+    panel.append(head);
+
+    if (state.followChannelsLoading && !totalCount) {
+      panel.append(el("p", "ar-muted", "⏳ Đang tải Kho Thư Viện Kênh Follow (US & VN)..."));
+      return panel;
+    }
+
+    if (state.followChannelsError && !totalCount) {
+      const errBox = el("div", "ar-ugc-status-box is-warn");
+      errBox.append(el("p", "", `Chưa tải được thư viện kênh follow: ${state.followChannelsError}`));
+      const retry = el("button", "ar-btn", "↻ Thử tải lại");
+      retry.type = "button";
+      retry.addEventListener("click", () => loadFollowChannels(true));
+      errBox.append(retry);
+      panel.append(errBox);
+      return panel;
+    }
+
+    if (state.followStatusMsg) {
+      const st = el(
+        "div",
+        `ar-ugc-status-box${state.followStatusTone === "err" || state.followStatusTone === "warn" ? " is-warn" : ""}`,
+        state.followStatusMsg
+      );
+      st.setAttribute("role", "status");
+      panel.append(st);
+    }
+
+    // Add New Channel Form
+    if (state.followAddFormOpen) {
+      const form = el("form", "ar-follow-form");
+      form.setAttribute("data-ar-follow-form", "1");
+      form.addEventListener("submit", submitNewFollowChannel);
+
+      form.append(el("strong", "ar-follow-form-title", "➕ Thêm kênh follow mới vào thư viện (lưu D1, tự fallback localStorage khi offline)"));
+      const grid = el("div", "ar-follow-form-grid");
+
+      const mkInput = (labelText, key, placeholder, required = false) => {
+        const lbl = el("label", "ar-ugc-field");
+        lbl.append(el("span", "", required ? `${labelText} *` : labelText));
+        const inp = document.createElement("input");
+        inp.type = key === "url" ? "url" : "text";
+        inp.className = "ar-ugc-input";
+        inp.required = required;
+        inp.placeholder = placeholder;
+        inp.value = state.followForm[key] || "";
+        inp.setAttribute("data-ar-follow-input", key);
+        inp.addEventListener("input", (e) => { state.followForm[key] = e.target.value; });
+        lbl.append(inp);
+        return lbl;
+      };
+
+      const mkSelect = (labelText, key, options) => {
+        const lbl = el("label", "ar-ugc-field");
+        lbl.append(el("span", "", labelText));
+        const sel = document.createElement("select");
+        sel.className = "ar-ugc-input";
+        sel.setAttribute("data-ar-follow-input", key);
+        options.forEach(([val, txt]) => {
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = txt;
+          if (state.followForm[key] === val) opt.selected = true;
+          sel.append(opt);
+        });
+        sel.addEventListener("change", (e) => { state.followForm[key] = e.target.value; });
+        lbl.append(sel);
+        return lbl;
+      };
+
+      grid.append(
+        mkInput("Tên kênh", "name", "VD: Kênh Chảo Ngon VN", true),
+        mkInput("Handle", "handle", "VD: @kenhchaongon"),
+        mkInput("Link kênh (https://)", "url", "https://www.facebook.com/...", true),
+        mkSelect("Thị trường", "market", [["VN", "Việt Nam (VN)"], ["US", "Mỹ (US)"], ["GLOBAL", "Global"]]),
+        mkSelect("Nền tảng", "platform", [
+          ["facebook", "Facebook"],
+          ["tiktok", "TikTok"],
+          ["youtube", "YouTube"],
+          ["instagram", "Instagram"],
+          ["douyin", "Douyin"],
+          ["threads", "Threads"],
+          ["other", "Khác"]
+        ]),
+        mkSelect("Nhóm Template", "category", FOLLOW_CATEGORIES.map((c) => [c.id, c.label])),
+        mkSelect("Tier đánh giá", "tier", [["S", "Tier S (Ưu tiên cao)"], ["A", "Tier A"], ["B", "Tier B"]]),
+        mkInput("Hook đặc trưng", "hook_signature", "Câu mở / hình ảnh dừng ngón 0–3s"),
+        mkInput("Bí kíp giữ chân", "retention_secret", "Cấu trúc giữ retention / comment"),
+        mkInput("Học gì áp cho Phú Quý / Tinh Mơ", "what_to_study", "Bài học áp dụng thực chiến"),
+        mkInput("Link clip mẫu (cách nhau dấu phẩy)", "sample_urls", "https://www.facebook.com/reel/..."),
+        mkInput("Ghi chú", "notes", "Lý do thêm / lưu ý bản quyền")
+      );
+
+      const submitRow = el("div", "ar-follow-form-actions");
+      const saveBtn = el("button", "ar-btn is-primary", state.followSaving ? "⏳ Đang lưu..." : "💾 Lưu kênh vào thư viện");
+      saveBtn.type = "submit";
+      saveBtn.disabled = state.followSaving;
+      const cancelBtn = el("button", "ar-btn", "Huỷ");
+      cancelBtn.type = "button";
+      cancelBtn.addEventListener("click", () => {
+        state.followAddFormOpen = false;
+        render();
+      });
+      submitRow.append(saveBtn, cancelBtn);
+      form.append(grid, submitRow);
+      panel.append(form);
+    }
+
+    // Honest observational note
+    const caveatText = state.followChannelsData?.benchmarksNote ||
+      "Số liệu Facebook của 7 mẫu Chủ dự án gửi trích xuất từ public logged-out HTML. Tỷ lệ V/P (video_view_count / play_count) là chỉ báo quan sát tham khảo, KHÔNG phải official Meta 3s ThruPlay.";
+    const caveat = el("div", "ar-note-banner ar-follow-caveat");
+    caveat.append(
+      el("strong", "", "Lưu ý số liệu thực chứng: "),
+      document.createTextNode(caveatText)
+    );
+    panel.append(caveat);
+
+    // Filter rows
+    const controls = el("div", "ar-follow-controls");
+
+    const marketRow = el("div", "ar-follow-filter-row");
+    marketRow.setAttribute("role", "group");
+    marketRow.setAttribute("aria-label", "Lọc theo thị trường");
+    marketRow.append(el("span", "ar-follow-filter-label", "Thị trường:"));
+    [
+      ["all", `Tất cả (${totalCount})`],
+      ["VN", `Việt Nam (VN) (${marketCounts.VN})`],
+      ["US", `Mỹ (US) (${marketCounts.US})`],
+      ["GLOBAL", `Global (${marketCounts.GLOBAL})`]
+    ].forEach(([key, label]) => {
+      const btn = el("button", `ar-platform-tab${state.followMarketFilter === key ? " is-active" : ""}`, label);
+      btn.type = "button";
+      btn.setAttribute("data-ar-follow-market", key);
+      btn.addEventListener("click", () => {
+        state.followMarketFilter = key;
+        render();
+      });
+      marketRow.append(btn);
+    });
+
+    const catRow = el("div", "ar-follow-filter-row");
+    catRow.setAttribute("role", "group");
+    catRow.setAttribute("aria-label", "Lọc theo 4 nhóm Template");
+    catRow.append(el("span", "ar-follow-filter-label", "Nhóm Template:"));
+    [
+      ["all", `Tất cả (${totalCount})`],
+      ...FOLLOW_CATEGORIES.map((c) => [c.id, `${c.label} (${catCounts[c.id] || 0})`])
+    ].forEach(([key, label]) => {
+      const btn = el("button", `ar-platform-tab${state.followCategoryFilter === key ? " is-active" : ""}`, label);
+      btn.type = "button";
+      btn.setAttribute("data-ar-follow-cat", key);
+      btn.addEventListener("click", () => {
+        state.followCategoryFilter = key;
+        render();
+      });
+      catRow.append(btn);
+    });
+
+    const quickRow = el("div", "ar-follow-quick-row");
+    const toggles = el("div", "ar-follow-toggles");
+    const seedBtn = el(
+      "button",
+      `ar-platform-tab ar-follow-seed-toggle${state.followOwnerSeedOnly ? " is-active" : ""}`,
+      `⭐ ${ownerSeedCount} Kênh Mẫu Chủ Chọn`
+    );
+    seedBtn.type = "button";
+    seedBtn.setAttribute("data-ar-follow-owner-seed", "1");
+    seedBtn.addEventListener("click", () => {
+      state.followOwnerSeedOnly = !state.followOwnerSeedOnly;
+      render();
+    });
+
+    const tierBtn = el(
+      "button",
+      `ar-platform-tab${state.followTierSOnly ? " is-active" : ""}`,
+      `Tier S (${allChannels.filter((c) => c.tier === "S").length})`
+    );
+    tierBtn.type = "button";
+    tierBtn.setAttribute("data-ar-follow-tier-s", "1");
+    tierBtn.addEventListener("click", () => {
+      state.followTierSOnly = !state.followTierSOnly;
+      render();
+    });
+    toggles.append(seedBtn, tierBtn);
+
+    const searchWrap = el("div", "ar-follow-search-wrap");
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "ar-ugc-input ar-follow-search";
+    searchInput.placeholder = "Tìm tên, handle, hook, kỹ thuật...";
+    searchInput.value = state.followSearch;
+    searchInput.setAttribute("aria-label", "Tìm kiếm kênh follow");
+    searchInput.setAttribute("data-ar-follow-search", "1");
+
+    const sortSelect = document.createElement("select");
+    sortSelect.className = "ar-ugc-input ar-follow-sort";
+    sortSelect.setAttribute("aria-label", "Sắp xếp danh sách kênh");
+    [
+      ["priority", "Ưu tiên: Mẫu Chủ & Tier S"],
+      ["plays", "Lượt play thực chứng"],
+      ["name", "Tên kênh A → Z"]
+    ].forEach(([val, txt]) => {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = txt;
+      if (state.followSort === val) opt.selected = true;
+      sortSelect.append(opt);
+    });
+    sortSelect.addEventListener("change", (e) => {
+      state.followSort = e.target.value;
+      populateFollowGrid(gridEl, countEl, allChannels);
+    });
+
+    const countEl = el("span", "ar-follow-count");
+    searchWrap.append(searchInput, sortSelect, countEl);
+    quickRow.append(toggles, searchWrap);
+    controls.append(marketRow, catRow, quickRow);
+    panel.append(controls);
+
+    const gridEl = el("div", "ar-follow-grid");
+    gridEl.setAttribute("data-ar-follow-grid", "1");
+    populateFollowGrid(gridEl, countEl, allChannels);
+    searchInput.addEventListener("input", (e) => {
+      state.followSearch = e.target.value;
+      populateFollowGrid(gridEl, countEl, allChannels);
+    });
+
+    panel.append(gridEl);
+    return panel;
+  }
+
   function renderUnifiedViralLibrarySection(view, data, anglesForMatrix) {
     const card = el("section", "ar-card ar-pviral-card ar-unified-library");
     card.setAttribute("data-ar-product-viral", "");
@@ -4030,12 +4828,20 @@
       el("span", "ar-pill is-full", "🔥 Cập nhật mới nhất · v0.60.0 · Cổng Duyệt Link Gốc Trước Khi Clone + Muse 2.0 Ext 15s/clip"),
       el("strong", "", "Đề xuất đa nền tảng (TikTok · Douyin · IG · FB · YouTube) theo Performance / CTR / Branding · Duyệt link gốc trước khi mở Clone 1-1 (chia 15s/clip giữ nét & đồng bộ nhân vật)")
     );
+    const jumpActions = el("div", "ar-latest-actions");
+    const followJumpBtn = el("button", "ar-btn", `📚 ${getMergedFollowChannels().length || 41} Kênh Follow (VN & US) ↓`);
+    followJumpBtn.type = "button";
+    followJumpBtn.addEventListener("click", () => {
+      const target = document.getElementById("followChannelsLibraryPanel");
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     const jumpBtn = el("button", "ar-btn is-primary", "🧬 Mở Studio Clone 1-1 & 7 Giọng VieNeu →");
     jumpBtn.type = "button";
     jumpBtn.addEventListener("click", () => {
       openStandaloneCloneStudio({ from: "angle_radar_latest_bar" });
     });
-    latestBar.append(latestCopy, jumpBtn);
+    jumpActions.append(followJumpBtn, jumpBtn);
+    latestBar.append(latestCopy, jumpActions);
     root.append(latestBar);
 
     const liveView = mergeMonidClipsIntoAngleView(view, state.productViralData?.clips);
@@ -4050,6 +4856,9 @@
 
     // 1.65 Plug-and-Play 8 UGC Concept Templates Studio ($0 Blueprint Compiler)
     root.append(renderUgcTemplateStudioSection());
+
+    // 1.68 Curated US & VN Follow Channels Library (41+ verified channels + add new)
+    root.append(renderFollowChannelsLibrarySection());
 
     // 1.7 Unified Visual Clip & Top Ads Library (Monid 6-Platform Live Crawl + Radar Top Ads in ONE gallery!)
     root.append(renderUnifiedViralLibrarySection(view, data, anglesForMatrix));
@@ -4647,6 +5456,7 @@
       loadCloneData();
       loadProductViralClips();
       loadUgcTemplatesCatalog();
+      loadFollowChannels();
     }
   });
   window.addEventListener("workflow:snapshot", (event) => {
@@ -4672,6 +5482,7 @@
   if (new URLSearchParams(location.search).get("view") === "angles") {
     state.projectId = new URLSearchParams(location.search).get("projectId") || "";
     loadData();
+    loadFollowChannels();
     if (state.projectId) {
       loadCloneData();
       loadProductViralClips();
