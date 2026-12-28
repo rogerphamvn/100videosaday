@@ -1591,4 +1591,4 @@ export async function handleEditedVideos(request, env, authMode = 'session_ui', 
   }
 }
 
-export { handleEditedVideos as handleEditedVideoDeliverables, MAX_CHUNKS_PER_VIDEO };
+export { handleEditedVideos as handleEditedVideoDeliverables, handleStreamVideo, MAX_CHUNKS_PER_VIDEO };

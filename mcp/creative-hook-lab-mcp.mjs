@@ -32,10 +32,15 @@ import {
   buildProductViralSearchQueries,
   resolveOrchestrationPlan
 } from '../integrations/viral-radar-and-variant-engine.mjs';
+import {
+  buildSignedPublicAssetUrl,
+  buildSignedPublicStreamUrl,
+  clampTtlHours
+} from '../integrations/public-media-signing.mjs';
 import '../prototype-v2/deliverables-export.js';
 
 const DEFAULT_BASE_URL = (process.env.HOOKLAB_BASE_URL || process.env.CHL_BASE_URL || 'https://100videosaday.happy-candlevn.workers.dev').replace(/\/+$/, '');
-const SERVER_INFO = { name: 'creative-hook-lab', version: '0.27.0' };
+const SERVER_INFO = { name: 'creative-hook-lab', version: '0.28.0' };
 const PROTOCOL_VERSION = '2024-11-05';
 const VALID_AGENT_IDS = new Set(['antigravity', 'codex', 'claude']);
 
@@ -745,6 +750,36 @@ export const TOOLS = [
         source_advisor: { type: 'string', description: 'Proposing advisor (default claude-opus-5.5).' },
         approved_by: { type: 'string', description: 'Independent approver ID (must differ from source_advisor).' },
         eval_notes: { type: 'string', description: 'Evaluation or rollback reason.' },
+        baseUrl: { type: 'string' }
+      }
+    }
+  },
+  {
+    name: 'chl_get_social_publish_bundle',
+    description: 'One-shot Social Publishing & Performance Bundle for external page/chatbot agents (e.g. Abi Sales Studio): pulls live Social Plan (4-week calendar + 60/40 Branding/Performance mix + concepts), Performance Plan (Phase 1/2 budget, ROAS, CPA, SKU unit economics, TT 06/2011 compliance), ready edited videos with HMAC-signed public HTTPS stream URLs (ready directly for Meta Graph API POST /{pageId}/videos file_url), ready image assets with signed public URLs, and CD-approved multi-platform captions matched into a ready-to-publish queue.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string', description: 'Hook Lab projectId (optional if sku_code is provided).' },
+        sku_code: { type: 'string', description: 'Optional SKU code (e.g. GUASHA-304-269, LUOC-SILICONE-129, TM-SONGXOA-WHT, TM-SUONGMEM-PRO) to auto-resolve project_id and filter deliverables.' },
+        platform: { type: 'string', enum: ['facebook_reels', 'tiktok', 'instagram_reels', 'shopee_video', 'youtube_shorts', 'all'], description: 'Target publishing platform (default: facebook_reels).' },
+        only_approved: { type: 'boolean', description: 'When true (default), prioritize captions with qaStatus cd_approved/golden_verified and publishStatus ready_to_post/scheduled.' },
+        ttl_hours: { type: 'integer', description: 'Validity in hours (1-168, default 48) for HMAC-signed public stream URLs used by Meta Graph API file_url.' },
+        include_media_images: { type: 'boolean', description: 'Include top completed image assets with signed public URLs for photo/carousel posts (default: true).' },
+        baseUrl: { type: 'string' }
+      }
+    }
+  },
+  {
+    name: 'chl_sign_public_media_url',
+    description: 'Generate a fresh short-lived HMAC-SHA256 signed public HTTPS URL for a Hook Lab edited video (/api/public/edited-videos/:id/stream) or generated media image asset (/api/public/media/assets/:jobId/:idx) so Facebook/Meta Graph API or Messenger can fetch the media directly with zero token exposure.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        video_id: { type: 'string', description: 'Edited video ID (e.g. evid_guasha304_beauty_v4_2k_subbed).' },
+        job_id: { type: 'string', description: 'Media runtime job ID (e.g. mjob_...) when signing an image/video media job asset.' },
+        asset_index: { type: 'integer', description: 'Asset index for job_id (default 0).' },
+        ttl_hours: { type: 'integer', description: 'Link expiry in hours (1-168, default 48).' },
         baseUrl: { type: 'string' }
       }
     }
@@ -1818,6 +1853,231 @@ export async function handleToolCall(name, args = {}, deps = {}) {
       });
     }
     throw new Error(`Invalid chl_winner_variant_studio action: ${action}`);
+  }
+
+  if (name === 'chl_sign_public_media_url') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const ttlHours = clampTtlHours(args?.ttl_hours ?? args?.ttlHours ?? 48);
+    const videoId = String(args?.video_id || args?.videoId || '').trim();
+    const jobId = String(args?.job_id || args?.jobId || '').trim();
+    if (videoId) {
+      const signed = await buildSignedPublicStreamUrl({ baseUrl: base, videoId, secret: token, ttlHours });
+      return { ok: true, kind: 'edited-video-stream', videoId, ...signed };
+    }
+    if (jobId) {
+      const assetIndex = Math.max(0, Number(args?.asset_index ?? args?.assetIndex ?? 0) || 0);
+      const signed = await buildSignedPublicAssetUrl({ baseUrl: base, jobId, assetIndex, secret: token, ttlHours });
+      return { ok: true, kind: 'media-job-asset', jobId, assetIndex, ...signed };
+    }
+    throw new Error('Provide either video_id or job_id.');
+  }
+
+  if (name === 'chl_get_social_publish_bundle') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const ttlHours = clampTtlHours(args?.ttl_hours ?? args?.ttlHours ?? 48);
+    const platform = String(args?.platform || 'facebook_reels').trim().toLowerCase() || 'facebook_reels';
+    const onlyApproved = args?.only_approved !== false && args?.onlyApproved !== false;
+    const includeImages = args?.include_media_images !== false && args?.includeMediaImages !== false;
+    const rawSku = String(args?.sku_code || args?.skuCode || '').trim().toUpperCase();
+
+    const KNOWN_SKU_PROJECT_MAP = {
+      'GUASHA-304-269': 'project_e55f0de3-3a20-4463-879f-01c9de99b5ee',
+      'LUOC-SILICONE-129': 'proj_d4902e08-2f79-4a04-afaf-36e13c9c7b2b',
+      'TM-SONGXOA-WHT': 'proj_d4902e08-2f79-4a04-afaf-36e13c9c7b2b',
+      'TM-SUONGMEM-PRO': 'proj_9c5ae97b-3236-4ecf-83ff-41133e687e7b'
+    };
+
+    let projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId && rawSku && KNOWN_SKU_PROJECT_MAP[rawSku]) {
+      projectId = KNOWN_SKU_PROJECT_MAP[rawSku];
+    }
+    if (!projectId) {
+      const projList = await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/projects', { method: 'GET', token });
+      const allProjs = Array.isArray(projList?.projects) ? projList.projects : [];
+      if (rawSku) {
+        const hit = allProjs.find((p) => `${p.name || ''} ${p.product || ''} ${p.sku || ''}`.toUpperCase().includes(rawSku));
+        if (hit) projectId = hit.projectId || hit.id;
+      }
+      if (!projectId && allProjs.length) {
+        projectId = allProjs[0].projectId || allProjs[0].id;
+      }
+    }
+    if (!projectId) throw new Error('project_id or recognizable sku_code is required.');
+
+    const capQs = new URLSearchParams({ projectId });
+    if (platform !== 'all') capQs.set('platform', platform);
+
+    const [brandPlanRes, videosRes, captionsRes, mediaRes] = await Promise.all([
+      callHookLabApi(fetchImpl, base, `/api/integrations/mcp/brand-plan?projectId=${encodeURIComponent(projectId)}`, { method: 'GET', token }),
+      callHookLabApi(fetchImpl, base, `/api/integrations/mcp/edited-videos?projectId=${encodeURIComponent(projectId)}`, { method: 'GET', token }),
+      callHookLabApi(fetchImpl, base, `/api/integrations/mcp/captions?${capQs.toString()}`, { method: 'GET', token }),
+      includeImages
+        ? callHookLabApi(fetchImpl, base, `/api/integrations/mcp/media?projectId=${encodeURIComponent(projectId)}`, { method: 'GET', token }).catch(() => ({ jobs: [] }))
+        : Promise.resolve({ jobs: [] })
+    ]);
+
+    const masterPlan = brandPlanRes?.masterPlan || {};
+    const readyRaw = (videosRes?.videos || []).filter((v) => v && v.status === 'ready');
+    const readyVideos = await Promise.all(readyRaw.map(async (v) => {
+      const signed = await buildSignedPublicStreamUrl({ baseUrl: base, videoId: v.id, secret: token, ttlHours });
+      return {
+        videoId: v.id,
+        title: v.title,
+        skuCode: v.skuCode || rawSku || null,
+        conceptId: v.conceptId || null,
+        templateId: v.templateId || null,
+        durationS: v.durationS ?? null,
+        width: v.width ?? null,
+        height: v.height ?? null,
+        fps: v.fps ?? null,
+        sizeBytes: v.sizeBytes ?? null,
+        sizeMB: v.sizeBytes ? Number((Number(v.sizeBytes) / 1048576).toFixed(2)) : null,
+        agentRecommended: Boolean(v.agentRecommended),
+        cdStatus: v.cdStatus || null,
+        cdScore: v.cdScore ?? null,
+        qaSummary: v.qaSummary || null,
+        publicSignedStreamUrl: signed.url,
+        publicSignedDownloadUrl: signed.downloadUrl,
+        signedExpiresAt: signed.expiresAt,
+        signedExpiresAtIso: signed.expiresAtIso,
+        updatedAt: v.updatedAt ?? null
+      };
+    }));
+    const videoById = new Map(readyVideos.map((v) => [v.videoId, v]));
+
+    const readyImages = [];
+    if (includeImages) {
+      const imgJobs = (mediaRes?.jobs || [])
+        .filter((j) => j && j.mediaType === 'image' && j.status === 'complete')
+        .slice(0, 12);
+      for (const j of imgJobs) {
+        const signed = await buildSignedPublicAssetUrl({ baseUrl: base, jobId: j.id, assetIndex: 0, secret: token, ttlHours });
+        readyImages.push({
+          jobId: j.id,
+          modelId: j.modelId || null,
+          conceptId: j.conceptId || null,
+          createdAt: j.createdAt ?? null,
+          publicSignedImageUrl: signed.url,
+          signedExpiresAtIso: signed.expiresAtIso
+        });
+      }
+    }
+
+    const rawCaps = Array.isArray(captionsRes?.captions) ? captionsRes.captions : [];
+    const filteredCaps = rawCaps.filter((c) => {
+      if (!c) return false;
+      if (rawSku && c.skuCode && String(c.skuCode).toUpperCase() !== rawSku) return false;
+      if (onlyApproved) {
+        const qaOk = ['cd_approved', 'golden_verified'].includes(String(c.qaStatus || ''));
+        const pubOk = ['ready_to_post', 'scheduled', 'draft'].includes(String(c.publishStatus || ''));
+        return qaOk && pubOk;
+      }
+      return true;
+    });
+
+    const weeks = Array.isArray(masterPlan.weeks) ? masterPlan.weeks : [];
+    const concepts = Array.isArray(masterPlan.concepts) ? masterPlan.concepts : [];
+    const publishQueue = filteredCaps.map((c, idx) => {
+      const vid = c.videoId ? (videoById.get(c.videoId) || null) : null;
+      const weekSlot = weeks.length ? weeks[idx % weeks.length] : null;
+      const conceptMatch = concepts.find((x) => x && (x.id === c.conceptId || x.conceptId === c.conceptId)) || null;
+      const postType = vid ? 'video' : (readyImages.length ? 'photo' : 'text');
+      const mediaUrls = vid ? [vid.publicSignedStreamUrl] : (readyImages.length ? [readyImages[0].publicSignedImageUrl] : []);
+      return {
+        queueIndex: idx + 1,
+        captionId: c.id,
+        videoId: c.videoId || null,
+        skuCode: c.skuCode || vid?.skuCode || rawSku || null,
+        platform: c.platform,
+        qaStatus: c.qaStatus,
+        publishStatus: c.publishStatus,
+        lintPass: Boolean(c.lintPass),
+        title: c.title,
+        hookLine: c.hookLine,
+        fullCaption: c.fullCaption,
+        hashtags: c.hashtags || [],
+        publishingTipVi: c.publishingTipVi || null,
+        postType,
+        publicSignedMediaUrl: mediaUrls[0] || null,
+        signedExpiresAtIso: vid?.signedExpiresAtIso || readyImages[0]?.signedExpiresAtIso || null,
+        videoDurationS: vid?.durationS ?? null,
+        videoSizeMB: vid?.sizeMB ?? null,
+        agentRecommended: Boolean(vid?.agentRecommended),
+        socialPlanWeek: weekSlot ? { week: weekSlot.week || weekSlot.weekNumber || (idx % weeks.length) + 1, theme: weekSlot.theme || weekSlot.focus || weekSlot.title || null, goal: weekSlot.goal || weekSlot.kpi || null } : null,
+        conceptBrief: conceptMatch ? { id: conceptMatch.id || conceptMatch.conceptId, title: conceptMatch.title || conceptMatch.name || null, angle: conceptMatch.angle || conceptMatch.hook || null, track: conceptMatch.track || conceptMatch.bucket || null } : null,
+        abiSalesStudioPostPayload: {
+          skuCode: c.skuCode || vid?.skuCode || rawSku || null,
+          postType,
+          caption: c.fullCaption,
+          mediaUrls,
+          publishNow: false,
+          autoCommentDmEnabled: true
+        }
+      };
+    });
+
+    return {
+      ok: true,
+      generatedAt: new Date().toISOString(),
+      project: {
+        projectId,
+        name: brandPlanRes?.project?.name || null,
+        product: brandPlanRes?.project?.product || null,
+        skuCode: rawSku || masterPlan?.skus?.[0]?.skuCode || null,
+        workflowUrl: `${base}/workflow?projectId=${encodeURIComponent(projectId)}`
+      },
+      socialPlan: {
+        brandName: masterPlan.brandName || null,
+        overallApprovalStatus: masterPlan.overallApprovalStatus || null,
+        creativePortfolioMix: masterPlan.creativePortfolioMix || null,
+        weeks,
+        conceptsCount: concepts.length,
+        concepts: concepts.slice(0, 12)
+      },
+      performancePlan: {
+        brandRollup: masterPlan.brandRollup || null,
+        skus: masterPlan.skus || [],
+        combos: masterPlan.combos || [],
+        complianceSummary: masterPlan.complianceSummary || null
+      },
+      summary: {
+        platformFilter: platform,
+        onlyApproved,
+        ttlHours,
+        readyVideosCount: readyVideos.length,
+        readyImagesCount: readyImages.length,
+        captionsMatchedCount: filteredCaps.length,
+        publishQueueCount: publishQueue.length
+      },
+      publishQueue,
+      readyVideos,
+      readyImages,
+      postPublishFeedbackLoop: {
+        markPublishedTool: 'chl_caption_studio',
+        markPublishedExampleArgs: {
+          action: 'approve',
+          project_id: projectId,
+          caption_id: publishQueue[0]?.captionId || '<captionId>',
+          qa_status: 'cd_approved',
+          publish_status: 'published',
+          approved_by: 'abi-sales-studio-publisher',
+          external_post_id: '<fbPostId_from_meta>'
+        },
+        logMetricsExampleArgs: {
+          action: 'log_metrics',
+          project_id: projectId,
+          caption_id: publishQueue[0]?.captionId || '<captionId>',
+          views: 0,
+          comments: 0,
+          shares: 0,
+          orders: 0,
+          source_origin: 'abi_sales_studio_meta_sync',
+          recorded_by: 'abi-sales-studio-publisher'
+        }
+      }
+    };
   }
 
   throw new Error(`Unknown tool: ${name}`);
