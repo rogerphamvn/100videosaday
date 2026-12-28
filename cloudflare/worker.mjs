@@ -1,12 +1,16 @@
 import { handleProduction } from './production.mjs';
 import { handleWorkflow, putSource } from './workflow.mjs';
-import { handleMedia, handleMcpMedia } from './media-runtime.mjs';
+import { handleMedia, handleMcpMedia, servePublicMediaAsset } from './media-runtime.mjs';
 import { handleEvgHandoff } from './evg-handoff.mjs';
 import { handleAngleRadarApi, handleFollowChannelsApi, handleUgcTemplatesApi } from './angle-radar-api.mjs';
 import { handleCloneBlueprints } from './clone-blueprint-api.mjs';
 import { handleBrandPerformancePlan } from './rnd-performance-api.mjs';
 import { handleGoldenPrompts } from './golden-prompt-api.mjs';
-import { handleEditedVideos } from './edited-video-api.mjs';
+import { handleEditedVideos, handleStreamVideo } from './edited-video-api.mjs';
+import {
+  buildSignedPublicStreamUrl,
+  verifyPublicMediaToken
+} from '../integrations/public-media-signing.mjs';
 import { handleVideoClone } from './video-clone-api.mjs';
 import {
   handleProductViralRadar,
@@ -503,6 +507,20 @@ async function handleApi(request, env, pathname) {
   if (pathname === '/api/integrations/mcp/edited-videos' || pathname.startsWith('/api/integrations/mcp/edited-videos/')) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
+    const signMatch = /^\/api\/integrations\/mcp\/edited-videos\/([a-zA-Z0-9._:-]{4,128})\/sign-public-url$/u.exec(pathname);
+    if (signMatch && request.method === 'GET') {
+      const secret = String(env.EVG_TOKEN || '').trim();
+      if (!secret) return json({ error: 'evg_integration_not_configured' }, 503);
+      const url = new URL(request.url);
+      const ttlHours = Number(url.searchParams.get('ttlHours') || url.searchParams.get('ttl_hours') || 48);
+      const signed = await buildSignedPublicStreamUrl({
+        baseUrl: url.origin,
+        videoId: signMatch[1],
+        secret,
+        ttlHours
+      });
+      return json({ ok: true, videoId: signMatch[1], ...signed });
+    }
     return applyBaseHeaders(await handleEditedVideos(request, env, auth.authMode, pathname));
   }
   if (pathname === '/api/integrations/mcp/angle-radar/product-viral' || pathname.startsWith('/api/integrations/mcp/angle-radar/product-viral/')) {
@@ -535,6 +553,53 @@ async function handleApi(request, env, pathname) {
     if (auth.error) return auth.error;
     const runtimeEnv = { ...env, resolveMediaCredentials: (provider) => withProviderCredentials(env, [provider]) };
     return applyBaseHeaders(await handleMcpMedia(request, runtimeEnv));
+  }
+
+  // Signed time-limited public media streams (HMAC-SHA256 via EVG_TOKEN) so Meta Graph API / external publishers
+  // can fetch video file_url and photo url directly without ever exposing session cookies or EVG_TOKEN.
+  const pubVidMatch = /^\/api\/public\/edited-videos\/([a-zA-Z0-9._:-]{4,128})\/stream$/u.exec(pathname);
+  if (pubVidMatch) {
+    if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    const secret = String(env.EVG_TOKEN || '').trim();
+    if (!secret) return json({ error: 'evg_integration_not_configured' }, 503);
+    const url = new URL(request.url);
+    const check = await verifyPublicMediaToken({
+      kind: 'edited-video-stream',
+      id: pubVidMatch[1],
+      exp: url.searchParams.get('exp'),
+      sig: url.searchParams.get('sig'),
+      secret
+    });
+    if (!check.ok) return json({ error: 'invalid_or_expired_signature', reason: check.reason }, 403);
+    const streamed = await handleStreamVideo(request, env, pubVidMatch[1]);
+    const out = new Response(streamed.body, streamed);
+    out.headers.set('X-Content-Type-Options', 'nosniff');
+    out.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    out.headers.set('Cache-Control', 'private, max-age=300');
+    return out;
+  }
+
+  const pubAssetMatch = /^\/api\/public\/media\/assets\/([A-Za-z0-9._:-]{4,128})\/(\d+)$/u.exec(pathname);
+  if (pubAssetMatch) {
+    if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    const secret = String(env.EVG_TOKEN || '').trim();
+    if (!secret) return json({ error: 'evg_integration_not_configured' }, 503);
+    const url = new URL(request.url);
+    const check = await verifyPublicMediaToken({
+      kind: 'media-job-asset',
+      id: pubAssetMatch[1],
+      index: Number(pubAssetMatch[2]),
+      exp: url.searchParams.get('exp'),
+      sig: url.searchParams.get('sig'),
+      secret
+    });
+    if (!check.ok) return json({ error: 'invalid_or_expired_signature', reason: check.reason }, 403);
+    const runtimeEnv = { ...env, resolveMediaCredentials: (provider) => withProviderCredentials(env, [provider]) };
+    const served = await servePublicMediaAsset(runtimeEnv, pubAssetMatch[1], Number(pubAssetMatch[2]), request);
+    const out = new Response(served.body, served);
+    out.headers.set('X-Content-Type-Options', 'nosniff');
+    out.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return out;
   }
 
   if (request.method === 'POST' && !assertSameOrigin(request)) {
