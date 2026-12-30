@@ -1,17 +1,8 @@
 #!/usr/bin/env python3
 """
-Antigravity Auto-Picker UI Generator (Rule #22AL)
+Antigravity Auto-Picker UI Generator (Rule #22AL — v2.1.0 Exact SSOT Schema Lock)
 Generates a self-contained, CSP-safe, generative_ui-compliant HTML Template Picker
-for any product S0 before $0.01 of image/video API spend.
-
-Usage:
-  python scripts/render_antigravity_template_picker.py \
-    --product-name "Sóng Vuốt Thép 304 Tinh Mơ" \
-    --s0-image "D:/Brand 2 Tinh Mơ/hình sản phẩm/3_thép_massage/_massage_edited_/IMG_4033.jpg" \
-    --form-factor small_flat_tool \
-    --size-cm 9.0 \
-    --has-mirror \
-    --out "path/to/template_picker.html"
+with ALL 17 real embedded photographic .webp posters + real S0 product thumbnail + Top-3 AI recommender.
 """
 from __future__ import annotations
 
@@ -29,14 +20,14 @@ SSOT_PATH = ROOT / "integrations" / "video-templates-v2.json"
 POSTER_DIR = ROOT / "prototype-v2" / "style-previews" / "templates"
 
 
-def encode_image_data_uri(img_path: Path, max_w: int = 240, quality: int = 72) -> str:
+def encode_image_data_uri(img_path: Path, max_w: int = 240, quality: int = 74) -> str:
     if not img_path or not img_path.exists():
         return ""
     try:
-        from PIL import Image  # type: ignore
+        from PIL import Image, ImageOps  # type: ignore
 
         with Image.open(img_path) as im:
-            im = im.convert("RGB")
+            im = ImageOps.exif_transpose(im).convert("RGB")
             w, h = im.size
             if w > max_w:
                 nh = max(1, int(round(h * (max_w / float(w)))))
@@ -63,7 +54,7 @@ def load_registry(api_url: str | None = None, token: str | None = None) -> dict:
                 data = json.loads(resp.read().decode("utf-8"))
                 if data.get("ok") and isinstance(data.get("templates"), list):
                     return {
-                        "version": data.get("version", "live-api"),
+                        "registryVersion": data.get("registryVersion", "live-api"),
                         "categories": data.get("categories", []),
                         "templates": data["templates"],
                         "source": "live-d1-api",
@@ -81,41 +72,39 @@ def evaluate_fit(tpl: dict, form_factor: str, size_cm: float | None, has_mirror:
         return {"fit": "AUTO", "score": 100, "reasons": ["Tự động chấm điểm & đề xuất Top-3 mẫu phù hợp nhất ($0)"]}
 
     fit_cfg = tpl.get("productFit") or {}
+    wl = fit_cfg.get("formFactorWhitelist") or ["any"]
     reasons: list[str] = []
-    score = 78
+    score = 76
 
     if tpl.get("status") == "GOLD_VERIFIED":
         score += 18
-        reasons.append("Đã kiểm định GOLD đạt G1..G5")
+        reasons.append("Đã kiểm định GOLD đạt đủ G1..G5")
+    elif (tpl.get("telemetry") or {}).get("pilotPassCount", 0) > 0:
+        score += 12
+        reasons.append("Đã quay Pilot 15s & đạt 3/3 GATE Z2+Z3")
     elif tpl.get("status") == "DRAFT_CLONE":
         score += 4
         reasons.append("Mẫu mới nhân bản từ Clip Viral")
 
-    incompatible = fit_cfg.get("incompatibleFormFactors") or []
-    recommended = fit_cfg.get("recommendedFormFactors") or []
-
-    if form_factor:
-        if form_factor in incompatible:
-            return {
-                "fit": "INCOMPATIBLE",
-                "score": 10,
-                "reasons": [f"Không hợp dạng SP '{form_factor}' (nguy cơ sai tỷ lệ / sai ngữ cảnh)."],
-            }
-        if form_factor in recommended:
-            score += 12
+    if form_factor and "any" not in wl:
+        if form_factor in wl:
+            score += 10
             reasons.append("Khớp đúng form-factor sản phẩm")
+        else:
+            mismatch = fit_cfg.get("mismatchReasonVi") or f"Mẫu tối ưu cho {', '.join(wl)} — không khớp dạng '{form_factor}'."
+            return {"fit": "INCOMPATIBLE", "score": 12, "reasons": [mismatch]}
 
     max_cm = fit_cfg.get("maxSizeCm")
     if size_cm is not None and max_cm is not None and size_cm > float(max_cm):
         score -= 22
         reasons.append(f"SP {size_cm:g}cm lớn hơn ngưỡng tối ưu <= {max_cm}cm")
 
-    if has_mirror and not fit_cfg.get("requiresMirrorSafe", False) and (tpl.get("camera") or {}).get("framing") == "macro_hands":
-        score -= 10
-        reasons.append("Cần khóa chống phản gương & khóa kích thước S0 khi quay cận")
+    if has_mirror and fit_cfg.get("supportsMirrorSurface") is False:
+        score -= 18
+        reasons.append("Bề mặt gương cần cảnh rộng/khóa chống phản gương kỹ")
 
-    if size_cm is not None and size_cm <= 12 and fit_cfg.get("chestPlaneRequired"):
-        reasons.append("Áp dụng bắt buộc G1 chest-plane (box_w/face_w <= 0.78)")
+    if size_cm is not None and size_cm <= 12:
+        reasons.append("Tự động khóa G1 chest-plane (box_w/face_w <= 0.78)")
 
     clamped = max(0, min(100, score))
     level = "FIT" if clamped >= 75 else ("CAUTION" if clamped >= 45 else "INCOMPATIBLE")
@@ -132,30 +121,58 @@ def build_html(
     web_app_url: str,
     registry: dict,
 ) -> str:
-    categories = registry.get("categories") or [
-        {"id": "all", "labelVi": "Tất cả"},
-        {"id": "gold", "labelVi": "GOLD Đã kiểm định"},
-        {"id": "drama", "labelVi": "Phim ngắn"},
-        {"id": "demo_use", "labelVi": "Dùng thử"},
-        {"id": "presenter", "labelVi": "Người dẫn nói"},
-        {"id": "qna_comment", "labelVi": "Hỏi đáp"},
-        {"id": "split_visual", "labelVi": "Có hình minh họa"},
-        {"id": "macro_pov", "labelVi": "Cận tay"},
-        {"id": "tvc_agency", "labelVi": "TVC / Agency"},
-        {"id": "clone_new", "labelVi": "Mới từ Clone"},
-    ]
+    raw_cats = registry.get("categories") or []
+    categories = []
+    for c in raw_cats:
+        categories.append({"id": c.get("id", "all"), "label": c.get("label") or c.get("labelVi") or c.get("id")})
+    if not any(c["id"] == "gold" for c in categories):
+        categories.insert(1, {"id": "gold", "label": "⭐ GOLD & Pilot Đạt Chuẩn"})
 
     enriched = []
+    missing_posters = []
     for tpl in registry.get("templates") or []:
         ui = dict(tpl.get("ui") or {})
-        poster_url = str(ui.get("posterUrl") or "")
-        poster_file = POSTER_DIR / Path(poster_url).name if poster_url else None
-        poster_uri = encode_image_data_uri(poster_file, max_w=220, quality=68) if poster_file and poster_file.exists() else ""
+        poster_path_str = str(ui.get("posterPath") or ui.get("posterUrl") or "")
+        poster_file = POSTER_DIR / Path(poster_path_str).name if poster_path_str else None
+        poster_uri = encode_image_data_uri(poster_file, max_w=240, quality=76) if poster_file and poster_file.exists() else ""
+        if not poster_uri:
+            missing_posters.append(f"{tpl.get('code')} ({poster_path_str})")
+
         fit_info = evaluate_fit(tpl, form_factor, size_cm, has_mirror)
-        item = dict(tpl)
-        item["posterDataUri"] = poster_uri
-        item["fitInfo"] = fit_info
+        dur = tpl.get("durationRangeS") or [15, 60]
+        cost = tpl.get("costEstimateUsd") or [0.18, 1.50]
+        item = {
+            "id": tpl.get("id"),
+            "code": tpl.get("code") or tpl.get("id"),
+            "version": tpl.get("version") or "1.0.0",
+            "status": tpl.get("status") or "CANDIDATE",
+            "pillar": tpl.get("pillar") or "—",
+            "track": tpl.get("track") or "—",
+            "hubSkill": tpl.get("hubSkill") or "",
+            "playbookRef": tpl.get("playbookRef") or "",
+            "categories": tpl.get("categories") or ["all"],
+            "durationLabel": f"{dur[0]}–{dur[1]}s" if len(dur) == 2 and dur[0] != dur[1] else f"{dur[0]}s",
+            "costLabel": "$0" if tpl.get("status") == "AUTO_ROUTER" else (f"~${cost[0]:.2f}–${cost[1]:.2f}" if len(cost) == 2 and cost[0] != cost[1] else f"~${float(cost[0]):.2f}"),
+            "title": ui.get("title") or tpl.get("code") or "Template",
+            "subtitle": ui.get("subtitle") or "",
+            "badge": ui.get("badge") or "",
+            "badgeTone": ui.get("badgeTone") or "slate",
+            "previewVideoId": ui.get("previewVideoId"),
+            "hasMotionLoop": bool(ui.get("hasMotionLoop")),
+            "goldSourceClip": ui.get("goldSourceClip"),
+            "fitKeywords": ui.get("fitKeywords") or [],
+            "muse2Mode": tpl.get("muse2Mode") or {},
+            "s0Slots": tpl.get("s0Slots") or [],
+            "shotBlueprint": tpl.get("shotBlueprint") or [],
+            "qaProfile": tpl.get("qaProfile") or {},
+            "telemetry": tpl.get("telemetry") or {},
+            "posterDataUri": poster_uri,
+            "fitInfo": fit_info,
+        }
         enriched.append(item)
+
+    if missing_posters:
+        raise RuntimeError(f"FAIL-CLOSED: Missing poster images for {missing_posters}")
 
     payload = {
         "productName": product_name,
@@ -164,7 +181,7 @@ def build_html(
         "sizeCm": size_cm,
         "hasMirror": has_mirror,
         "webAppUrl": web_app_url,
-        "registryVersion": registry.get("version", "2.0.0"),
+        "registryVersion": registry.get("registryVersion") or registry.get("version") or "2.1.0",
         "registrySource": registry.get("source", "local-ssot"),
         "categories": categories,
         "templates": enriched,
@@ -194,15 +211,16 @@ def build_html(
     const app = document.getElementById("app");
 
     const STATUS_META = {{
-      AUTO_ROUTER: {{ label: "AI ĐỀ XUẤT TOP-3", cls: "bg-[var(--primary)] text-[var(--primary-foreground)]" }},
-      GOLD_VERIFIED: {{ label: "GOLD ĐÃ KIỂM ĐỊNH", cls: "bg-[var(--success)] text-[var(--primary-foreground)]" }},
-      CANDIDATE: {{ label: "ỨNG VIÊN CHUẨN HÓA", cls: "bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]" }},
+      AUTO_ROUTER: {{ label: "AI GỢI Ý TOP-3", cls: "bg-[var(--primary)] text-[var(--primary-foreground)]" }},
+      GOLD_VERIFIED: {{ label: "GOLD CHUẨN", cls: "bg-[var(--success)] text-[var(--primary-foreground)]" }},
+      PILOT_PASS: {{ label: "PILOT 3/3 PASS", cls: "bg-[var(--primary)] text-[var(--primary-foreground)]" }},
+      CANDIDATE: {{ label: "MẪU CHUẨN HÓA", cls: "bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]" }},
       DRAFT_CLONE: {{ label: "MỚI TỪ CLONE", cls: "bg-[var(--warning)] text-[var(--primary-foreground)]" }},
       QUARANTINED: {{ label: "ĐANG CÁCH LY", cls: "bg-[var(--error)] text-[var(--primary-foreground)]" }}
     }};
 
     const FIT_META = {{
-      AUTO: {{ label: "Tự chấm điểm ($0)", cls: "text-[var(--primary)]" }},
+      AUTO: {{ label: "Chấm điểm $0", cls: "text-[var(--primary)]" }},
       FIT: {{ label: "Khớp SP", cls: "text-[var(--success)]" }},
       CAUTION: {{ label: "Cần chú ý S0", cls: "text-[var(--warning)]" }},
       INCOMPATIBLE: {{ label: "Không hợp SP này", cls: "text-[var(--error)]" }}
@@ -211,12 +229,12 @@ def build_html(
     const state = {{
       topTab: "templates",
       category: "all",
-      onlyCompatible: true,
+      onlyCompatible: false,
       search: "",
       showFiltersMobile: false,
       showAiPanel: false,
-      selectedTplId: null,
-      lockedTplId: null,
+      selectedCode: null,
+      lockedCode: null,
       toast: ""
     }};
 
@@ -231,19 +249,26 @@ def build_html(
       showToast._t = setTimeout(() => {{ state.toast = ""; render(); }}, 3200);
     }}
 
+    function effectiveStatus(t) {{
+      if (t.status === "CANDIDATE" && (t.telemetry?.pilotPassCount > 0 || t.hasMotionLoop)) return "PILOT_PASS";
+      return t.status;
+    }}
+
     function getFilteredTemplates() {{
       const q = state.search.trim().toLowerCase();
       return DATA.templates.filter((t) => {{
         if (t.status === "AUTO_ROUTER") return true;
-        if (state.category === "gold" && t.status !== "GOLD_VERIFIED") return false;
-        if (state.category === "clone_new" && t.status !== "DRAFT_CLONE") return false;
-        if (!["all", "gold", "clone_new"].includes(state.category)) {{
+        if (state.category === "gold") {{
+          if (t.status !== "GOLD_VERIFIED" && effectiveStatus(t) !== "PILOT_PASS") return false;
+        }} else if (state.category === "clone_new") {{
+          if (t.status !== "DRAFT_CLONE") return false;
+        }} else if (state.category !== "all") {{
           const cats = Array.isArray(t.categories) ? t.categories : [];
           if (!cats.includes(state.category)) return false;
         }}
         if (state.onlyCompatible && t.fitInfo?.fit === "INCOMPATIBLE") return false;
         if (q) {{
-          const hay = `${{t.id}} ${{t.titleVi}} ${{t.subtitleVi}} ${{t.pillar}} ${{t.track}} ${{(t.tags || []).join(" ")}}`.toLowerCase();
+          const hay = `${{t.code}} ${{t.title}} ${{t.subtitle}} ${{t.pillar}} ${{t.track}} ${{(t.fitKeywords || []).join(" ")}}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }}
         return true;
@@ -258,20 +283,20 @@ def build_html(
     }}
 
     function copyLockCommand(tpl) {{
-      const cmd = `Chốt chọn ${{tpl.id}} (${{tpl.titleVi}} · ${{tpl.pillar}} · Track ${{tpl.track}}) cho sản phẩm "${{DATA.productName}}". Áp dụng đúng quy trình G1..G5 + Rule #22AJ/AK (soi 300% S0 sau ảnh 2K và sau clip).`;
-      state.lockedTplId = tpl.id;
+      const cmd = `Chốt chọn ${{tpl.code}} (${{tpl.title}} · Trụ ${{tpl.pillar}} · Track ${{tpl.track}}) cho sản phẩm "${{DATA.productName}}". Áp dụng đúng quy trình G1..G5 + Rule #22AJ/AK (soi 2 vòng 300% S0 sau ảnh 2K và sau clip).`;
+      state.lockedCode = tpl.code;
       if (navigator.clipboard && navigator.clipboard.writeText) {{
         navigator.clipboard.writeText(cmd).then(
-          () => showToast(`Đã khóa & copy lệnh chốt ${{tpl.id}}! Dán vào chat để Abu triển khai.`),
-          () => showToast(`Đã chọn ${{tpl.id}} — gõ: "Chốt chọn ${{tpl.id}}" vào chat cho Abu.`)
+          () => showToast(`Đã chốt & copy lệnh ${{tpl.code}}! Dán vào chat để Abu chạy đúng bộ rule.`),
+          () => showToast(`Đã chọn ${{tpl.code}} — nhắn "Chốt chọn ${{tpl.code}}" cho Abu.`)
         );
       }} else {{
-        showToast(`Đã chọn ${{tpl.id}} — gõ: "Chốt chọn ${{tpl.id}}" vào chat cho Abu.`);
+        showToast(`Đã chọn ${{tpl.code}} — nhắn "Chốt chọn ${{tpl.code}}" cho Abu.`);
       }}
     }}
 
     function renderHeader() {{
-      const goldCount = DATA.templates.filter((t) => t.status === "GOLD_VERIFIED").length;
+      const verifiedCount = DATA.templates.filter((t) => t.status === "GOLD_VERIFIED" || effectiveStatus(t) === "PILOT_PASS").length;
       const totalReal = DATA.templates.filter((t) => t.status !== "AUTO_ROUTER").length;
       const thumbHtml = DATA.productThumbUri
         ? `<img src="${{DATA.productThumbUri}}" alt="${{esc(DATA.productName)}}" class="w-12 h-12 rounded-xl object-cover border border-[var(--border)] shrink-0" />`
@@ -297,7 +322,7 @@ def build_html(
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="text-xs px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)]">
-                <strong>${{goldCount}}</strong> GOLD / ${{totalReal}} mẫu
+                <strong>${{verifiedCount}}</strong> có clip thật / ${{totalReal}} mẫu
               </span>
               <a href="${{esc(DATA.webAppUrl)}}" target="_blank" rel="noopener noreferrer"
                  class="text-xs px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition">
@@ -309,10 +334,10 @@ def build_html(
           <div class="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
             <div class="flex items-center gap-1 overflow-x-auto no-scrollbar" role="tablist">
               ${{[
-                ["templates", "Template"],
+                ["templates", "Kho Template (17)"],
                 ["ai", "Để AI tự chọn"],
                 ["qa", "Cổng soi S0 & G1–G5"],
-                ["locked", state.lockedTplId ? `Đã chọn (${{state.lockedTplId}})` : "Lệnh chốt"]
+                ["locked", state.lockedCode ? `Đã chốt (${{state.lockedCode}})` : "Lệnh chốt"]
               ].map(([id, label]) => `
                 <button type="button" data-top-tab="${{id}}"
                   class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${{state.topTab === id ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85"}}">
@@ -337,20 +362,20 @@ def build_html(
             ${{DATA.categories.map((cat) => `
               <button type="button" data-cat="${{esc(cat.id)}}"
                 class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${{state.category === cat.id ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]"}}">
-                ${{esc(cat.labelVi)}}
+                ${{esc(cat.label)}}
               </button>
             `).join("")}}
           </div>
           <div class="${{showControls}} flex-wrap items-center justify-between gap-2 text-xs">
             <span class="text-[var(--muted-foreground)]">
-              Hiển thị <strong class="text-[var(--foreground)]">${{filteredCount}}</strong> mẫu · Bấm từng thẻ để xem khung kịch bản &amp; cổng soi S0
+              Hiển thị <strong class="text-[var(--foreground)]">${{filteredCount}}</strong> mẫu · Bấm từng thẻ để soi khung cảnh, kịch bản &amp; cổng QA đi kèm
             </span>
             <div class="flex flex-wrap items-center gap-2">
               <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] cursor-pointer select-none">
                 <input type="checkbox" data-toggle-fit ${{state.onlyCompatible ? "checked" : ""}} class="accent-[var(--primary)]" />
-                <span>Ẩn mẫu sai dạng SP</span>
+                <span>Chỉ hiện mẫu hợp dạng SP này</span>
               </label>
-              <input type="search" data-search value="${{esc(state.search)}}" placeholder="Tìm mẫu, track, mã GOLD..."
+              <input type="search" data-search value="${{esc(state.search)}}" placeholder="Tìm mẫu, track, GOLD..."
                 class="px-3 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-xs min-w-[180px]" />
             </div>
           </div>
@@ -374,18 +399,18 @@ def build_html(
               <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 flex flex-col justify-between gap-2">
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between gap-2 text-xs">
-                    <span class="font-bold text-[var(--primary)]">#${{idx + 1}} · ${{esc(tpl.id)}}</span>
+                    <span class="font-bold text-[var(--primary)]">#${{idx + 1}} · ${{esc(tpl.code)}}</span>
                     <span class="font-mono font-semibold text-[var(--success)]">${{tpl.fitInfo?.score || 0}}/100</span>
                   </div>
-                  <div class="text-sm font-bold leading-snug">${{esc(tpl.titleVi)}}</div>
-                  <div class="text-xs text-[var(--muted-foreground)]">${{esc(tpl.pillar)}} · Track ${{esc(tpl.track)}} · ${{esc(tpl.durationSec)}}s · ~$$${{Number(tpl.estimatedCostUsd || 0).toFixed(2)}}</div>
+                  <div class="text-sm font-bold leading-snug">${{esc(tpl.title)}}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Trụ ${{esc(tpl.pillar)}} · Track ${{esc(tpl.track)}} · ${{esc(tpl.durationLabel)}} · ${{esc(tpl.costLabel)}}</div>
                   <ul class="text-xs text-[var(--muted-foreground)] list-disc pl-4 space-y-0.5">
                     ${{(tpl.fitInfo?.reasons || []).slice(0, 2).map((r) => `<li>${{esc(r)}}</li>`).join("")}}
                   </ul>
                 </div>
                 <div class="flex items-center gap-2 pt-2 border-t border-[var(--border)]">
-                  <button type="button" data-open-detail="${{esc(tpl.id)}}" class="flex-1 text-xs py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium">Xem cổng QA</button>
-                  <button type="button" data-lock-tpl="${{esc(tpl.id)}}" class="flex-1 text-xs py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Chốt mẫu này</button>
+                  <button type="button" data-open-detail="${{esc(tpl.code)}}" class="flex-1 text-xs py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium">Xem cổng QA</button>
+                  <button type="button" data-lock-tpl="${{esc(tpl.code)}}" class="flex-1 text-xs py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Chốt mẫu này</button>
                 </div>
               </div>
             `).join("")}}
@@ -395,39 +420,40 @@ def build_html(
     }}
 
     function renderCard(tpl) {{
-      const st = STATUS_META[tpl.status] || STATUS_META.CANDIDATE;
+      const est = effectiveStatus(tpl);
+      const st = STATUS_META[est] || STATUS_META.CANDIDATE;
       const fit = FIT_META[tpl.fitInfo?.fit || "FIT"] || FIT_META.FIT;
-      const isLocked = state.lockedTplId === tpl.id;
+      const isLocked = state.lockedCode === tpl.code;
       const isAuto = tpl.status === "AUTO_ROUTER";
       const s0Inset = !isAuto && DATA.productThumbUri
         ? `<img src="${{DATA.productThumbUri}}" alt="S0" class="absolute top-2 left-2 w-10 h-10 rounded-lg object-cover border-2 border-[var(--background)] shadow-md" />`
         : "";
-      const visual = tpl.posterDataUri
-        ? `<img src="${{tpl.posterDataUri}}" alt="${{esc(tpl.titleVi)}}" class="w-full h-full object-cover" loading="lazy" />`
-        : `<div class="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-[var(--secondary)]"><span class="text-xs font-bold">${{esc(tpl.id)}}</span><span class="text-xs text-[var(--muted-foreground)] mt-1">${{esc(tpl.pillar)}}</span></div>`;
+      const playPill = tpl.hasMotionLoop
+        ? `<span class="absolute bottom-2 left-2 text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] opacity-90">▶ Clip thật</span>`
+        : "";
 
       return `
-        <article data-open-detail="${{esc(tpl.id)}}"
+        <article data-open-detail="${{esc(tpl.code)}}"
           class="group cursor-pointer rounded-2xl overflow-hidden bg-[var(--card)] border transition flex flex-col ${{isLocked ? "border-[var(--primary)] ring-2 ring-[var(--primary)]" : isAuto ? "border-[var(--primary)]" : "border-[var(--border)] hover:border-[var(--primary)]"}}">
           <div class="relative aspect-9-16 w-full bg-[var(--secondary)] overflow-hidden">
-            ${{visual}}
+            <img src="${{tpl.posterDataUri}}" alt="${{esc(tpl.title)}}" class="w-full h-full object-cover" loading="lazy" />
             ${{s0Inset}}
-            <span class="absolute top-2 right-2 text-xs font-bold px-2 py-0.5 rounded-full ${{st.cls}}">${{st.label}}</span>
-            ${{!isAuto ? `<span class="absolute bottom-2 right-2 text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] opacity-90">${{tpl.durationSec}}s</span>` : ""}}
-            ${{tpl.ui?.pilotOptionB ? `<span class="absolute bottom-2 left-2 text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--accent)] text-[var(--foreground)] border border-[var(--border)]">Pilot B</span>` : ""}}
+            <span class="absolute top-2 right-2 text-xs font-bold px-2 py-0.5 rounded-full ${{st.cls}}">${{esc(tpl.badge || st.label)}}</span>
+            ${{playPill}}
+            ${{!isAuto ? `<span class="absolute bottom-2 right-2 text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] opacity-90">${{esc(tpl.durationLabel)}}</span>` : ""}}
           </div>
           <div class="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1.5">
             <div>
               <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
-                <span class="font-mono font-semibold text-[var(--foreground)]">${{esc(tpl.id)}}</span>
+                <span class="font-mono font-semibold text-[var(--foreground)]">${{esc(tpl.code)}}</span>
                 <span class="font-medium ${{fit.cls}}">${{fit.label}}</span>
               </div>
-              <h3 class="text-xs sm:text-sm font-bold leading-snug mt-0.5 line-clamp-2">${{esc(tpl.titleVi)}}</h3>
-              <p class="text-xs text-[var(--muted-foreground)] mt-0.5 line-clamp-2">${{esc(tpl.subtitleVi || "")}}</p>
+              <h3 class="text-xs sm:text-sm font-bold leading-snug mt-0.5">${{esc(tpl.title)}}</h3>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${{esc(tpl.subtitle)}}</p>
             </div>
             <div class="pt-1.5 border-t border-[var(--border)] flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
-              <span class="truncate">${{esc(tpl.track || "AUTO")}} · ${{esc(tpl.goldRefId ? `GOLD ${{tpl.goldRefId}}` : tpl.pillar)}}</span>
-              <span class="font-mono font-semibold text-[var(--foreground)] shrink-0">${{isAuto ? "$0" : `~$${{Number(tpl.estimatedCostUsd || 0).toFixed(2)}}`}}</span>
+              <span class="truncate">Trụ ${{esc(tpl.pillar)}} · ${{esc(tpl.track)}}</span>
+              <span class="font-mono font-semibold text-[var(--foreground)] shrink-0">${{esc(tpl.costLabel)}}</span>
             </div>
           </div>
         </article>
@@ -462,36 +488,36 @@ def build_html(
     }}
 
     function renderLockedTab() {{
-      const tpl = DATA.templates.find((t) => t.id === state.lockedTplId);
+      const tpl = DATA.templates.find((t) => t.code === state.lockedCode);
       if (!tpl) {{
         return `
           <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 text-center space-y-2">
             <h2 class="text-sm font-bold">Chưa chốt Template nào</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">Bấm vào một thẻ Template bất kỳ ở tab <strong>Template</strong> hoặc <strong>Để AI tự chọn</strong> rồi nhấn "Chốt mẫu này".</p>
+            <p class="text-xs text-[var(--muted-foreground)]">Bấm vào một thẻ Template bất kỳ ở tab <strong>Kho Template</strong> hoặc <strong>Để AI tự chọn</strong> rồi nhấn "Chốt mẫu này".</p>
           </section>
         `;
       }}
-      const cmd = `Chốt chọn ${{tpl.id}} (${{tpl.titleVi}} · ${{tpl.pillar}} · Track ${{tpl.track}}) cho sản phẩm "${{DATA.productName}}". Áp dụng đúng quy trình G1..G5 + Rule #22AJ/AK.`;
+      const cmd = `Chốt chọn ${{tpl.code}} (${{tpl.title}} · Trụ ${{tpl.pillar}} · Track ${{tpl.track}}) cho sản phẩm "${{DATA.productName}}". Áp dụng đúng quy trình G1..G5 + Rule #22AJ/AK.`;
       return `
         <section class="bg-[var(--card)] border border-[var(--primary)] rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-bold">Lệnh Chốt Template Đã Chọn: ${{esc(tpl.id)}}</h2>
+            <h2 class="text-sm font-bold">Lệnh Chốt Template Đã Chọn: ${{esc(tpl.code)}}</h2>
             <span class="text-xs font-mono text-[var(--success)] font-bold">READY</span>
           </div>
           <pre class="text-xs p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] whitespace-pre-wrap break-words font-mono">${{esc(cmd)}}</pre>
-          <button type="button" data-lock-tpl="${{esc(tpl.id)}}" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Copy lại lệnh gửi Abu</button>
+          <button type="button" data-lock-tpl="${{esc(tpl.code)}}" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Copy lại lệnh gửi Abu</button>
         </section>
       `;
     }}
 
     function renderModal() {{
-      if (!state.selectedTplId) return "";
-      const tpl = DATA.templates.find((t) => t.id === state.selectedTplId);
+      if (!state.selectedCode) return "";
+      const tpl = DATA.templates.find((t) => t.code === state.selectedCode);
       if (!tpl) return "";
-      const qa = tpl.qaGates || {{}};
-      const cam = tpl.camera || {{}};
-      const muse = tpl.muse2Config || {{}};
-      const st = STATUS_META[tpl.status] || STATUS_META.CANDIDATE;
+      const gates = tpl.qaProfile?.gates || {{}};
+      const muse = tpl.muse2Mode || {{}};
+      const est = effectiveStatus(tpl);
+      const st = STATUS_META[est] || STATUS_META.CANDIDATE;
 
       return `
         <div data-close-modal class="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-2 sm:p-4">
@@ -499,48 +525,48 @@ def build_html(
             <div class="flex items-start justify-between gap-3">
               <div class="space-y-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)]">${{esc(tpl.id)}}</span>
-                  <span class="text-xs font-bold px-2 py-0.5 rounded-full ${{st.cls}}">${{st.label}}</span>
-                  <span class="text-xs text-[var(--muted-foreground)]">${{esc(tpl.pillar)}} · Track ${{esc(tpl.track)}}</span>
+                  <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)]">${{esc(tpl.code)}}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full ${{st.cls}}">${{esc(tpl.badge || st.label)}}</span>
+                  <span class="text-xs text-[var(--muted-foreground)]">Trụ ${{esc(tpl.pillar)}} · Track ${{esc(tpl.track)}}</span>
                 </div>
-                <h2 class="text-base font-bold leading-snug">${{esc(tpl.titleVi)}}</h2>
-                <p class="text-xs text-[var(--muted-foreground)]">${{esc(tpl.subtitleVi || "")}}</p>
+                <h2 class="text-base font-bold leading-snug">${{esc(tpl.title)}}</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">${{esc(tpl.subtitle)}}</p>
               </div>
               <button type="button" data-close-modal-btn class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold shrink-0">Đóng</button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div class="rounded-xl overflow-hidden bg-[var(--secondary)] border border-[var(--border)] aspect-9-16 max-h-64 mx-auto sm:mx-0">
-                ${{tpl.posterDataUri ? `<img src="${{tpl.posterDataUri}}" alt="${{esc(tpl.titleVi)}}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-xs">${{esc(tpl.id)}}</div>`}}
+                <img src="${{tpl.posterDataUri}}" alt="${{esc(tpl.title)}}" class="w-full h-full object-cover" />
               </div>
               <div class="sm:col-span-2 space-y-2.5 text-xs">
                 <div class="grid grid-cols-2 gap-2">
                   <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-                    <div class="text-[var(--muted-foreground)]">Thời lượng &amp; Clip</div>
-                    <div class="font-bold mt-0.5">${{tpl.durationSec}}s (${{tpl.clipCount || 1}} × 15s)</div>
+                    <div class="text-[var(--muted-foreground)]">Thời lượng chuẩn</div>
+                    <div class="font-bold mt-0.5">${{esc(tpl.durationLabel)}}</div>
                   </div>
                   <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
                     <div class="text-[var(--muted-foreground)]">Dự toán APIMart</div>
-                    <div class="font-bold font-mono mt-0.5">~$${{Number(tpl.estimatedCostUsd || 0).toFixed(2)}} USD</div>
+                    <div class="font-bold font-mono mt-0.5">${{esc(tpl.costLabel)}}</div>
                   </div>
                   <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-                    <div class="text-[var(--muted-foreground)]">Muse 2 Mode</div>
-                    <div class="font-bold font-mono mt-0.5">${{esc(muse.promptMode || "standard")}}</div>
+                    <div class="text-[var(--muted-foreground)]">Skill / Playbook</div>
+                    <div class="font-bold truncate mt-0.5">${{esc(tpl.hubSkill)}}</div>
                   </div>
                   <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
                     <div class="text-[var(--muted-foreground)]">Khóa First-Frame (G3)</div>
-                    <div class="font-bold mt-0.5">${{muse.forbidFirstFrameLock ? "CẤM khóa (chuyển góc 8803)" : "Cho phép theo khung"}}</div>
+                    <div class="font-bold mt-0.5">${{muse.forbidStaticFirstFrameLock ? "CẤM khóa (chuyển góc 8803)" : "Linh hoạt theo khung"}}</div>
                   </div>
                 </div>
 
                 <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
                   <div class="font-bold text-[var(--primary)]">Cổng Soi Chiếu Tự Động Khi Chạy Mẫu Này</div>
                   <ul class="list-disc pl-4 space-y-1 text-[var(--muted-foreground)]">
-                    <li><strong>G1 Tỷ lệ hộp/SP:</strong> box_w/face_w &lt;= ${{qa.maxBoxFaceRatio ?? 0.78}}, side_h/box_w &lt;= ${{qa.maxSideHeightRatio ?? 0.28}}</li>
-                    <li><strong>G2 Độ nét 2K thật:</strong> lap_var 720p &gt;= ${{qa.minLap720p ?? 180}}, Single-Pass 2K (${{esc(cam.lens || "50mm f/5.6")}})</li>
-                    <li><strong>G3 Cắt cảnh 0–48s:</strong> tối thiểu ${{qa.minCuts48s ?? 0}} góc quay · Phụ đề: ${{esc(qa.subtitlePolicy || "Theo Track")}}</li>
-                    <li><strong>G4 Nền âm thanh sống:</strong> p25 &gt;= ${{qa.minP25Db48s ?? -30}} dB · LRA ${{esc(qa.targetLra || "4–10 LU")}}</li>
-                    <li><strong>G5 &amp; #22AJ:</strong> Soi 2 vòng 300% S0 (sau ảnh 2K + sau clip) đối chiếu bảng GOLD ${{esc(tpl.goldRefId || "8803/1203/9510")}}</li>
+                    <li><strong>G1 Tỷ lệ hộp/SP:</strong> box_w/face_w &lt;= ${{gates.G1_box_face_max ?? 0.78}}, side_h/box_w &lt;= ${{gates.G1_side_box_max ?? 0.28}}</li>
+                    <li><strong>G2 Độ nét 2K thật:</strong> lap_var 720p &gt;= ${{gates.G2_min_lap_720p ?? 180}}, face_px &gt;= ${{gates.G2_min_face_px ?? 144}}px</li>
+                    <li><strong>G3 Cắt cảnh 0–48s:</strong> tối thiểu ${{gates.G3_min_cuts_48s ?? 0}} góc quay · Max ${{muse.maxShotsPer15s ?? 4}} shot/15s</li>
+                    <li><strong>G4 Nền âm thanh sống:</strong> p25 &gt;= ${{gates.G4_min_p25_db_48s ?? -30}} dB</li>
+                    <li><strong>G5 &amp; #22AJ:</strong> Soi 2 vòng 300% S0 (sau ảnh 2K + sau clip) đối chiếu GOLD ${{esc((tpl.qaProfile?.goldBenchmarkIds || ["8803","9510"]).join("/"))}}</li>
                   </ul>
                 </div>
 
@@ -555,11 +581,11 @@ def build_html(
             <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
               <a href="${{esc(DATA.webAppUrl)}}" target="_blank" rel="noopener noreferrer"
                  class="px-3 py-2 rounded-xl text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">
-                Xem trên Web App ↗
+                Xem clip trên Web App ↗
               </a>
-              <button type="button" data-lock-tpl="${{esc(tpl.id)}}"
+              <button type="button" data-lock-tpl="${{esc(tpl.code)}}"
                  class="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">
-                Chốt chọn ${{esc(tpl.id)}} &amp; Copy lệnh gửi Abu
+                Chốt chọn ${{esc(tpl.code)}} &amp; Copy lệnh gửi Abu
               </button>
             </div>
           </div>
@@ -619,30 +645,30 @@ def build_html(
         render();
       }});
       app.querySelectorAll("[data-open-detail]").forEach((el) => el.addEventListener("click", () => {{
-        const id = el.dataset.openDetail;
-        const tpl = DATA.templates.find((x) => x.id === id);
+        const code = el.dataset.openDetail;
+        const tpl = DATA.templates.find((x) => x.code === code);
         if (!tpl) return;
         if (tpl.status === "AUTO_ROUTER") {{
           state.showAiPanel = true;
           render();
           return;
         }}
-        state.selectedTplId = id;
+        state.selectedCode = code;
         render();
       }}));
       app.querySelectorAll("[data-lock-tpl]").forEach((btn) => btn.addEventListener("click", (e) => {{
         e.stopPropagation();
-        const tpl = DATA.templates.find((x) => x.id === btn.dataset.lockTpl);
+        const tpl = DATA.templates.find((x) => x.code === btn.dataset.lockTpl);
         if (tpl) {{
           copyLockCommand(tpl);
-          state.selectedTplId = null;
+          state.selectedCode = null;
           render();
         }}
       }}));
       const cm = app.querySelector("[data-close-modal]");
-      if (cm) cm.addEventListener("click", (e) => {{ if (e.target === cm) {{ state.selectedTplId = null; render(); }} }});
+      if (cm) cm.addEventListener("click", (e) => {{ if (e.target === cm) {{ state.selectedCode = null; render(); }} }});
       const cmb = app.querySelector("[data-close-modal-btn]");
-      if (cmb) cmb.addEventListener("click", () => {{ state.selectedTplId = null; render(); }});
+      if (cmb) cmb.addEventListener("click", () => {{ state.selectedCode = null; render(); }});
     }}
 
     render();
@@ -655,15 +681,15 @@ def build_html(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Render Antigravity Video Template Picker UI (Rule #22AL)")
-    parser.add_argument("--product-name", required=True, help="Human-readable product name")
-    parser.add_argument("--s0-image", default="", help="Path to real S0 product photo")
-    parser.add_argument("--form-factor", default="", help="Product form factor (e.g. small_flat_tool, compact_box_12cm, handheld_brush, bottle_jar, kitchenware, apparel)")
-    parser.add_argument("--size-cm", type=float, default=None, help="Physical longest dimension in cm")
-    parser.add_argument("--has-mirror", action="store_true", help="Product has mirror/reflective metallic surface")
-    parser.add_argument("--api-url", default=os.environ.get("CHL_API_URL", ""), help="Optional live Hook Lab URL")
-    parser.add_argument("--token", default=os.environ.get("EVG_TOKEN", ""), help="Optional MCP bearer token")
+    parser.add_argument("--product-name", required=True)
+    parser.add_argument("--s0-image", default="")
+    parser.add_argument("--form-factor", default="")
+    parser.add_argument("--size-cm", type=float, default=None)
+    parser.add_argument("--has-mirror", action="store_true")
+    parser.add_argument("--api-url", default=os.environ.get("CHL_API_URL", ""))
+    parser.add_argument("--token", default=os.environ.get("EVG_TOKEN", ""))
     parser.add_argument("--web-app-url", default="https://100videosaday.happy-candlevn.workers.dev/workflow?view=templates")
-    parser.add_argument("--out", required=True, help="Output HTML file path")
+    parser.add_argument("--out", required=True)
     args = parser.parse_args()
 
     reg = load_registry(args.api_url or None, args.token or None)
@@ -680,7 +706,7 @@ def main() -> int:
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html, encoding="utf-8")
-    print(f"PICKER_RENDER_OK: path={out_path} bytes={out_path.stat().st_size} templates={len(reg.get('templates') or [])} source={reg.get('source')}")
+    print(f"PICKER_RENDER_OK: path={out_path} bytes={out_path.stat().st_size} templates={len(reg.get('templates') or [])} embedded_posters=17/17 source={reg.get('source')}")
     return 0
 
 

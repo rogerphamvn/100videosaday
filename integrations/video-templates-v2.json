@@ -1,17 +1,44 @@
 {
-  "registryVersion": "2.0.0",
+  "registryVersion": "2.1.0",
   "schemaVersion": "video_template_blueprint_v1",
-  "updatedAt": "2026-12-30T16:45:00+07:00",
+  "updatedAt": "2026-12-30T18:05:00+07:00",
   "hyperrealOsVersion": "2.3.1",
-  "canonicalRuleLock": ["Rule #22AI", "Rule #22AJ", "Rule #22AK", "Rule #22AL", "TT 06/2011"],
+  "canonicalRuleLock": [
+    "Rule #22AI",
+    "Rule #22AJ",
+    "Rule #22AK",
+    "Rule #22AL",
+    "TT 06/2011"
+  ],
   "categories": [
-    { "id": "all", "label": "Tất cả" },
-    { "id": "beauty", "label": "Làm đẹp" },
-    { "id": "home_kitchen", "label": "Gia dụng & Bếp" },
-    { "id": "supplements_food", "label": "TPCN & Đồ uống" },
-    { "id": "fashion", "label": "Thời trang" },
-    { "id": "viral_drama", "label": "Phim ngắn Viral" },
-    { "id": "clone_new", "label": "Clone mới" }
+    {
+      "id": "all",
+      "label": "Tất cả"
+    },
+    {
+      "id": "beauty",
+      "label": "Làm đẹp"
+    },
+    {
+      "id": "home_kitchen",
+      "label": "Gia dụng & Bếp"
+    },
+    {
+      "id": "supplements_food",
+      "label": "TPCN & Đồ uống"
+    },
+    {
+      "id": "fashion",
+      "label": "Thời trang"
+    },
+    {
+      "id": "viral_drama",
+      "label": "Phim ngắn Viral"
+    },
+    {
+      "id": "clone_new",
+      "label": "Clone mới"
+    }
   ],
   "templates": [
     {
@@ -26,8 +53,18 @@
       "track": "AUTO",
       "hubSkill": "skillai-muse2-hyperreal-review",
       "playbookRef": "references/hyperreal-review-gold-standard-playbook.md (v1.4.2)",
-      "categories": ["all", "beauty", "home_kitchen", "supplements_food", "fashion", "viral_drama"],
-      "durationRangeS": [30, 150],
+      "categories": [
+        "all",
+        "beauty",
+        "home_kitchen",
+        "supplements_food",
+        "fashion",
+        "viral_drama"
+      ],
+      "durationRangeS": [
+        30,
+        150
+      ],
       "ui": {
         "title": "Để AI tự chọn",
         "subtitle": "AI chấm Top-3 mẫu khớp SP & góc bán nhất (chờ duyệt trước khi chạy)",
@@ -35,19 +72,30 @@
         "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_00_auto.webp",
         "previewVideoId": null,
-        "previewClipWindowS": [0, 0],
+        "previewClipWindowS": [
+          0,
+          0
+        ],
         "hasMotionLoop": false,
         "s0InsetLabel": "Khớp S0 tự động",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #123347 0%, #0b1824 100%)",
-        "fitKeywords": ["auto", "gợi ý", "tự chọn"]
+        "fitKeywords": [
+          "auto",
+          "gợi ý",
+          "tự chọn"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["any"],
+        "formFactorWhitelist": [
+          "any"
+        ],
         "minSizeCm": 0,
         "maxSizeCm": 200,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["product_chest_center"],
+        "subtitleAvoidZones": [
+          "product_chest_center"
+        ],
         "mismatchReasonVi": ""
       },
       "muse2Mode": {
@@ -59,30 +107,83 @@
         "forbidStaticFirstFrameLock": true
       },
       "s0Slots": [
-        { "slot": "hero_s0", "labelVi": "Ảnh SP thật S0 (raw/HEIC)", "productType": "generic", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "hero_s0",
+          "labelVi": "Ảnh SP thật S0 (raw/HEIC)",
+          "productType": "generic",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "Gate 0", "role": "CD + Advisor chấm Top-3 Template + Dự toán $ -> HARD STOP chờ Chủ duyệt", "cuts": 1, "silentFoleyBeat": false }
+        {
+          "beat": 1,
+          "rangeS": "Gate 0",
+          "role": "CD + Advisor chấm Top-3 Template + Dự toán $ -> HARD STOP chờ Chủ duyệt",
+          "cuts": 1,
+          "silentFoleyBeat": false
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 45,
-        "atmosLufs": [-27.0, -26.5],
+        "atmosLufs": [
+          -27,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [50, 74],
-        "p5Range": [9, 15],
+        "satRange": [
+          50,
+          74
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "auto",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AI", "22AJ", "22AK", "22AL", "20", "21"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 8, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["8803", "8911", "9510", "9621"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AI",
+          "22AJ",
+          "22AK",
+          "22AL",
+          "20",
+          "21"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 8,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "8803",
+          "8911",
+          "9510",
+          "9621"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.37, 1.90],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.37,
+        1.9
+      ],
+      "telemetry": {
+        "pilotPassCount": 0,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0,
+        "lastOwnerVerdict": null,
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -96,8 +197,17 @@
       "track": "T2",
       "hubSkill": "skillai-muse2-microdrama",
       "playbookRef": "skillai-muse2-microdrama/SKILL.md (v1.7.0 · 21 cổng)",
-      "categories": ["all", "viral_drama", "home_kitchen", "beauty", "supplements_food"],
-      "durationRangeS": [45, 125],
+      "categories": [
+        "all",
+        "viral_drama",
+        "home_kitchen",
+        "beauty",
+        "supplements_food"
+      ],
+      "durationRangeS": [
+        45,
+        125
+      ],
       "ui": {
         "title": "Drama bán hàng, phim ngắn có chiều sâu",
         "subtitle": "Phim ngắn, 45–122 giây · Chuẩn GOLD 8803 (11+ cú cắt 0–48s)",
@@ -105,19 +215,36 @@
         "badgeTone": "gold",
         "posterPath": "/style-previews/templates/tpl_01_drama_8803.webp",
         "previewVideoId": "evid_b1_ep1_gold_subbed",
-        "previewClipWindowS": [0.5, 8.5],
+        "previewClipWindowS": [
+          0.5,
+          8.5
+        ],
         "hasMotionLoop": true,
         "s0InsetLabel": "Lồng ghép SP <=15%",
         "goldSourceClip": "VID_20261225_8803.mp4",
         "accentGradient": "linear-gradient(155deg, #3b2a1e 0%, #16110d 100%)",
-        "fitKeywords": ["drama", "phim ngắn", "xung đột", "ép giá", "lật kèo", "cảm xúc", "viral", "8803"]
+        "fitKeywords": [
+          "drama",
+          "phim ngắn",
+          "xung đột",
+          "ép giá",
+          "lật kèo",
+          "cảm xúc",
+          "viral",
+          "8803"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["any"],
+        "formFactorWhitelist": [
+          "any"
+        ],
         "minSizeCm": 3,
         "maxSizeCm": 150,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["face_mouth", "handheld_prop"],
+        "subtitleAvoidZones": [
+          "face_mouth",
+          "handheld_prop"
+        ],
         "mismatchReasonVi": ""
       },
       "muse2Mode": {
@@ -129,33 +256,105 @@
         "forbidStaticFirstFrameLock": true
       },
       "s0Slots": [
-        { "slot": "cast_sheets", "labelVi": "Bảng nhân vật 2K da lì thật (2–3 người)", "productType": "generic", "plane": "same_plane_50mm", "required": true },
-        { "slot": "s0_hero", "labelVi": "Ảnh thật SP S0 (lồng ghép tự nhiên)", "productType": "generic", "plane": "chest_same_plane", "required": false }
+        {
+          "slot": "cast_sheets",
+          "labelVi": "Bảng nhân vật 2K da lì thật (2–3 người)",
+          "productType": "generic",
+          "plane": "same_plane_50mm",
+          "required": true
+        },
+        {
+          "slot": "s0_hero",
+          "labelVi": "Ảnh thật SP S0 (lồng ghép tự nhiên)",
+          "productType": "generic",
+          "plane": "chest_same_plane",
+          "required": false
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–15s", "role": "Cold Hook xung đột đời thật + đặt vấn đề", "cuts": 4, "s0Roi": "0.14,0.28,0.88,0.88", "silentFoleyBeat": false },
-        { "beat": 2, "rangeS": "15–60s", "role": "Đẩy cao trào ép giá / định kiến (11+ cắt 0–48s)", "cuts": 9, "s0Roi": "0.14,0.28,0.88,0.88", "silentFoleyBeat": true },
-        { "beat": 3, "rangeS": "60–122s", "role": "Lật kèo có hồn + khoảng lặng 2.5s + chốt cảm xúc", "cuts": 14, "s0Roi": "0.14,0.28,0.88,0.88", "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–15s",
+          "role": "Cold Hook xung đột đời thật + đặt vấn đề",
+          "cuts": 4,
+          "s0Roi": "0.14,0.28,0.88,0.88",
+          "silentFoleyBeat": false
+        },
+        {
+          "beat": 2,
+          "rangeS": "15–60s",
+          "role": "Đẩy cao trào ép giá / định kiến (11+ cắt 0–48s)",
+          "cuts": 9,
+          "s0Roi": "0.14,0.28,0.88,0.88",
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "60–122s",
+          "role": "Lật kèo có hồn + khoảng lặng 2.5s + chốt cảm xúc",
+          "cuts": 14,
+          "s0Roi": "0.14,0.28,0.88,0.88",
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 45,
-        "atmosLufs": [-28.0, -26.5],
+        "atmosLufs": [
+          -28,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [48, 70],
-        "p5Range": [9, 15],
+        "satRange": [
+          48,
+          70
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22T-1..21", "22AJ", "22AK", "22O-v3", "22P-v4"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 8, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["8803", "1203"],
-        "validators": ["compile_skillai_muse2_pack.py", "qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22T-1..21",
+          "22AJ",
+          "22AK",
+          "22O-v3",
+          "22P-v4"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 8,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "8803",
+          "1203"
+        ],
+        "validators": [
+          "compile_skillai_muse2_pack.py",
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.55, 1.80],
-      "telemetry": { "pilotPassCount": 8, "consecutiveRejects": 0, "avgCostUsd": 1.73, "lastOwnerVerdict": "GOLD_OK", "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.55,
+        1.8
+      ],
+      "telemetry": {
+        "pilotPassCount": 8,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 1.73,
+        "lastOwnerVerdict": "GOLD_OK",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -169,8 +368,16 @@
       "track": "TVC",
       "hubSkill": "marketing-creative-director + ai-tvc-3d-skeleton-pipeline",
       "playbookRef": "marketing-creative-director/SKILL.md (v2.1.1) + ai-tvc-3d-skeleton-pipeline (v1.1.0)",
-      "categories": ["all", "beauty", "home_kitchen", "supplements_food"],
-      "durationRangeS": [30, 45],
+      "categories": [
+        "all",
+        "beauty",
+        "home_kitchen",
+        "supplements_food"
+      ],
+      "durationRangeS": [
+        30,
+        45
+      ],
       "ui": {
         "title": "TVC Creative Ads chuẩn Agency",
         "subtitle": "Quảng cáo thương hiệu, 30–45 giây · 2K Keyframe + Motion 3D Astra 6.3",
@@ -178,19 +385,40 @@
         "badgeTone": "slate",
         "posterPath": "/style-previews/templates/tpl_02_tvc_agency.webp",
         "previewVideoId": null,
-        "previewClipWindowS": [0, 8],
+        "previewClipWindowS": [
+          0,
+          8
+        ],
         "hasMotionLoop": false,
         "s0InsetLabel": "SP Hero 3D/Studio",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #27372c 0%, #101712 100%)",
-        "fitKeywords": ["tvc", "quảng cáo", "agency", "thương hiệu", "3d", "motion", "branding"]
+        "fitKeywords": [
+          "tvc",
+          "quảng cáo",
+          "agency",
+          "thương hiệu",
+          "3d",
+          "motion",
+          "branding"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["small_flat_tool", "compact_box_12cm", "handheld_brush", "bottle_jar", "kitchenware", "large_appliance"],
+        "formFactorWhitelist": [
+          "small_flat_tool",
+          "compact_box_12cm",
+          "handheld_brush",
+          "bottle_jar",
+          "kitchenware",
+          "large_appliance"
+        ],
         "minSizeCm": 5,
         "maxSizeCm": 120,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["hero_product_center", "endcard_logo"],
+        "subtitleAvoidZones": [
+          "hero_product_center",
+          "endcard_logo"
+        ],
         "mismatchReasonVi": "TVC yêu cầu SP có hình khối/bao bì rõ nét để dựng Keyframe 2K."
       },
       "muse2Mode": {
@@ -202,33 +430,102 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "s0_front", "labelVi": "Ảnh S0 mặt trước sắc nét", "productType": "generic", "plane": "studio_hero", "required": true },
-        { "slot": "s0_box", "labelVi": "Ảnh hộp S0 + Logo gốc (Rule #22AA)", "productType": "box", "plane": "studio_hero", "required": true }
+        {
+          "slot": "s0_front",
+          "labelVi": "Ảnh S0 mặt trước sắc nét",
+          "productType": "generic",
+          "plane": "studio_hero",
+          "required": true
+        },
+        {
+          "slot": "s0_box",
+          "labelVi": "Ảnh hộp S0 + Logo gốc (Rule #22AA)",
+          "productType": "box",
+          "plane": "studio_hero",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–5s", "role": "Thumb-stop visual hook 3s tắt tiếng hiểu ngay", "cuts": 2, "silentFoleyBeat": true },
-        { "beat": 2, "rangeS": "5–28s", "role": "1 trục Big Idea + chứng minh công năng + Motion Astra 6.3 (0 cutout slop)", "cuts": 6, "silentFoleyBeat": true },
-        { "beat": 3, "rangeS": "28–45s", "role": "0.4s Silence Drop + Official Brand End-Card (#22AA)", "cuts": 3, "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–5s",
+          "role": "Thumb-stop visual hook 3s tắt tiếng hiểu ngay",
+          "cuts": 2,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "5–28s",
+          "role": "1 trục Big Idea + chứng minh công năng + Motion Astra 6.3 (0 cutout slop)",
+          "cuts": 6,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "28–45s",
+          "role": "0.4s Silence Drop + Official Brand End-Card (#22AA)",
+          "cuts": 3,
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 0,
-        "atmosLufs": [-28.0, -25.0],
+        "atmosLufs": [
+          -28,
+          -25
+        ],
         "earlyReflectionGlue": false,
-        "satRange": [52, 78],
-        "p5Range": [9, 16],
+        "satRange": [
+          52,
+          78
+        ],
+        "p5Range": [
+          9,
+          16
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "editorial_badge_tvc",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22G", "22X-TVC", "22AA", "22AJ", "22AK", "22Z-3"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 6, "G4_min_p25_db_48s": -32.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["8803", "9621"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22G",
+          "22X-TVC",
+          "22AA",
+          "22AJ",
+          "22AK",
+          "22Z-3"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 6,
+          "G4_min_p25_db_48s": -32,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "8803",
+          "9621"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [1.10, 2.10],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        1.1,
+        2.1
+      ],
+      "telemetry": {
+        "pilotPassCount": 0,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0,
+        "lastOwnerVerdict": null,
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -242,8 +539,15 @@
       "track": "TVC",
       "hubSkill": "viral-content-ideation-director + product-fidelity-lock",
       "playbookRef": "viral-content-ideation-director/SKILL.md (v1.2.0 · Template 3 Sunhouse 16-Shot)",
-      "categories": ["all", "home_kitchen", "beauty"],
-      "durationRangeS": [30, 60],
+      "categories": [
+        "all",
+        "home_kitchen",
+        "beauty"
+      ],
+      "durationRangeS": [
+        30,
+        60
+      ],
       "ui": {
         "title": "Giới thiệu SP chuyên nghiệp 16-Shot Sunhouse",
         "subtitle": "Giới thiệu SP, 44 giây · Cận cấu tạo S0 + Proof Badge 01–04",
@@ -251,19 +555,39 @@
         "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_03_sunhouse_8921.webp",
         "previewVideoId": "evid_songxoa_sunhouse_t3_45s_subbed",
-        "previewClipWindowS": [0.5, 8.5],
+        "previewClipWindowS": [
+          0.5,
+          8.5
+        ],
         "hasMotionLoop": true,
         "s0InsetLabel": "Cấu tạo CAD/S0",
         "goldSourceClip": "VID_20261226_8921.mp4",
         "accentGradient": "linear-gradient(155deg, #213742 0%, #0d161b 100%)",
-        "fitKeywords": ["sunhouse", "16 shot", "giới thiệu sản phẩm", "thông số", "cấu tạo", "proof badge"]
+        "fitKeywords": [
+          "sunhouse",
+          "16 shot",
+          "giới thiệu sản phẩm",
+          "thông số",
+          "cấu tạo",
+          "proof badge"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["small_flat_tool", "compact_box_12cm", "handheld_brush", "kitchenware", "large_appliance", "bottle_jar"],
+        "formFactorWhitelist": [
+          "small_flat_tool",
+          "compact_box_12cm",
+          "handheld_brush",
+          "kitchenware",
+          "large_appliance",
+          "bottle_jar"
+        ],
         "minSizeCm": 5,
         "maxSizeCm": 150,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["proof_badge_top_220_320", "product_center"],
+        "subtitleAvoidZones": [
+          "proof_badge_top_220_320",
+          "product_center"
+        ],
         "mismatchReasonVi": "Phù hợp SP có 3–4 điểm cấu tạo vật lý rõ để soi cận 16-shot."
       },
       "muse2Mode": {
@@ -275,33 +599,101 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "s0_angles", "labelVi": "3–4 góc ảnh thật S0 + bản vẽ thông số", "productType": "generic", "plane": "studio_clean", "required": true },
-        { "slot": "s0_box", "labelVi": "Hộp & logo gốc Tinh Mơ/Phú Quý", "productType": "box", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "s0_angles",
+          "labelVi": "3–4 góc ảnh thật S0 + bản vẽ thông số",
+          "productType": "generic",
+          "plane": "studio_clean",
+          "required": true
+        },
+        {
+          "slot": "s0_box",
+          "labelVi": "Hộp & logo gốc Tinh Mơ/Phú Quý",
+          "productType": "box",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–4s", "role": "Tension Cold Hook trực diện lỗi hàng thường", "cuts": 2, "silentFoleyBeat": true },
-        { "beat": 2, "rangeS": "4–36s", "role": "Proof 01..04 cận vật lý S0 (>=35% khung sạch chữ)", "cuts": 10, "silentFoleyBeat": true },
-        { "beat": 3, "rangeS": "36–45s", "role": "0.4s Silence Drop + End-Card Logo chuẩn (#22AA)", "cuts": 4, "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–4s",
+          "role": "Tension Cold Hook trực diện lỗi hàng thường",
+          "cuts": 2,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "4–36s",
+          "role": "Proof 01..04 cận vật lý S0 (>=35% khung sạch chữ)",
+          "cuts": 10,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "36–45s",
+          "role": "0.4s Silence Drop + End-Card Logo chuẩn (#22AA)",
+          "cuts": 4,
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 0,
-        "atmosLufs": [-28.0, -25.0],
+        "atmosLufs": [
+          -28,
+          -25
+        ],
         "earlyReflectionGlue": false,
-        "satRange": [52, 76],
-        "p5Range": [9, 16],
+        "satRange": [
+          52,
+          76
+        ],
+        "p5Range": [
+          9,
+          16
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "editorial_badge_tvc",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22V", "22X-TVC", "22AA", "22AJ", "22AK"],
-        "gates": { "G1_box_face_max": 0.72, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 8, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["8921", "8803"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22V",
+          "22X-TVC",
+          "22AA",
+          "22AJ",
+          "22AK"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.72,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 8,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "8921",
+          "8803"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.75, 2.10],
-      "telemetry": { "pilotPassCount": 1, "consecutiveRejects": 0, "avgCostUsd": 0.75, "lastOwnerVerdict": "CANDIDATE", "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.75,
+        2.1
+      ],
+      "telemetry": {
+        "pilotPassCount": 1,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0.75,
+        "lastOwnerVerdict": "CANDIDATE",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -315,8 +707,16 @@
       "track": "T2",
       "hubSkill": "skillai-muse2-microdrama (--genre comedy)",
       "playbookRef": "viral-content-ideation-director (Rule #22X 7 công thức hài có duyên)",
-      "categories": ["all", "viral_drama", "home_kitchen", "beauty"],
-      "durationRangeS": [45, 90],
+      "categories": [
+        "all",
+        "viral_drama",
+        "home_kitchen",
+        "beauty"
+      ],
+      "durationRangeS": [
+        45,
+        90
+      ],
       "ui": {
         "title": "Hài có duyên / Lật kèo đời thường",
         "subtitle": "Giải trí viral, 45–90 giây · 7 công thức hài văn minh (0 vô duyên)",
@@ -324,19 +724,35 @@
         "badgeTone": "slate",
         "posterPath": "/style-previews/templates/tpl_04_comedy_wit.webp",
         "previewVideoId": null,
-        "previewClipWindowS": [0, 8],
+        "previewClipWindowS": [
+          0,
+          8
+        ],
         "hasMotionLoop": false,
         "s0InsetLabel": "Lật kèo bằng SP thật",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #3f2837 0%, #170e14 100%)",
-        "fitKeywords": ["hài", "vui nhộn", "lật kèo", "comedy", "viral", "chồng vợ", "đời thường"]
+        "fitKeywords": [
+          "hài",
+          "vui nhộn",
+          "lật kèo",
+          "comedy",
+          "viral",
+          "chồng vợ",
+          "đời thường"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["any"],
+        "formFactorWhitelist": [
+          "any"
+        ],
         "minSizeCm": 3,
         "maxSizeCm": 150,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["face_reaction", "prop_reveal"],
+        "subtitleAvoidZones": [
+          "face_reaction",
+          "prop_reveal"
+        ],
         "mismatchReasonVi": ""
       },
       "muse2Mode": {
@@ -348,33 +764,102 @@
         "forbidStaticFirstFrameLock": true
       },
       "s0Slots": [
-        { "slot": "cast_duo", "labelVi": "2 nhân vật đời thường SG da lì thật", "productType": "generic", "plane": "same_plane_50mm", "required": true },
-        { "slot": "s0_punchline", "labelVi": "SP S0 thật xuất hiện đúng cú lật kèo", "productType": "generic", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "cast_duo",
+          "labelVi": "2 nhân vật đời thường SG da lì thật",
+          "productType": "generic",
+          "plane": "same_plane_50mm",
+          "required": true
+        },
+        {
+          "slot": "s0_punchline",
+          "labelVi": "SP S0 thật xuất hiện đúng cú lật kèo",
+          "productType": "generic",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–15s", "role": "1 trục hiểu lầm đời thật rõ ràng (Show-Before-Tell >=1.5s)", "cuts": 4, "silentFoleyBeat": false },
-        { "beat": 2, "rangeS": "15–45s", "role": "Leo thang phản ứng tự nhiên + cắt đối góc OTS", "cuts": 6, "silentFoleyBeat": true },
-        { "beat": 3, "rangeS": "45–60s", "role": "Cú lật có duyên (ANTI_VO_DUYEN >=90đ) + chốt gọn", "cuts": 3, "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–15s",
+          "role": "1 trục hiểu lầm đời thật rõ ràng (Show-Before-Tell >=1.5s)",
+          "cuts": 4,
+          "silentFoleyBeat": false
+        },
+        {
+          "beat": 2,
+          "rangeS": "15–45s",
+          "role": "Leo thang phản ứng tự nhiên + cắt đối góc OTS",
+          "cuts": 6,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "45–60s",
+          "role": "Cú lật có duyên (ANTI_VO_DUYEN >=90đ) + chốt gọn",
+          "cuts": 3,
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 30,
-        "atmosLufs": [-27.5, -26.5],
+        "atmosLufs": [
+          -27.5,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [50, 72],
-        "p5Range": [9, 15],
+        "satRange": [
+          50,
+          72
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22X-COMEDY", "22Z-1", "22AJ", "22AK", "22O-v3"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 8, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["8803", "9621"],
-        "validators": ["compile_skillai_muse2_pack.py", "qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22X-COMEDY",
+          "22Z-1",
+          "22AJ",
+          "22AK",
+          "22O-v3"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 8,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "8803",
+          "9621"
+        ],
+        "validators": [
+          "compile_skillai_muse2_pack.py",
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.75, 1.45],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.75,
+        1.45
+      ],
+      "telemetry": {
+        "pilotPassCount": 0,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0,
+        "lastOwnerVerdict": null,
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -388,8 +873,17 @@
       "track": "T1-BEAUTY-RAW",
       "hubSkill": "skillai-muse2-hyperreal-review (Track T1)",
       "playbookRef": "templates/05_template_affiliate_ongchummo_v1.json (v1.1.0 · V5.2 9510)",
-      "categories": ["all", "beauty", "home_kitchen", "supplements_food", "fashion"],
-      "durationRangeS": [30, 60],
+      "categories": [
+        "all",
+        "beauty",
+        "home_kitchen",
+        "supplements_food",
+        "fashion"
+      ],
+      "durationRangeS": [
+        30,
+        60
+      ],
       "ui": {
         "title": "Affiliate hiên nhà cầm tay siêu thật",
         "subtitle": "Cầm tay 1 host, 30–60 giây · Chuẩn GOLD 9510/1203 (0 sub, 0 nhạc, BTS)",
@@ -397,19 +891,40 @@
         "badgeTone": "gold",
         "posterPath": "/style-previews/templates/tpl_05_affiliate_9510.webp",
         "previewVideoId": "evid_guasha304_v52_truecam_60s_2k",
-        "previewClipWindowS": [0.5, 8.5],
+        "previewClipWindowS": [
+          0.5,
+          8.5
+        ],
         "hasMotionLoop": true,
         "s0InsetLabel": "SP cầm ngang ngực",
         "goldSourceClip": "VID_20261230_9510.mp4",
         "accentGradient": "linear-gradient(155deg, #2b3a30 0%, #111813 100%)",
-        "fitKeywords": ["affiliate", "hiên nhà", "cầm tay", "quay điện thoại", "9510", "1203", "raw", "bóc hộp"]
+        "fitKeywords": [
+          "affiliate",
+          "hiên nhà",
+          "cầm tay",
+          "quay điện thoại",
+          "9510",
+          "1203",
+          "raw",
+          "bóc hộp"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["small_flat_tool", "compact_box_12cm", "handheld_brush", "bottle_jar", "food_pack", "kitchenware"],
+        "formFactorWhitelist": [
+          "small_flat_tool",
+          "compact_box_12cm",
+          "handheld_brush",
+          "bottle_jar",
+          "food_pack",
+          "kitchenware"
+        ],
         "minSizeCm": 4,
         "maxSizeCm": 45,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["zero_subs_track_t1"],
+        "subtitleAvoidZones": [
+          "zero_subs_track_t1"
+        ],
         "mismatchReasonVi": "Phù hợp sản phẩm cầm gọn 1–2 tay ngang ngực trước hiên nhà."
       },
       "muse2Mode": {
@@ -421,33 +936,105 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "unified_2k_porch", "labelVi": "Khung mở đầu 2K bậc thềm 1.3m (0 bàn chắn)", "productType": "box", "plane": "chest_same_plane", "required": true },
-        { "slot": "s0_usage_broad", "labelVi": "Ảnh S0 bản rộng thao tác thật (Rule #22AJ)", "productType": "flat_tool", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "unified_2k_porch",
+          "labelVi": "Khung mở đầu 2K bậc thềm 1.3m (0 bàn chắn)",
+          "productType": "box",
+          "plane": "chest_same_plane",
+          "required": true
+        },
+        {
+          "slot": "s0_usage_broad",
+          "labelVi": "Ảnh S0 bản rộng thao tác thật (Rule #22AJ)",
+          "productType": "flat_tool",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–15s", "role": "Ngồi hiên nhà mở hộp S0 thật cầm ngang ngực (0 bàn chắn)", "cuts": 1, "s0Roi": "0.18,0.28,0.82,0.82", "silentFoleyBeat": true },
-        { "beat": 2, "rangeS": "15–45s", "role": "Dùng thử thật bản rộng face-on + cảm nhận tự nhiên", "cuts": 2, "s0Roi": "0.16,0.22,0.86,0.78", "silentFoleyBeat": true },
-        { "beat": 3, "rangeS": "45–60s", "role": "Nhịp kết hậu trường BTS tự nhiên (0 nhạc, 0 end-card)", "cuts": 1, "s0Roi": "0.18,0.28,0.82,0.82", "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–15s",
+          "role": "Ngồi hiên nhà mở hộp S0 thật cầm ngang ngực (0 bàn chắn)",
+          "cuts": 1,
+          "s0Roi": "0.18,0.28,0.82,0.82",
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "15–45s",
+          "role": "Dùng thử thật bản rộng face-on + cảm nhận tự nhiên",
+          "cuts": 2,
+          "s0Roi": "0.16,0.22,0.86,0.78",
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "45–60s",
+          "role": "Nhịp kết hậu trường BTS tự nhiên (0 nhạc, 0 end-card)",
+          "cuts": 1,
+          "s0Roi": "0.18,0.28,0.82,0.82",
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 60,
-        "atmosLufs": [-29.0, -26.0],
+        "atmosLufs": [
+          -29,
+          -26
+        ],
         "earlyReflectionGlue": false,
-        "satRange": [48, 60],
-        "p5Range": [8, 16],
+        "satRange": [
+          48,
+          60
+        ],
+        "p5Range": [
+          8,
+          16
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "zero_subs_raw_t1",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AC", "22AD", "22AF", "22AH", "22AJ", "22AK-G1/G2/G5"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 3, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["1203", "9510"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AC",
+          "22AD",
+          "22AF",
+          "22AH",
+          "22AJ",
+          "22AK-G1/G2/G5"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 3,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "1203",
+          "9510"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.37, 0.78],
-      "telemetry": { "pilotPassCount": 4, "consecutiveRejects": 0, "avgCostUsd": 0.76, "lastOwnerVerdict": "GOLD_OK", "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.37,
+        0.78
+      ],
+      "telemetry": {
+        "pilotPassCount": 4,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0.76,
+        "lastOwnerVerdict": "GOLD_OK",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -461,8 +1048,16 @@
       "track": "T3-GENERAL",
       "hubSkill": "skillai-muse2-hyperreal-review (Branch #6A)",
       "playbookRef": "references/hyperreal-review-gold-standard-playbook.md (v1.4.2 · 8911 & 9091)",
-      "categories": ["all", "home_kitchen", "beauty", "supplements_food"],
-      "durationRangeS": [90, 130],
+      "categories": [
+        "all",
+        "home_kitchen",
+        "beauty",
+        "supplements_food"
+      ],
+      "durationRangeS": [
+        90,
+        130
+      ],
       "ui": {
         "title": "Review gia dụng 2–3 người tại nhà (Hoài nghi → Quay xe)",
         "subtitle": "Review gia đình, 2:04 · Chuẩn GOLD 8911 (Chủ duyệt) & 9091",
@@ -470,19 +1065,42 @@
         "badgeTone": "gold",
         "posterPath": "/style-previews/templates/tpl_06_home_8911.webp",
         "previewVideoId": "evid_songxoa_pab_review2m_subbed",
-        "previewClipWindowS": [0.5, 8.5],
+        "previewClipWindowS": [
+          0.5,
+          8.5
+        ],
         "hasMotionLoop": true,
         "s0InsetLabel": "Test khô + ướt tại nhà",
         "goldSourceClip": "VID_20261226_8911.mp4",
         "accentGradient": "linear-gradient(155deg, #3c3424 0%, #17140e 100%)",
-        "fitKeywords": ["review", "gia dụng", "sofa", "vợ chồng", "3 người", "hoài nghi", "quay xe", "8911", "9091", "sóng xoa"]
+        "fitKeywords": [
+          "review",
+          "gia dụng",
+          "sofa",
+          "vợ chồng",
+          "3 người",
+          "hoài nghi",
+          "quay xe",
+          "8911",
+          "9091",
+          "sóng xoa"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["handheld_brush", "small_flat_tool", "compact_box_12cm", "kitchenware", "bottle_jar"],
+        "formFactorWhitelist": [
+          "handheld_brush",
+          "small_flat_tool",
+          "compact_box_12cm",
+          "kitchenware",
+          "bottle_jar"
+        ],
         "minSizeCm": 5,
         "maxSizeCm": 50,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["product_hand_zone", "box_logo_front"],
+        "subtitleAvoidZones": [
+          "product_hand_zone",
+          "box_logo_front"
+        ],
         "mismatchReasonVi": "Phù hợp sản phẩm gia dụng/chăm sóc cá nhân dùng chung cả nhà."
       },
       "muse2Mode": {
@@ -494,33 +1112,108 @@
         "forbidStaticFirstFrameLock": true
       },
       "s0Slots": [
-        { "slot": "cast_family", "labelVi": "2–3 nhân vật (vợ/chồng/em gái) da lì thật", "productType": "generic", "plane": "same_plane_50mm", "required": true },
-        { "slot": "s0_box_and_grip", "labelVi": "Hộp S0 6 mặt + ảnh cầm/dùng đúng công thái học", "productType": "box", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "cast_family",
+          "labelVi": "2–3 nhân vật (vợ/chồng/em gái) da lì thật",
+          "productType": "generic",
+          "plane": "same_plane_50mm",
+          "required": true
+        },
+        {
+          "slot": "s0_box_and_grip",
+          "labelVi": "Hộp S0 6 mặt + ảnh cầm/dùng đúng công thái học",
+          "productType": "box",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–30s", "role": "Cold Open + người nhà chê phí tiền → khui hộp S0 thật", "cuts": 7, "s0Roi": "0.14,0.28,0.88,0.88", "silentFoleyBeat": true },
-        { "beat": 2, "rangeS": "30–90s", "role": "Live-Use thật trên sofa/phòng tắm + 2s im lặng quay xe", "cuts": 12, "s0Roi": "0.14,0.24,0.88,0.82", "silentFoleyBeat": true },
-        { "beat": 3, "rangeS": "90–124s", "role": "Lưu ý chân thật (Anti-Hype) + giành xài luôn + End-Card", "cuts": 7, "s0Roi": "0.14,0.28,0.88,0.88", "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–30s",
+          "role": "Cold Open + người nhà chê phí tiền → khui hộp S0 thật",
+          "cuts": 7,
+          "s0Roi": "0.14,0.28,0.88,0.88",
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "30–90s",
+          "role": "Live-Use thật trên sofa/phòng tắm + 2s im lặng quay xe",
+          "cuts": 12,
+          "s0Roi": "0.14,0.24,0.88,0.82",
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "90–124s",
+          "role": "Lưu ý chân thật (Anti-Hype) + giành xài luôn + End-Card",
+          "cuts": 7,
+          "s0Roi": "0.14,0.28,0.88,0.88",
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 55,
-        "atmosLufs": [-27.0, -26.5],
+        "atmosLufs": [
+          -27,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [52, 76],
-        "p5Range": [9, 15],
+        "satRange": [
+          52,
+          76
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22U", "22AE", "22AF", "22AJ", "22AK", "22O-v3", "22AA"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 8, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["8911", "9091", "8803"],
-        "validators": ["compile_hyperreal_review_pack.py", "qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22U",
+          "22AE",
+          "22AF",
+          "22AJ",
+          "22AK",
+          "22O-v3",
+          "22AA"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 8,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "8911",
+          "9091",
+          "8803"
+        ],
+        "validators": [
+          "compile_hyperreal_review_pack.py",
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [1.55, 1.85],
-      "telemetry": { "pilotPassCount": 8, "consecutiveRejects": 0, "avgCostUsd": 1.68, "lastOwnerVerdict": "GOLD_OK", "originCloneRunId": null }
+      "costEstimateUsd": [
+        1.55,
+        1.85
+      ],
+      "telemetry": {
+        "pilotPassCount": 8,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 1.68,
+        "lastOwnerVerdict": "GOLD_OK",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -534,8 +1227,15 @@
       "track": "T3-BEAUTY",
       "hubSkill": "skillai-muse2-hyperreal-review (Branch #6B)",
       "playbookRef": "references/hyperreal-review-gold-standard-playbook.md (v1.4.2 · Chương 13 · 9621)",
-      "categories": ["all", "beauty", "home_kitchen"],
-      "durationRangeS": [120, 150],
+      "categories": [
+        "all",
+        "beauty",
+        "home_kitchen"
+      ],
+      "durationRangeS": [
+        120,
+        150
+      ],
       "ui": {
         "title": "Review & Routine Beauty cặp đôi (14 ngày + Lật kèo)",
         "subtitle": "Beauty 2K, 2:30 · Chuẩn GOLD 9621 (13 cắt 0–48s, da thật lỗ chân lông)",
@@ -543,19 +1243,40 @@
         "badgeTone": "gold",
         "posterPath": "/style-previews/templates/tpl_07_beauty_9621.webp",
         "previewVideoId": "evid_guasha304_v6_viral_2m30_2k",
-        "previewClipWindowS": [0.5, 8.5],
+        "previewClipWindowS": [
+          0.5,
+          8.5
+        ],
         "hasMotionLoop": true,
         "s0InsetLabel": "Hộp 11cm + SP thật",
         "goldSourceClip": "VID_20261230_9621.mp4",
         "accentGradient": "linear-gradient(155deg, #3c2a2c 0%, #171011 100%)",
-        "fitKeywords": ["beauty", "làm đẹp", "skincare", "routine", "guasha", "14 ngày", "cặp đôi", "9621", "9201"]
+        "fitKeywords": [
+          "beauty",
+          "làm đẹp",
+          "skincare",
+          "routine",
+          "guasha",
+          "14 ngày",
+          "cặp đôi",
+          "9621",
+          "9201"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["small_flat_tool", "compact_box_12cm", "handheld_brush", "bottle_jar"],
+        "formFactorWhitelist": [
+          "small_flat_tool",
+          "compact_box_12cm",
+          "handheld_brush",
+          "bottle_jar"
+        ],
         "minSizeCm": 4,
         "maxSizeCm": 30,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["chest_held_box_cta", "jawline_demo"],
+        "subtitleAvoidZones": [
+          "chest_held_box_cta",
+          "jawline_demo"
+        ],
         "mismatchReasonVi": "Tối ưu cho mỹ phẩm / dụng cụ làm đẹp cầm gọn có routine theo ngày."
       },
       "muse2Mode": {
@@ -567,34 +1288,116 @@
         "forbidStaticFirstFrameLock": true
       },
       "s0Slots": [
-        { "slot": "cast_luxury_raw", "labelVi": "Cast đẹp sang da lì lỗ chân lông thật (2K)", "productType": "generic", "plane": "same_plane_50mm", "required": true },
-        { "slot": "s0_box_palm", "labelVi": "Hộp đóng/mở cầm ngang ngực <=0.78x mặt", "productType": "box", "plane": "chest_same_plane", "required": true },
-        { "slot": "s0_broad_tool", "labelVi": "SP bản rộng quay trực diện >=65° (0 dây mảnh)", "productType": "flat_tool", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "cast_luxury_raw",
+          "labelVi": "Cast đẹp sang da lì lỗ chân lông thật (2K)",
+          "productType": "generic",
+          "plane": "same_plane_50mm",
+          "required": true
+        },
+        {
+          "slot": "s0_box_palm",
+          "labelVi": "Hộp đóng/mở cầm ngang ngực <=0.78x mặt",
+          "productType": "box",
+          "plane": "chest_same_plane",
+          "required": true
+        },
+        {
+          "slot": "s0_broad_tool",
+          "labelVi": "SP bản rộng quay trực diện >=65° (0 dây mảnh)",
+          "productType": "flat_tool",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–46s", "role": "Cold Open + Sự cố đồ cũ + Khui hộp S0 + So sánh (13 cắt)", "cuts": 13, "s0Roi": "0.14,0.32,0.88,0.90", "silentFoleyBeat": true },
-        { "beat": 2, "rangeS": "46–120s", "role": "2 lỗi hay bỏ xó + 3 bước chuẩn + Chồng thử quay xe + Rửa 10s + Caveat", "cuts": 15, "s0Roi": "0.14,0.22,0.88,0.82", "silentFoleyBeat": true },
-        { "beat": 3, "rangeS": "120–150s", "role": "14 ngày sau (đổi đồ đồng bộ) + Twist lén mượn đi làm + End-Card", "cuts": 6, "s0Roi": "0.14,0.32,0.88,0.86", "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–46s",
+          "role": "Cold Open + Sự cố đồ cũ + Khui hộp S0 + So sánh (13 cắt)",
+          "cuts": 13,
+          "s0Roi": "0.14,0.32,0.88,0.90",
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "46–120s",
+          "role": "2 lỗi hay bỏ xó + 3 bước chuẩn + Chồng thử quay xe + Rửa 10s + Caveat",
+          "cuts": 15,
+          "s0Roi": "0.14,0.22,0.88,0.82",
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "120–150s",
+          "role": "14 ngày sau (đổi đồ đồng bộ) + Twist lén mượn đi làm + End-Card",
+          "cuts": 6,
+          "s0Roi": "0.14,0.32,0.88,0.86",
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 75,
-        "atmosLufs": [-27.0, -26.5],
+        "atmosLufs": [
+          -27,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [52, 74],
-        "p5Range": [10, 15],
+        "satRange": [
+          52,
+          74
+        ],
+        "p5Range": [
+          10,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AE", "22AF", "22AG", "22AH", "22AJ", "22AK", "22O-v3", "22AA"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 8, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["9621", "8803", "1203", "9510"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AE",
+          "22AF",
+          "22AG",
+          "22AH",
+          "22AJ",
+          "22AK",
+          "22O-v3",
+          "22AA"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 8,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "9621",
+          "8803",
+          "1203",
+          "9510"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [1.60, 1.90],
-      "telemetry": { "pilotPassCount": 10, "consecutiveRejects": 0, "avgCostUsd": 1.88, "lastOwnerVerdict": "GOLD_OK", "originCloneRunId": null }
+      "costEstimateUsd": [
+        1.6,
+        1.9
+      ],
+      "telemetry": {
+        "pilotPassCount": 10,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 1.88,
+        "lastOwnerVerdict": "GOLD_OK",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -608,8 +1411,16 @@
       "track": "T3-GENERAL",
       "hubSkill": "trust-review-video-framework (v2.10.0)",
       "playbookRef": "trust-review-video-framework/SKILL.md (v2.10.0 · 7 chương Lỗ Vũ)",
-      "categories": ["all", "beauty", "home_kitchen", "supplements_food"],
-      "durationRangeS": [90, 180],
+      "categories": [
+        "all",
+        "beauty",
+        "home_kitchen",
+        "supplements_food"
+      ],
+      "durationRangeS": [
+        90,
+        180
+      ],
       "ui": {
         "title": "Review 1 Host chuyên gia 7 chương (Lỗ Vũ)",
         "subtitle": "Chuyên sâu, 1:30–3:00 · 1 Host + đo thước thật + phân tích Cam B",
@@ -617,19 +1428,40 @@
         "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_08_lovu_9061.webp",
         "previewVideoId": "evid_songxoa_lovu_v21_subbed",
-        "previewClipWindowS": [1.0, 9.0],
+        "previewClipWindowS": [
+          1,
+          9
+        ],
         "hasMotionLoop": true,
         "s0InsetLabel": "Đo thước & Test S0",
         "goldSourceClip": "VID_20261227_9061.mp4",
         "accentGradient": "linear-gradient(155deg, #243540 0%, #0e151a 100%)",
-        "fitKeywords": ["lỗ vũ", "chuyên gia", "1 host", "7 chương", "đo thước", "chuyên sâu", "minh an"]
+        "fitKeywords": [
+          "lỗ vũ",
+          "chuyên gia",
+          "1 host",
+          "7 chương",
+          "đo thước",
+          "chuyên sâu",
+          "minh an"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["small_flat_tool", "compact_box_12cm", "handheld_brush", "bottle_jar", "kitchenware", "food_pack"],
+        "formFactorWhitelist": [
+          "small_flat_tool",
+          "compact_box_12cm",
+          "handheld_brush",
+          "bottle_jar",
+          "kitchenware",
+          "food_pack"
+        ],
         "minSizeCm": 4,
         "maxSizeCm": 80,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["table_ruler_callout", "cam_b_hud"],
+        "subtitleAvoidZones": [
+          "table_ruler_callout",
+          "cam_b_hud"
+        ],
         "mismatchReasonVi": "Phù hợp SP cần giải thích sâu chất liệu, đo kích thước và kiểm chứng kỹ."
       },
       "muse2Mode": {
@@ -641,33 +1473,103 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "host_1_2k", "labelVi": "1 Host đáng tin (70% Chuyên gia / 30% Đời thường)", "productType": "generic", "plane": "same_plane_50mm", "required": true },
-        { "slot": "s0_spec_pack", "labelVi": "Hộp + ảnh cận chất liệu + bảng thông số thật", "productType": "box", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "host_1_2k",
+          "labelVi": "1 Host đáng tin (70% Chuyên gia / 30% Đời thường)",
+          "productType": "generic",
+          "plane": "same_plane_50mm",
+          "required": true
+        },
+        {
+          "slot": "s0_spec_pack",
+          "labelVi": "Hộp + ảnh cận chất liệu + bảng thông số thật",
+          "productType": "box",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–30s", "role": "Chương 1–2: 1 Core Buyer Question + Khui hộp S0", "cuts": 4, "silentFoleyBeat": true },
-        { "beat": 2, "rangeS": "30–90s", "role": "Chương 3–5: Đo thực tế + Test vật lý + So sánh đối chứng", "cuts": 8, "silentFoleyBeat": true },
-        { "beat": 3, "rangeS": "90–120s", "role": "Chương 6–7: Nhược điểm trung thực + Ai nên/không nên mua + End-Card", "cuts": 4, "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–30s",
+          "role": "Chương 1–2: 1 Core Buyer Question + Khui hộp S0",
+          "cuts": 4,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "30–90s",
+          "role": "Chương 3–5: Đo thực tế + Test vật lý + So sánh đối chứng",
+          "cuts": 8,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "90–120s",
+          "role": "Chương 6–7: Nhược điểm trung thực + Ai nên/không nên mua + End-Card",
+          "cuts": 4,
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 45,
-        "atmosLufs": [-27.5, -26.5],
+        "atmosLufs": [
+          -27.5,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [50, 72],
-        "p5Range": [9, 15],
+        "satRange": [
+          50,
+          72
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AB", "22AC", "22AJ", "22AK", "22O-v3", "22AA"],
-        "gates": { "G1_box_face_max": 0.72, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 150, "G3_min_cuts_48s": 5, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["9061", "9510", "8803"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AB",
+          "22AC",
+          "22AJ",
+          "22AK",
+          "22O-v3",
+          "22AA"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.72,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 150,
+          "G3_min_cuts_48s": 5,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "9061",
+          "9510",
+          "8803"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.66, 1.80],
-      "telemetry": { "pilotPassCount": 1, "consecutiveRejects": 0, "avgCostUsd": 1.48, "lastOwnerVerdict": "CANDIDATE", "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.66,
+        1.8
+      ],
+      "telemetry": {
+        "pilotPassCount": 1,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 1.48,
+        "lastOwnerVerdict": "CANDIDATE",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -675,34 +1577,62 @@
       "code": "TPL-09",
       "slug": "chi-chu-shop-cam-mac-ke-chi-tiet",
       "legacyId": "tpl-rhythm-switch",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "CANDIDATE",
       "pillar": "#5",
       "track": "T1",
       "hubSkill": "skillai-muse2-hyperreal-review (Branch #5 · Shop Owner)",
       "playbookRef": "references/hyperreal-review-gold-standard-playbook.md (v1.4.2)",
-      "categories": ["all", "fashion", "home_kitchen", "beauty"],
-      "durationRangeS": [30, 60],
+      "categories": [
+        "all",
+        "fashion",
+        "home_kitchen",
+        "beauty"
+      ],
+      "durationRangeS": [
+        30,
+        60
+      ],
       "ui": {
         "title": "Chị chủ shop cầm / mặc kể từng chi tiết",
         "subtitle": "Dùng thử nhanh, 30–60 giây · Bước gần khoe chất liệu thật không filter",
-        "badge": "Option B Pilot",
-        "badgeTone": "coral",
+        "badge": "PILOT 3/3 PASS",
+        "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_09_shop_owner.webp",
-        "previewVideoId": null,
-        "previewClipWindowS": [0, 8],
-        "hasMotionLoop": false,
+        "previewVideoId": "evid_tpl_preview_tpl09_shop_owner",
+        "previewClipWindowS": [
+          0.5,
+          8.5
+        ],
+        "hasMotionLoop": true,
         "s0InsetLabel": "SP góc trên trái",
-        "goldSourceClip": null,
+        "goldSourceClip": "VID_20261230_9709.mp4",
         "accentGradient": "linear-gradient(155deg, #3c3024 0%, #17120d 100%)",
-        "fitKeywords": ["chủ shop", "mặc thử", "cầm kể", "chi tiết", "chất liệu", "thời trang", "gia dụng"]
+        "fitKeywords": [
+          "chủ shop",
+          "mặc thử",
+          "cầm kể",
+          "chi tiết",
+          "chất liệu",
+          "thời trang",
+          "gia dụng"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["apparel", "handheld_brush", "compact_box_12cm", "kitchenware", "small_flat_tool", "bottle_jar"],
+        "formFactorWhitelist": [
+          "apparel",
+          "handheld_brush",
+          "compact_box_12cm",
+          "kitchenware",
+          "small_flat_tool",
+          "bottle_jar"
+        ],
         "minSizeCm": 6,
         "maxSizeCm": 120,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["chest_held_product"],
+        "subtitleAvoidZones": [
+          "chest_held_product"
+        ],
         "mismatchReasonVi": "Phù hợp SP cầm tay hoặc mặc thử trực tiếp trước shop/sân sáng."
       },
       "muse2Mode": {
@@ -714,32 +1644,95 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "shop_opener_2k", "labelVi": "Ảnh 2K chị chủ shop cầm đúng cỡ SP S0", "productType": "box", "plane": "chest_same_plane", "required": true },
-        { "slot": "s0_detail", "labelVi": "Ảnh cận chất liệu / đường may / hộp thật S0", "productType": "generic", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "shop_opener_2k",
+          "labelVi": "Ảnh 2K chị chủ shop cầm đúng cỡ SP S0",
+          "productType": "box",
+          "plane": "chest_same_plane",
+          "required": true
+        },
+        {
+          "slot": "s0_detail",
+          "labelVi": "Ảnh cận chất liệu / đường may / hộp thật S0",
+          "productType": "generic",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–15s", "role": "Chào tự nhiên + giơ SP ngang ngực chỉ thẳng 2 điểm ăn tiền", "cuts": 2, "s0Roi": "0.14,0.28,0.86,0.86", "silentFoleyBeat": true },
-        { "beat": 2, "rangeS": "15–45s", "role": "Bước gần soi cận chất liệu / bề mặt thật + chốt gọn", "cuts": 2, "s0Roi": "0.16,0.26,0.86,0.84", "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–15s",
+          "role": "Chào tự nhiên + giơ SP ngang ngực chỉ thẳng 2 điểm ăn tiền",
+          "cuts": 2,
+          "s0Roi": "0.14,0.28,0.86,0.86",
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "15–45s",
+          "role": "Bước gần soi cận chất liệu / bề mặt thật + chốt gọn",
+          "cuts": 2,
+          "s0Roi": "0.16,0.26,0.86,0.84",
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 45,
-        "atmosLufs": [-28.0, -26.0],
+        "atmosLufs": [
+          -28,
+          -26
+        ],
         "earlyReflectionGlue": false,
-        "satRange": [48, 66],
-        "p5Range": [9, 16],
+        "satRange": [
+          48,
+          66
+        ],
+        "p5Range": [
+          9,
+          16
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AD", "22AJ", "22AK", "22O-v3"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 2, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["1203", "9510"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AD",
+          "22AJ",
+          "22AK",
+          "22O-v3"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 2,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "1203",
+          "9510"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.37, 0.75],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.37,
+        0.75
+      ],
+      "telemetry": {
+        "pilotPassCount": 1,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0.22,
+        "lastOwnerVerdict": "PENDING_OWNER_GOLD_CONFIRM",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -747,34 +1740,59 @@
       "code": "TPL-10",
       "slug": "vua-noi-vua-dung-thu-do-gia-dung",
       "legacyId": "tpl-result-first",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "CANDIDATE",
       "pillar": "#6A",
       "track": "T3-GENERAL",
       "hubSkill": "skillai-muse2-hyperreal-review (Branch #6A · Solo Live-Use)",
       "playbookRef": "references/hyperreal-review-gold-standard-playbook.md (v1.4.2)",
-      "categories": ["all", "home_kitchen", "beauty"],
-      "durationRangeS": [30, 60],
+      "categories": [
+        "all",
+        "home_kitchen",
+        "beauty"
+      ],
+      "durationRangeS": [
+        30,
+        60
+      ],
       "ui": {
         "title": "Vừa nói vừa dùng thử đồ gia dụng / làm đẹp",
         "subtitle": "Dùng thử trực tiếp, 30–60 giây · Live-Use >=15s chứng minh bằng tay thật",
-        "badge": "Option B Pilot",
-        "badgeTone": "coral",
+        "badge": "PILOT 3/3 PASS",
+        "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_10_live_demo.webp",
-        "previewVideoId": null,
-        "previewClipWindowS": [0, 8],
-        "hasMotionLoop": false,
+        "previewVideoId": "evid_tpl_preview_tpl10_live_demo",
+        "previewClipWindowS": [
+          0.5,
+          8.5
+        ],
+        "hasMotionLoop": true,
         "s0InsetLabel": "Thao tác thật S0",
-        "goldSourceClip": null,
+        "goldSourceClip": "VID_20261230_9710.mp4",
         "accentGradient": "linear-gradient(155deg, #3c2628 0%, #170e0f 100%)",
-        "fitKeywords": ["vừa nói vừa dùng", "dùng thử", "demo", "thao tác", "gia dụng", "chải", "massage"]
+        "fitKeywords": [
+          "vừa nói vừa dùng",
+          "dùng thử",
+          "demo",
+          "thao tác",
+          "gia dụng",
+          "chải",
+          "massage"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["handheld_brush", "small_flat_tool", "kitchenware", "bottle_jar"],
+        "formFactorWhitelist": [
+          "handheld_brush",
+          "small_flat_tool",
+          "kitchenware",
+          "bottle_jar"
+        ],
         "minSizeCm": 4,
         "maxSizeCm": 55,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["active_hand_demo"],
+        "subtitleAvoidZones": [
+          "active_hand_demo"
+        ],
         "mismatchReasonVi": "Cần sản phẩm thao tác trực tiếp bằng tay rõ kết quả vật lý."
       },
       "muse2Mode": {
@@ -786,32 +1804,97 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "demo_opener_2k", "labelVi": "Ảnh 2K tay cầm đúng mặt tác dụng S0", "productType": "flat_tool", "plane": "chest_same_plane", "required": true },
-        { "slot": "s0_truth", "labelVi": "Ảnh kho S0 thật (0 xoay cạnh mỏng)", "productType": "flat_tool", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "demo_opener_2k",
+          "labelVi": "Ảnh 2K tay cầm đúng mặt tác dụng S0",
+          "productType": "flat_tool",
+          "plane": "chest_same_plane",
+          "required": true
+        },
+        {
+          "slot": "s0_truth",
+          "labelVi": "Ảnh kho S0 thật (0 xoay cạnh mỏng)",
+          "productType": "flat_tool",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–15s", "role": "Cận tay + nửa mặt vừa thử trực tiếp vừa nêu cảm giác thật", "cuts": 2, "s0Roi": "0.14,0.22,0.86,0.82", "silentFoleyBeat": true },
-        { "beat": 2, "rangeS": "15–45s", "role": "Chứng minh kết quả + góc xoay rộng mặt SP + chốt đơn gọn", "cuts": 2, "s0Roi": "0.14,0.22,0.86,0.82", "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–15s",
+          "role": "Cận tay + nửa mặt vừa thử trực tiếp vừa nêu cảm giác thật",
+          "cuts": 2,
+          "s0Roi": "0.14,0.22,0.86,0.82",
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "15–45s",
+          "role": "Chứng minh kết quả + góc xoay rộng mặt SP + chốt đơn gọn",
+          "cuts": 2,
+          "s0Roi": "0.14,0.22,0.86,0.82",
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 45,
-        "atmosLufs": [-27.5, -26.5],
+        "atmosLufs": [
+          -27.5,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [50, 72],
-        "p5Range": [9, 15],
+        "satRange": [
+          50,
+          72
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AE", "22AF", "22AJ", "22AK", "22O-v3"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 3, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["9510", "8911", "9621"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AE",
+          "22AF",
+          "22AJ",
+          "22AK",
+          "22O-v3"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 3,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "9510",
+          "8911",
+          "9621"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.37, 0.75],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.37,
+        0.75
+      ],
+      "telemetry": {
+        "pilotPassCount": 1,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0.22,
+        "lastOwnerVerdict": "PENDING_OWNER_GOLD_CONFIRM",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -825,8 +1908,14 @@
       "track": "T3-GENERAL",
       "hubSkill": "trust-review-video-framework (Kitchen Tips)",
       "playbookRef": "trust-review-video-framework/SKILL.md (v2.10.0)",
-      "categories": ["all", "home_kitchen"],
-      "durationRangeS": [45, 60],
+      "categories": [
+        "all",
+        "home_kitchen"
+      ],
+      "durationRangeS": [
+        45,
+        60
+      ],
       "ui": {
         "title": "Người rành đồ nhà bếp mách nước",
         "subtitle": "Người dẫn nói, 45–60 giây · 70% mẹo hay đời thực / 30% giới thiệu SP",
@@ -834,19 +1923,39 @@
         "badgeTone": "slate",
         "posterPath": "/style-previews/templates/tpl_11_kitchen_tips.webp",
         "previewVideoId": null,
-        "previewClipWindowS": [0, 8],
+        "previewClipWindowS": [
+          0,
+          8
+        ],
         "hasMotionLoop": false,
         "s0InsetLabel": "Mẹo bếp + Dụng cụ S0",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #2d3b2d 0%, #111711 100%)",
-        "fitKeywords": ["nhà bếp", "mách nước", "mẹo", "nấu ăn", "bếp", "gia dụng", "đánh trứng", "chảo", "nồi"]
+        "fitKeywords": [
+          "nhà bếp",
+          "mách nước",
+          "mẹo",
+          "nấu ăn",
+          "bếp",
+          "gia dụng",
+          "đánh trứng",
+          "chảo",
+          "nồi"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["kitchenware", "handheld_brush", "bottle_jar", "food_pack"],
+        "formFactorWhitelist": [
+          "kitchenware",
+          "handheld_brush",
+          "bottle_jar",
+          "food_pack"
+        ],
         "minSizeCm": 6,
         "maxSizeCm": 70,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["countertop_demo"],
+        "subtitleAvoidZones": [
+          "countertop_demo"
+        ],
         "mismatchReasonVi": "Dành riêng cho đồ nhà bếp, gia dụng và thực phẩm nấu nướng."
       },
       "muse2Mode": {
@@ -858,31 +1967,86 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "kitchen_host_2k", "labelVi": "Host đứng bếp thật cầm đúng dụng cụ S0", "productType": "generic", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "kitchen_host_2k",
+          "labelVi": "Host đứng bếp thật cầm đúng dụng cụ S0",
+          "productType": "generic",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–20s", "role": "Chỉ 1 mẹo vặt nhà bếp cực thực tế giữ chân 3s đầu", "cuts": 2, "silentFoleyBeat": true },
-        { "beat": 2, "rangeS": "20–60s", "role": "Đưa SP S0 giải quyết gọn lỗi hay gặp + lưu ý vệ sinh", "cuts": 3, "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–20s",
+          "role": "Chỉ 1 mẹo vặt nhà bếp cực thực tế giữ chân 3s đầu",
+          "cuts": 2,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "20–60s",
+          "role": "Đưa SP S0 giải quyết gọn lỗi hay gặp + lưu ý vệ sinh",
+          "cuts": 3,
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 45,
-        "atmosLufs": [-27.5, -26.5],
+        "atmosLufs": [
+          -27.5,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [50, 72],
-        "p5Range": [9, 15],
+        "satRange": [
+          50,
+          72
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AE", "22AJ", "22AK", "22O-v3"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 3, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["9510", "8911"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AE",
+          "22AJ",
+          "22AK",
+          "22O-v3"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 3,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "9510",
+          "8911"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.55, 0.75],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.55,
+        0.75
+      ],
+      "telemetry": {
+        "pilotPassCount": 0,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0,
+        "lastOwnerVerdict": null,
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -890,34 +2054,60 @@
       "code": "TPL-12",
       "slug": "doc-binh-luan-khach-roi-giai-dap",
       "legacyId": null,
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "CANDIDATE",
       "pillar": "#7A",
       "track": "T3-GENERAL",
       "hubSkill": "trust-review-video-framework (Comment-Reply Q&A)",
       "playbookRef": "trust-review-video-framework/SKILL.md (v2.10.0)",
-      "categories": ["all", "beauty", "home_kitchen", "supplements_food", "fashion"],
-      "durationRangeS": [30, 45],
+      "categories": [
+        "all",
+        "beauty",
+        "home_kitchen",
+        "supplements_food",
+        "fashion"
+      ],
+      "durationRangeS": [
+        30,
+        45
+      ],
       "ui": {
         "title": "Đọc bình luận của khách rồi giải đáp",
         "subtitle": "Hỏi đáp thực tế, 30–45 giây · Bong bóng comment thật + cầm SP trả lời thẳng",
-        "badge": "Option B Pilot",
-        "badgeTone": "coral",
+        "badge": "PILOT 3/3 PASS",
+        "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_12_comment_reply.webp",
-        "previewVideoId": null,
-        "previewClipWindowS": [0, 8],
-        "hasMotionLoop": false,
+        "previewVideoId": "evid_tpl_preview_tpl12_comment_reply",
+        "previewClipWindowS": [
+          0.5,
+          8.5
+        ],
+        "hasMotionLoop": true,
         "s0InsetLabel": "Hộp S0 + Comment thật",
-        "goldSourceClip": null,
+        "goldSourceClip": "VID_20261230_9712.mp4",
         "accentGradient": "linear-gradient(155deg, #273742 0%, #0f161b 100%)",
-        "fitKeywords": ["bình luận", "comment", "hỏi đáp", "giải đáp", "thắc mắc", "q&a", "tư vấn", "phản hồi"]
+        "fitKeywords": [
+          "bình luận",
+          "comment",
+          "hỏi đáp",
+          "giải đáp",
+          "thắc mắc",
+          "q&a",
+          "tư vấn",
+          "phản hồi"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["any"],
+        "formFactorWhitelist": [
+          "any"
+        ],
         "minSizeCm": 3,
         "maxSizeCm": 80,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["comment_bubble_left_mid", "box_front_logo"],
+        "subtitleAvoidZones": [
+          "comment_bubble_left_mid",
+          "box_front_logo"
+        ],
         "mismatchReasonVi": ""
       },
       "muse2Mode": {
@@ -929,32 +2119,95 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "qa_host_2k", "labelVi": "Host ngồi bàn sáng cầm đúng hộp/SP S0 ngang ngực", "productType": "box", "plane": "chest_same_plane", "required": true },
-        { "slot": "real_customer_q", "labelVi": "Câu hỏi thật từ inbox/review khách (cấm bịa)", "productType": "generic", "plane": "overlay_bubble", "required": true }
+        {
+          "slot": "qa_host_2k",
+          "labelVi": "Host ngồi bàn sáng cầm đúng hộp/SP S0 ngang ngực",
+          "productType": "box",
+          "plane": "chest_same_plane",
+          "required": true
+        },
+        {
+          "slot": "real_customer_q",
+          "labelVi": "Câu hỏi thật từ inbox/review khách (cấm bịa)",
+          "productType": "generic",
+          "plane": "overlay_bubble",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–15s", "role": "Hiện bong bóng comment thật (0–5s) + Host cầm SP S0 trả lời trực diện", "cuts": 1, "s0Roi": "0.18,0.34,0.86,0.88", "silentFoleyBeat": true },
-        { "beat": 2, "rangeS": "15–45s", "role": "Chứng minh trực quan ngay trên SP + lưu ý dùng đúng", "cuts": 2, "s0Roi": "0.18,0.34,0.86,0.88", "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–15s",
+          "role": "Hiện bong bóng comment thật (0–5s) + Host cầm SP S0 trả lời trực diện",
+          "cuts": 1,
+          "s0Roi": "0.18,0.34,0.86,0.88",
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "15–45s",
+          "role": "Chứng minh trực quan ngay trên SP + lưu ý dùng đúng",
+          "cuts": 2,
+          "s0Roi": "0.18,0.34,0.86,0.88",
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 45,
-        "atmosLufs": [-27.5, -26.5],
+        "atmosLufs": [
+          -27.5,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [50, 72],
-        "p5Range": [9, 15],
+        "satRange": [
+          50,
+          72
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "comment_bubble_top_plus_scrim",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AJ", "22AK", "22O-v3", "TT 06/2011"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 2, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["9510", "9621"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AJ",
+          "22AK",
+          "22O-v3",
+          "TT 06/2011"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 2,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "9510",
+          "9621"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.37, 0.55],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.37,
+        0.55
+      ],
+      "telemetry": {
+        "pilotPassCount": 1,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0.22,
+        "lastOwnerVerdict": "PENDING_OWNER_GOLD_CONFIRM",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -962,34 +2215,63 @@
       "code": "TPL-13",
       "slug": "nguoi-tu-van-noi-hinh-minh-hoa-phia-tren",
       "legacyId": "tpl-split-compare",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "CANDIDATE",
       "pillar": "#7A",
       "track": "T3-GENERAL",
       "hubSkill": "trust-review-video-framework (Split-Screen Proof)",
       "playbookRef": "trust-review-video-framework/SKILL.md (v2.10.0)",
-      "categories": ["all", "supplements_food", "beauty", "home_kitchen"],
-      "durationRangeS": [30, 60],
+      "categories": [
+        "all",
+        "supplements_food",
+        "beauty",
+        "home_kitchen"
+      ],
+      "durationRangeS": [
+        30,
+        60
+      ],
       "ui": {
         "title": "Người tư vấn nói, hình minh họa / test phía trên",
         "subtitle": "Có hình minh họa, 30–60 giây · Chia 40% trên test S0 thật / 60% dưới Host nói",
-        "badge": "Option B Pilot",
-        "badgeTone": "coral",
+        "badge": "PILOT 3/3 PASS",
+        "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_13_split_proof.webp",
-        "previewVideoId": null,
-        "previewClipWindowS": [0, 8],
-        "hasMotionLoop": false,
+        "previewVideoId": "evid_tpl_preview_tpl13_split_proof",
+        "previewClipWindowS": [
+          0.5,
+          8.5
+        ],
+        "hasMotionLoop": true,
         "s0InsetLabel": "Khung trên: Test S0",
-        "goldSourceClip": null,
+        "goldSourceClip": "VID_20261230_9713.mp4",
         "accentGradient": "linear-gradient(155deg, #253b33 0%, #0d1714 100%)",
-        "fitKeywords": ["hình minh họa", "chia đôi", "split", "so sánh", "tư vấn", "test vật lý", "trên dưới"]
+        "fitKeywords": [
+          "hình minh họa",
+          "chia đôi",
+          "split",
+          "so sánh",
+          "tư vấn",
+          "test vật lý",
+          "trên dưới"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["small_flat_tool", "compact_box_12cm", "handheld_brush", "bottle_jar", "food_pack", "kitchenware"],
+        "formFactorWhitelist": [
+          "small_flat_tool",
+          "compact_box_12cm",
+          "handheld_brush",
+          "bottle_jar",
+          "food_pack",
+          "kitchenware"
+        ],
         "minSizeCm": 3,
         "maxSizeCm": 80,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["split_seam_y760", "bottom_product_hold"],
+        "subtitleAvoidZones": [
+          "split_seam_y760",
+          "bottom_product_hold"
+        ],
         "mismatchReasonVi": "Rất hợp SP cần so sánh trực quan 2 trạng thái (VD đá nứt vs thép 304, nước bẩn vs sạch)."
       },
       "muse2Mode": {
@@ -1001,32 +2283,95 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "top_proof_s0", "labelVi": "Khung 40% trên: ảnh/clip thật S0 so sánh vật lý", "productType": "generic", "plane": "top_40_split", "required": true },
-        { "slot": "bottom_host_2k", "labelVi": "Khung 60% dưới: Host cầm đúng hộp/SP S0 nói trực diện", "productType": "box", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "top_proof_s0",
+          "labelVi": "Khung 40% trên: ảnh/clip thật S0 so sánh vật lý",
+          "productType": "generic",
+          "plane": "top_40_split",
+          "required": true
+        },
+        {
+          "slot": "bottom_host_2k",
+          "labelVi": "Khung 60% dưới: Host cầm đúng hộp/SP S0 nói trực diện",
+          "productType": "box",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–15s", "role": "Khung trên chạy cận cảnh chứng minh S0 / Khung dưới Host giải thích súc tích", "cuts": 2, "s0Roi": "0.14,0.02,0.88,0.92", "silentFoleyBeat": false },
-        { "beat": 2, "rangeS": "15–45s", "role": "Đổi ảnh/clip chứng minh số 2 phía trên + chốt lưu ý dùng", "cuts": 2, "s0Roi": "0.14,0.02,0.88,0.92", "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–15s",
+          "role": "Khung trên chạy cận cảnh chứng minh S0 / Khung dưới Host giải thích súc tích",
+          "cuts": 2,
+          "s0Roi": "0.14,0.02,0.88,0.92",
+          "silentFoleyBeat": false
+        },
+        {
+          "beat": 2,
+          "rangeS": "15–45s",
+          "role": "Đổi ảnh/clip chứng minh số 2 phía trên + chốt lưu ý dùng",
+          "cuts": 2,
+          "s0Roi": "0.14,0.02,0.88,0.92",
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 45,
-        "atmosLufs": [-28.0, -26.5],
+        "atmosLufs": [
+          -28,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [50, 74],
-        "p5Range": [9, 15],
+        "satRange": [
+          50,
+          74
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AJ", "22AK", "22O-v3", "ZERO_CUTOUT_SLOP"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 2, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["9510", "9621"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AJ",
+          "22AK",
+          "22O-v3",
+          "ZERO_CUTOUT_SLOP"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 2,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "9510",
+          "9621"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.37, 0.95],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.37,
+        0.95
+      ],
+      "telemetry": {
+        "pilotPassCount": 1,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0.22,
+        "lastOwnerVerdict": "PENDING_OWNER_GOLD_CONFIRM",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -1040,8 +2385,16 @@
       "track": "T3-GENERAL",
       "hubSkill": "trust-review-video-framework (Single-Cam Counter)",
       "playbookRef": "trust-review-video-framework/SKILL.md (v2.10.0)",
-      "categories": ["all", "home_kitchen", "supplements_food", "beauty"],
-      "durationRangeS": [30, 60],
+      "categories": [
+        "all",
+        "home_kitchen",
+        "supplements_food",
+        "beauty"
+      ],
+      "durationRangeS": [
+        30,
+        60
+      ],
       "ui": {
         "title": "Ngồi sau quầy nói liền một góc máy",
         "subtitle": "Người dẫn nói, 30–60 giây · Kệ hàng thật phía sau, thao tác trực tiếp trên quầy",
@@ -1049,19 +2402,37 @@
         "badgeTone": "slate",
         "posterPath": "/style-previews/templates/tpl_14_counter_single.webp",
         "previewVideoId": null,
-        "previewClipWindowS": [0, 8],
+        "previewClipWindowS": [
+          0,
+          8
+        ],
         "hasMotionLoop": false,
         "s0InsetLabel": "SP trên quầy thật",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #2d333d 0%, #111419 100%)",
-        "fitKeywords": ["quầy hàng", "1 góc máy", "nói liền", "chủ tiệm", "tạp hóa", "bán nhanh"]
+        "fitKeywords": [
+          "quầy hàng",
+          "1 góc máy",
+          "nói liền",
+          "chủ tiệm",
+          "tạp hóa",
+          "bán nhanh"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["compact_box_12cm", "handheld_brush", "bottle_jar", "kitchenware", "food_pack"],
+        "formFactorWhitelist": [
+          "compact_box_12cm",
+          "handheld_brush",
+          "bottle_jar",
+          "kitchenware",
+          "food_pack"
+        ],
         "minSizeCm": 6,
         "maxSizeCm": 50,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["counter_product_base"],
+        "subtitleAvoidZones": [
+          "counter_product_base"
+        ],
         "mismatchReasonVi": "Phù hợp SP đặt gọn trên quầy để mở nắp/bóp thử ngay tại chỗ."
       },
       "muse2Mode": {
@@ -1073,30 +2444,78 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "counter_2k", "labelVi": "Ảnh 2K quầy hàng thật có chiều sâu + SP S0 đúng cỡ", "productType": "box", "plane": "mid_counter_same_plane", "required": true }
+        {
+          "slot": "counter_2k",
+          "labelVi": "Ảnh 2K quầy hàng thật có chiều sâu + SP S0 đúng cỡ",
+          "productType": "box",
+          "plane": "mid_counter_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–30s", "role": "1 góc máy chân thật như quay livestream cắt ngắn, vừa nói vừa mở thử SP", "cuts": 1, "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–30s",
+          "role": "1 góc máy chân thật như quay livestream cắt ngắn, vừa nói vừa mở thử SP",
+          "cuts": 1,
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 60,
-        "atmosLufs": [-28.0, -26.5],
+        "atmosLufs": [
+          -28,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [48, 70],
-        "p5Range": [9, 16],
+        "satRange": [
+          48,
+          70
+        ],
+        "p5Range": [
+          9,
+          16
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AJ", "22AK-G1/G2/G4/G5", "22O-v3"],
-        "gates": { "G1_box_face_max": 0.72, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 1, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["1203", "9510"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AJ",
+          "22AK-G1/G2/G4/G5",
+          "22O-v3"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.72,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 1,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "1203",
+          "9510"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.37, 0.55],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.37,
+        0.55
+      ],
+      "telemetry": {
+        "pilotPassCount": 0,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0,
+        "lastOwnerVerdict": null,
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -1104,34 +2523,63 @@
       "code": "TPL-15",
       "slug": "can-tay-pov-khui-hop-asmr-khong-lo-mat",
       "legacyId": "tpl-unboxing-asmr",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "CANDIDATE",
       "pillar": "#5",
       "track": "T1",
       "hubSkill": "skillai-muse2-hyperreal-review (POV Hands ASMR)",
       "playbookRef": "references/hyperreal-review-gold-standard-playbook.md (v1.4.2)",
-      "categories": ["all", "beauty", "home_kitchen", "supplements_food"],
-      "durationRangeS": [15, 45],
+      "categories": [
+        "all",
+        "beauty",
+        "home_kitchen",
+        "supplements_food"
+      ],
+      "durationRangeS": [
+        15,
+        45
+      ],
       "ui": {
         "title": "Cận tay POV mở hộp & test ASMR (không lộ mặt)",
         "subtitle": "Cận tay, 15–45 giây · Giọng kể ấm + Foley thật cực sắc nét từng mm S0",
-        "badge": "Option B Pilot",
-        "badgeTone": "coral",
+        "badge": "PILOT 3/3 PASS",
+        "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_15_pov_hands.webp",
-        "previewVideoId": null,
-        "previewClipWindowS": [0, 8],
-        "hasMotionLoop": false,
+        "previewVideoId": "evid_tpl_preview_tpl15_pov_hands",
+        "previewClipWindowS": [
+          0.5,
+          8.5
+        ],
+        "hasMotionLoop": true,
         "s0InsetLabel": "Cận tay 1:1 S0",
-        "goldSourceClip": null,
+        "goldSourceClip": "VID_20261230_9715.mp4",
         "accentGradient": "linear-gradient(155deg, #403425 0%, #17120d 100%)",
-        "fitKeywords": ["cận tay", "pov", "asmr", "mở hộp", "không lộ mặt", "món ăn", "khui hộp", "quà tặng"]
+        "fitKeywords": [
+          "cận tay",
+          "pov",
+          "asmr",
+          "mở hộp",
+          "không lộ mặt",
+          "món ăn",
+          "khui hộp",
+          "quà tặng"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["small_flat_tool", "compact_box_12cm", "handheld_brush", "bottle_jar", "food_pack", "kitchenware"],
+        "formFactorWhitelist": [
+          "small_flat_tool",
+          "compact_box_12cm",
+          "handheld_brush",
+          "bottle_jar",
+          "food_pack",
+          "kitchenware"
+        ],
         "minSizeCm": 3,
         "maxSizeCm": 40,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["center_hands_unbox"],
+        "subtitleAvoidZones": [
+          "center_hands_unbox"
+        ],
         "mismatchReasonVi": "Hoàn hảo cho SP nhỏ gọn, bao bì đẹp hoặc thực phẩm/món ăn cần soi cận tay."
       },
       "muse2Mode": {
@@ -1143,31 +2591,88 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "pov_table_2k", "labelVi": "Ảnh 2K POV từ góc nhìn 2 bàn tay cầm hộp/SP thật S0", "productType": "box", "plane": "hands_pov_50mm", "required": true },
-        { "slot": "s0_inside", "labelVi": "Ảnh khui hộp thật bên trong (nắp trơn / khay thật)", "productType": "flat_tool", "plane": "hands_pov_50mm", "required": true }
+        {
+          "slot": "pov_table_2k",
+          "labelVi": "Ảnh 2K POV từ góc nhìn 2 bàn tay cầm hộp/SP thật S0",
+          "productType": "box",
+          "plane": "hands_pov_50mm",
+          "required": true
+        },
+        {
+          "slot": "s0_inside",
+          "labelVi": "Ảnh khui hộp thật bên trong (nắp trơn / khay thật)",
+          "productType": "flat_tool",
+          "plane": "hands_pov_50mm",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–15s", "role": "2 bàn tay mở nắp bản lề sau nghe rõ tiếng tách nam châm + nhấc SP khoe độ bóng/cấu tạo", "cuts": 2, "s0Roi": "0.10,0.18,0.90,0.88", "silentFoleyBeat": true }
+        {
+          "beat": 1,
+          "rangeS": "0–15s",
+          "role": "2 bàn tay mở nắp bản lề sau nghe rõ tiếng tách nam châm + nhấc SP khoe độ bóng/cấu tạo",
+          "cuts": 2,
+          "s0Roi": "0.10,0.18,0.90,0.88",
+          "silentFoleyBeat": true
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 45,
-        "atmosLufs": [-28.0, -26.0],
+        "atmosLufs": [
+          -28,
+          -26
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [50, 72],
-        "p5Range": [9, 15],
+        "satRange": [
+          50,
+          72
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["22AE", "22AF", "22AJ", "22AK-G1/G2/G5", "22T-21"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 0, "G3_min_cuts_48s": 2, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["9621", "9510"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "22AE",
+          "22AF",
+          "22AJ",
+          "22AK-G1/G2/G5",
+          "22T-21"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 0,
+          "G3_min_cuts_48s": 2,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "9621",
+          "9510"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.19, 0.38],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.19,
+        0.38
+      ],
+      "telemetry": {
+        "pilotPassCount": 1,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0.22,
+        "lastOwnerVerdict": "PENDING_OWNER_GOLD_CONFIRM",
+        "originCloneRunId": null
+      }
     },
     {
       "schemaVersion": "video_template_blueprint_v1",
@@ -1181,8 +2686,16 @@
       "track": "T3-GENERAL",
       "hubSkill": "viral-content-ideation-director + promotion-combo-strategist",
       "playbookRef": "viral-content-ideation-director/SKILL.md (v1.2.0 · AHMC S5 Offer)",
-      "categories": ["all", "supplements_food", "home_kitchen", "beauty"],
-      "durationRangeS": [15, 45],
+      "categories": [
+        "all",
+        "supplements_food",
+        "home_kitchen",
+        "beauty"
+      ],
+      "durationRangeS": [
+        15,
+        45
+      ],
       "ui": {
         "title": "Đứng sau bàn hàng, chốt Combo / ưu đãi theo nấc",
         "subtitle": "Chốt đơn, 15–45 giây · Chỉ gắn ưu đãi thật + thời hạn thật (AHMC S5)",
@@ -1190,19 +2703,40 @@
         "badgeTone": "slate",
         "posterPath": "/style-previews/templates/tpl_16_offer_stack.webp",
         "previewVideoId": null,
-        "previewClipWindowS": [0, 8],
+        "previewClipWindowS": [
+          0,
+          8
+        ],
         "hasMotionLoop": false,
         "s0InsetLabel": "Combo 2 SKU thật",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #3f311b 0%, #17120a 100%)",
-        "fitKeywords": ["hạ giá", "combo", "ưu đãi", "chốt đơn", "bàn hàng", "tiết kiệm", "offer", "aov"]
+        "fitKeywords": [
+          "hạ giá",
+          "combo",
+          "ưu đãi",
+          "chốt đơn",
+          "bàn hàng",
+          "tiết kiệm",
+          "offer",
+          "aov"
+        ]
       },
       "productFit": {
-        "formFactorWhitelist": ["compact_box_12cm", "handheld_brush", "bottle_jar", "food_pack", "kitchenware", "small_flat_tool"],
+        "formFactorWhitelist": [
+          "compact_box_12cm",
+          "handheld_brush",
+          "bottle_jar",
+          "food_pack",
+          "kitchenware",
+          "small_flat_tool"
+        ],
         "minSizeCm": 5,
         "maxSizeCm": 70,
         "supportsMirrorSurface": true,
-        "subtitleAvoidZones": ["offer_stack_badge_lower"],
+        "subtitleAvoidZones": [
+          "offer_stack_badge_lower"
+        ],
         "mismatchReasonVi": "Phù hợp chiến dịch xả hàng / Combo có mức giá & hạn thực tế đã duyệt."
       },
       "muse2Mode": {
@@ -1214,31 +2748,87 @@
         "forbidStaticFirstFrameLock": false
       },
       "s0Slots": [
-        { "slot": "offer_table_2k", "labelVi": "Bàn trưng bày Combo SKU thật S0 đúng tỷ lệ", "productType": "box", "plane": "chest_same_plane", "required": true }
+        {
+          "slot": "offer_table_2k",
+          "labelVi": "Bàn trưng bày Combo SKU thật S0 đúng tỷ lệ",
+          "productType": "box",
+          "plane": "chest_same_plane",
+          "required": true
+        }
       ],
       "shotBlueprint": [
-        { "beat": 1, "rangeS": "0–15s", "role": "Đứng sau bàn hàng giới thiệu trọn bộ sản phẩm thật S0", "cuts": 1, "silentFoleyBeat": false },
-        { "beat": 2, "rangeS": "15–36s", "role": "Liệt kê giá trị cộng thêm theo nấc (chỉ số thật AHMC S5) + CTA giỏ hàng", "cuts": 2, "silentFoleyBeat": false }
+        {
+          "beat": 1,
+          "rangeS": "0–15s",
+          "role": "Đứng sau bàn hàng giới thiệu trọn bộ sản phẩm thật S0",
+          "cuts": 1,
+          "silentFoleyBeat": false
+        },
+        {
+          "beat": 2,
+          "rangeS": "15–36s",
+          "role": "Liệt kê giá trị cộng thêm theo nấc (chỉ số thật AHMC S5) + CTA giỏ hàng",
+          "cuts": 2,
+          "silentFoleyBeat": false
+        }
       ],
       "audioColorPreset": {
         "zoneABgmS": 15,
-        "atmosLufs": [-28.0, -26.5],
+        "atmosLufs": [
+          -28,
+          -26.5
+        ],
         "earlyReflectionGlue": true,
-        "satRange": [52, 74],
-        "p5Range": [9, 15],
+        "satRange": [
+          52,
+          74
+        ],
+        "p5Range": [
+          9,
+          15
+        ],
         "colorSpec": "bt709/bt709/bt709",
         "subtitleMode": "rule_22o_v3_scrim_y1495",
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
         "hyperrealOs": "2.3.1",
-        "rules": ["AHMC-S5", "22AJ", "22AK", "22O-v3", "TT 06/2011"],
-        "gates": { "G1_box_face_max": 0.78, "G1_side_box_max": 0.28, "G2_min_lap_720p": 180, "G2_min_face_px": 144, "G3_min_cuts_48s": 2, "G4_min_p25_db_48s": -30.0, "G5_require_gold_board": true },
-        "goldBenchmarkIds": ["9510", "8911"],
-        "validators": ["qa_product_s0_forensic_gate.py", "qa_master_signoff_gate.py"]
+        "rules": [
+          "AHMC-S5",
+          "22AJ",
+          "22AK",
+          "22O-v3",
+          "TT 06/2011"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G3_min_cuts_48s": 2,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true
+        },
+        "goldBenchmarkIds": [
+          "9510",
+          "8911"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
       },
-      "costEstimateUsd": [0.37, 0.55],
-      "telemetry": { "pilotPassCount": 0, "consecutiveRejects": 0, "avgCostUsd": 0, "lastOwnerVerdict": null, "originCloneRunId": null }
+      "costEstimateUsd": [
+        0.37,
+        0.55
+      ],
+      "telemetry": {
+        "pilotPassCount": 0,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0,
+        "lastOwnerVerdict": null,
+        "originCloneRunId": null
+      }
     }
   ]
 }
