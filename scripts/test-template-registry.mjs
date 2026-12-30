@@ -15,8 +15,9 @@ for (const tpl of CORE_VIDEO_TEMPLATES) {
   assert.equal(res.ok, true, `Core template ${tpl.id} failed validation: ${res.errors.join(', ')}`);
 }
 const goldIds = CORE_VIDEO_TEMPLATES.filter((t) => t.status === 'GOLD_VERIFIED').map((t) => t.code);
-assert.deepEqual(goldIds, ['TPL-01', 'TPL-05', 'TPL-06', 'TPL-07'], 'Expected 4 verified GOLD templates out of the gate');
+assert.deepEqual(goldIds, ['TPL-01', 'TPL-05', 'TPL-06', 'TPL-07', 'TPL-08'], 'Expected 5 verified GOLD templates (TPL-01, 05, 06, 07, 08)');
 assert.equal(CORE_VIDEO_TEMPLATES.find((t) => t.code === 'TPL-06').ui.goldSourceClip, 'VID_20261226_8911.mp4');
+assert.equal(CORE_VIDEO_TEMPLATES.find((t) => t.code === 'TPL-08').ui.goldSourceClip, '07_GOLD_9811_SongXoa_LoVu1Host_2K_1m54_OwnerConfirmed.mp4');
 
 // 2. Guardrail #1: Product-Fit Prefilter disables mismatched templates & "Để AI tự chọn" blocks auto-spend
 const kitchenTpl = CORE_VIDEO_TEMPLATES.find((t) => t.code === 'TPL-11');

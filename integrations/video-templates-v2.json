@@ -1,13 +1,14 @@
 {
-  "registryVersion": "2.2.2",
+  "registryVersion": "2.2.3",
   "schemaVersion": "video_template_blueprint_v1",
   "updatedAt": "2026-12-31",
-  "hyperrealOsVersion": "2.3.1",
+  "hyperrealOsVersion": "2.3.3",
   "canonicalRuleLock": [
     "Rule #22AI",
     "Rule #22AJ",
     "Rule #22AK",
     "Rule #22AL",
+    "Rule #22AM",
     "TT 06/2011"
   ],
   "categories": [
@@ -1390,12 +1391,12 @@
       "code": "TPL-08",
       "slug": "review-1-host-chuyen-gia-7-chuong-lo-vu",
       "legacyId": "tpl-top-list",
-      "version": "2.12.0",
-      "status": "CANDIDATE",
+      "version": "2.13.0",
+      "status": "GOLD_VERIFIED",
       "pillar": "#7A",
       "track": "T3-GENERAL",
-      "hubSkill": "trust-review-video-framework (v2.12.0)",
-      "playbookRef": "trust-review-video-framework/SKILL.md (v2.12.0 · 7 chương Lỗ Vũ 2:00 · Hyper-Real OS v2.3.2 · Rule #22AM)",
+      "hubSkill": "trust-review-video-framework (v2.13.0)",
+      "playbookRef": "trust-review-video-framework/SKILL.md (v2.13.0 · 7 chương Lỗ Vũ 2:00 · 07_GOLD_9811 · Hyper-Real OS v2.3.3 · Rule #22AM)",
       "categories": [
         "all",
         "supplements_food",
@@ -1407,9 +1408,9 @@
       ],
       "ui": {
         "title": "Review 1 Host chuyên gia 7 chương (Lỗ Vũ)",
-        "subtitle": "Chuyên sâu, 2:00 (7 chương) · 1 Host tự nhiên + 3 HUD Cam B Astra 6.3 + Rule #22AM",
-        "badge": "PILOT 2M v2.12 PASS",
-        "badgeTone": "teal",
+        "subtitle": "GOLD · 2:00 (7 chương) · 1 Host tự nhiên + 3 HUD Cam B Astra 6.3 + Rule #22AM",
+        "badge": "GOLD TPL-08",
+        "badgeTone": "gold",
         "posterPath": "/style-previews/templates/tpl_08_lovu_v211_9801.webp",
         "previewVideoId": "evid_tpl08_lovu_v212_full2m_9811",
         "previewClipWindowS": [
@@ -1418,7 +1419,7 @@
         ],
         "hasMotionLoop": true,
         "s0InsetLabel": "Đo thước & Test S0",
-        "goldSourceClip": "VID_20261231_9811.mp4",
+        "goldSourceClip": "07_GOLD_9811_SongXoa_LoVu1Host_2K_1m54_OwnerConfirmed.mp4",
         "accentGradient": "linear-gradient(155deg, #243540 0%, #0e151a 100%)",
         "fitKeywords": [
           "lỗ vũ",
@@ -1515,7 +1516,7 @@
         "singlePass2kNoDoubleEncode": true
       },
       "qaProfile": {
-        "hyperrealOs": "2.3.2",
+        "hyperrealOs": "2.3.3",
         "rules": [
           "22AB",
           "22AC",
@@ -1556,10 +1557,10 @@
         1.8
       ],
       "telemetry": {
-        "pilotPassCount": 3,
+        "pilotPassCount": 4,
         "consecutiveRejects": 0,
-        "avgCostUsd": 1.55,
-        "lastOwnerVerdict": "CANDIDATE",
+        "avgCostUsd": 1.46,
+        "lastOwnerVerdict": "GOLD_OK",
         "originCloneRunId": null
       }
     },

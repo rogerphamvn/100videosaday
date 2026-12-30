@@ -136,7 +136,7 @@ async function loadMergedTemplates(env) {
 async function persistBlueprint(env, bp, { actor = 'agent', qaProof = null, notes = '' } = {}) {
   await ensureTemplateRegistryTables(env);
   const now = nowSeconds();
-  const revId = `trev_${bp.id}_${bp.version}_${now}`;
+  const revId = `trev_${bp.id}_${bp.version}_${now}_${crypto.randomUUID().slice(0, 8)}`;
   await env.AUTH_DB.prepare(`INSERT INTO video_template_blueprints (
     id, code, slug, legacy_id, status, pillar, track, active_version,
     categories_json, blueprint_json, preview_video_id, poster_path,
