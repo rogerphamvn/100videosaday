@@ -18,6 +18,7 @@ import {
   handleWinnerCloneVariants
 } from './product-viral-and-variants-api.mjs';
 import { handleCaptionStudio } from './caption-studio-api.mjs';
+import { handleTemplateRegistry } from './template-registry-api.mjs';
 import { advanceCloudPipelines, handleCloudPipeline } from './cloud-pipeline.mjs';
 import { handleAgentBridge } from './agent-bridge.mjs';
 import { advanceAutopilot, handleAutopilot } from './autopilot.mjs';
@@ -75,6 +76,8 @@ const PRIVATE_ASSETS = new Map([
   ['/video-clone-canvas.js', '/video-clone-canvas.js'],
   ['/brand-performance-ui.js', '/brand-performance-ui.js'],
   ['/caption-studio-ui.js', '/caption-studio-ui.js'],
+  ['/template-gallery.css', '/template-gallery.css'],
+  ['/template-gallery-ui.js', '/template-gallery-ui.js'],
   ['/', '/index.html'],
   ['/index.html', '/index.html'],
   ['/styles.css', '/styles.css'],
@@ -548,6 +551,11 @@ async function handleApi(request, env, pathname) {
     if (auth.error) return auth.error;
     return applyBaseHeaders(await handleCaptionStudio(request, env, auth.authMode, pathname));
   }
+  if (pathname === '/api/integrations/mcp/templates' || pathname.startsWith('/api/integrations/mcp/templates/')) {
+    const auth = await authenticateIntegrationRequest(request, env);
+    if (auth.error) return auth.error;
+    return applyBaseHeaders(await handleTemplateRegistry(request, env, auth.authMode, pathname));
+  }
   if (pathname === '/api/integrations/mcp/projects' || pathname === '/api/integrations/mcp/concept-pack' || pathname === '/api/integrations/mcp/media' || pathname.startsWith('/api/integrations/mcp/media/')) {
     const auth = await authenticateIntegrationRequest(request, env);
     if (auth.error) return auth.error;
@@ -783,6 +791,11 @@ async function handleApi(request, env, pathname) {
     if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
     return applyBaseHeaders(await handleCaptionStudio(request, env, 'session_ui', pathname));
   }
+  if (pathname === '/api/templates' || pathname.startsWith('/api/templates/')) {
+    if (!session) return json({ error: 'authentication_required' }, 401);
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
+    return applyBaseHeaders(await handleTemplateRegistry(request, env, 'session_ui', pathname));
+  }
   if (pathname === '/api/workflow' || pathname.startsWith('/api/workflow/')) {
     if (!session) return json({ error: 'authentication_required' }, 401);
     if (!['GET','POST'].includes(request.method)) return json({error:'method_not_allowed'},405);
@@ -892,7 +905,7 @@ async function handleRequest(request, env) {
 
   const angleThumb = /^\/angle-media\/(?:\d{10,25}\.jpg|(?:dy|ig|fb|tt|yt)_[A-Za-z0-9_-]{4,48}\.(?:jpg|jpeg|webp|png|avif))$/u.test(pathname) ? pathname : null;
   const voiceSample = /^\/voice-samples\/[a-z0-9_-]{3,60}\.(?:mp3|wav)$/u.test(pathname) ? pathname : null;
-  const stylePreview = /^\/style-previews\/(?:muse|explainer)\/[a-z0-9_-]{3,90}\.(?:webp|jpg|mp4)$/u.test(pathname) ? pathname : null;
+  const stylePreview = /^\/style-previews\/(?:muse|explainer|templates)\/[a-z0-9_-]{3,90}\.(?:webp|jpg|mp4)$/u.test(pathname) ? pathname : null;
   const privateAsset = PRIVATE_ASSETS.get(pathname) || angleThumb || voiceSample || stylePreview;
   if (!privateAsset) return text('Not found', 404);
   const session = await authenticate(request, env);

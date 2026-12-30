@@ -173,7 +173,7 @@ test('generateMultiPlatformCaptions on neutral product produces 5 distinct lint-
 });
 
 test('Worker + MCP #38 chl_caption_studio enforce lint gates, non-self-approval, metrics isolation, taste backfill, rollback & JSONL export', async () => {
-  assert.equal(TOOLS.length, 43, 'Expected TOOLS.length === 43');
+  assert.equal(TOOLS.length, 46, 'Expected TOOLS.length === 46');
 
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(resolve(root, 'cloudflare', 'migrations', '0002_production.sql'), 'utf8'));

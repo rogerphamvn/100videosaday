@@ -783,6 +783,62 @@ export const TOOLS = [
         baseUrl: { type: 'string' }
       }
     }
+  },
+  {
+    name: 'chl_list_templates',
+    description: 'Fetch the live merged Video Template Blueprints catalog (Core SSOT + D1 dynamic/cloned templates) with Product-Fit prefiltering (formFactor, sizeCm, hasMirror) and bound G1..G5 QA profiles.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        category: { type: 'string', description: 'Category pill filter (all, beauty, home_kitchen, supplements_food, fashion, viral_drama, clone_new).' },
+        pillar: { type: 'string', description: 'Canonical pillar filter (#1..#7B).' },
+        track: { type: 'string', description: 'Production track filter (T1, T1-BEAUTY-RAW, T2, T3-GENERAL, T3-BEAUTY, TVC).' },
+        status: { type: 'string', description: 'Status filter (GOLD_VERIFIED, CANDIDATE, DRAFT_CLONE, QUARANTINED).' },
+        form_factor: { type: 'string', description: 'Optional product form factor for compatibility prefilter (e.g. small_flat_tool, compact_box_12cm, handheld_brush, bottle_jar, apparel).' },
+        size_cm: { type: 'number', description: 'Optional longest product dimension in cm for prefilter.' },
+        has_mirror: { type: 'boolean', description: 'Whether the product has a mirror/metallic reflective surface.' },
+        include_drafts: { type: 'boolean', description: 'Include DRAFT_CLONE templates (default false).' },
+        q: { type: 'string', description: 'Optional keyword search.' },
+        baseUrl: { type: 'string' }
+      }
+    }
+  },
+  {
+    name: 'chl_select_template_lock',
+    description: 'Rule #22AL: Either run "Để AI tự chọn" Top-3 recommendation (action="recommend", zero auto-spend) OR lock a chosen video template_id + bound G1..G5 QA profile onto a project before any paid media generation (action="lock" or "get").',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['recommend', 'lock', 'get'], description: 'Operation mode (default: lock).' },
+        project_id: { type: 'string', description: 'Hook Lab project ID (required for lock/get).' },
+        template_id: { type: 'string', description: 'Chosen template ID or code (e.g. tpl_t3_beauty_duo_2m30 or TPL-07).' },
+        product_context: { type: 'object', description: 'Product specs/formFactor/sizeCm/category/goal for fit check or Top-3 recommendation.' },
+        selected_by: { type: 'string', description: 'Approver identifier (default: owner).' },
+        override_fit_warning: { type: 'boolean', description: 'Explicit owner override if a soft product-fit warning exists.' },
+        baseUrl: { type: 'string' }
+      }
+    }
+  },
+  {
+    name: 'chl_promote_clone_to_template',
+    description: 'Convert a Video Clone Studio run into a DRAFT_CLONE template without redeploying (action="from_clone"), OR promote a template lifecycle status (action="promote", GOLD_VERIFIED requires s0GateExit=0, masterGateExit=0, ownerConfirmed=true), OR record Owner OK/REJECT verdict with 2-reject auto-QUARANTINE kill-switch (action="verdict").',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['from_clone', 'promote', 'verdict'], description: 'Lifecycle operation.' },
+        clone_run_id: { type: 'string', description: 'Source video_clone_runs ID for action="from_clone".' },
+        template_id: { type: 'string', description: 'Target template ID for promote/verdict.' },
+        target_status: { type: 'string', enum: ['CANDIDATE', 'GOLD_VERIFIED', 'QUARANTINED'], description: 'Target lifecycle state for action="promote".' },
+        qa_proof: { type: 'object', description: 'Mandatory QA proof ({ s0GateExit: 0, masterGateExit: 0, ownerConfirmed: true, goldBoardPath }) when promoting to GOLD_VERIFIED.' },
+        preview_video_id: { type: 'string', description: 'Optional verified Hook Lab edited video ID to attach as motion preview loop.' },
+        poster_path: { type: 'string', description: 'Optional WebP poster path.' },
+        verdict: { type: 'string', enum: ['OK', 'REJECT'], description: 'Owner verdict for action="verdict".' },
+        reason: { type: 'string', description: 'Audit note or reject reason.' },
+        overrides: { type: 'object', description: 'Optional template title/pillar/track/categories overrides for action="from_clone".' },
+        baseUrl: { type: 'string' }
+      },
+      required: ['action']
+    }
   }
 ];
 
@@ -2078,6 +2134,97 @@ export async function handleToolCall(name, args = {}, deps = {}) {
         }
       }
     };
+  }
+
+  if (name === 'chl_list_templates') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const qs = new URLSearchParams();
+    if (args?.category) qs.set('category', String(args.category));
+    if (args?.pillar) qs.set('pillar', String(args.pillar));
+    if (args?.track) qs.set('track', String(args.track));
+    if (args?.status) qs.set('status', String(args.status));
+    if (args?.form_factor || args?.formFactor) qs.set('formFactor', String(args.form_factor || args.formFactor));
+    if (args?.size_cm || args?.sizeCm) qs.set('sizeCm', String(args.size_cm || args.sizeCm));
+    if (args?.has_mirror || args?.hasMirror) qs.set('hasMirror', '1');
+    if (args?.include_drafts || args?.includeDrafts) qs.set('includeDrafts', '1');
+    if (args?.q) qs.set('q', String(args.q));
+    const qstr = qs.toString() ? `?${qs.toString()}` : '';
+    return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/templates${qstr}`, { method: 'GET', token });
+  }
+
+  if (name === 'chl_select_template_lock') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const action = String(args?.action || 'lock').toLowerCase();
+    if (action === 'recommend') {
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/templates/recommend', {
+        method: 'POST',
+        token,
+        body: args?.product_context || args?.productContext || args || {}
+      });
+    }
+    const projectId = String(args?.project_id || args?.projectId || '').trim();
+    if (!projectId) throw new Error('project_id is required for action lock/get.');
+    if (action === 'get') {
+      return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/templates/select-lock?projectId=${encodeURIComponent(projectId)}`, { method: 'GET', token });
+    }
+    const templateId = String(args?.template_id || args?.templateId || '').trim();
+    if (!templateId) throw new Error('template_id is required for action lock.');
+    return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/templates/select-lock', {
+      method: 'POST',
+      token,
+      body: {
+        projectId,
+        templateId,
+        productContext: args?.product_context || args?.productContext || {},
+        selectedBy: args?.selected_by || args?.selectedBy || 'owner',
+        overrideFitWarning: Boolean(args?.override_fit_warning ?? args?.overrideFitWarning)
+      }
+    });
+  }
+
+  if (name === 'chl_promote_clone_to_template') {
+    const token = resolveToken(env);
+    const base = resolveBase(args, env);
+    const action = String(args?.action || '').toLowerCase();
+    if (action === 'from_clone') {
+      return await callHookLabApi(fetchImpl, base, '/api/integrations/mcp/templates/from-clone', {
+        method: 'POST',
+        token,
+        body: {
+          cloneRunId: args?.clone_run_id || args?.cloneRunId || '',
+          overrides: args?.overrides || {}
+        }
+      });
+    }
+    const templateId = String(args?.template_id || args?.templateId || '').trim();
+    if (!templateId) throw new Error('template_id is required for promote/verdict.');
+    if (action === 'promote') {
+      return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/templates/${encodeURIComponent(templateId)}/promote`, {
+        method: 'POST',
+        token,
+        body: {
+          targetStatus: args?.target_status || args?.targetStatus || 'GOLD_VERIFIED',
+          qaProof: args?.qa_proof || args?.qaProof || null,
+          previewVideoId: args?.preview_video_id || args?.previewVideoId || null,
+          posterPath: args?.poster_path || args?.posterPath || null,
+          notes: args?.reason || ''
+        }
+      });
+    }
+    if (action === 'verdict') {
+      return await callHookLabApi(fetchImpl, base, `/api/integrations/mcp/templates/${encodeURIComponent(templateId)}/verdict`, {
+        method: 'POST',
+        token,
+        body: {
+          verdict: args?.verdict,
+          reason: args?.reason || '',
+          qaProof: args?.qa_proof || args?.qaProof || null
+        }
+      });
+    }
+    throw new Error(`Unsupported action: ${action}`);
   }
 
   throw new Error(`Unknown tool: ${name}`);

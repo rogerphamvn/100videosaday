@@ -35,7 +35,9 @@
     lastCaptionPid: "",
     pendingCloneIntent: null,
     cloneCtrl: null,
-    cloneMountedProjectId: ""
+    cloneMountedProjectId: "",
+    templateGalleryCtrl: null,
+    templateGalleryProjectId: ""
   };
 
   function isSafeImageSrc(src) {
@@ -186,7 +188,7 @@
   }
 
   function switchView(nextView) {
-    const valid = ["autopilot", "insight", "creative", "remix", "export", "angles", "clone"];
+    const valid = ["autopilot", "insight", "creative", "remix", "export", "angles", "clone", "templates"];
     const target = valid.includes(nextView) ? nextView : "autopilot";
     const prevView = viewState.view;
     viewState.view = target;
@@ -1852,6 +1854,7 @@
     else if (viewState.view === "remix") renderRemixView(ctx);
     else if (viewState.view === "export") renderExportView(ctx);
     else if (viewState.view === "clone") renderStandaloneCloneView(ctx);
+    else if (viewState.view === "templates") renderTemplateGalleryView(ctx);
   }
 
   // Event bindings
@@ -1965,6 +1968,42 @@
       syncStudioUrlParams(viewState.liveStudioTab, viewState.activeSkuCode);
     });
   });
+
+  window.addEventListener("studio:switch-view", (ev) => {
+    const target = clean(ev?.detail?.view);
+    if (target) switchView(target);
+  });
+
+  function renderTemplateGalleryView(ctx) {
+    const mountEl = $("[data-template-gallery-root]");
+    if (!mountEl) return;
+    const api = window.CHLTemplateGallery;
+    if (!api || typeof api.mount !== "function") {
+      mountEl.replaceChildren(make("p", "empty-state", "Đang tải Kho Template Video..."));
+      return;
+    }
+    const pid = clean(ctx?.project?.id || viewState.projectId);
+    const productSource = (ctx?.sources || []).find((s) => s.kind === "product") || (ctx?.sources || [])[0];
+    const productName = clean(ctx?.s1?.name || ctx?.project?.name, "Sản phẩm hiện tại");
+    const productThumbUrl = productSource?.dataUrl || productSource?.previewUrl || productSource?.url || "";
+    if (!viewState.templateGalleryCtrl || !mountEl.children.length) {
+      viewState.templateGalleryProjectId = pid;
+      viewState.templateGalleryCtrl = api.mount(mountEl, {
+        projectId: pid,
+        projectName: productName,
+        productThumbUrl
+      });
+    } else if (viewState.templateGalleryProjectId !== pid) {
+      viewState.templateGalleryProjectId = pid;
+      if (typeof viewState.templateGalleryCtrl.refresh === "function") {
+        viewState.templateGalleryCtrl.refresh({
+          projectId: pid,
+          projectName: productName,
+          productThumbUrl
+        });
+      }
+    }
+  }
 
   window.addEventListener("studio:open-clone-studio", (ev) => {
     viewState.pendingCloneIntent = ev?.detail ? { ...ev.detail } : null;
