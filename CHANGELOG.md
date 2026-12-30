@@ -15,6 +15,14 @@ Dates use Asia/Bangkok. Versions describe project milestones, not provider relea
 - Increased the bounded catalog response allowance to 2 MiB after the public catalog measured 786,103 bytes; no key value, upstream body or paid inference is exposed or executed.
 - Replaced the unsupported edge-runtime `redirect: error` fetch mode with `manual` plus an explicit 3xx rejection, fixing the immediate key-phase `network_error` without allowing redirects.
 
+## [0.64.2] — 2026-12-30
+
+- **Video Template Studio v2.2.0 — `16/16` Real Moving Video Previews + Strict Primary-Segment Filtering (`integrations/video-templates-v2.json`, `cloudflare/template-registry-api.mjs`, `scripts/render_antigravity_template_picker.py`)**:
+  - **16/16 Live Video Previews (`100%` Coverage)**: Generated `5` short `6s` real video previews (`TPL-02` TVC Studio, `TPL-04` Comedy, `TPL-11` Kitchen, `TPL-14` Retail Counter, `TPL-16` Offer Stack) on `apimart/muse-video-2-ext` (`$0.36` total), uploaded clean `1080p` `bt709` streams to Cloudflare R2 (`HTTP 206 ftypisom`), and embedded `16/16` CSP-safe animated `.webp` loops directly into `scripts/render_antigravity_template_picker.py` with a `"Bật/Tắt hình động"` toggle so mobile & desktop pickers play smooth motion previews offline.
+  - **Strict Segment Filtering & Primary-First Sorting**: Tightened `categories` across all `17` blueprints so selecting `"Làm đẹp"` shows strictly Beauty templates (`TPL-07, 05, 10, 15, 02, 09, 12, 13` — zero `TPL-01` Drama coffee-shop bleed), hides `TPL-00` (`AUTO_ROUTER`) when filtering by a specific segment in both Worker API (`cloudflare/template-registry-api.mjs`) and Antigravity Picker, displays live counts on every segment pill, and embeds the verified real `IMG_4033.jpg` S0 thumbnail.
+  - **Material Limits**: The `5` new `6s` preview clips (`TPL-02, 04, 11, 14, 16`) and `5` Option B `15s` pilots (`TPL-09, 10, 12, 13, 15`) remain `CANDIDATE` until explicit Owner `"OK"` confirmation triggers `/promote` to `GOLD_VERIFIED` (`ownerConfirmed: true`).
+  - **Verification**: `python scripts/sync_template_registry.py --check` (`SHA256=7e73392d05e6`), `python scripts/check-release.py`, `node scripts/test-template-registry.mjs`, live D1 sync & `?category=beauty` API check (`8` Beauty templates, `0` Drama bleed), and live Cloudflare Worker deploy (`c8a55cee-b64c-495b-890f-ee264016089c`).
+
 ## [0.64.1] — 2026-12-30
 
 - **Video Template Studio v2.1.0 — `17/17` Real Photographic Archetype Posters, `5` Option B Audited `15s` Live R2 Previews & Fail-Closed Picker Fix (`integrations/video-templates-v2.json`, `prototype-v2/style-previews/templates/tpl_*.webp`, `scripts/render_antigravity_template_picker.py`)**:
