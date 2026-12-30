@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://creative-hook-lab.local/contracts/video-template-blueprint.schema.json",
+  "title": "Video Template Blueprint v1 (Hyper-Real OS v2.3.1 · Rule #22AI..AL)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "slug",
+    "version",
+    "status",
+    "pillar",
+    "track",
+    "categories",
+    "durationRangeS",
+    "ui",
+    "productFit",
+    "muse2Mode",
+    "s0Slots",
+    "shotBlueprint",
+    "audioColorPreset",
+    "qaProfile",
+    "costEstimateUsd"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "video_template_blueprint_v1" },
+    "id": { "type": "string", "pattern": "^tpl_[a-z0-9_]{3,60}$" },
+    "code": { "type": "string", "pattern": "^TPL-[0-9]{2}$" },
+    "slug": { "type": "string", "pattern": "^[a-z0-9-]{3,80}$" },
+    "legacyId": { "type": ["string", "null"] },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "status": {
+      "type": "string",
+      "enum": ["AUTO_ROUTER", "DRAFT_CLONE", "CANDIDATE", "GOLD_VERIFIED", "QUARANTINED"]
+    },
+    "pillar": {
+      "type": "string",
+      "enum": ["AUTO", "#1", "#2", "#3", "#4", "#5", "#6A", "#6B", "#7A", "#7B"]
+    },
+    "track": {
+      "type": "string",
+      "enum": ["AUTO", "T1", "T1-BEAUTY-RAW", "T2", "T3", "T3-GENERAL", "T3-BEAUTY", "TVC"]
+    },
+    "hubSkill": { "type": "string", "minLength": 2 },
+    "playbookRef": { "type": "string" },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": [
+          "all",
+          "beauty",
+          "home_kitchen",
+          "supplements_food",
+          "fashion",
+          "viral_drama",
+          "clone_new"
+        ]
+      }
+    },
+    "durationRangeS": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "integer", "minimum": 0, "maximum": 300 }
+    },
+    "ui": {
+      "type": "object",
+      "required": ["title", "subtitle", "badge", "badgeTone", "posterPath", "hasMotionLoop"],
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 90 },
+        "subtitle": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "badge": { "type": "string", "maxLength": 28 },
+        "badgeTone": { "type": "string", "enum": ["gold", "teal", "coral", "slate", "warn"] },
+        "posterPath": { "type": "string" },
+        "previewVideoId": { "type": ["string", "null"] },
+        "previewClipWindowS": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number", "minimum": 0 }
+        },
+        "hasMotionLoop": { "type": "boolean" },
+        "s0InsetLabel": { "type": "string" },
+        "goldSourceClip": { "type": ["string", "null"] },
+        "accentGradient": { "type": "string" },
+        "fitKeywords": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "productFit": {
+      "type": "object",
+      "required": ["formFactorWhitelist", "minSizeCm", "maxSizeCm", "supportsMirrorSurface", "subtitleAvoidZones"],
+      "properties": {
+        "formFactorWhitelist": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "any",
+              "small_flat_tool",
+              "compact_box_12cm",
+              "handheld_brush",
+              "bottle_jar",
+              "kitchenware",
+              "food_pack",
+              "apparel",
+              "large_appliance"
+            ]
+          }
+        },
+        "minSizeCm": { "type": "number", "minimum": 0 },
+        "maxSizeCm": { "type": "number", "minimum": 0 },
+        "supportsMirrorSurface": { "type": "boolean" },
+        "subtitleAvoidZones": { "type": "array", "items": { "type": "string" } },
+        "mismatchReasonVi": { "type": "string" }
+      }
+    },
+    "muse2Mode": {
+      "type": "object",
+      "required": ["imageModel", "videoModel", "anchorStrategy", "promptMode", "maxShotsPer15s"],
+      "properties": {
+        "imageModel": { "type": "string" },
+        "videoModel": { "type": "string" },
+        "anchorStrategy": {
+          "type": "string",
+          "enum": ["auto", "reference_job_ids_only", "first_frame_2k_unified", "keyframe_studio_plus_motion"]
+        },
+        "promptMode": { "type": "string" },
+        "maxShotsPer15s": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "forbidStaticFirstFrameLock": { "type": "boolean" }
+      }
+    },
+    "s0Slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["slot", "productType", "plane", "required"],
+        "properties": {
+          "slot": { "type": "string" },
+          "labelVi": { "type": "string" },
+          "productType": { "type": "string", "enum": ["flat_tool", "box", "generic"] },
+          "plane": { "type": "string" },
+          "required": { "type": "boolean" }
+        }
+      }
+    },
+    "shotBlueprint": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["beat", "rangeS", "role", "cuts"],
+        "properties": {
+          "beat": { "type": "integer", "minimum": 1 },
+          "rangeS": { "type": "string" },
+          "role": { "type": "string" },
+          "cuts": { "type": "integer", "minimum": 1 },
+          "s0Roi": { "type": "string" },
+          "silentFoleyBeat": { "type": "boolean" }
+        }
+      }
+    },
+    "audioColorPreset": {
+      "type": "object",
+      "required": ["zoneABgmS", "atmosLufs", "colorSpec", "subtitleMode"],
+      "properties": {
+        "zoneABgmS": { "type": "integer", "minimum": 0 },
+        "atmosLufs": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+        "earlyReflectionGlue": { "type": "boolean" },
+        "satRange": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+        "p5Range": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+        "colorSpec": { "type": "string" },
+        "subtitleMode": { "type": "string", "enum": ["rule_22o_v3_scrim_y1495", "zero_subs_raw_t1", "editorial_badge_tvc", "comment_bubble_top_plus_scrim", "auto"] },
+        "singlePass2kNoDoubleEncode": { "type": "boolean" }
+      }
+    },
+    "qaProfile": {
+      "type": "object",
+      "required": ["hyperrealOs", "rules", "gates", "goldBenchmarkIds", "validators"],
+      "properties": {
+        "hyperrealOs": { "type": "string" },
+        "rules": { "type": "array", "items": { "type": "string" } },
+        "gates": {
+          "type": "object",
+          "properties": {
+            "G1_box_face_max": { "type": "number" },
+            "G1_side_box_max": { "type": "number" },
+            "G2_min_lap_720p": { "type": "number" },
+            "G2_min_face_px": { "type": "number" },
+            "G3_min_cuts_48s": { "type": "integer" },
+            "G4_min_p25_db_48s": { "type": "number" },
+            "G5_require_gold_board": { "type": "boolean" }
+          }
+        },
+        "goldBenchmarkIds": { "type": "array", "items": { "type": "string" } },
+        "validators": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "costEstimateUsd": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number", "minimum": 0 }
+    },
+    "telemetry": {
+      "type": "object",
+      "properties": {
+        "pilotPassCount": { "type": "integer", "minimum": 0 },
+        "consecutiveRejects": { "type": "integer", "minimum": 0 },
+        "avgCostUsd": { "type": "number", "minimum": 0 },
+        "lastOwnerVerdict": { "type": ["string", "null"] },
+        "originCloneRunId": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

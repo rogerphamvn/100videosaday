@@ -58,7 +58,7 @@ assert.equal((await worker.fetch(new Request('https://studio.example/api/edited-
 assert.equal((await worker.fetch(new Request('https://studio.example/api/integrations/mcp/edited-videos?projectId=proj_test_vid'), env)).status, 401);
 
 // 2. Verify MCP tools #31-#37 exist and upload a real multi-chunk binary file (> 600 KiB -> 2 chunks)
-assert.equal(TOOLS.length, 43);
+assert.equal(TOOLS.length, 46);
 assert.ok(TOOLS.some((t) => t.name === 'chl_get_social_publish_bundle'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_sign_public_media_url'));
 assert.ok(TOOLS.some((t) => t.name === 'chl_upload_edited_video'));

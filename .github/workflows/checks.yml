@@ -49,6 +49,7 @@ jobs:
           node --check prototype-v2/onboarding-guide.js
           node --check prototype-v2/motion-stage.js
           node --check prototype-v2/deliverables-export.js
+          node --check prototype-v2/template-gallery-ui.js
           node --check tools/evg-to-hooklab.mjs
           node --check tools/test-media-api.mjs
       - name: Build isolated deployment and test access gate
@@ -77,3 +78,4 @@ jobs:
           node scripts/test-deliverables-export.cjs
           node scripts/test-rust-motion-engine.mjs
           node scripts/test-angle-radar.mjs
+          node scripts/test-template-registry.mjs

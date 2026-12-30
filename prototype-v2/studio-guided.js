@@ -12,7 +12,8 @@
     remix: 4,
     export: 4,
     angles: 2,
-    clone: 4
+    clone: 4,
+    templates: 3
   });
 
   const PROGRESS_MAP = Object.freeze({
@@ -29,7 +30,8 @@
     remix: "export",
     export: "export",
     angles: "creative",
-    clone: "export"
+    clone: "export",
+    templates: "creative"
   });
 
   const PREV_VIEW = Object.freeze({
@@ -39,7 +41,8 @@
     remix: "creative",
     export: "creative",
     angles: "autopilot",
-    clone: "angles"
+    clone: "angles",
+    templates: "autopilot"
   });
 
   const VIEW_TITLES = Object.freeze({
@@ -49,7 +52,8 @@
     remix: "Dựng 3D & Xuất bản",
     export: "Social Plan Studio HTML",
     angles: "Radar Angle VN",
-    clone: "Clone Video 1-1 · REA-Video"
+    clone: "Clone Video 1-1 · REA-Video",
+    templates: "Kho Template Video · Trạm Render AI"
   });
 
   const VALID_VIEWS = Object.keys(STEP_MAP);

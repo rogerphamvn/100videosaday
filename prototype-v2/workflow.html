@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="studio-v4.css">
   <link rel="stylesheet" href="angle-radar.css">
   <link rel="stylesheet" href="studio-nightlab.css">
+  <link rel="stylesheet" href="template-gallery.css">
   <script src="auth.js" defer></script>
   <script src="shared-shell.js" defer></script>
   <script src="workflow.js" defer></script>
@@ -25,6 +26,7 @@
   <script src="agent-bridge-ui.js" defer></script>
   <script src="deliverables-export.js" defer></script>
   <script src="video-clone-canvas.js" defer></script>
+  <script src="template-gallery-ui.js" defer></script>
   <script src="/caption-studio-ui.js" defer></script>
   <script src="brand-performance-ui.js" defer></script>
   <script src="motion-stage.js" defer></script>
@@ -119,6 +121,10 @@
             <button type="button" data-studio-view-btn="export">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
               <span>Social Plan HTML</span>
+            </button>
+            <button type="button" data-studio-view-btn="templates">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="10" rx="1.8"/><rect x="14" y="4" width="7" height="6" rx="1.8"/><rect x="14" y="13" width="7" height="7" rx="1.8"/><rect x="3" y="17" width="7" height="3" rx="1.2"/></svg>
+              <span>Kho Template Video</span>
             </button>
             <button type="button" data-studio-view-btn="clone">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="M11 12h2"/></svg>
@@ -737,6 +743,11 @@
         <!-- VIEW 7: STANDALONE CLONE VIDEO 1-1 STUDIO (REA-VIDEO · OPUS 5.5) -->
         <div class="wc-studio-workspace" data-view-screen="clone">
           <div class="vc-standalone-root" data-standalone-clone-root></div>
+        </div>
+
+        <!-- VIEW 8: VIDEO TEMPLATE STUDIO GALLERY (TRẠM RENDER AI · RULE #22AL) -->
+        <div class="wc-studio-workspace" data-view-screen="templates">
+          <div class="tg-workspace-root" data-template-gallery-root></div>
         </div>
         </div>
       </div>
