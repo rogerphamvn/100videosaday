@@ -1,7 +1,7 @@
 {
-  "registryVersion": "2.1.0",
+  "registryVersion": "2.2.0",
   "schemaVersion": "video_template_blueprint_v1",
-  "updatedAt": "2026-12-30T18:05:00+07:00",
+  "updatedAt": "2026-12-30T20:45:00+07:00",
   "hyperrealOsVersion": "2.3.1",
   "canonicalRuleLock": [
     "Rule #22AI",
@@ -54,12 +54,7 @@
       "hubSkill": "skillai-muse2-hyperreal-review",
       "playbookRef": "references/hyperreal-review-gold-standard-playbook.md (v1.4.2)",
       "categories": [
-        "all",
-        "beauty",
-        "home_kitchen",
-        "supplements_food",
-        "fashion",
-        "viral_drama"
+        "all"
       ],
       "durationRangeS": [
         30,
@@ -199,10 +194,7 @@
       "playbookRef": "skillai-muse2-microdrama/SKILL.md (v1.7.0 · 21 cổng)",
       "categories": [
         "all",
-        "viral_drama",
-        "home_kitchen",
-        "beauty",
-        "supplements_food"
+        "viral_drama"
       ],
       "durationRangeS": [
         45,
@@ -371,8 +363,7 @@
       "categories": [
         "all",
         "beauty",
-        "home_kitchen",
-        "supplements_food"
+        "fashion"
       ],
       "durationRangeS": [
         30,
@@ -381,15 +372,15 @@
       "ui": {
         "title": "TVC Creative Ads chuẩn Agency",
         "subtitle": "Quảng cáo thương hiệu, 30–45 giây · 2K Keyframe + Motion 3D Astra 6.3",
-        "badge": "Candidate",
-        "badgeTone": "slate",
+        "badge": "Có clip mẫu",
+        "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_02_tvc_agency.webp",
-        "previewVideoId": null,
+        "previewVideoId": "evid_tpl_preview_tpl02_tvc_agency",
         "previewClipWindowS": [
-          0,
-          8
+          0.2,
+          5.8
         ],
-        "hasMotionLoop": false,
+        "hasMotionLoop": true,
         "s0InsetLabel": "SP Hero 3D/Studio",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #27372c 0%, #101712 100%)",
@@ -541,8 +532,7 @@
       "playbookRef": "viral-content-ideation-director/SKILL.md (v1.2.0 · Template 3 Sunhouse 16-Shot)",
       "categories": [
         "all",
-        "home_kitchen",
-        "beauty"
+        "home_kitchen"
       ],
       "durationRangeS": [
         30,
@@ -709,9 +699,7 @@
       "playbookRef": "viral-content-ideation-director (Rule #22X 7 công thức hài có duyên)",
       "categories": [
         "all",
-        "viral_drama",
-        "home_kitchen",
-        "beauty"
+        "viral_drama"
       ],
       "durationRangeS": [
         45,
@@ -720,15 +708,15 @@
       "ui": {
         "title": "Hài có duyên / Lật kèo đời thường",
         "subtitle": "Giải trí viral, 45–90 giây · 7 công thức hài văn minh (0 vô duyên)",
-        "badge": "Candidate",
-        "badgeTone": "slate",
+        "badge": "Có clip mẫu",
+        "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_04_comedy_wit.webp",
-        "previewVideoId": null,
+        "previewVideoId": "evid_tpl_preview_tpl04_comedy_wit",
         "previewClipWindowS": [
-          0,
-          8
+          0.2,
+          5.8
         ],
-        "hasMotionLoop": false,
+        "hasMotionLoop": true,
         "s0InsetLabel": "Lật kèo bằng SP thật",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #3f2837 0%, #170e14 100%)",
@@ -876,8 +864,6 @@
       "categories": [
         "all",
         "beauty",
-        "home_kitchen",
-        "supplements_food",
         "fashion"
       ],
       "durationRangeS": [
@@ -1051,8 +1037,7 @@
       "categories": [
         "all",
         "home_kitchen",
-        "beauty",
-        "supplements_food"
+        "viral_drama"
       ],
       "durationRangeS": [
         90,
@@ -1230,7 +1215,7 @@
       "categories": [
         "all",
         "beauty",
-        "home_kitchen"
+        "viral_drama"
       ],
       "durationRangeS": [
         120,
@@ -1413,9 +1398,8 @@
       "playbookRef": "trust-review-video-framework/SKILL.md (v2.10.0 · 7 chương Lỗ Vũ)",
       "categories": [
         "all",
-        "beauty",
-        "home_kitchen",
-        "supplements_food"
+        "supplements_food",
+        "home_kitchen"
       ],
       "durationRangeS": [
         90,
@@ -1586,7 +1570,6 @@
       "categories": [
         "all",
         "fashion",
-        "home_kitchen",
         "beauty"
       ],
       "durationRangeS": [
@@ -1748,8 +1731,8 @@
       "playbookRef": "references/hyperreal-review-gold-standard-playbook.md (v1.4.2)",
       "categories": [
         "all",
-        "home_kitchen",
-        "beauty"
+        "beauty",
+        "home_kitchen"
       ],
       "durationRangeS": [
         30,
@@ -1919,15 +1902,15 @@
       "ui": {
         "title": "Người rành đồ nhà bếp mách nước",
         "subtitle": "Người dẫn nói, 45–60 giây · 70% mẹo hay đời thực / 30% giới thiệu SP",
-        "badge": "Candidate",
-        "badgeTone": "slate",
+        "badge": "Có clip mẫu",
+        "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_11_kitchen_tips.webp",
-        "previewVideoId": null,
+        "previewVideoId": "evid_tpl_preview_tpl11_kitchen_tips",
         "previewClipWindowS": [
-          0,
-          8
+          0.2,
+          5.8
         ],
-        "hasMotionLoop": false,
+        "hasMotionLoop": true,
         "s0InsetLabel": "Mẹo bếp + Dụng cụ S0",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #2d3b2d 0%, #111711 100%)",
@@ -2062,10 +2045,8 @@
       "playbookRef": "trust-review-video-framework/SKILL.md (v2.10.0)",
       "categories": [
         "all",
-        "beauty",
-        "home_kitchen",
         "supplements_food",
-        "fashion"
+        "beauty"
       ],
       "durationRangeS": [
         30,
@@ -2224,8 +2205,7 @@
       "categories": [
         "all",
         "supplements_food",
-        "beauty",
-        "home_kitchen"
+        "beauty"
       ],
       "durationRangeS": [
         30,
@@ -2388,8 +2368,8 @@
       "categories": [
         "all",
         "home_kitchen",
-        "supplements_food",
-        "beauty"
+        "fashion",
+        "supplements_food"
       ],
       "durationRangeS": [
         30,
@@ -2398,15 +2378,15 @@
       "ui": {
         "title": "Ngồi sau quầy nói liền một góc máy",
         "subtitle": "Người dẫn nói, 30–60 giây · Kệ hàng thật phía sau, thao tác trực tiếp trên quầy",
-        "badge": "Candidate",
-        "badgeTone": "slate",
+        "badge": "Có clip mẫu",
+        "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_14_counter_single.webp",
-        "previewVideoId": null,
+        "previewVideoId": "evid_tpl_preview_tpl14_counter_single",
         "previewClipWindowS": [
-          0,
-          8
+          0.2,
+          5.8
         ],
-        "hasMotionLoop": false,
+        "hasMotionLoop": true,
         "s0InsetLabel": "SP trên quầy thật",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #2d333d 0%, #111419 100%)",
@@ -2532,8 +2512,7 @@
       "categories": [
         "all",
         "beauty",
-        "home_kitchen",
-        "supplements_food"
+        "home_kitchen"
       ],
       "durationRangeS": [
         15,
@@ -2688,9 +2667,7 @@
       "playbookRef": "viral-content-ideation-director/SKILL.md (v1.2.0 · AHMC S5 Offer)",
       "categories": [
         "all",
-        "supplements_food",
-        "home_kitchen",
-        "beauty"
+        "supplements_food"
       ],
       "durationRangeS": [
         15,
@@ -2699,15 +2676,15 @@
       "ui": {
         "title": "Đứng sau bàn hàng, chốt Combo / ưu đãi theo nấc",
         "subtitle": "Chốt đơn, 15–45 giây · Chỉ gắn ưu đãi thật + thời hạn thật (AHMC S5)",
-        "badge": "Candidate",
-        "badgeTone": "slate",
+        "badge": "Có clip mẫu",
+        "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_16_offer_stack.webp",
-        "previewVideoId": null,
+        "previewVideoId": "evid_tpl_preview_tpl16_offer_stack",
         "previewClipWindowS": [
-          0,
-          8
+          0.2,
+          5.8
         ],
-        "hasMotionLoop": false,
+        "hasMotionLoop": true,
         "s0InsetLabel": "Combo 2 SKU thật",
         "goldSourceClip": null,
         "accentGradient": "linear-gradient(155deg, #3f311b 0%, #17120a 100%)",

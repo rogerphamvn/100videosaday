@@ -219,7 +219,10 @@ export async function handleTemplateRegistry(request, env, authMode, pathname) {
     const filtered = all
       .filter((t) => {
         if (!includeDrafts && t.status === 'DRAFT_CLONE') return false;
-        if (category && category !== 'all' && !(t.categories || []).includes(category)) return false;
+        if (category && category !== 'all') {
+          if (t.status === 'AUTO_ROUTER') return false;
+          if (!(t.categories || []).includes(category)) return false;
+        }
         if (pillar && t.pillar !== pillar) return false;
         if (track && t.track !== track) return false;
         if (status && t.status !== status) return false;
@@ -228,6 +231,16 @@ export async function handleTemplateRegistry(request, env, authMode, pathname) {
           if (!hay.includes(q)) return false;
         }
         return true;
+      })
+      .sort((a, b) => {
+        if (a.status === 'AUTO_ROUTER') return -1;
+        if (b.status === 'AUTO_ROUTER') return 1;
+        if (category && category !== 'all') {
+          const aPri = (a.categories || []).filter((c) => c !== 'all')[0] === category ? 0 : 1;
+          const bPri = (b.categories || []).filter((c) => c !== 'all')[0] === category ? 0 : 1;
+          if (aPri !== bPri) return aPri - bPri;
+        }
+        return 0;
       })
       .map((t) => ({
         ...t,
