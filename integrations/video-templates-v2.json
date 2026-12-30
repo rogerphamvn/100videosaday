@@ -1,7 +1,7 @@
 {
-  "registryVersion": "2.2.0",
+  "registryVersion": "2.2.1",
   "schemaVersion": "video_template_blueprint_v1",
-  "updatedAt": "2026-12-30T20:45:00+07:00",
+  "updatedAt": "2026-12-30",
   "hyperrealOsVersion": "2.3.1",
   "canonicalRuleLock": [
     "Rule #22AI",
@@ -1390,12 +1390,12 @@
       "code": "TPL-08",
       "slug": "review-1-host-chuyen-gia-7-chuong-lo-vu",
       "legacyId": "tpl-top-list",
-      "version": "2.10.0",
+      "version": "2.11.0",
       "status": "CANDIDATE",
       "pillar": "#7A",
       "track": "T3-GENERAL",
-      "hubSkill": "trust-review-video-framework (v2.10.0)",
-      "playbookRef": "trust-review-video-framework/SKILL.md (v2.10.0 · 7 chương Lỗ Vũ)",
+      "hubSkill": "trust-review-video-framework (v2.11.0)",
+      "playbookRef": "trust-review-video-framework/SKILL.md (v2.11.0 · 7 chương Lỗ Vũ · Hyper-Real OS v2.3.1)",
       "categories": [
         "all",
         "supplements_food",
@@ -1407,18 +1407,18 @@
       ],
       "ui": {
         "title": "Review 1 Host chuyên gia 7 chương (Lỗ Vũ)",
-        "subtitle": "Chuyên sâu, 1:30–3:00 · 1 Host + đo thước thật + phân tích Cam B",
-        "badge": "Candidate · Có mẫu",
+        "subtitle": "Chuyên sâu, 1:30–3:00 · 1 Host 5600K + 8 cắt 8803 + HUD đo Cam B Astra 6.3",
+        "badge": "PILOT v2.11 PASS",
         "badgeTone": "teal",
-        "posterPath": "/style-previews/templates/tpl_08_lovu_9061.webp",
-        "previewVideoId": "evid_songxoa_lovu_v21_subbed",
+        "posterPath": "/style-previews/templates/tpl_08_lovu_v211_9801.webp",
+        "previewVideoId": "evid_tpl08_lovu_v211_pilot30s_9801",
         "previewClipWindowS": [
-          1,
-          9
+          13.8,
+          20.3
         ],
         "hasMotionLoop": true,
         "s0InsetLabel": "Đo thước & Test S0",
-        "goldSourceClip": "VID_20261227_9061.mp4",
+        "goldSourceClip": "VID_20261230_9801.mp4",
         "accentGradient": "linear-gradient(155deg, #243540 0%, #0e151a 100%)",
         "fitKeywords": [
           "lỗ vũ",
@@ -1451,10 +1451,10 @@
       "muse2Mode": {
         "imageModel": "apimart/muse-image-2-ext",
         "videoModel": "apimart/muse-video-2-ext",
-        "anchorStrategy": "first_frame_2k_unified",
-        "promptMode": "raw_handheld_affiliate",
-        "maxShotsPer15s": 3,
-        "forbidStaticFirstFrameLock": false
+        "anchorStrategy": "reference_job_ids_only",
+        "promptMode": "raw_multishot_drama",
+        "maxShotsPer15s": 4,
+        "forbidStaticFirstFrameLock": true
       },
       "s0Slots": [
         {
@@ -1519,8 +1519,11 @@
         "rules": [
           "22AB",
           "22AC",
+          "22AE",
+          "22AH",
           "22AJ",
           "22AK",
+          "22AL",
           "22O-v3",
           "22AA"
         ],
@@ -1529,12 +1532,12 @@
           "G1_side_box_max": 0.28,
           "G2_min_lap_720p": 180,
           "G2_min_face_px": 150,
-          "G3_min_cuts_48s": 5,
+          "G3_min_cuts_48s": 8,
           "G4_min_p25_db_48s": -30,
           "G5_require_gold_board": true
         },
         "goldBenchmarkIds": [
-          "9061",
+          "9801",
           "9510",
           "8803"
         ],
@@ -1548,9 +1551,9 @@
         1.8
       ],
       "telemetry": {
-        "pilotPassCount": 1,
+        "pilotPassCount": 2,
         "consecutiveRejects": 0,
-        "avgCostUsd": 1.48,
+        "avgCostUsd": 0.45,
         "lastOwnerVerdict": "CANDIDATE",
         "originCloneRunId": null
       }
