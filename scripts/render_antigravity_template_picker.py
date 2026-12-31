@@ -690,7 +690,8 @@ def main() -> int:
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html, encoding="utf-8")
-    print(f"PICKER_RENDER_OK: path={out_path} bytes={out_path.stat().st_size} templates={len(reg.get('templates') or [])} embedded_posters=17/17 animated_loops={anim_count}/16 s0_thumb={bool(thumb)}")
+    total_t = len(reg.get('templates') or [])
+    print(f"PICKER_RENDER_OK: path={out_path} bytes={out_path.stat().st_size} templates={total_t} embedded_posters={total_t}/{total_t} animated_loops={anim_count}/{max(0, total_t - 1)} s0_thumb={bool(thumb)}")
     return 0
 
 

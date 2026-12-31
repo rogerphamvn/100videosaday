@@ -1,8 +1,8 @@
 {
-  "registryVersion": "2.2.3",
+  "registryVersion": "2.3.0",
   "schemaVersion": "video_template_blueprint_v1",
   "updatedAt": "2026-12-31",
-  "hyperrealOsVersion": "2.3.3",
+  "hyperrealOsVersion": "2.4.0",
   "canonicalRuleLock": [
     "Rule #22AI",
     "Rule #22AJ",
@@ -2807,6 +2807,549 @@
       "costEstimateUsd": [
         0.37,
         0.55
+      ],
+      "telemetry": {
+        "pilotPassCount": 0,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0,
+        "lastOwnerVerdict": null,
+        "originCloneRunId": null
+      }
+    },
+    {
+      "schemaVersion": "video_template_blueprint_v1",
+      "id": "tpl_tvc_3d_code_blender_showcase",
+      "code": "TPL-17",
+      "slug": "3d-dien-hoat-code-blender-cutaway",
+      "legacyId": null,
+      "version": "1.2.0",
+      "status": "CANDIDATE",
+      "pillar": "#2",
+      "track": "TVC",
+      "hubSkill": "ai-tvc-3d-skeleton-pipeline + marketing-creative-director",
+      "playbookRef": "ai-tvc-3d-skeleton-pipeline/references/astra-3d-code-vs-blender-taste-playbook.md (v1.2.0 · Astra 6.3 Masterclass)",
+      "categories": [
+        "all",
+        "beauty",
+        "home_kitchen",
+        "supplements_food",
+        "clone_new"
+      ],
+      "durationRangeS": [
+        9,
+        48
+      ],
+      "ui": {
+        "title": "3D diễn hoạt siêu đẹp & Macro Cutaway (Code / Blender)",
+        "subtitle": "3 làn 17A Code Three.js 60fps ($0) · 17B Blender Cycles/GeoNodes · 17C Hybrid tay thật S0 · Rubric 100đ + 6 Kill Triggers",
+        "badge": "Astra 3D · Mới",
+        "badgeTone": "teal",
+        "posterPath": "/style-previews/templates/tpl_17_3d_code_blender.webp",
+        "previewVideoId": null,
+        "previewClipWindowS": [
+          0,
+          0
+        ],
+        "hasMotionLoop": false,
+        "s0InsetLabel": "3D S0 + Reflection",
+        "goldSourceClip": null,
+        "accentGradient": "linear-gradient(155deg, #163022 0%, #09130d 100%)",
+        "fitKeywords": [
+          "3d",
+          "diễn hoạt",
+          "blender",
+          "three.js",
+          "hyperframes",
+          "cutaway",
+          "macro",
+          "code",
+          "tvc",
+          "steel",
+          "silicone",
+          "giải phẫu"
+        ]
+      },
+      "productFit": {
+        "formFactorWhitelist": [
+          "small_flat_tool",
+          "handheld_brush",
+          "compact_box_12cm",
+          "bottle_jar",
+          "kitchenware",
+          "large_appliance"
+        ],
+        "minSizeCm": 4,
+        "maxSizeCm": 80,
+        "supportsMirrorSurface": true,
+        "subtitleAvoidZones": [
+          "hero_contour_center",
+          "product_dimension_callout",
+          "steel_reflection_edge"
+        ],
+        "mismatchReasonVi": "Mẫu 3D diễn hoạt cần sản phẩm có cấu trúc vật liệu/hình khối rõ nét để quét ánh sáng hoặc cutaway."
+      },
+      "muse2Mode": {
+        "imageModel": "codex-astra63-threejs-or-blender-bpy",
+        "videoModel": "hyperframes-60fps-or-cycles-agx-hybrid",
+        "anchorStrategy": "keyframe_studio_plus_motion",
+        "promptMode": "tvc_3d_multilane_17a_17b_17c",
+        "maxShotsPer15s": 6,
+        "forbidStaticFirstFrameLock": false
+      },
+      "s0Slots": [
+        {
+          "slot": "s0_orthographic_ref",
+          "labelVi": "Ảnh S0 chuẩn mm thật (mặt chính/cạnh/chi tiết khắc) + ảnh cầm tay liên kết tỷ lệ",
+          "productType": "generic",
+          "plane": "studio_hero",
+          "required": true
+        },
+        {
+          "slot": "s0_material_ref",
+          "labelVi": "Ảnh cận chất liệu thật (thớ thép 304 / silicone lì / kính / bao bì hộp)",
+          "productType": "generic",
+          "plane": "studio_macro",
+          "required": true
+        }
+      ],
+      "shotBlueprint": [
+        {
+          "beat": 1,
+          "rangeS": "0–6s",
+          "role": "17A Code: Hero silhouette reveal + black-flag reflection sweep + kích thước thật (mm)",
+          "cuts": 2,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "6–27s",
+          "role": "17B Blender (hoặc 17C tạm): Macro vật liệu SSS / GeoNodes Boolean Cutaway / tiếp xúc bọt nước (ghi rõ minh họa)",
+          "cuts": 3,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "27–48s",
+          "role": "17C Hybrid + 17A: Tay thật sử dụng giữ pixel S0 + shot liên kết chứng minh scale <=0.65x + 3D Micro-CTA",
+          "cuts": 3,
+          "silentFoleyBeat": true
+        }
+      ],
+      "audioColorPreset": {
+        "zoneABgmS": 0,
+        "atmosLufs": [
+          -28,
+          -25
+        ],
+        "earlyReflectionGlue": false,
+        "satRange": [
+          42,
+          72
+        ],
+        "p5Range": [
+          8,
+          16
+        ],
+        "colorSpec": "bt709/bt709/bt709",
+        "subtitleMode": "editorial_badge_tvc",
+        "singlePass2kNoDoubleEncode": true
+      },
+      "qaProfile": {
+        "hyperrealOs": "2.4.0",
+        "rules": [
+          "22AI",
+          "22AJ",
+          "22AK",
+          "22AM",
+          "22AA",
+          "K01..K06",
+          "TT 06/2011"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G1_product_face_every_shot_max": 0.65,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 0,
+          "G3_min_cuts_48s": 8,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true,
+          "min_3d_taste_score": 90,
+          "binary_kills_allowed": 0,
+          "max_foley_drift_frames_60fps": 2
+        },
+        "goldBenchmarkIds": [
+          "8803",
+          "9811"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
+      },
+      "costEstimateUsd": [
+        0,
+        1.5
+      ],
+      "telemetry": {
+        "pilotPassCount": 0,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0,
+        "lastOwnerVerdict": null,
+        "originCloneRunId": null
+      }
+    },
+    {
+      "schemaVersion": "video_template_blueprint_v1",
+      "id": "tpl_global_pov_problem_vs_magic_15s",
+      "code": "TPL-18",
+      "slug": "global-us-pov-problem-vs-magic-15s",
+      "legacyId": null,
+      "version": "1.3.0",
+      "status": "CANDIDATE",
+      "pillar": "#3",
+      "track": "T1",
+      "hubSkill": "viral-content-ideation-director",
+      "playbookRef": "viral-content-ideation-director/references/global-us-product-content-and-visual-comedy-playbook.md (v1.3.0 · US-1..US-4)",
+      "categories": [
+        "all",
+        "beauty",
+        "home_kitchen",
+        "supplements_food",
+        "clone_new"
+      ],
+      "durationRangeS": [
+        9,
+        18
+      ],
+      "ui": {
+        "title": "Global/US POV Problem→Vs→Magic + Comment Trigger (9–18s)",
+        "subtitle": "0 thoại VO (6/7 mẫu US) · 1st-person iPhone POV · 4 công thức US-1..US-4 · Drop nhạc ±2f + CTA Keyword",
+        "badge": "Global POV · Mới",
+        "badgeTone": "teal",
+        "posterPath": "/style-previews/templates/tpl_18_global_pov_15s.webp",
+        "previewVideoId": null,
+        "previewClipWindowS": [
+          0,
+          0
+        ],
+        "hasMotionLoop": false,
+        "s0InsetLabel": "POV Tay Thật + S0",
+        "goldSourceClip": null,
+        "accentGradient": "linear-gradient(155deg, #4b3826 0%, #1c140d 100%)",
+        "fitKeywords": [
+          "global",
+          "us",
+          "nước ngoài",
+          "export",
+          "pov",
+          "problem",
+          "solution",
+          "vs",
+          "comment",
+          "manychat",
+          "zero vo",
+          "ngắn",
+          "15s"
+        ]
+      },
+      "productFit": {
+        "formFactorWhitelist": [
+          "any"
+        ],
+        "minSizeCm": 3,
+        "maxSizeCm": 90,
+        "supportsMirrorSurface": true,
+        "subtitleAvoidZones": [
+          "pov_hands_center",
+          "unboxing_zone"
+        ],
+        "mismatchReasonVi": "Phù hợp mọi SKU có kết quả hoặc khoảnh khắc mở hộp/dùng thử nhìn phát hiểu ngay khi tắt tiếng."
+      },
+      "muse2Mode": {
+        "imageModel": "apimart/muse-image-2-ext",
+        "videoModel": "apimart/muse-video-2-ext",
+        "anchorStrategy": "reference_job_ids_only",
+        "promptMode": "raw_handheld_affiliate",
+        "maxShotsPer15s": 6,
+        "forbidStaticFirstFrameLock": true
+      },
+      "s0Slots": [
+        {
+          "slot": "s0_pov_box_and_sku",
+          "labelVi": "Ảnh thật hộp + SP S0 cùng mặt phẳng bàn tay hiệu chuẩn tỷ lệ",
+          "productType": "generic",
+          "plane": "desk_pov_same_plane",
+          "required": true
+        }
+      ],
+      "shotBlueprint": [
+        {
+          "beat": 1,
+          "rangeS": "0–3s",
+          "role": "The Problem / Concept (DIY vụng hoặc tình huống nhận ra mình ngay, 2–6 từ native copy)",
+          "cuts": 2,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "3–7s",
+          "role": "Vs... — POV 1st-person mở hộp thật S0 đúng cơ chế bản lề, lấy SP bằng 1 tay",
+          "cuts": 2,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "7–13s",
+          "role": "The Solution / Product — Drop nhạc khớp PAYOFF ±2f + thao tác kiểm chứng trực quan",
+          "cuts": 2,
+          "silentFoleyBeat": false
+        },
+        {
+          "beat": 4,
+          "rangeS": "13–17s",
+          "role": "CTA Keyword an toàn (CALM/REST/SANG khi automation_verified=true) + closing scale lock",
+          "cuts": 1,
+          "silentFoleyBeat": false
+        }
+      ],
+      "audioColorPreset": {
+        "zoneABgmS": 0,
+        "atmosLufs": [
+          -28,
+          -25
+        ],
+        "earlyReflectionGlue": false,
+        "satRange": [
+          48,
+          72
+        ],
+        "p5Range": [
+          9,
+          16
+        ],
+        "colorSpec": "bt709/bt709/bt709",
+        "subtitleMode": "zero_subs_raw_t1",
+        "singlePass2kNoDoubleEncode": true
+      },
+      "qaProfile": {
+        "hyperrealOs": "2.4.0",
+        "rules": [
+          "22AI",
+          "22AJ",
+          "22AK",
+          "22AM",
+          "22AA",
+          "TT 06/2011",
+          "FTC"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G1_product_face_every_shot_max": 0.65,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 0,
+          "G3_min_cuts_48s": 8,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true,
+          "same_plane_palm_calibrator_required": true
+        },
+        "goldBenchmarkIds": [
+          "9510",
+          "9811"
+        ],
+        "validators": [
+          "validate_viral_content_brief.py",
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
+      },
+      "costEstimateUsd": [
+        0.2,
+        0.42
+      ],
+      "telemetry": {
+        "pilotPassCount": 0,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0,
+        "lastOwnerVerdict": null,
+        "originCloneRunId": null
+      }
+    },
+    {
+      "schemaVersion": "video_template_blueprint_v1",
+      "id": "tpl_comedy_mascot_visual_gag_18s",
+      "code": "TPL-19",
+      "slug": "creative-vui-mascot-visual-gag-18s",
+      "legacyId": null,
+      "version": "1.7.1",
+      "status": "CANDIDATE",
+      "pillar": "#4",
+      "track": "T2",
+      "hubSkill": "skillai-muse2-microdrama + viral-content-ideation-director",
+      "playbookRef": "viral-content-ideation-director/references/global-us-product-content-and-visual-comedy-playbook.md (Branch #4B · G3_01)",
+      "categories": [
+        "all",
+        "viral_drama",
+        "beauty",
+        "home_kitchen",
+        "clone_new"
+      ],
+      "durationRangeS": [
+        16,
+        20
+      ],
+      "ui": {
+        "title": "Creative vui — Mascot / Thú cưng Visual Gag không lời (18s)",
+        "subtitle": "0 thoại · 0 nhạc · Dead-Air Acoustic Comedy · 6 nhịp lỗi đáng yêu (Rule #22X) · Viral không rào cản ngôn ngữ",
+        "badge": "Visual Gag · Mới",
+        "badgeTone": "coral",
+        "posterPath": "/style-previews/templates/tpl_19_mascot_visual_gag.webp",
+        "previewVideoId": null,
+        "previewClipWindowS": [
+          0,
+          0
+        ],
+        "hasMotionLoop": false,
+        "s0InsetLabel": "SP lồng <=15% khung",
+        "goldSourceClip": null,
+        "accentGradient": "linear-gradient(155deg, #2d293e 0%, #110f19 100%)",
+        "fitKeywords": [
+          "vui",
+          "hài",
+          "creative",
+          "mascot",
+          "thú cưng",
+          "chim",
+          "mèo",
+          "không lời",
+          "silent",
+          "gag",
+          "viral",
+          "lễ hội",
+          "share"
+        ]
+      },
+      "productFit": {
+        "formFactorWhitelist": [
+          "any"
+        ],
+        "minSizeCm": 3,
+        "maxSizeCm": 150,
+        "supportsMirrorSurface": true,
+        "subtitleAvoidZones": [
+          "top_punchline_line",
+          "mascot_eyes_band"
+        ],
+        "mismatchReasonVi": "Phù hợp mọi thương hiệu/SKU cần clip giải trí lan truyền toàn cầu (lồng SP <=15% khung hình)."
+      },
+      "muse2Mode": {
+        "imageModel": "apimart/muse-image-2-ext",
+        "videoModel": "apimart/muse-video-2-ext",
+        "anchorStrategy": "reference_job_ids_only",
+        "promptMode": "raw_multishot_drama",
+        "maxShotsPer15s": 4,
+        "forbidStaticFirstFrameLock": true
+      },
+      "s0Slots": [
+        {
+          "slot": "mascot_cast_sheet",
+          "labelVi": "Character Sheet 3–4 nhân vật đeo đúng 1 phụ kiện nhận diện (kính/nơ/khăn)",
+          "productType": "generic",
+          "plane": "stage_wide",
+          "required": true
+        },
+        {
+          "slot": "s0_optional_sku",
+          "labelVi": "Ảnh thật SP S0 (tùy chọn — diện tích tối đa <=15% khung hình)",
+          "productType": "generic",
+          "plane": "tabletop_accent",
+          "required": false
+        }
+      ],
+      "shotBlueprint": [
+        {
+          "beat": 1,
+          "rangeS": "0–7.4s",
+          "role": "Clear Intention → Proud Mistake (khán giả thấy lỗi trước nhân vật 0.8–1.5s)",
+          "cuts": 1,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "7.4–8.1s",
+          "role": "Silent Reaction / Camera-Screen Insert (0.6–0.8s liếc mắt ngang — đạt G3 >= 8 cuts/48s)",
+          "cuts": 1,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "8.1–11.4s",
+          "role": "Wrong Fix — sửa hấp tấp gây lỗi thứ hai buồn cười hơn + khoảng lặng giữ room-tone",
+          "cuts": 1,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 4,
+          "rangeS": "11.4–18.0s",
+          "role": "Correct Fix → Proud Freeze (1.0–1.5s) + đúng 1 câu kết + logo tinh tế",
+          "cuts": 1,
+          "silentFoleyBeat": true
+        }
+      ],
+      "audioColorPreset": {
+        "zoneABgmS": 0,
+        "atmosLufs": [
+          -28,
+          -24
+        ],
+        "earlyReflectionGlue": true,
+        "satRange": [
+          42,
+          68
+        ],
+        "p5Range": [
+          8,
+          16
+        ],
+        "colorSpec": "bt709/bt709/bt709",
+        "subtitleMode": "zero_subs_raw_t1",
+        "singlePass2kNoDoubleEncode": true
+      },
+      "qaProfile": {
+        "hyperrealOs": "2.4.0",
+        "rules": [
+          "22AI",
+          "22AJ",
+          "22AK",
+          "22AM",
+          "22X-COMEDY",
+          "22AA"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G1_product_face_every_shot_max": 0.65,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 0,
+          "G3_min_cuts_48s": 8,
+          "G4_min_p25_db_48s": -30,
+          "G5_require_gold_board": true,
+          "max_product_area_pct": 15,
+          "voice_na_if_silent": true
+        },
+        "goldBenchmarkIds": [
+          "8803"
+        ],
+        "validators": [
+          "validate_viral_content_brief.py",
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
+      },
+      "costEstimateUsd": [
+        0.26,
+        0.45
       ],
       "telemetry": {
         "pilotPassCount": 0,
