@@ -1,7 +1,7 @@
 {
-  "registryVersion": "2.3.1",
+  "registryVersion": "2.3.2",
   "schemaVersion": "video_template_blueprint_v1",
-  "updatedAt": "2026-12-31",
+  "updatedAt": "2027-01-01",
   "hyperrealOsVersion": "2.4.0",
   "canonicalRuleLock": [
     "Rule #22AI",
@@ -2822,7 +2822,7 @@
       "code": "TPL-17",
       "slug": "3d-dien-hoat-code-blender-cutaway",
       "legacyId": null,
-      "version": "1.2.1",
+      "version": "1.2.2",
       "status": "CANDIDATE",
       "pillar": "#2",
       "track": "TVC",
@@ -2842,13 +2842,13 @@
       "ui": {
         "title": "3D diễn hoạt siêu đẹp & Macro Cutaway (Code / Blender)",
         "subtitle": "3 làn 17A Code Three.js 60fps ($0) · 17B Blender Cycles/GeoNodes · 17C Hybrid tay thật S0 · Rubric 100đ + 6 Kill Triggers",
-        "badge": "PILOT 17A PASS",
+        "badge": "PILOT 17A+B+C PASS",
         "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_17_3d_code_blender.webp",
-        "previewVideoId": "evid_tpl17a_guasha304_3dcode_9901",
+        "previewVideoId": "evid_tpl17b_guasha304_blender_9911",
         "previewClipWindowS": [
-          0.6,
-          7.8
+          0.4,
+          11.0
         ],
         "hasMotionLoop": true,
         "s0InsetLabel": "3D S0 + Reflection",
@@ -2992,7 +2992,7 @@
         1.5
       ],
       "telemetry": {
-        "pilotPassCount": 1,
+        "pilotPassCount": 2,
         "consecutiveRejects": 0,
         "avgCostUsd": 0,
         "lastOwnerVerdict": null,
