@@ -40,7 +40,7 @@
     },
     "track": {
       "type": "string",
-      "enum": ["AUTO", "T1", "T1-BEAUTY-RAW", "T2", "T3", "T3-GENERAL", "T3-BEAUTY", "TVC"]
+      "enum": ["AUTO", "T1", "T1-BEAUTY-RAW", "T2", "T3", "T3-GENERAL", "T3-BEAUTY", "T3-BRAND-DOC", "TVC"]
     },
     "hubSkill": { "type": "string", "minLength": 2 },
     "playbookRef": { "type": "string" },
@@ -64,7 +64,7 @@
       "type": "array",
       "minItems": 2,
       "maxItems": 2,
-      "items": { "type": "integer", "minimum": 0, "maximum": 300 }
+      "items": { "type": "integer", "minimum": 0, "maximum": 420 }
     },
     "ui": {
       "type": "object",

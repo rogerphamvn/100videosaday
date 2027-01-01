@@ -1,5 +1,5 @@
 {
-  "registryVersion": "2.3.2",
+  "registryVersion": "2.4.0",
   "schemaVersion": "video_template_blueprint_v1",
   "updatedAt": "2027-01-01",
   "hyperrealOsVersion": "2.4.0",
@@ -2822,12 +2822,12 @@
       "code": "TPL-17",
       "slug": "3d-dien-hoat-code-blender-cutaway",
       "legacyId": null,
-      "version": "1.2.2",
+      "version": "1.3.0",
       "status": "CANDIDATE",
       "pillar": "#2",
       "track": "TVC",
-      "hubSkill": "ai-tvc-3d-skeleton-pipeline + marketing-creative-director",
-      "playbookRef": "ai-tvc-3d-skeleton-pipeline/references/astra-3d-code-vs-blender-taste-playbook.md (v1.2.0 · Astra 6.3 Masterclass)",
+      "hubSkill": "ai-tvc-3d-skeleton-pipeline + marketing-creative-director + ffmpeg-skill",
+      "playbookRef": "ai-tvc-3d-skeleton-pipeline/references/astra-3d-code-vs-blender-taste-playbook.md (v1.3.0 · Astra 6.3 R1..R13 + CHARACTER-GATE-01 + 6 Presets TPL-17.1..17.6)",
       "categories": [
         "all",
         "beauty",
@@ -2837,11 +2837,11 @@
       ],
       "durationRangeS": [
         9,
-        48
+        90
       ],
       "ui": {
-        "title": "3D diễn hoạt siêu đẹp & Macro Cutaway (Code / Blender)",
-        "subtitle": "3 làn 17A Code Three.js 60fps ($0) · 17B Blender Cycles/GeoNodes · 17C Hybrid tay thật S0 · Rubric 100đ + 6 Kill Triggers",
+        "title": "3D diễn hoạt siêu đẹp & Macro Cutaway (Code / Blender · 6 Presets)",
+        "subtitle": "3 làn 17A Code Three.js AgX ($0) · 17B Blender 5.3.1 Cycles/Hair Curves · 17C Hybrid S0 · 6 Preset R1–R13 (17.1..17.6) + CHARACTER-GATE-01",
         "badge": "PILOT 17A+B+C PASS",
         "badgeTone": "teal",
         "posterPath": "/style-previews/templates/tpl_17_3d_code_blender.webp",
@@ -3357,6 +3357,229 @@
         "avgCostUsd": 0,
         "lastOwnerVerdict": null,
         "originCloneRunId": null
+      }
+    },
+    {
+      "schemaVersion": "video_template_blueprint_v1",
+      "id": "tpl_brand_doc_craft_reportage",
+      "code": "TPL-20",
+      "slug": "phim-tai-lieu-nghe-nhan-brand-reportage",
+      "legacyId": null,
+      "version": "1.1.0",
+      "status": "CANDIDATE",
+      "pillar": "#2",
+      "track": "T3-BRAND-DOC",
+      "hubSkill": "marketing-creative-director + ai-tvc-3d-skeleton-pipeline + viral-content-ideation-director + ffmpeg-skill",
+      "playbookRef": "ai-tvc-3d-skeleton-pipeline/references/documentary-craft-reportage-tpl20-playbook.md (v1.1.0 · Branch #2C · Series 3D Làng Nghề Việt Nam Ra Thế Giới + GATE 20-HERITAGE)",
+      "categories": [
+        "all",
+        "beauty",
+        "home_kitchen",
+        "supplements_food",
+        "fashion",
+        "viral_drama",
+        "clone_new"
+      ],
+      "durationRangeS": [
+        90,
+        399
+      ],
+      "ui": {
+        "title": "Phóng sự 3D Làng Nghề Việt Nam ra Thế Giới (5 Hồi · Hida Craft)",
+        "subtitle": "Research văn hóa sâu (GATE 20-HERITAGE) · Dựng 3D Blender siêu nét + Cutaway bí quyết nghề · Kodak-2383 · Song ngữ VI/EN · 4:3 & 9:16",
+        "badge": "HERITAGE 3D · #2C",
+        "badgeTone": "teal",
+        "posterPath": "/style-previews/templates/tpl_20_craft_reportage.webp",
+        "previewVideoId": null,
+        "previewClipWindowS": [
+          0,
+          0
+        ],
+        "hasMotionLoop": false,
+        "s0InsetLabel": "Tư liệu làng nghề & 3D",
+        "goldSourceClip": null,
+        "accentGradient": "linear-gradient(155deg, #2b261f 0%, #111210 100%)",
+        "fitKeywords": [
+          "làng nghề",
+          "việt nam",
+          "văn hóa",
+          "di sản",
+          "dệt chiếu",
+          "gốm",
+          "lụa",
+          "đúc đồng",
+          "tài liệu",
+          "phóng sự",
+          "documentary",
+          "reportage",
+          "nghệ nhân",
+          "heritage",
+          "3d",
+          "thế giới",
+          "kodak",
+          "4:3",
+          "kigumi"
+        ]
+      },
+      "productFit": {
+        "formFactorWhitelist": [
+          "any"
+        ],
+        "minSizeCm": 3,
+        "maxSizeCm": 200,
+        "supportsMirrorSurface": true,
+        "subtitleAvoidZones": [
+          "top_left_speaker_card",
+          "hands_craft_macro_center",
+          "closing_tableau_center"
+        ],
+        "mismatchReasonVi": "Phù hợp câu chuyện thương hiệu, xưởng chế tác, vật liệu cao cấp hoặc flagship heritage (không dùng thay clip chốt đơn trực tiếp)."
+      },
+      "muse2Mode": {
+        "imageModel": "real_shoot_preferred_or_apimart_muse_image_2_ext",
+        "videoModel": "real_shoot_ffmpeg_takes_or_apimart_muse_video_2_ext",
+        "anchorStrategy": "reference_job_ids_only",
+        "promptMode": "raw_multishot_drama",
+        "maxShotsPer15s": 4,
+        "forbidStaticFirstFrameLock": true
+      },
+      "s0Slots": [
+        {
+          "slot": "artisan_subject_b",
+          "labelVi": "Nhân vật B — Nghệ nhân / Thợ lâu năm (nhìn lệch PHẢI, hậu cảnh xưởng/kệ lưu trữ)",
+          "productType": "generic",
+          "plane": "same_plane_50mm",
+          "required": true
+        },
+        {
+          "slot": "bridge_subject_a",
+          "labelVi": "Nhân vật A — Kiến trúc sư / Nhà sáng lập (nhìn lệch TRÁI, tường lì xám tối giản)",
+          "productType": "generic",
+          "plane": "same_plane_50mm",
+          "required": true
+        },
+        {
+          "slot": "s0_craft_material_proof",
+          "labelVi": "Ảnh/video thật S0 vật liệu thô, phôi lỗi, dụng cụ & sản phẩm hoàn thiện (không bịa thông số)",
+          "productType": "generic",
+          "plane": "hands_macro_tabletop",
+          "required": true
+        }
+      ],
+      "shotBlueprint": [
+        {
+          "beat": 1,
+          "rangeS": "Act 1 (16% — e.g. 0–14s / 0–24s / 0–58s)",
+          "role": "Cold-Open triết lý + Đôi tay chạm vật liệu + Thẻ địa danh & 2 nhân vật góc TRÊN-TRÁI (20 cpm)",
+          "cuts": 5,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 2,
+          "rangeS": "Act 2 (22% — e.g. 14–34s / 24–57s / 58–138s)",
+          "role": "Hồn nghề & rào cản vật liệu thật — GIẢM NỬA tốc độ cắt (10–12 cpm) để cảm xúc thấm sâu",
+          "cuts": 4,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 3,
+          "rangeS": "Act 3 (20% — e.g. 34–52s / 57–87s / 138–210s)",
+          "role": "Khoảng lặng ngắt nhạc + nét duyên đời thật người thợ + Cầu nối công nghệ/thiết kế <=10% thời lượng (19 cpm)",
+          "cuts": 6,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 4,
+          "rangeS": "Act 4 (20% — e.g. 52–70s / 87–117s / 210–282s)",
+          "role": "Cao trào lắp ráp thủ công (25 cpm đỉnh nhịp) + dấu bút/băng keo thật + lặng trước tiếng khớp/khóa SP",
+          "cuts": 8,
+          "silentFoleyBeat": true
+        },
+        {
+          "beat": 5,
+          "rangeS": "Act 5 (22% — e.g. 70–90s / 117–150s / 282–360s)",
+          "role": "Gặp gỡ, nụ cười di sản + cú máy cao giữ yên 5–8s (15 cpm) + End-Card logo chuẩn #22AA tùy chọn 2.5s",
+          "cuts": 5,
+          "silentFoleyBeat": true
+        }
+      ],
+      "audioColorPreset": {
+        "zoneABgmS": 22,
+        "atmosLufs": [
+          -32,
+          -27
+        ],
+        "earlyReflectionGlue": true,
+        "satRange": [
+          52,
+          88
+        ],
+        "p5Range": [
+          8,
+          20
+        ],
+        "colorSpec": "bt709/bt709/bt709",
+        "subtitleMode": "editorial_badge_tvc",
+        "singlePass2kNoDoubleEncode": true
+      },
+      "qaProfile": {
+        "hyperrealOs": "2.4.0",
+        "rules": [
+          "22AI",
+          "22AJ",
+          "22AK",
+          "22AM",
+          "22AA",
+          "22Z-2",
+          "GATE 20-HERITAGE",
+          "TT 06/2011"
+        ],
+        "gates": {
+          "G1_box_face_max": 0.78,
+          "G1_side_box_max": 0.28,
+          "G1_product_face_every_shot_max": 0.65,
+          "G2_min_lap_720p": 180,
+          "G2_min_face_px": 144,
+          "G2_doc_global_luma_range": [
+            78,
+            118
+          ],
+          "G2_interview_hero_luma_range": [
+            94,
+            118
+          ],
+          "G2_max_p75_luma": 172,
+          "G2_max_hi230_pct": 2.4,
+          "G3_min_cuts_48s": 8,
+          "G4_min_p25_db_48s": -32,
+          "G5_require_gold_board": true,
+          "target_lra_lu": [
+            7.0,
+            9.0
+          ],
+          "target_tp_dbtp_max": -1.3,
+          "max_brand_tool_ui_pct": 10
+        },
+        "goldBenchmarkIds": [
+          "1Ad6AX3RkN",
+          "8803",
+          "9811"
+        ],
+        "validators": [
+          "qa_product_s0_forensic_gate.py",
+          "qa_master_signoff_gate.py"
+        ]
+      },
+      "costEstimateUsd": [
+        0,
+        2.6
+      ],
+      "telemetry": {
+        "pilotPassCount": 0,
+        "consecutiveRejects": 0,
+        "avgCostUsd": 0,
+        "lastOwnerVerdict": null,
+        "originCloneRunId": "doc_reportage_1Ad6AX3RkN"
       }
     }
   ]
