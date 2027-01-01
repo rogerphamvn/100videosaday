@@ -8,19 +8,22 @@ import {
 } from '../integrations/video-template-registry.mjs';
 import { handleTemplateRegistry } from '../cloudflare/template-registry-api.mjs';
 
-// 1. Validate all 20 Core SSOT blueprints against schema & Rule #22AK-G3 / TT 06/2011
-assert.equal(CORE_VIDEO_TEMPLATES.length, 20, 'Expected Card #0 + 19 canonical templates');
+// 1. Validate all 21 Core SSOT blueprints against schema & Rule #22AK-G3 / TT 06/2011
+assert.equal(CORE_VIDEO_TEMPLATES.length, 21, 'Expected Card #0 + 20 canonical templates');
 for (const tpl of CORE_VIDEO_TEMPLATES) {
   const res = validateTemplateBlueprint(tpl);
   assert.equal(res.ok, true, `Core template ${tpl.id} failed validation: ${res.errors.join(', ')}`);
 }
 const goldIds = CORE_VIDEO_TEMPLATES.filter((t) => t.status === 'GOLD_VERIFIED').map((t) => t.code);
 assert.deepEqual(goldIds, ['TPL-01', 'TPL-05', 'TPL-06', 'TPL-07', 'TPL-08'], 'Expected 5 verified GOLD templates (TPL-01, 05, 06, 07, 08)');
-for (const newCode of ['TPL-17', 'TPL-18', 'TPL-19']) {
+for (const newCode of ['TPL-17', 'TPL-18', 'TPL-19', 'TPL-20']) {
   const nt = CORE_VIDEO_TEMPLATES.find((t) => t.code === newCode);
-  assert.ok(nt, `Missing new Astra-derived template ${newCode}`);
+  assert.ok(nt, `Missing new Astra/Documentary template ${newCode}`);
   assert.equal(nt.status, 'CANDIDATE', `${newCode} must start as CANDIDATE (Guardrail #2 zero auto-promote)`);
 }
+const tpl20 = CORE_VIDEO_TEMPLATES.find((t) => t.code === 'TPL-20');
+assert.equal(tpl20.pillar, '#2', 'TPL-20 must belong to Canonical Pillar #2');
+assert.equal(tpl20.track, 'T3-BRAND-DOC', 'TPL-20 must lock track T3-BRAND-DOC');
 assert.equal(CORE_VIDEO_TEMPLATES.find((t) => t.code === 'TPL-06').ui.goldSourceClip, 'VID_20261226_8911.mp4');
 assert.equal(CORE_VIDEO_TEMPLATES.find((t) => t.code === 'TPL-08').ui.goldSourceClip, '07_GOLD_9811_SongXoa_LoVu1Host_2K_1m54_OwnerConfirmed.mp4');
 
@@ -105,7 +108,7 @@ const reqJson = (url, body, method = 'POST') => new Request(url, {
 let res = await handleTemplateRegistry(new Request('https://test.local/api/templates?formFactor=small_flat_tool&sizeCm=9&hasMirror=1'), env, 'session_ui', '/api/templates');
 let data = await res.json();
 assert.equal(res.status, 200);
-assert.equal(data.total, 20);
+assert.equal(data.total, 21);
 
 // 4b. POST from-clone creates DRAFT_CLONE
 res = await handleTemplateRegistry(reqJson('https://test.local/api/templates/from-clone', {
@@ -157,4 +160,4 @@ data = await res.json();
 assert.equal(res.status, 201);
 assert.equal(data.lock.boundQaProfile.gates.G3_min_cuts_48s, 8);
 
-console.log('TEST_TEMPLATE_REGISTRY_ALL_PASS: 20 SSOT templates (incl. TPL-17/18/19 CANDIDATE) + Guardrails #1..#6 + Clone-to-Template + Auto-Quarantine + Rule #22AL Lock (EXIT 0)');
+console.log('TEST_TEMPLATE_REGISTRY_ALL_PASS: 21 SSOT templates (incl. TPL-17/18/19/20 CANDIDATE) + Guardrails #1..#6 + Clone-to-Template + Auto-Quarantine + Rule #22AL Lock (EXIT 0)');

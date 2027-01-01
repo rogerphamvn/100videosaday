@@ -13,7 +13,7 @@ export const CORE_VIDEO_TEMPLATES = Object.freeze(registryData.templates);
 
 const VALID_STATUSES = new Set(['AUTO_ROUTER', 'DRAFT_CLONE', 'CANDIDATE', 'GOLD_VERIFIED', 'QUARANTINED']);
 const VALID_PILLARS = new Set(['AUTO', '#1', '#2', '#3', '#4', '#5', '#6A', '#6B', '#7A', '#7B']);
-const VALID_TRACKS = new Set(['AUTO', 'T1', 'T1-BEAUTY-RAW', 'T2', 'T3', 'T3-GENERAL', 'T3-BEAUTY', 'TVC']);
+const VALID_TRACKS = new Set(['AUTO', 'T1', 'T1-BEAUTY-RAW', 'T2', 'T3', 'T3-GENERAL', 'T3-BEAUTY', 'T3-BRAND-DOC', 'TVC']);
 const FORBIDDEN_CLAIMS_RE = /\b(y\s*tế|chữa\s*bệnh|đặc\s*trị|trị\s*dứt\s*điểm|khỏi\s*hẳn|100%\s*hết)\b/iu;
 
 export function listCoreTemplates() {
